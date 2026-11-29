@@ -1,15 +1,15 @@
 {
   "repository": "git@github.com:solomanlove/AnyDeck-Share-Core.git",
-  "commit": "bd22db6737359b3fff6b86635e955c66340f55f1",
+  "commit": "955bab2641f4f005bedc79a1e1f44f63b0d2915f",
   "ipc_version": 3,
   "artifacts": {
     "arm64": {
       "path": "artifacts/anydeck-share-core-macos-arm64.zip",
-      "sha256": "2e82331c24cf824831eeb63e44d3bbbf770d7785dd1a0f9c7e884eb53c172168"
+      "sha256": "3089c71de7f8a60ca2bdc073bf60ea861317e732433d25eec2a0bd8d702b2d85"
     },
     "x86_64": {
       "path": "artifacts/anydeck-share-core-macos-x86_64.zip",
-      "sha256": "e1661eb8ea94c3052d1ec4aafab24ffdc9ceee6cf7bc04166a94b09e9078ad71"
+      "sha256": "253d07d301bd5e3a2edc039370979b18fbda1f04cca21408aba77273e66b2ca1"
     }
   }
 }

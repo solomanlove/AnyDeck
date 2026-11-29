@@ -1,6 +1,6 @@
 # AnyDeck 文件互传私有核心集成边界
 
-当前核心：Core 0.4.2 / IPC 3，荣耀分享与华为/鸿蒙分享通过“文件互传”统一入口；默认 LAN，Huawei 手动授权的 P2P 与网络恢复保护保持。最终制品版本以 `script/share_core.lock.json` 和包内 manifest 为准。Core 0.3.7 已移除应用层单文件1 GiB限制，1 GiB以上的手机收发由用户手动测试。历史Core0.3.5已完成100 MiB独立真机双向hash验证与正常App的1 GiB单文件接收（手机源hash未比对），不代表新版大文件容量、P2P 或共存验收；生产能力仍未发布。最新证据与限制见本文末尾，早期段落保留为实施历史。
+当前核心：Core 0.4.3 / IPC 3，荣耀分享与华为/鸿蒙分享通过“文件互传”统一入口；默认 LAN，Huawei 手动授权的 P2P 与网络恢复保护保持。最终制品版本以 `script/share_core.lock.json` 和包内 manifest 为准。Core 0.3.7 已移除应用层单文件1 GiB限制，1 GiB以上的手机收发由用户手动测试。历史Core0.3.5已完成100 MiB独立真机双向hash验证与正常App的1 GiB单文件接收（手机源hash未比对），不代表新版大文件容量、P2P 或共存验收；生产能力仍未发布。最新证据与限制见本文末尾，早期段落保留为实施历史。
 
 AnyDeck 主仓库仅保存 Flutter IPC 契约、制品锁定清单和安装脚本。协议解析、认证、Swift 广播、DFile 适配、协议测试及原生制品均归独立私有仓库 `solomanlove/AnyDeck-Share-Core`。主仓库当前 `main` 与 `origin/main` 不可达原 PoC 对象；推送前继续用 `git rev-list --objects origin/main..HEAD` 核验历史中没有 `tool/huawei_share_poc`。本机 Codex checkpoint 仍保留旧树，仅属于本地内部引用，不随 `main` 推送。
 
@@ -550,3 +550,9 @@ flutter --no-version-check analyze --no-pub --no-fatal-infos \
 复验先运行 `flutter test --no-pub test/core/nearby_share` 和 `python3 -m unittest discover -s test/script -p test_install_share_core.py -v`。人工验收在同一新版App保持接收开启，将已验证视频连续回传，及时接受来件；分别核对每轮独立实际文件和源SHA-256，并保留失败类别、时间窗和App PID，不使用旧历史或仅监听就绪宣称成功。
 
 最终0.4.2 Debug App有一次新的1,421,800 B视频接收完整成功，实际文件hash与源/记录一致；随后一轮电脑确认超时、0 B传输，不能计入数据链路验收。用户停止代理真机复测并接手自测，接收保持开启。当前运行包与`/Applications`旧包的区别、自测矩阵和故障留证步骤见[用户自测清单](adb-honor-share-poc.md#用户自测清单2026-11-17)。本轮未承诺连续多轮真机或所有无线环境均稳定。
+
+## 2026-11-29 华为分享在限制可见模式下再次发送文件
+
+macOS Core 0.4.3 将本机身份保存在 AnyDeck 专用的 UserDefaults 中。发现、发送和接收在进程重启后仍使用同一身份。首次从 Mac 分享时，在手机选择“所有人可见（10 分钟）”并确认接收，再切回“仅分享过的设备可见”。
+
+nova 12 Ultra（HarmonyOS 6.1.0.117）实测在这两种模式下均弹出确认。限制模式下由新启动的 Core 重新发现手机，手机两份落盘文件的 SHA-256 均与 Mac 源文件一致。完整退出并重新启动 arm64 Release App 后，App 和 Core 进程均已更换，BLE 广播中的本机身份与退出前一致。核心实现和回归保存在私有 AnyDeck-Share-Core。
