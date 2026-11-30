@@ -20,6 +20,7 @@ enum ServiceDiagnosticStatus {
   checking,
   running,
   ready,
+  idle,
   disabled,
   missing,
   error,

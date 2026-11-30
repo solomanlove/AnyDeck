@@ -21,7 +21,7 @@ class ServiceSessionChecks {
   Future<ServiceDiagnostic> lanShare() async {
     const id = DiagnosticService.lanShare;
     if (!ref.read(deviceShareServiceProvider.exists)) {
-      return diagnosticResult(id, ServiceDiagnosticStatus.disabled);
+      return diagnosticResult(id, ServiceDiagnosticStatus.idle);
     }
     final service = ref.read(deviceShareServiceProvider);
     if (service.initializationError != null) {
@@ -43,7 +43,7 @@ class ServiceSessionChecks {
       id,
       count > 0
           ? ServiceDiagnosticStatus.running
-          : ServiceDiagnosticStatus.disabled,
+          : ServiceDiagnosticStatus.idle,
       reason: count > 0 ? 'diagnosticsLanRunning' : null,
       details: [
         DiagnosticDetail('diagnosticsSessionCount', '$count'),

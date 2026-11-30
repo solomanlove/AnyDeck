@@ -117,6 +117,7 @@ ServiceDiagnostic diagnosticResult(
       switch (status) {
         ServiceDiagnosticStatus.running => 'diagnosticsRunningReason',
         ServiceDiagnosticStatus.ready => 'diagnosticsReadyReason',
+        ServiceDiagnosticStatus.idle => 'diagnosticsIdleReason',
         ServiceDiagnosticStatus.disabled => 'diagnosticsDisabledReason',
         ServiceDiagnosticStatus.unsupported => 'diagnosticsUnsupportedReason',
         ServiceDiagnosticStatus.missing => 'diagnosticsComponentMissing',
@@ -319,7 +320,16 @@ Future<ServiceDiagnostic> _transfer(bool included) async {
   }
   // hello 仅校验制品握手，既有实现在finally回收子进程，不进入发现/收发模式。
   final capabilities = await const ShareCoreClient().probe();
-  if (!capabilities.discovery || !capabilities.send || !capabilities.receive) {
+  return diagnosticForTransfer(service, capabilities);
+}
+
+/// probe 已验证实验批次收发契约，生产 send/receive 标志不参与该接口的诊断。
+ServiceDiagnostic diagnosticForTransfer(
+  HarmonyShareService service,
+  ShareCoreCapabilities capabilities,
+) {
+  const id = DiagnosticService.transfer;
+  if (!capabilities.discovery) {
     return diagnosticResult(id, ServiceDiagnosticStatus.missing);
   }
   return diagnosticResult(

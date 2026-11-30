@@ -2,8 +2,11 @@ import 'dart:io';
 
 import 'package:any_deck/core/airplay/airplay_server_service.dart';
 import 'package:any_deck/core/device_share/device_share_provider.dart';
+import 'package:any_deck/core/device_share/device_share_service.dart';
 import 'package:any_deck/core/diagnostics/service_diagnostic.dart';
 import 'package:any_deck/core/environment/connection_environment_service.dart';
+import 'package:any_deck/core/nearby_share/harmony_share_service.dart';
+import 'package:any_deck/core/nearby_share/share_core_client.dart';
 import 'package:any_deck/core/notifications/notification_providers.dart';
 import 'package:any_deck/core/process/tool_path_resolver.dart';
 import 'package:any_deck/features/diagnostics/controller/service_diagnostics_controller.dart';
@@ -12,6 +15,8 @@ import 'package:any_deck/features/mcp/controller/mcp_server_controller.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'fake_adb_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -23,7 +28,7 @@ void main() {
     final mcp = await checks[DiagnosticService.mcp]!();
     final share = await checks[DiagnosticService.lanShare]!();
     expect(mcp.status, ServiceDiagnosticStatus.disabled);
-    expect(share.status, ServiceDiagnosticStatus.disabled);
+    expect(share.status, ServiceDiagnosticStatus.idle);
     expect(container.read(mcpServerProvider.exists), isFalse);
     expect(container.read(deviceShareServiceProvider.exists), isFalse);
     expect(container.read(airplaySessionProvider.exists), isFalse);
@@ -31,6 +36,42 @@ void main() {
       container.read(notificationForwardingServiceProvider.exists),
       isFalse,
     );
+  });
+
+  test('局域网设备共享初始化后没有会话时显示空闲', () async {
+    final service = DeviceShareService(FakeAdbService());
+    addTearDown(service.dispose);
+    final container = ProviderContainer(
+      overrides: [deviceShareServiceProvider.overrideWithValue(service)],
+    );
+    addTearDown(container.dispose);
+    await container.read(deviceShareServiceProvider).initialize();
+    final result = await container.read(
+      serviceDiagnosticChecksProvider,
+    )[DiagnosticService.lanShare]!();
+    expect(result.status, ServiceDiagnosticStatus.idle);
+    expect(result.reasonKey, 'diagnosticsIdleReason');
+    expect(result.needsAttention, isFalse);
+    expect(result.details.single.value, '0');
+  });
+
+  test('实验批次收发握手通过后仍需发现能力，无需生产收发标志', () {
+    for (final discovery in [true, false]) {
+      final result = diagnosticForTransfer(
+        HarmonyShareService.instance,
+        ShareCoreCapabilities(
+          discovery: discovery,
+          send: false,
+          receive: false,
+          coreVersion: '0.4.3',
+          maxFileBytes: ShareCoreContract.maxFileBytes,
+        ),
+      );
+      expect(
+        result.status,
+        discovery ? ServiceDiagnosticStatus.disabled : ServiceDiagnosticStatus.missing,
+      );
+    }
   });
 
   test('工具显式失败、未知和处理中分别映射，不统一误报为缺失', () {
