@@ -8,7 +8,7 @@ extension _DashboardShareCore on _DashboardScreenState {
       incoming: ref.read(harmonyShareNotificationsProvider).incoming,
       context: () => context,
     );
-    unawaited(HarmonyShareService.instance.start());
+    unawaited(HarmonyShareService.instance.initializeHistory());
   }
 
   void _disposeShareCore() {

@@ -175,7 +175,9 @@ extension _DashboardContent on _DashboardScreenState {
                 else
                   const SizedBox.shrink(),
                 if (AnyDeckBuildFeatures.shareCore && selectedTool == -4)
-                  const HarmonyShareDashboardTab()
+                  HarmonyShareDashboardTab(
+                    localName: settings.harmonyShareLocalName,
+                  )
                 else
                   const SizedBox.shrink(),
                 if (selectedTool == -5)

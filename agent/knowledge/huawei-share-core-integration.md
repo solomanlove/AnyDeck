@@ -1,5 +1,7 @@
 # AnyDeck 文件互传私有核心集成边界
 
+主窗口启动时调用 `HarmonyShareService.initializeHistory()` 加载本地记录。文件互传开关在每次启动时关闭，手动开启后才启动网络检查、设备发现与接收监听。当前会话内切换页面会保留开关状态。
+
 当前核心：Core 0.4.3 / IPC 3，荣耀分享与华为/鸿蒙分享通过“文件互传”统一入口；默认 LAN，Huawei 手动授权的 P2P 与网络恢复保护保持。最终制品版本以 `script/share_core.lock.json` 和包内 manifest 为准。Core 0.3.7 已移除应用层单文件1 GiB限制，1 GiB以上的手机收发由用户手动测试。历史Core0.3.5已完成100 MiB独立真机双向hash验证与正常App的1 GiB单文件接收（手机源hash未比对），不代表新版大文件容量、P2P 或共存验收；生产能力仍未发布。最新证据与限制见本文末尾，早期段落保留为实施历史。
 
 AnyDeck 主仓库仅保存 Flutter IPC 契约、制品锁定清单和安装脚本。协议解析、认证、Swift 广播、DFile 适配、协议测试及原生制品均归独立私有仓库 `solomanlove/AnyDeck-Share-Core`。主仓库当前 `main` 与 `origin/main` 不可达原 PoC 对象；推送前继续用 `git rev-list --objects origin/main..HEAD` 核验历史中没有 `tool/huawei_share_poc`。本机 Codex checkpoint 仍保留旧树，仅属于本地内部引用，不随 `main` 推送。

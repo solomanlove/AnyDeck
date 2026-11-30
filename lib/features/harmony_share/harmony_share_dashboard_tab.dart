@@ -25,7 +25,10 @@ import 'widgets/harmony_share_receive_progress.dart';
 
 /// 独立互联页面；附近设备与任务状态均来自主窗口常驻服务。
 class HarmonyShareDashboardTab extends StatefulWidget {
-  const HarmonyShareDashboardTab({super.key});
+  const HarmonyShareDashboardTab({super.key, this.localName});
+
+  /// 主窗口已加载的设备名称，关闭互传时也可显示。
+  final String? localName;
 
   @override
   State<HarmonyShareDashboardTab> createState() =>
@@ -227,7 +230,9 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
                   ),
                   child: HarmonyShareStage(
                     header: HarmonyShareIdentity(
-                      localName: _service.localName,
+                      localName: _service.enabled
+                          ? _service.localName
+                          : widget.localName ?? _service.localName,
                       enabled: _service.enabled,
                       onChanged: _service.busy || _service.configuring
                           ? null

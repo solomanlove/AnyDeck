@@ -94,6 +94,7 @@ class HarmonyShareService extends ChangeNotifier {
       peers[protocol.peerKey(address)];
   final List<String> recent = [];
   static const _recentKey = 'harmony_share_recent_paths';
+  late final _recentPathsLoaded = _loadRecentPaths();
   ShareIncomingOffer? pendingOffer;
   ShareNetwork? network;
   ShareCoreReceiveSession? _receiver;
@@ -177,21 +178,28 @@ class HarmonyShareService extends ChangeNotifier {
   bool get startingDiscovery => _enabled && !busy && !_configuring &&
       error == null && !scanning;
 
+  /// 主窗口启动时恢复本地记录，查看历史无需开启发现和接收。
+  Future<void> initializeHistory() async {
+    if (!_supported) return;
+    await _recentPathsLoaded;
+    await history?.initialize();
+  }
+
+  Future<void> _loadRecentPaths() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      recent.addAll(prefs.getStringList(_recentKey) ?? const []);
+    } catch (_) {
+      // 本地记录读取失败不阻断发现与接收。
+    }
+  }
+
   Future<void> start() async {
     if (_enabled || !_supported) return;
     _enabled = true;
     // 新一轮启用必须重新发现，不能沿用已结束窗口的设备。
     peers.clear();
-    await history?.initialize();
-    if (!_enabled) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      recent
-        ..clear()
-        ..addAll(prefs.getStringList(_recentKey) ?? const []);
-    } catch (_) {
-      // 本地记录读取失败不阻断发现与接收。
-    }
+    await initializeHistory();
     if (!_enabled) return;
     _networkTimer = Timer.periodic(const Duration(seconds: 30), (_) async {
       if (!_enabled || busy || _refreshing) return;
