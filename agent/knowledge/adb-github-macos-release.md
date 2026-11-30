@@ -22,7 +22,7 @@ git push origin v1.0.0
 
 版本读取构建后 Info.plist，Tag 必须等于 `v<CFBundleShortVersionString>`。先更新 `pubspec.yaml` 再发布新版本。已有 Release 不自动覆盖，避免相同版本下悄悄替换安装包。
 
-v1.0.2 使用 `pubspec.yaml` 中的 `1.0.2+3`，App 版本为 `1.0.2`，构建号为 `3`。版本变更见 [Changelog](../../CHANGELOG.md#102)。
+v1.0.3 使用 `pubspec.yaml` 中的 `1.0.3+4`，App 版本为 `1.0.3`，构建号为 `4`。版本变更见 [Changelog](../../CHANGELOG.md#103)。
 
 ## 一次性私有组件配置
 

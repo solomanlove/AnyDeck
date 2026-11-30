@@ -21,6 +21,12 @@ Semantic Versioning while the project is in early development.
 
 - No fixes yet.
 
+## [1.0.3]
+
+- Added macOS in-app updates for Apple Silicon and Intel. Downloads resume after interruption, verify SHA-256, and wait for confirmation before restarting.
+- Added a persistent automatic update switch under Settings → About and corrected the displayed app version.
+- File transfer starts disabled and preserves local history. Settings search, device menus, and the network details panel have updated layouts.
+
 ## [1.0.2]
 
 ### Added
