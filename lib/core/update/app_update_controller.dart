@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -7,6 +8,7 @@ import '../../app/config/app_build_version.dart';
 import 'anydeck_release.dart';
 import 'macos_update_installer.dart';
 import 'update_download.dart';
+import 'update_download_store.dart';
 
 /// 主窗口共享更新任务，关闭弹窗后下载继续，再次打开可查看进度或安装。
 final appUpdateControllerProvider = Provider((ref) => AppUpdateController());
@@ -32,6 +34,7 @@ enum UpdatePhase {
   installing,
   checkFailed,
   downloadFailed,
+  paused,
   installFailed,
 }
 
@@ -41,11 +44,13 @@ class AppUpdateController extends ChangeNotifier {
     this.currentVersion = appBuildVersion,
     this.check = AnyDeckRelease.latest,
     this.download = downloadUpdate,
+    this.hasPending = hasPendingUpdate,
     this.install = restartWithUpdate,
   });
 
   final String currentVersion;
   final Future<AnyDeckRelease> Function() check;
+  final Future<bool> Function(UpdateArchive) hasPending;
   final Future<File> Function(UpdateArchive, void Function(int)) download;
   final Future<void> Function(
     File,
@@ -71,14 +76,36 @@ class AppUpdateController extends ChangeNotifier {
     return 'v${found.version}';
   }
 
-  /// 首页每次启动只查一次元数据。离开首页后结果仍供设置导航读取。
-  Future<void> checkOnHome() =>
-      _homeCheck ??= _handledHomePrompt ? Future<void>.value() : _refresh();
+  /// 首页只自动恢复用户已开始、且仍匹配当前 Release 的任务。
+  Future<void> checkOnHome() => _homeCheck ??= _handledHomePrompt
+      ? Future<void>.value()
+      : _checkAndResume();
+
+  Future<void> _checkAndResume() async {
+    await _refresh();
+    final asset = release?.archive;
+    if (_handledHomePrompt ||
+        phase != UpdatePhase.available ||
+        newVersion == null ||
+        asset == null) {
+      return;
+    }
+    try {
+      final pending = await hasPending(asset);
+      if (pending &&
+          !_handledHomePrompt &&
+          identical(release?.archive, asset)) {
+        unawaited(downloadAvailable());
+      }
+    } catch (error) {
+      debugPrint('AnyDeck update cache lookup failed: ${error.runtimeType}');
+    }
+  }
 
   bool takeHomePrompt() {
     if (_handledHomePrompt ||
         newVersion == null ||
-        phase != UpdatePhase.available) {
+        phase == UpdatePhase.checkFailed) {
       return false;
     }
     _handledHomePrompt = true;
@@ -129,6 +156,9 @@ class AppUpdateController extends ChangeNotifier {
         notifyListeners();
       });
       _setPhase(UpdatePhase.ready);
+    } on UpdateDownloadInterrupted catch (error) {
+      percent = error.savedBytes * 100 ~/ asset.size;
+      _setPhase(UpdatePhase.paused);
     } catch (error) {
       debugPrint('AnyDeck update downloading failed: ${error.runtimeType}');
       _setPhase(UpdatePhase.downloadFailed);
@@ -151,7 +181,7 @@ class AppUpdateController extends ChangeNotifier {
       try {
         await discardUpdate(archive);
       } on FileSystemException {
-        // 临时目录由系统回收，清理失败不阻止重试。
+        // 清理失败时，下次下载会重新校验缓存。
       }
       _setPhase(UpdatePhase.installFailed);
     }

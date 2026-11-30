@@ -56,11 +56,37 @@ void main() {
     });
   }
 
+  test('首页自动恢复已开始的更新，与设置共享进度并等待重启确认', () async {
+    final verified = Completer<File>();
+    var downloads = 0;
+    final c = AppUpdateController(
+      currentVersion: '1.0.2',
+      check: () async => _release(),
+      hasPending: (_) async => true,
+      download: (_, progress) {
+        downloads++;
+        progress(50);
+        return verified.future;
+      },
+    );
+    await c.checkOnHome();
+    expect(c.takeHomePrompt(), isTrue);
+    expect(c.phase, UpdatePhase.downloading);
+    expect(c.percent, 50);
+    await c.checkForUpdate();
+    expect(downloads, 1);
+    verified.complete(File('verified-fixture'));
+    await Future<void>.delayed(Duration.zero);
+    expect(c.phase, UpdatePhase.ready);
+    expect(c.takeHomePrompt(), isFalse);
+  });
+
   test('首页和手动检查并发时只查询一次、下载一次并抑制重复弹窗', () async {
     final api = Completer<AnyDeckRelease>();
     var checks = 0;
     var downloads = 0;
     final c = AppUpdateController(
+      hasPending: (_) async => false,
       currentVersion: '1.0.2',
       check: () {
         checks++;
@@ -87,6 +113,7 @@ void main() {
     final active = ValueNotifier(true);
     addTearDown(active.dispose);
     final controller = AppUpdateController(
+      hasPending: (_) async => false,
       currentVersion: '1.0.2',
       check: () {
         lookups++;
@@ -147,6 +174,7 @@ void main() {
       var checks = 0;
       var downloads = 0;
       final updates = AppUpdateController(
+        hasPending: (_) async => false,
         currentVersion: '1.0.2',
         check: () async {
           checks++;

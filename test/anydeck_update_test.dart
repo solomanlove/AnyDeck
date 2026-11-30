@@ -6,6 +6,7 @@ import 'package:any_deck/app/config/app_build_version.dart';
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/core/update/anydeck_release.dart';
 import 'package:any_deck/core/update/app_update_controller.dart';
+import 'package:any_deck/core/update/update_download_store.dart';
 import 'package:any_deck/features/developer/widget/settings_developer_entry.dart';
 import 'package:any_deck/features/widgets/dashboard_update_dialog.dart';
 import 'package:flutter/material.dart';
@@ -179,6 +180,31 @@ void main() {
     await tester.tap(find.text('Download installer'));
     await tester.pumpAndSettle();
     expect(opened, Uri.parse('$base$arm'));
+  });
+
+  testWidgets('中断后弹窗显示已保存进度，可继续下载并等待用户重启', (tester) async {
+    var downloads = 0;
+    final controller = AppUpdateController(
+      currentVersion: '1.0.2',
+      check: () async => release(Abi.macosArm64),
+      download: (_, _) async {
+        if (downloads++ == 0) throw const UpdateDownloadInterrupted(36);
+        return File('verified-fixture');
+      },
+    );
+    await showUpdate(
+      tester,
+      current: '1.0.2',
+      check: controller.check,
+      controller: controller,
+      open: (_) async => false,
+    );
+    expect(find.textContaining('36% saved'), findsOneWidget);
+    expect(find.text('Restart and update'), findsNothing);
+    await tester.tap(find.text('Resume download'));
+    await tester.pumpAndSettle();
+    expect(downloads, 2);
+    expect(find.text('Restart and update'), findsOneWidget);
   });
 
   testWidgets('校验失败时不提供重启', (tester) async {

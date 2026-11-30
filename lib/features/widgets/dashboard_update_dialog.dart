@@ -18,7 +18,7 @@ class DashboardUpdateDialog extends StatefulWidget {
     required this.openUri,
   });
 
-  /// 首页使用已查询的版本；用户点击下载后才获取安装包。
+  /// 首页使用已查询的版本，自动恢复以前开始的下载，新任务由用户确认。
   final bool fromHome;
   final AppUpdateController controller;
   final Future<void> Function() quit;
@@ -81,6 +81,7 @@ class _DashboardUpdateDialogState extends State<DashboardUpdateDialog> {
             !canDownload &&
             (phase == UpdatePhase.available ||
                 phase == UpdatePhase.checkFailed ||
+                phase == UpdatePhase.paused ||
                 phase == UpdatePhase.downloadFailed ||
                 phase == UpdatePhase.installFailed);
         final installer = comparison != null && comparison >= 0
@@ -101,6 +102,10 @@ class _DashboardUpdateDialogState extends State<DashboardUpdateDialog> {
           UpdatePhase.checking => l10n.t('checkingUpdate'),
           UpdatePhase.checkFailed => l10n.t('updateCheckFailed'),
           UpdatePhase.downloadFailed => l10n.t('updateDownloadFailed'),
+          UpdatePhase.paused =>
+            l10n
+                .t('updatePaused')
+                .replaceAll('{progress}', '${controller.percent}'),
           UpdatePhase.installFailed => l10n.t('updateInstallFailed'),
           UpdatePhase.ready => l10n.t('updateVerified'),
           UpdatePhase.installing => l10n.t('updatePreparingRestart'),
@@ -159,6 +164,7 @@ class _DashboardUpdateDialogState extends State<DashboardUpdateDialog> {
             ),
             if ([
               UpdatePhase.checkFailed,
+              UpdatePhase.paused,
               UpdatePhase.downloadFailed,
               UpdatePhase.installFailed,
             ].contains(phase))
@@ -169,7 +175,11 @@ class _DashboardUpdateDialogState extends State<DashboardUpdateDialog> {
                         setState(() => _failedUri = null);
                         unawaited(controller.checkForUpdate());
                       },
-                child: Text(l10n.t('retry')),
+                child: Text(
+                  l10n.t(
+                    phase == UpdatePhase.paused ? 'updateResume' : 'retry',
+                  ),
+                ),
               ),
             if (canDownload)
               FilledButton(
