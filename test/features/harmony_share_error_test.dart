@@ -39,6 +39,10 @@ void main() {
             'harmonyShareLocalNameInvalid',
         const FormatException('Share Core Xiaomi unavailable'): 'harmonyShareCoreUnavailable',
         StateError('Share Core send_failed: xiaomi xiaomi_transfer_failed'): 'harmonyShareXiaomiFailed',
+        StateError('Share Core send_failed: xiaomi peer_declined_service'):
+            'harmonySharePeerDeclinedService',
+        StateError('Share Core send_failed: xiaomi user_rejected'):
+            'harmonySharePeerRejected',
         StateError('outbox_full'): 'harmonyShareOutboxFull',
         StateError('outbox_cancelling'): 'harmonyShareOutboxUnavailable',
         StateError('Settings active'): 'harmonyShareSettingsBusy',
@@ -106,6 +110,7 @@ void main() {
         "FileSystemException: Cannot open file, path = '/synthetic/phone_rejected'",
         'send_failed: insufficient_space',
         'receive_failed: phone_rejected',
+        'receive_failed: peer_declined_service',
         'send_failed: unsupported_network_mode',
         'send_failed: lan_fallback_failed',
         'send_failed: discovery_port_in_use',

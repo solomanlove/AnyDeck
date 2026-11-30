@@ -68,6 +68,8 @@ String formatShareError(String error, String Function(String) text) {
         when core?.group(1) != 'send_failed' => 'harmonyShareDiscoveryPermission',
     'phone_rejected' when core?.group(1) == 'send_failed' =>
       'harmonySharePeerRejected',
+    'peer_declined_service' when core?.group(1) == 'send_failed' =>
+      'harmonySharePeerDeclinedService',
     'decision_timeout' ||
     'deadline' ||
     'dfile_timeout' => 'harmonyShareOperationTimedOut',

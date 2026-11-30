@@ -13,7 +13,9 @@ AnyDeck 的“文件互传”可通过私有 Share Core 对接小米手机的系
 
 发现、接收和小米发送命令可携带 `local_instance_id`。主窗口在一次运行中生成并复用 8 位大写十六进制随机 ID，供连续监听窗口和发送进程使用。会话密钥归私有 Core 管理。
 
-双向能力随锁定的 Core 制品提供。Flutter 回归覆盖三协议同 IP、旧制品能力门控、实例 ID、重复决策、批次历史与 Logo。独立 PoC 的 Xiaomi 17 手机→电脑验收只覆盖该方向，正常 App 的双向结果需以使用对应 Core 的真机记录为准。
+2026-11-30 在 Xiaomi 17（MIShare 5.5）及候选 AnyDeck 上完成两次入站。手机从系统分享栏选择电脑，两份 38 B 收件的 SHA-256 与手机源文件一致，历史记录为 `xiaomi / receive / succeeded`。另一次请求在确认窗口超时，历史记录为 `timedOut`，接收字节数为零。手机沿用原账号，电脑使用匿名身份。
+
+反向 Lyra 请求使用 AnyDeck 自有应用标识。手机在“所有人（10 分钟）”内完成密钥协商，随后在弹出原生文件确认之前拒绝建立业务通道。App 用 `peer_declined_service` 提示该情形；手机用户主动点拒绝时使用 `user_rejected`。正式制品锁仍为 Core 0.4.3，候选版本供本地验证。Flutter 回归覆盖三协议同 IP、旧制品能力门控、实例 ID、重复决策、批次历史与 Logo。
 
 ```sh
 script/flutter.sh test --no-pub test/core/nearby_share test/features/harmony_share_protocol_test.dart test/features/harmony_share_offer_presenter_test.dart test/features/harmony_share_error_test.dart
