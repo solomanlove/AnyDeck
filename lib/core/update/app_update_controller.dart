@@ -11,6 +11,19 @@ import 'update_download.dart';
 /// 主窗口共享更新任务，关闭弹窗后下载继续，再次打开可查看进度或安装。
 final appUpdateControllerProvider = Provider((ref) => AppUpdateController());
 
+/// 只在可用版本改变时刷新导航标记，下载进度由弹窗自行订阅。
+final availableUpdateVersionProvider = Provider<String?>((ref) {
+  final controller = ref.watch(appUpdateControllerProvider);
+  final version = controller.newVersion;
+  void changed() {
+    if (controller.newVersion != version) ref.invalidateSelf();
+  }
+
+  controller.addListener(changed);
+  ref.onDispose(() => controller.removeListener(changed));
+  return version;
+});
+
 enum UpdatePhase {
   checking,
   available,
@@ -46,41 +59,79 @@ class AppUpdateController extends ChangeNotifier {
   UpdatePhase phase = UpdatePhase.checking;
   int percent = 0;
   File? _archive;
-  bool _checking = false;
+  Future<void>? _lookup;
+  Future<void>? _homeCheck;
+  bool _handledHomePrompt = false;
 
-  /// 复用进行中或已校验的任务，其余情况每次点击重新查询稳定版。
+  String? get newVersion {
+    final found = release;
+    if (found == null || (found.compareToInstalled(currentVersion) ?? 0) <= 0) {
+      return null;
+    }
+    return 'v${found.version}';
+  }
+
+  /// 首页每次启动只查一次元数据。离开首页后结果仍供设置导航读取。
+  Future<void> checkOnHome() =>
+      _homeCheck ??= _handledHomePrompt ? Future<void>.value() : _refresh();
+
+  bool takeHomePrompt() {
+    if (_handledHomePrompt ||
+        newVersion == null ||
+        phase != UpdatePhase.available) {
+      return false;
+    }
+    _handledHomePrompt = true;
+    return true;
+  }
+
+  /// 手动检查与首页共享进行中的查询，手动入口延续发现新版即下载的行为。
   Future<void> checkForUpdate() async {
-    if (_checking || _archive != null || phase == UpdatePhase.installing) {
+    _handledHomePrompt = true;
+    if (_archive != null ||
+        phase == UpdatePhase.downloading ||
+        phase == UpdatePhase.installing) {
       return;
     }
-    _checking = true;
-    release = null;
-    percent = 0;
+    await _refresh();
+    await downloadAvailable();
+  }
+
+  Future<void> _refresh() =>
+      _lookup ??= _query().whenComplete(() => _lookup = null);
+
+  Future<void> _query() async {
     _setPhase(UpdatePhase.checking);
     try {
       final found = await check();
-      release = found;
-      final comparison = found.compareToInstalled(currentVersion);
-      if (comparison == null) throw const FormatException('local version');
-      if (comparison <= 0 || found.archive == null) {
-        _setPhase(UpdatePhase.available);
-        return;
+      if (found.compareToInstalled(currentVersion) == null) {
+        throw const FormatException('local version');
       }
-      _setPhase(UpdatePhase.downloading);
-      _archive = await download(found.archive!, (value) {
+      release = found;
+      _setPhase(UpdatePhase.available);
+    } catch (error) {
+      debugPrint('AnyDeck update checking failed: ${error.runtimeType}');
+      _setPhase(UpdatePhase.checkFailed);
+    }
+  }
+
+  /// 首页弹窗确认后使用已找到的附件，避免再次请求 Release。
+  Future<void> downloadAvailable() async {
+    final asset = release?.archive;
+    if (phase != UpdatePhase.available || newVersion == null || asset == null) {
+      return;
+    }
+    percent = 0;
+    _setPhase(UpdatePhase.downloading);
+    try {
+      _archive = await download(asset, (value) {
         percent = value;
         notifyListeners();
       });
       _setPhase(UpdatePhase.ready);
     } catch (error) {
-      debugPrint('AnyDeck update ${phase.name} failed: ${error.runtimeType}');
-      _setPhase(
-        phase == UpdatePhase.downloading
-            ? UpdatePhase.downloadFailed
-            : UpdatePhase.checkFailed,
-      );
-    } finally {
-      _checking = false;
+      debugPrint('AnyDeck update downloading failed: ${error.runtimeType}');
+      _setPhase(UpdatePhase.downloadFailed);
     }
   }
 

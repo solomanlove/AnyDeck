@@ -9,6 +9,7 @@ class _SettingsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return SettingsWorkspace(
+      newVersion: ref.watch(availableUpdateVersionProvider),
       items: [
         ..._catalogItems(context, ref),
         ..._mediaItems(context, ref),

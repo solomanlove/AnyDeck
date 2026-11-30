@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/widget/app_dropdown.dart';
 import '../../../app/widget/app_navigation_item.dart';
+import '../../widgets/update_notice_dot.dart';
 import '../widget/settings_search_header.dart';
 import 'settings_item.dart';
 
@@ -13,10 +14,13 @@ import 'settings_item.dart';
 class SettingsWorkspace extends StatefulWidget {
   const SettingsWorkspace({
     super.key,
+    this.newVersion,
     required this.items,
     required this.cardBuilder,
   });
 
+  /// 有更新时在宽、窄布局的「关于与说明」分类旁显示标记。
+  final String? newVersion;
   final List<SettingsItem> items;
   final Widget Function(String title, List<Widget> children) cardBuilder;
 
@@ -140,7 +144,16 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
                     for (final category in categories)
                       DropdownMenuItem(
                         value: category,
-                        child: Text(l10n.t(category.labelKey)),
+                        child: category == SettingsCategory.about && widget.newVersion != null
+                            ? Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(l10n.t(category.labelKey)),
+                                  const SizedBox(width: 8),
+                                  UpdateNoticeDot(version: widget.newVersion!),
+                                ],
+                              )
+                            : Text(l10n.t(category.labelKey)),
                       ),
                   ],
                   onChanged: (value) {
@@ -174,6 +187,12 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
                                         _category == category && _query.isEmpty,
                                     icon: category.icon,
                                     label: l10n.t(category.labelKey),
+                                    trailing: category == SettingsCategory.about && widget.newVersion != null
+                                        ? Padding(
+                                            padding: const EdgeInsets.only(right: 10),
+                                            child: UpdateNoticeDot(version: widget.newVersion!),
+                                          )
+                                        : null,
                                     onTap: () => _selectCategory(category),
                                   ),
                                 ),

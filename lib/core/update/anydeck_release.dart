@@ -6,7 +6,12 @@ import 'package:pub_semver/pub_semver.dart';
 
 /// GitHub 最新稳定版及适合当前进程架构的安装包。
 class AnyDeckRelease {
-  const AnyDeckRelease._(this.version, this.installer, this.archive);
+  const AnyDeckRelease._(
+    this.version,
+    this.installer,
+    this.archive,
+    this.notes,
+  );
 
   static const _repository = '/solomanlove/AnyDeck';
   static final latestPage = Uri.https(
@@ -14,6 +19,7 @@ class AnyDeckRelease {
     '$_repository/releases/latest',
   );
   final Version version;
+  final String notes;
   final Uri? installer;
   final UpdateArchive? archive;
 
@@ -91,7 +97,12 @@ class AnyDeckRelease {
         }
       }
     }
-    return AnyDeckRelease._(version, installer, archive);
+    return AnyDeckRelease._(
+      version,
+      installer,
+      archive,
+      (data['body'] as String? ?? '').trim(),
+    );
   }
 }
 

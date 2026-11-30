@@ -139,7 +139,21 @@ extension _DashboardContent on _DashboardScreenState {
             child: IndexedStack(
               index: stackIndex,
               children: [
-                const _DashboardHomeContent(),
+                HomeUpdatePrompt(
+                  active: stackIndex == 0,
+                  canPresent: _startupPromptsFinished,
+                  controller: ref.watch(appUpdateControllerProvider),
+                  showUpdate: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => DashboardUpdateDialog(
+                      controller: ref.read(appUpdateControllerProvider),
+                      quit: _exitApp,
+                      openUri: ref.read(hostPlatformServiceProvider).openWebUri,
+                      fromHome: true,
+                    ),
+                  ),
+                  child: const _DashboardHomeContent(),
+                ),
                 workspace,
                 _SettingsTab(quit: _exitApp),
                 if (_hasVisitedWanAndroid)
