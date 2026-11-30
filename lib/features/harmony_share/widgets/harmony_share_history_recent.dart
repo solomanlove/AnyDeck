@@ -17,6 +17,7 @@ class HarmonyShareHistoryRecent extends StatelessWidget {
     required this.onOpen,
     required this.onFolder,
     required this.onRetry,
+    this.canRetryProtocol,
     this.storageError = false,
     this.history,
   });
@@ -25,6 +26,8 @@ class HarmonyShareHistoryRecent extends StatelessWidget {
   final Future<void> Function(ShareTransferRecord) onOpen;
   final Future<void> Function(ShareTransferRecord) onFolder;
   final Future<void> Function(ShareTransferRecord) onRetry;
+  /// 返回本轮 Core 是否支持重发该协议；空值沿用记录本身的重试条件。
+  final bool Function(ShareTransferRecord)? canRetryProtocol;
   final bool storageError;
   final ShareTransferHistory? history;
   @override
@@ -63,10 +66,10 @@ class HarmonyShareHistoryRecent extends StatelessWidget {
           for (final record in records.take(8))
             HarmonyShareRecordTile(
               record: record,
-              onDetails: () => showHarmonyShareRecordDetails(context, record, history: history, onOpen: onOpen, onFolder: onFolder, onRetry: onRetry),
+              onDetails: () => showHarmonyShareRecordDetails(context, record, history: history, onOpen: onOpen, onFolder: onFolder, onRetry: (canRetryProtocol?.call(record) ?? true) ? onRetry : null),
               onOpen: record.path == null || record.fileCount > 1 ? null : () => onOpen(record),
               onFolder: record.path == null ? null : () => onFolder(record),
-              onRetry: record.canRetry ? () => onRetry(record) : null,
+              onRetry: record.canRetry && (canRetryProtocol?.call(record) ?? true) ? () => onRetry(record) : null,
             ),
         ],
       ),

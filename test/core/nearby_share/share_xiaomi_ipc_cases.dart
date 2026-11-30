@@ -12,7 +12,7 @@ void _xiaomiIpcCases() {
   test('旧 Core 即使收到显式小米目标也不启动发送', () async {
     var launched = false;
     final client = ShareBatchClient(
-      probe: () async => false,
+      probe: () async => XiaomiShareSupport.unavailable,
       launch: () async {
         launched = true;
         return _Process();
@@ -63,13 +63,43 @@ void _xiaomiIpcCases() {
     await session.stop();
   });
 
+  test('仅接收的小米能力使用匿名实例并等待确认，保留来件名称公告并拦下显式发送', () async {
+    final folder = await Directory.systemTemp.createTemp('xiaomi-receive-only-');
+    addTearDown(() => folder.delete(recursive: true));
+    final process = _Process();
+    var launches = 0;
+    final client = ShareBatchClient(
+      probe: () async => XiaomiShareSupport.receiveOnly,
+      launch: () async { launches++; return process; },
+    );
+    await expectLater(client.send(request: batch, local: local, peer: peer, port: 50001,
+        protocol: ShareTransferProtocol.xiaomi), throwsFormatException);
+    expect(launches, 0);
+    final receiver = await client.receive(local: local, broadcast: broadcast,
+        output: Directory('${folder.path}/output'));
+    expect(jsonDecode(utf8.decode(process.written))['local_instance_id'], matches(RegExp(r'^[0-9A-F]{8}$')));
+    final events = <String>[];
+    final done = receiver.events.forEach((event) {
+      events.add(event['event'] as String);
+      if (event['event'] == 'incoming_batch') receiver.decide(false);
+    });
+    process.emit({'event': 'device', 'protocol': 'xiaomi', 'ip': peer.address, 'port': 50001, 'name': 'Phone'});
+    process.emit({'event': 'incoming_batch', 'protocol': 'xiaomi', 'ip': peer.address, 'file_count': 1, 'total_bytes': 17});
+    process.emit({'event': 'error', 'code': 'receive_failed', 'reason': 'user_rejected'});
+    await process.finish();
+    await done;
+    expect(events, ['device', 'incoming_batch', 'error']);
+    expect(jsonDecode(utf8.decode(process.written).trim().split('\n').last), {'command': 'reject'});
+    await receiver.stop();
+  });
+
   test('小米收发使用同一个匿名实例和发现得到的端口，来件只确认一次', () async {
     final folder = await Directory.systemTemp.createTemp('xiaomi-share-test-');
     addTearDown(() => folder.delete(recursive: true));
     final incoming = _Process();
     final receiver =
         await ShareBatchClient(
-          probe: () async => true,
+          probe: () async => XiaomiShareSupport.bidirectional,
           launch: () async => incoming,
         ).receive(
           local: local,
@@ -111,7 +141,7 @@ void _xiaomiIpcCases() {
     final outgoing = _Process();
     final transfer =
         await ShareBatchClient(
-          probe: () async => true,
+          probe: () async => XiaomiShareSupport.bidirectional,
           launch: () async => outgoing,
         ).send(
           request: batch,

@@ -7,6 +7,7 @@ import 'share_core_contract.dart';
 import 'share_core_diagnostics.dart';
 import 'share_core_sessions.dart';
 import 'share_file_progress.dart';
+import 'share_transfer_protocol.dart';
 
 /// 一次原生发送批次；进度严格匹配已确认总量，成功终态优先于迟到取消。
 class ShareBatchTransfer {
@@ -110,8 +111,8 @@ class ShareBatchTransfer {
 
 /// 复用接收进程资源管理；仅在所有文件和摘要核对通过后发布本地整批完成事件。
 class ShareBatchReceiveSession extends ShareCoreReceiveSession {
-  ShareBatchReceiveSession(super.process, {required this.directory, this.supportsXiaomi = false, super.coreExecutable});
-  final bool supportsXiaomi;
+  ShareBatchReceiveSession(super.process, {required this.directory, this.xiaomiSupport = XiaomiShareSupport.unavailable, super.coreExecutable});
+  final XiaomiShareSupport xiaomiSupport;
   final String directory;
   ShareBatchReceived? _received;
   bool _decided = false;
@@ -149,7 +150,7 @@ class ShareBatchReceiveSession extends ShareCoreReceiveSession {
           throw const FormatException('Data after receive terminal');
         }
         // 能力来自本轮启动前的 hello；异常设备公告不可开启新协议。
-        if (event['protocol'] == 'xiaomi' && !supportsXiaomi) {
+        if (event['protocol'] == 'xiaomi' && xiaomiSupport == XiaomiShareSupport.unavailable) {
           if (event['event'] == 'device') continue;
           throw const FormatException('Share Core Xiaomi unavailable');
         }

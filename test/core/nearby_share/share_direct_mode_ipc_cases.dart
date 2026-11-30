@@ -9,7 +9,7 @@ void _directModeIpcCases() {
       var probes = 0;
       var launches = 0;
       final client = ShareBatchClient(
-        probe: () async { probes++; return false; },
+        probe: () async { probes++; return XiaomiShareSupport.unavailable; },
         launch: () async {
           launches++;
           return process;

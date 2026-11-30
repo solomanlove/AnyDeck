@@ -28,8 +28,10 @@ class ShareCoreCapabilities {
     required this.maxFileBytes,
     this.directMode = false,
     this.honor = false,
-    this.xiaomi = false,
-  });
+    bool xiaomi = false,
+    bool xiaomiReceive = false,
+  }) : xiaomiSupport = xiaomi ? XiaomiShareSupport.bidirectional
+           : xiaomiReceive ? XiaomiShareSupport.receiveOnly : XiaomiShareSupport.unavailable;
 
   final bool discovery;
   final bool send;
@@ -39,7 +41,9 @@ class ShareCoreCapabilities {
   final bool directMode;
   /// 独立实验能力；不提升生产send/receive声明。
   final bool honor;
-  final bool xiaomi;
+  final XiaomiShareSupport xiaomiSupport;
+  bool get xiaomi => xiaomiSupport == XiaomiShareSupport.bidirectional;
+  bool get xiaomiReceive => xiaomiSupport != XiaomiShareSupport.unavailable;
 
   /// 仅接受与当前主仓库兼容的握手版本与明确声明的布尔能力。
   static ShareCoreCapabilities parse(String line) {
@@ -71,7 +75,8 @@ class ShareCoreCapabilities {
         experimental['max_files'] != ShareBatchContract.maxFiles ||
         experimental['max_batch_bytes'] != ShareBatchContract.maxBytes ||
         (experimental.containsKey('honor') && experimental['honor'] is! bool) ||
-        (experimental.containsKey('xiaomi') && experimental['xiaomi'] is! bool)) {
+        (experimental.containsKey('xiaomi') && experimental['xiaomi'] is! bool) ||
+        (experimental.containsKey('xiaomi_receive') && experimental['xiaomi_receive'] is! bool)) {
       throw const FormatException(
         'Incompatible experimental transfer contract',
       );
@@ -85,6 +90,7 @@ class ShareCoreCapabilities {
       directMode: experimental['direct_mode'] == true,
       honor: experimental['honor'] == true,
       xiaomi: experimental['xiaomi'] == true,
+      xiaomiReceive: experimental['xiaomi_receive'] == true,
     );
   }
 }
@@ -186,7 +192,7 @@ class ShareCoreClient {
         jsonEncode({
           'version': ShareCoreContract.version,
           'command': 'discover',
-          if (capabilities.xiaomi) 'local_instance_id': ShareLocalInstance.id,
+          if (capabilities.xiaomiReceive) 'local_instance_id': ShareLocalInstance.id,
           'local_name': localName,
           'local_ip': localAddress.address,
           'broadcast_ip': broadcastAddress.address,
@@ -346,7 +352,7 @@ class ShareCoreClient {
       if (protocol == ShareTransferProtocol.honor && !capabilities.honor) {
         throw const FormatException('Share Core Honor unavailable');
       }
-      return capabilities.xiaomi;
+      return capabilities.xiaomiSupport;
     },
     launch: () => Process.start(_executable.path, const [],
       environment: const {'ANYDECK_SHARE_EXPERIMENTAL': '1'}),

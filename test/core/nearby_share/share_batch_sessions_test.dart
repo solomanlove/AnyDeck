@@ -90,7 +90,7 @@ void main() {
   };
   test('Honor批次协议贯穿IPC，兼容Huawei默认值不覆盖显式选择', () async {
     final process = _Process();
-    final client = ShareBatchClient(probe: () async => false, launch: () async => process);
+    final client = ShareBatchClient(probe: () async => XiaomiShareSupport.unavailable, launch: () async => process);
     final transfer = await client.send(request: request(), local: InternetAddress('192.0.2.1'),
       peer: InternetAddress('192.0.2.2'), port: 5700, protocol: ShareTransferProtocol.honor);
     final message = jsonDecode(utf8.decode(process.written)) as Map;
@@ -237,7 +237,7 @@ void main() {
     final process = _Process();
     var launches = 0;
     final client = ShareBatchClient(
-      probe: () async => false,
+      probe: () async => XiaomiShareSupport.unavailable,
       launch: () async {
         launches++;
         return process;
@@ -279,7 +279,7 @@ void main() {
   test('stdin 写入失败会回收已经启动的发送进程', () async {
     final process = _BrokenProcess();
     final client = ShareBatchClient(
-      probe: () async => false,
+      probe: () async => XiaomiShareSupport.unavailable,
       launch: () async => process,
     );
     await expectLater(
@@ -297,7 +297,7 @@ void main() {
     final root = await Directory.systemTemp.createTemp('batch-client-');
     final process = _Process();
     final client = ShareBatchClient(
-      probe: () async => false,
+      probe: () async => XiaomiShareSupport.unavailable,
       launch: () async => process,
     );
     try {
@@ -333,7 +333,7 @@ void main() {
     final client = ShareBatchClient(
       probe: () async {
         touched = true;
-        return false;
+        return XiaomiShareSupport.unavailable;
       },
       launch: () async {
         touched = true;
@@ -359,7 +359,7 @@ void main() {
     var probes = 0;
     var launches = 0;
     final client = ShareBatchClient(
-      probe: () async { probes++; return false; },
+      probe: () async { probes++; return XiaomiShareSupport.unavailable; },
       launch: () async { launches++; return _Process(); },
     );
     await expectLater(client.receive(

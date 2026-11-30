@@ -18,3 +18,6 @@ enum ShareTransferProtocol {
   /// 保留旧 Huawei 地址key，其余协议独立命名，避免同IP覆盖或跨协议重试。
   String peerKey(String address) => this == huawei ? address : '$name:$address';
 }
+
+/// Core 的小米接收与发送按方向协商，旧版双向声明同时包含两个方向。
+enum XiaomiShareSupport { unavailable, receiveOnly, bidirectional }

@@ -25,9 +25,11 @@ part 'harmony_share_discovery_state.dart';
 class ShareIncomingOffer {
   const ShareIncomingOffer(this.address, this.bytes, {
     this.fileCount = 1,
+    this.deviceName,
     this.protocol = ShareTransferProtocol.huawei,
   });
   final int fileCount;
+  final String? deviceName;
   final InternetAddress address;
   final int bytes;
   final ShareTransferProtocol protocol;
@@ -90,6 +92,8 @@ class HarmonyShareService extends ChangeNotifier {
   final ShareTransferHistory? history;
   String? _incomingHistoryId;
   final Map<String, ShareCorePeer> peers = {};
+  // 本次监听收到的单向发送方名称只供来件确认，与可主动发送的设备列表隔离。
+  final Map<String, String> _incomingNames = {};
   ShareCorePeer? peerFor(String address, {ShareTransferProtocol protocol = ShareTransferProtocol.huawei}) =>
       peers[protocol.peerKey(address)];
   final List<String> recent = [];
@@ -103,8 +107,9 @@ class HarmonyShareService extends ChangeNotifier {
   Timer? _windowTimer;
   Timer? _discoveryStartTimer;
   bool _discoveryReady = false;
-  bool _supportsXiaomi = false;
-  bool get supportsXiaomi => _supportsXiaomi;
+  XiaomiShareSupport _xiaomiSupport = XiaomiShareSupport.unavailable;
+  bool get supportsXiaomi => _xiaomiSupport == XiaomiShareSupport.bidirectional;
+  bool get supportsXiaomiReceive => _xiaomiSupport != XiaomiShareSupport.unavailable;
   Future<void>? _startingWindow;
   Future<void>? _sending;
   int _windowRevision = 0;
@@ -262,7 +267,7 @@ class HarmonyShareService extends ChangeNotifier {
     if (!_enabled || busy || _configuring || _receiver != null || _closingWindows > 0) return;
     final revision = _windowRevision;
     error = null;
-    _supportsXiaomi = false;
+    _xiaomiSupport = XiaomiShareSupport.unavailable;
     _discoveryReady = false;
     _changed();
     try {
@@ -297,7 +302,9 @@ class HarmonyShareService extends ChangeNotifier {
         await receiver.stop();
         return;
       }
-      _supportsXiaomi = receiver is ShareBatchReceiveSession && receiver.supportsXiaomi;
+      _xiaomiSupport = receiver is ShareBatchReceiveSession
+          ? receiver.xiaomiSupport : XiaomiShareSupport.unavailable;
+      _incomingNames.clear();
       _receiver = receiver;
       _watchDiscoveryStartup(receiver);
       _receiveDirectory = folder.path;
@@ -441,6 +448,7 @@ class HarmonyShareService extends ChangeNotifier {
       _windowTimer = null;
       _events = null;
       _receiver = null;
+      _incomingNames.clear();
       _incomingHistoryId = null;
       _receiveProgress = null;
       _receiveAccepted = false;

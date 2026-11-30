@@ -41,7 +41,7 @@ class HarmonyShareOfferPresenter {
         barrierDismissible: false,
         builder: (_) => HarmonyShareConfirmDialog(
           receiving: true,
-          device:
+          device: offer.deviceName ??
               service.peerFor(offer.address.address, protocol: offer.protocol)?.name ??
               offer.address.address,
           summary: root.l10n.t('harmonyShareSelectionSummary').replaceAll('{count}', '${offer.fileCount}').replaceAll('{size}', formatShareBytes(offer.bytes)),

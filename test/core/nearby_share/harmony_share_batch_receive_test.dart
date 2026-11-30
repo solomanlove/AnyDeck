@@ -12,7 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _Receiver extends Fake implements ShareBatchReceiveSession {
   @override
-  bool get supportsXiaomi => true;
+  XiaomiShareSupport xiaomiSupport = XiaomiShareSupport.bidirectional;
   final controller = StreamController<Map<String, dynamic>>();
   final decisions = <bool>[];
   Future<void> Function()? onStop;
@@ -96,6 +96,36 @@ void main() {
       }
     });
   }
+  test('小米仅收件仍显示确认，对方不会出现在可发送列表', () async {
+    final root = await Directory.systemTemp.createTemp('share-receive-only-');
+    final client = _Client()..receiver.xiaomiSupport = XiaomiShareSupport.receiveOnly;
+    final history = ShareTransferHistory(open: () async => ShareHistoryDatabase('${root.path}/history.sqlite'));
+    final service = HarmonyShareService.testing(client: client, history: history, nativeBatch: true, downloads: () async => root,
+        detectNetwork: () async => ShareNetwork(InternetAddress('192.0.2.1'), InternetAddress('192.0.2.255')));
+    try {
+      await service.start();
+      client.receiver.controller.add({'event': 'device', 'ip': '192.0.2.2', 'port': 44800,
+        'name': 'Other phone', 'protocol': 'huawei'});
+      client.receiver.controller.add({'event': 'device', 'ip': '192.0.2.2', 'port': 50001,
+        'name': 'Test phone', 'protocol': 'xiaomi'});
+      client.receiver.controller.add({'event': 'incoming_batch', 'ip': '192.0.2.2',
+        'file_count': 1, 'total_bytes': 38, 'protocol': 'xiaomi'});
+      await until(() => service.pendingOffer != null);
+      expect(service.supportsXiaomi, isFalse);
+      expect(service.supportsXiaomiReceive, isTrue);
+      expect(service.peers.values.single.name, 'Other phone');
+      expect(service.peerFor('192.0.2.2', protocol: ShareTransferProtocol.xiaomi), isNull);
+      expect(service.pendingOffer!.protocol, ShareTransferProtocol.xiaomi);
+      expect(service.pendingOffer!.deviceName, 'Test phone');
+      expect(history.recent.single.deviceName, 'Test phone');
+      expect(client.receiver.decisions, isEmpty);
+      service.decide(true);
+      expect(client.receiver.decisions, [true]);
+    } finally {
+      await service.stop(); await history.flush(); history.dispose(); service.dispose();
+      await client.receiver.controller.close(); await root.delete(recursive: true);
+    }
+  });
   for (final protocol in [null, true, 'unknown']) {
     test('拒绝显式非法来件协议 $protocol，不显示确认或伪造设备来源', () async {
       final root = await Directory.systemTemp.createTemp('share-invalid-protocol-');

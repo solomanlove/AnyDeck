@@ -147,9 +147,12 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
     }
   }
 
+  bool _canRetryProtocol(ShareTransferRecord record) =>
+      record.protocol != ShareTransferProtocol.xiaomi || _service.supportsXiaomi;
+
   Future<void> _retryRecord(ShareTransferRecord record) async {
     final peer = _service.peerFor(record.address, protocol: record.protocol);
-    if (!_service.canSelectFiles ||
+    if (!_canRetryProtocol(record) || !_service.canSelectFiles ||
         peer == null ||
         peer.name != record.deviceName ||
         record.path == null) {
@@ -171,6 +174,7 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
         legacyPaths: List.of(_service.recent),
         onOpen: _openRecord,
         onFolder: (record) => _openRecord(record, folder: true),
+        canRetryProtocol: _canRetryProtocol,
         onRetry: _retryRecord,
       ),
     );
@@ -182,7 +186,7 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
       title: Text(context.l10n.t('harmonyShareHelp')),
       content: Text([
         context.l10n.t('harmonyShareGuide'),
-        if (_service.supportsXiaomi) context.l10n.t('harmonyShareXiaomiGuide'),
+        if (_service.supportsXiaomiReceive) context.l10n.t('harmonyShareXiaomiGuide'),
       ].join('\n\n')),
       actions: [
         TextButton(
@@ -202,7 +206,8 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
         DashboardHeaderBar(
           title: context.l10n.t('harmonyShareTitle'),
           subtitle: context.l10n.t(_service.supportsXiaomi
-              ? 'harmonyShareSubtitleXiaomi' : 'harmonyShareSubtitle'),
+              ? 'harmonyShareSubtitleXiaomi' : _service.supportsXiaomiReceive
+                  ? 'harmonyShareSubtitleXiaomiReceive' : 'harmonyShareSubtitle'),
           actions: [
             IconButton(
               tooltip: context.l10n.t('harmonyShareSettings'),
@@ -263,7 +268,7 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                context.l10n.t(_service.supportsXiaomi
+                                context.l10n.t(_service.supportsXiaomiReceive
                                     ? 'harmonyShareHintXiaomi' : 'harmonyShareHint'),
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
@@ -391,6 +396,7 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
                   onHistory: _showHistory,
                   onOpen: _openRecord,
                   onFolder: (record) => _openRecord(record, folder: true),
+                  canRetryProtocol: _canRetryProtocol,
                   onRetry: _retryRecord,
                 ),
               ],

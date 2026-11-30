@@ -135,6 +135,21 @@ void main() {
       }
     }
     experimental.remove('xiaomi');
+    for (final flag in [false, true, null, 'true', 1]) {
+      experimental['xiaomi_receive'] = flag;
+      if (flag is! bool) {
+        expect(() => ShareCoreCapabilities.parse(hello()), throwsFormatException);
+        continue;
+      }
+      final capabilities = ShareCoreCapabilities.parse(hello());
+      expect(capabilities.xiaomiReceive, flag);
+      expect(capabilities.xiaomi, isFalse);
+    }
+    experimental['xiaomi'] = true;
+    experimental['xiaomi_receive'] = false;
+    expect(ShareCoreCapabilities.parse(hello()).xiaomiReceive, isTrue);
+    experimental.remove('xiaomi');
+    experimental.remove('xiaomi_receive');
     for (final value in [false, true]) {
       experimental['honor'] = value;
       final capabilities = ShareCoreCapabilities.parse(hello());

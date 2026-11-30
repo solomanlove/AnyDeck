@@ -19,8 +19,11 @@ class HarmonyShareHistoryDialog extends StatefulWidget {
     required this.onOpen,
     required this.onFolder,
     required this.onRetry,
+    this.canRetryProtocol,
     this.legacyPaths = const [],
   });
+  /// 返回本轮 Core 是否支持重发该协议；空值沿用记录本身的重试条件。
+  final bool Function(ShareTransferRecord)? canRetryProtocol;
   final ShareTransferHistory history;
   final List<String> legacyPaths;
   final Future<void> Function(ShareTransferRecord) onOpen;
@@ -232,14 +235,14 @@ class _HarmonyShareHistoryDialogState extends State<HarmonyShareHistoryDialog> {
                       return HarmonyShareRecordTile(
                         record: record,
                         onDetails: () =>
-                            showHarmonyShareRecordDetails(context, record, history: widget.history, onOpen: widget.onOpen, onFolder: widget.onFolder, onRetry: widget.onRetry),
+                            showHarmonyShareRecordDetails(context, record, history: widget.history, onOpen: widget.onOpen, onFolder: widget.onFolder, onRetry: (widget.canRetryProtocol?.call(record) ?? true) ? widget.onRetry : null),
                         onOpen: record.path == null || record.fileCount > 1
                             ? null
                             : () => widget.onOpen(record),
                         onFolder: record.path == null
                             ? null
                             : () => widget.onFolder(record),
-                        onRetry: record.canRetry
+                        onRetry: record.canRetry && (widget.canRetryProtocol?.call(record) ?? true)
                             ? () {
                                 Navigator.pop(context);
                                 widget.onRetry(record);
