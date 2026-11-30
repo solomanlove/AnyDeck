@@ -46,6 +46,8 @@ class HostNetworkFooter extends ConsumerWidget {
           builder: (context, constraints) {
             // 以本机信息整组为锚点，IP 长度和按钮换行都不会改变弹层左缘。
             final host = MenuAnchor(
+              // 菜单向上展开时，正向偏移会在弹框底部与锚点之间留出间距。
+              alignmentOffset: const Offset(0, 16),
               style: MenuStyle(
                 alignment: AlignmentDirectional.bottomStart,
                 // 小窗口放大字号时让详情在菜单内滚动，给换行的底栏留出空间。

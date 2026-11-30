@@ -147,7 +147,7 @@ void main() {
     ('zh', 800.0, 1.0),
     ('en', 320.0, 1.6),
   ]) {
-    testWidgets('网络详情在主内容区左下角展开 $locale', (tester) async {
+    testWidgets('网络详情在主内容区左下角展开，与底栏留出间距 $locale', (tester) async {
       const railWidth = 80.0;
       final l10n = AppLocalizations(Locale(locale));
       await _openNetworkDetails(
@@ -164,9 +164,14 @@ void main() {
       final panel = tester.getRect(
         find.ancestor(of: title, matching: find.byType(Material)).first,
       );
+      final anchor = tester.getRect(
+        find.ancestor(of: button, matching: find.byType(MenuAnchor)),
+      );
       final hostIcon = tester.getRect(find.byIcon(Icons.laptop_mac_outlined));
+      final footer = tester.getRect(find.byKey(const Key('hostNetworkFooter')));
       expect(panel.left, closeTo(hostIcon.left, 0.01));
-      expect(panel.bottom, lessThanOrEqualTo(tester.getRect(button).top));
+      expect(anchor.top - panel.bottom, closeTo(16, 0.01));
+      expect(panel.bottom, lessThan(footer.top));
       expect(panel.right, lessThanOrEqualTo(railWidth + width));
       final interfaceName = find.text('en0');
       await tester.ensureVisible(interfaceName);
