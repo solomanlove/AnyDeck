@@ -10,6 +10,36 @@ DropdownStyleData _menuStyle(BorderRadius radius, Color? background) =>
       decoration: BoxDecoration(borderRadius: radius, color: background),
     );
 
+/// 带描边的下拉按钮表面。将选择器放入 [child]，用 [color] 和 [borderColor] 设置底色与边框。
+/// 外框直接承载并裁切水波纹，图文留白应通过选择器的 buttonPadding 设置。
+class AppDropdownSurface extends StatelessWidget {
+  const AppDropdownSurface({
+    super.key,
+    required this.child,
+    this.color,
+    this.borderColor,
+  });
+
+  final Widget child;
+  final Color? color;
+  final Color? borderColor;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: color ?? Colors.transparent,
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      borderRadius: AppThemeSizes.radiusMedium,
+      side: BorderSide(
+        color:
+            borderColor ??
+            Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5),
+      ),
+    ),
+    child: DropdownButtonHideUnderline(child: child),
+  );
+}
+
 /// 普通下拉选择器。用 [items] 提供选项，[value] 与 [onChanged] 绑定当前值。
 /// [isExpanded] 控制按钮宽度，[icon] 和 [style] 沿用所在工具栏的样式，
 /// [buttonPadding] 在按钮点击区域内部留白，[dropdownColor] 和 [borderRadius] 只设置弹出菜单。

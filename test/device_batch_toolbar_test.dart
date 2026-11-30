@@ -1,10 +1,12 @@
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
+import 'package:any_deck/app/widget/app_dropdown.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/device_context_menu_fixture.dart';
+import 'support/popup_menu_ink_expectations.dart';
 
 /// 通过真实设备管理页面验证批量工具栏的排序、选择、能力与表头替换。
 const _actions = [
@@ -437,6 +439,38 @@ void main() {
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(find.text('创建新任务'), findsOneWidget);
       expect(find.text('任务管理列表'), findsOneWidget);
+      final delay = find.byType(AppDropdownButton<int>);
+      await expectDropdownTriggerInk(
+        tester,
+        selector: delay,
+        frame: find.ancestor(of: delay, matching: find.byType(Material)).first,
+        menuSurface: find
+            .ancestor(
+              of: find.text('60 分钟后').last,
+              matching: find.byType(ListView),
+            )
+            .first,
+      );
+      await tester.tap(delay);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('60 分钟后').last);
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppDropdownButton<int>>(delay).value, 60);
+      final action = find.byType(AppDropdownFormField<String>);
+      await expectDropdownTriggerInk(
+        tester,
+        selector: action,
+        frame: find.descendant(
+          of: action,
+          matching: find.byType(InputDecorator),
+        ),
+        menuSurface: find
+            .ancestor(
+              of: find.text('批量截图').last,
+              matching: find.byType(ListView),
+            )
+            .first,
+      );
       expect(tester.takeException(), isNull);
     }, devices: [deviceMenuAndroid.copyWith(isChecked: true)]);
   });

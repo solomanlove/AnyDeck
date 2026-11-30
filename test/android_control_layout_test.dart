@@ -9,7 +9,6 @@ import 'package:any_deck/core/device_info/device_overview.dart';
 import 'package:any_deck/core/device_share/device_share_provider.dart';
 import 'package:any_deck/core/device_share/device_share_service.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -331,50 +330,14 @@ void main() {
     final selector = find.byType(AppDropdownButton<double>).first;
     await Scrollable.ensureVisible(tester.element(selector), alignment: 0.5);
     await tester.pumpAndSettle();
-    final frame = find
-        .ancestor(of: selector, matching: find.byType(Material))
-        .first;
-    final bounds = tester.getRect(frame);
-    final ink = find.descendant(of: selector, matching: find.byType(InkWell));
-    expect(tester.getRect(ink), bounds);
-    final canvas = find
-        .ancestor(of: frame, matching: find.byType(RepaintBoundary))
-        .first;
-    final edges = [
-      bounds.centerLeft + const Offset(2, 0),
-      bounds.centerRight - const Offset(2, 0),
-    ];
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
-    await tester.pumpAndSettle();
-    final idle = await sampleMenuPixels(tester, canvas, edges);
-    await mouse.moveTo(edges.first);
-    await tester.pumpAndSettle();
-    final hovered = await sampleMenuPixels(tester, canvas, edges);
-    for (var i = 0; i < edges.length; i++) {
-      expect(hovered[i], isNot(idle[i]));
-    }
-
-    await mouse.moveTo(Offset.zero);
-    await tester.pumpAndSettle();
-    for (final (i, edge) in edges.indexed) {
-      final press = await tester.startGesture(edge);
-      await tester.pump(kPressTimeout);
-      await tester.pump(const Duration(milliseconds: 350));
-      final pressed = await sampleMenuPixels(tester, canvas, [edge]);
-      expect(pressed.single, isNot(idle[i]));
-      await press.up();
-      await tester.pumpAndSettle();
-      final list = find
+    await expectDropdownTriggerInk(
+      tester,
+      selector: selector,
+      frame: find.ancestor(of: selector, matching: find.byType(Material)).first,
+      menuSurface: find
           .ancestor(of: find.text('0.5x').last, matching: find.byType(ListView))
-          .first;
-      final menu = tester.getRect(list);
-      expect(menu.left, closeTo(bounds.left, 0.01));
-      expect(menu.right, closeTo(bounds.right, 0.01));
-      await tester.tapAt(const Offset(1, 1));
-      await tester.pumpAndSettle();
-    }
+          .first,
+    );
   });
 
   testWidgets('Android 离线时保留设备操作分组并阻止点击', (tester) async {

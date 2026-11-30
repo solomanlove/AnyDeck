@@ -36,6 +36,22 @@ class _MenuStore extends DeviceGroupsStore {
 /// 比较真实菜单的外观与交互，不依赖共享样式组件的内部实现。
 void main() {
   for (final brightness in Brightness.values) {
+    testWidgets('分组筛选按钮两侧水波纹与菜单边界 ${brightness.name}', (tester) async {
+      await _pumpMenus(
+        tester,
+        language: 'zh',
+        brightness: brightness,
+        store: _MenuStore(),
+        onChanged: (_) {},
+      );
+      final selector = find.byKey(_groupButton);
+      await expectDropdownTriggerInk(
+        tester,
+        selector: selector,
+        frame: find.byType(DeviceGroupFilter),
+        menuSurface: _surface(_entry('')),
+      );
+    });
     testWidgets('分组水波纹铺满整行并按菜单外框裁切 ${brightness.name}', (tester) async {
       await _pumpMenus(
         tester,

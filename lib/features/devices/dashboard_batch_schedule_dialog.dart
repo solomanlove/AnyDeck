@@ -83,32 +83,26 @@ class _BatchScheduleDialogState extends ConsumerState<_BatchScheduleDialog> {
             children: [
               const Text('延时执行时间: '),
               const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5),
+              AppDropdownSurface(
+                child: AppDropdownButton<int>(
+                  value: _delayMinutes,
+                  buttonPadding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 2,
                   ),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: AppDropdownButton<int>(
-                    value: _delayMinutes,
-                    borderRadius: BorderRadius.circular(12),
-                    icon: const Padding(
-                      padding: EdgeInsets.only(left: 8),
-                      child: Icon(CupertinoIcons.chevron_down, size: 16),
-                    ),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                    items: [1, 2, 5, 10, 30, 60].map((m) {
-                      return DropdownMenuItem<int>(value: m, child: Text('$m 分钟后'));
-                    }).toList(),
-                    onChanged: (val) {
-                      if (val != null) setState(() => _delayMinutes = val);
-                    },
+                  icon: const Padding(
+                    padding: EdgeInsets.only(left: 8),
+                    child: Icon(CupertinoIcons.chevron_down, size: 16),
                   ),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                  items: [1, 2, 5, 10, 30, 60].map((m) {
+                    return DropdownMenuItem<int>(value: m, child: Text('$m 分钟后'));
+                  }).toList(),
+                  onChanged: (val) {
+                    if (val != null) setState(() => _delayMinutes = val);
+                  },
                 ),
               ),
             ],

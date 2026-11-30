@@ -268,41 +268,35 @@ class _AnimationScaleDropdown extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         // 外框直接承载墨水，左右留白放在点击区内，使菜单与按钮等宽。
-        Material(
+        AppDropdownSurface(
           color: theme.appColors.subtleSurface,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: AppThemeSizes.radiusMedium,
-            side: BorderSide(color: theme.appColors.subtleDivider),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: AppDropdownButton<double>(
-              value: effectiveValue,
-              buttonPadding: const EdgeInsets.symmetric(horizontal: 10),
-              dropdownColor: theme.appColors.panelSurface,
-              icon: Padding(
-                padding: const EdgeInsets.only(left: 5),
-                child: Icon(
-                  CupertinoIcons.chevron_down,
-                  size: 14,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+          borderColor: theme.appColors.subtleDivider,
+          child: AppDropdownButton<double>(
+            value: effectiveValue,
+            buttonPadding: const EdgeInsets.symmetric(horizontal: 10),
+            dropdownColor: theme.appColors.panelSurface,
+            icon: Padding(
+              padding: const EdgeInsets.only(left: 5),
+              child: Icon(
+                CupertinoIcons.chevron_down,
+                size: 14,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface,
-                fontWeight: FontWeight.w500,
-              ),
-              onChanged: (value) {
-                if (value != null) onSelected(value);
-              },
-              items: [
-                for (final entry in options.entries)
-                  DropdownMenuItem<double>(
-                    value: entry.key,
-                    child: Text(entry.value),
-                  ),
-              ],
             ),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurface,
+              fontWeight: FontWeight.w500,
+            ),
+            onChanged: (value) {
+              if (value != null) onSelected(value);
+            },
+            items: [
+              for (final entry in options.entries)
+                DropdownMenuItem<double>(
+                  value: entry.key,
+                  child: Text(entry.value),
+                ),
+            ],
           ),
         ),
       ],
