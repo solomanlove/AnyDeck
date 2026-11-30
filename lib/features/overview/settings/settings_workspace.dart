@@ -19,7 +19,7 @@ class SettingsWorkspace extends StatefulWidget {
     required this.cardBuilder,
   });
 
-  /// 有更新时在宽、窄布局的「关于与说明」分类旁显示标记。
+  /// 有更新时在宽、窄布局的「关于」分类旁显示标记。
   final String? newVersion;
   final List<SettingsItem> items;
   final Widget Function(String title, List<Widget> children) cardBuilder;
