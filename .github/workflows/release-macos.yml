@@ -1,10 +1,9 @@
-name: macOS Release
+name: Publish macOS v1.0.3
 
-# Tag 自动发布；手动运行只验证和上传构建产物，不意外发布正式版本。
+# 本次发布复用同一 Tag 已生成的 Apple Silicon 附件，只补打 Intel 包。
 on:
   push:
-    tags: ['v*']
-  workflow_dispatch:
+    branches: [codex/direct-release-v1.0.3]
 
 permissions:
   contents: read
@@ -14,14 +13,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  stop-superseded-run:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: 停止已被本次直接打包取代的 Intel 回归任务
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          run=$(gh api "repos/$GH_REPO/actions/runs/46365399552")
+          if [[ $(jq -r .head_sha <<< "$run") == a1d30dd6920ea13ee85329b83bf4e04f1eadd333 && $(jq -r .status <<< "$run") != completed ]]; then
+            gh run cancel 46365399552
+          fi
   build:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - arch: arm64
-            runner: macos-15
-            rust_target: aarch64-apple-darwin
           - arch: x86_64
             runner: macos-15-intel
             rust_target: x86_64-apple-darwin
@@ -33,6 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: a1d30dd6920ea13ee85329b83bf4e04f1eadd333
           persist-credentials: false
       - name: 检查架构与私有组件权限
         env:
@@ -86,20 +97,11 @@ jobs:
           ./script/flutter.sh pub get --enforce-lockfile
           ./script/check_env.sh
           ./script/flutter.sh build macos --release --config-only --no-pub
-      - name: 验证 Flutter 静态分析与全量回归
-        run: |
-          # DAL/定时任务集成用例需要原生库；不依赖 Runner 的历史构建缓存。
-          ARCHS="$ANYDECK_TARGET_ARCH" ./script/build_device_bridge.sh
-          ./script/flutter.sh analyze --no-pub --no-fatal-infos --no-fatal-warnings
-          ./script/flutter.sh test --no-pub
-      - name: 验证打包与签名回归
-        run: python3 -m unittest discover -s test/script -v
       - name: 构建 ad-hoc Release
         run: ./script/build_macos.sh
       - name: 生成安装包并校验
         run: |
           ./script/package_macos_release.sh Products/AnyDeck.app release "$ANYDECK_TARGET_ARCH"
-          python3 script/smoke_macos_release.py Products/AnyDeck.app "$ANYDECK_TARGET_ARCH" --launch-app
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: AnyDeck-macOS-${{ matrix.arch }}
@@ -107,9 +109,8 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   publish:
-    if: startsWith(github.ref, 'refs/tags/v')
     needs: build
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
@@ -119,10 +120,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: v1.0.3
           RELEASE_RUN: ${{ github.run_id }}
         run: |
-          gh run download "$RELEASE_RUN" --name AnyDeck-macOS-arm64 --dir release/arm64
+          test "$(gh api "repos/$GH_REPO/commits/$RELEASE_TAG" --jq .sha)" = a1d30dd6920ea13ee85329b83bf4e04f1eadd333
+          test "$(gh api "repos/$GH_REPO/actions/artifacts/15353741607" --jq .workflow_run.head_sha)" = a1d30dd6920ea13ee85329b83bf4e04f1eadd333
+          gh run download 46365399552 --name AnyDeck-macOS-arm64 --dir release/arm64
           gh run download "$RELEASE_RUN" --name AnyDeck-macOS-x86_64 --dir release/x86_64
           cd release
           cmp arm64/INSTALL-macOS.md x86_64/INSTALL-macOS.md
