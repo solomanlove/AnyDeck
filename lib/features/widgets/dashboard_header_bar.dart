@@ -79,43 +79,54 @@ class DashboardHeaderBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return DragToMoveArea(
-      child: DesktopWorkspaceSurface(
-        child: Container(
-          constraints: BoxConstraints(minHeight: height),
-          padding: padding,
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: theme.colorScheme.outlineVariant,
-                width: 1,
-              ),
+    return DesktopWorkspaceSurface(
+      child: Container(
+        constraints: BoxConstraints(minHeight: height),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: theme.colorScheme.outlineVariant,
+              width: 1,
             ),
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: DashboardHeaderTitle(
-                  title: title,
-                  subtitle: subtitle,
-                  icon: icon,
-                  badgeSize: badgeSize,
-                  iconSize: iconSize,
-                ),
-              ),
-              if (trailing != null) ...[
-                const SizedBox(width: 16),
-                trailing!,
-              ],
-              if (actions != null && actions!.isNotEmpty) ...[
-                const SizedBox(width: 16),
-                for (var i = 0; i < actions!.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  actions![i],
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // 标题和留白响应拖窗与双击，前景输入框和按钮独立处理鼠标手势。
+            const Positioned.fill(
+              child: DragToMoveArea(child: SizedBox.expand()),
+            ),
+            Padding(
+              padding: padding,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: DragToMoveArea(
+                      child: DashboardHeaderTitle(
+                        title: title,
+                        subtitle: subtitle,
+                        icon: icon,
+                        badgeSize: badgeSize,
+                        iconSize: iconSize,
+                      ),
+                    ),
+                  ),
+                  if (trailing != null) ...[
+                    const SizedBox(width: 16),
+                    trailing!,
+                  ],
+                  if (actions != null && actions!.isNotEmpty) ...[
+                    const SizedBox(width: 16),
+                    for (var i = 0; i < actions!.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      actions![i],
+                    ],
+                  ],
                 ],
-              ],
-            ],
-          ),
+              ),
+            ),
+          ],
         ),
       ),
     );

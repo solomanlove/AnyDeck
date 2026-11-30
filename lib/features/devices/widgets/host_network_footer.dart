@@ -44,75 +44,90 @@ class HostNetworkFooter extends ConsumerWidget {
         ),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final host = Wrap(
-              spacing: 5,
-              runSpacing: 2,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                const Icon(Icons.laptop_mac_outlined, size: 14),
-                if (constraints.maxWidth > 420)
-                  Text('${context.l10n.t('deviceWorkspaceHostIp')}：'),
-                _selectableNetworkValue(
-                  Text(
-                    address ?? placeholder,
-                    key: const Key('hostNetworkAddress'),
-                    style: TextStyle(fontSize: 11, color: foreground),
+            // 以本机信息整组为锚点，IP 长度和按钮换行都不会改变弹层左缘。
+            final host = MenuAnchor(
+              style: MenuStyle(
+                alignment: AlignmentDirectional.bottomStart,
+                // 小窗口放大字号时让详情在菜单内滚动，给换行的底栏留出空间。
+                maximumSize: WidgetStatePropertyAll(
+                  Size(
+                    double.infinity,
+                    MediaQuery.sizeOf(context).height * 2 / 3,
                   ),
                 ),
-                IconButton(
-                  key: const Key('copyHostIp'),
-                  tooltip: context.l10n.t('deviceWorkspaceCopyIp'),
-                  onPressed: address == null
-                      ? null
-                      : () async {
-                          try {
-                            await Clipboard.setData(
-                              ClipboardData(text: address),
-                            );
-                            if (context.mounted) {
-                              AppToast.show(
-                                context,
-                                context.l10n.t('copySuccess'),
-                              );
-                            }
-                          } catch (error) {
-                            if (context.mounted) {
-                              AppToast.show(
-                                context,
-                                '${context.l10n.t('error')}: $error',
-                                isError: true,
-                              );
-                            }
-                          }
-                        },
-                  style: _statusIconStyle(foreground),
-                  icon: const Icon(Icons.copy_outlined, size: 13),
+                padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                backgroundColor: WidgetStatePropertyAll(
+                  theme.colorScheme.surface,
                 ),
-                MenuAnchor(
-                  style: MenuStyle(
-                    padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-                    backgroundColor: WidgetStatePropertyAll(
-                      theme.colorScheme.surface,
-                    ),
-                    shape: const WidgetStatePropertyAll(
-                      RoundedRectangleBorder(
-                        borderRadius: AppThemeSizes.radiusLarge,
+                shape: const WidgetStatePropertyAll(
+                  RoundedRectangleBorder(
+                    borderRadius: AppThemeSizes.radiusLarge,
+                  ),
+                ),
+              ),
+              menuChildren: [
+                SizedBox(
+                  width: constraints.maxWidth.clamp(180, 300),
+                  child: const _HostNetworkDetails(),
+                ),
+              ],
+              builder: (context, controller, _) => Wrap(
+                spacing: 5,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const Icon(Icons.laptop_mac_outlined, size: 14),
+                  if (constraints.maxWidth > 420)
+                    Text('${context.l10n.t('deviceWorkspaceHostIp')}：'),
+                  // MenuAnchor 包含整组控件时，仍让读屏单独读出动态地址。
+                  Semantics(
+                    container: true,
+                    child: _selectableNetworkValue(
+                      Text(
+                        address ?? placeholder,
+                        key: const Key('hostNetworkAddress'),
+                        style: TextStyle(fontSize: 11, color: foreground),
                       ),
                     ),
                   ),
-                  menuChildren: [
-                    SizedBox(
-                      width: constraints.maxWidth.clamp(180, 300),
-                      child: const _HostNetworkDetails(),
-                    ),
-                  ],
-                  builder: (context, controller, _) => TextButton(
+                  IconButton(
+                    key: const Key('copyHostIp'),
+                    tooltip: context.l10n.t('deviceWorkspaceCopyIp'),
+                    onPressed: address == null
+                        ? null
+                        : () async {
+                            try {
+                              await Clipboard.setData(
+                                ClipboardData(text: address),
+                              );
+                              if (context.mounted) {
+                                AppToast.show(
+                                  context,
+                                  context.l10n.t('copySuccess'),
+                                );
+                              }
+                            } catch (error) {
+                              if (context.mounted) {
+                                AppToast.show(
+                                  context,
+                                  '${context.l10n.t('error')}: $error',
+                                  isError: true,
+                                );
+                              }
+                            }
+                          },
+                    style: _statusIconStyle(foreground),
+                    icon: const Icon(Icons.copy_outlined, size: 13),
+                  ),
+                  TextButton(
                     key: const Key('hostNetworkDetails'),
                     style: TextButton.styleFrom(
                       foregroundColor: foreground,
                       minimumSize: const Size(0, 28),
                       padding: const EdgeInsets.symmetric(horizontal: 4),
-                      textStyle: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
+                      textStyle: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 11,
+                      ),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                     onPressed: () => controller.isOpen
@@ -131,8 +146,8 @@ class HostNetworkFooter extends ConsumerWidget {
                       ],
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             );
             final diagnostics = ServicesDiagnosticsButton(
               foregroundColor: foreground,

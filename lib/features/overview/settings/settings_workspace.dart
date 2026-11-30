@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/l10n/app_localizations.dart';
-import '../../../app/theme/app_theme_sizes.dart';
-import 'settings_item.dart';
 import '../../../app/widget/app_navigation_item.dart';
+import '../widget/settings_search_header.dart';
+import 'settings_item.dart';
 
 /// 设置分类导航与全局搜索，不修改设置值。
 ///
@@ -104,6 +104,16 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
 
   @override
   Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsSearchHeader(controller: _search, onChanged: _setQuery),
+        Expanded(child: _buildContent(context)),
+      ],
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
     final l10n = context.l10n;
     // 平台专属分类只在存在内容时出现，避免非 macOS 展示空的权限页。
     final categories = SettingsCategory.values.where(
@@ -116,29 +126,6 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
           padding: EdgeInsets.all(narrow ? 16 : 24),
           child: Column(
             children: [
-              TextField(
-                key: const ValueKey('settings-search'),
-                controller: _search,
-                onChanged: _setQuery,
-                decoration: InputDecoration(
-                  hintText: l10n.t('settingsSearchHint'),
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _query.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: l10n.t('settingsClearSearch'),
-                          icon: const Icon(Icons.close),
-                          onPressed: () {
-                            _search.clear();
-                            _setQuery('');
-                          },
-                        ),
-                  border: const OutlineInputBorder(
-                    borderRadius: AppThemeSizes.radiusNavigation,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
               if (narrow) ...[
                 DropdownButtonFormField<SettingsCategory>(
                   key: ValueKey('settings-category-${_category.name}'),

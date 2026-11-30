@@ -13,7 +13,7 @@
 | `adb-flutter-test-isolation` | Flutter 测试隔离与异步回归 | active | Flutter 3.50.0 失败/挂起修复，平台与 FakeAsync 隔离、Tracker 订阅、UDP 释放、WDA 超时注入及 CI 全量门禁 | `test/`, `core/device_share/`, `core/providers/`, `features/overview/`, `.github/workflows/` |
 | `adb-device-system-version-sort` | 设备系统版本排序 | active | 系统版本表头升降序、数字分段与 API 比较、未知值置底、在线/投屏优先及视图筛选回归 | `features/devices/` |
 | `adb-device-groups` | 设备平台与自定义分组 | active | 默认 Android/Harmony/iOS 自动归类、自定义多成员分组、物理身份升级、串行本地持久化、组合筛选、读写失败重试、统一菜单背景与平台 Logo、管理弹窗浮动标签裁切修复、窄屏回归 | `core/device_groups/`, `features/devices/` |
-| `adb-device-workspace-diagnostics` | 设备墙与全局服务诊断 | active | 紧凑手机墙/列表、在线设备预览进入工作区与独立投屏按钮、完整版本与横排多通道状态、设备墙连接短名与离线提示精简、无 IP 时操作区上移、截图居中铺满与品牌封面白底、恢复原侧栏与主题隔离、图标连接菜单、原品牌Logo与设备标签、可见设备自动截图与有界并发、显式批量选择、本机IP状态栏与标题栏共用背景及图文同色、十二项服务的单项与全量检查、开发者入口复用与验证边界 | `features/devices/`, `features/diagnostics/`, `core/diagnostics/` |
+| `adb-device-workspace-diagnostics` | 设备墙与全局服务诊断 | active | 紧凑手机墙/列表、在线设备预览进入工作区与独立投屏按钮、完整版本与横排多通道状态、设备墙连接短名与离线提示精简、无 IP 时操作区上移、截图居中铺满与品牌封面白底、恢复原侧栏与主题隔离、图标连接菜单、原品牌Logo与设备标签、可见设备自动截图与有界并发、显式批量选择、本机IP状态栏与标题栏共用背景及图文同色、网络详情在工作区左下角展开、十二项服务的单项与全量检查、开发者入口复用与验证边界 | `features/devices/`, `features/diagnostics/`, `core/diagnostics/` |
 | `adb-device-batch-toolbar` | 设备批量管理单行工具栏 | active | 设备列表与设备墙贴边布局、批量工具栏满宽居左与中性色配色、筛选/视图/分组与批量选中灰色统一、固定顺序直接操作、全选计数与三态、列表表头原位替换、窄屏横向滚动、平台能力与防重复执行、回归边界 | `features/devices/`, `app/l10n/`, `test/` |
 | `adb-custom-os-detection` | Android 厂商系统版本识别 | active | 多品牌 getprop 属性巡检、Oplus/OnePlus 与 OriginOS 兼容字段分流、显式 ROM 名称、刷机优先级、原生 Android 兜底及测试/真机验证边界 | `core/device_info/`, `app/l10n/`, `features/overview/` |
 | [adb-android-memory-page-size](adb-android-memory-page-size.md) | Android 内存页大小 | active | 分组 ADB 采集、4 KB / 16 KB 展示、旧缓存与异常回退、真机和模拟器验证 | `core/device_info/`, `features/overview/` |
@@ -27,7 +27,7 @@
 | `adb-screenshot-image-editing` | 截图图片编辑 | active | 右上角编辑入口、形状/画笔/马赛克与遮盖、撤销重做、原图坐标、PNG 合成、会话互斥与资源释放 | `features/screenshot/` |
 | `adb-mirror-whiteboard` | 投屏白板本地标注 | active | 画笔入口、颜色/撤销/清空、Texture 透明画布、设备输入阻断、窗口生命周期及回归边界 | `app/window/mirror/`, `features/control/` |
 | `adb-settings-manual-removal` | 设置页说明书入口移除 | active | 记录设置页“软件说明书”入口、弹框和专用文案的移除范围及回归验证 | `features/overview/`, `features/widgets/`, `app/l10n/` |
-| `adb-settings-organization` | 设置分类导航与全局搜索 | active | 设置分类、跨分类检索、多词/按键定位、公共导航样式与搜索框圆角、快捷键外置分组标题与右对齐、下拉菜单边缘对齐与按钮水波纹圆角、窄窗口与设置保存回归边界 | `features/overview/settings/`, `features/overview/`, `app/l10n/` |
+| `adb-settings-organization` | 设置分类导航与全局搜索 | active | 设置分类、标题栏右侧直接跨分类搜索、多词/按键定位、公共导航样式与搜索框圆角、快捷键外置分组标题与右对齐、下拉菜单边缘对齐与按钮水波纹圆角、窄窗口与设置保存回归边界 | `features/overview/settings/`, `features/overview/`, `app/l10n/` |
 | `adb-macos-feature-authorization` | macOS 功能入口授权 | active | 摄像头扩展在摄像头入口安装与批准、登录项在开机自启行处理、回焦状态刷新、独立权限页移除及验证边界 | `core/virtual_camera/`, `app/settings/`, `features/overview/settings/`, `macos/Runner/` |
 | `adb-svg-assets` | SVG 与位图资源加载 | active | 本地 SVG/PNG 公共组件、平台 Logo 的尺寸/明暗适配、服务菜单/诊断/无线连接/版本详情复用、品牌图片与错误回退 | `app/widget/`, `features/developer/`, `features/devices/`, `features/overview/` |
 | `adb-ui-theme-system` | UI Theme 统一机制 | active | 统一品牌色、Light/Dark 语义色、边框、搜索框与 Tab 共用圆角及顶部轻提示，记录概览电量与 Root 灰色标记、投屏快捷操作图标回退及静态提示清理、轻提示 Overlay 清理与回归，并明确固定业务色和 Painter 注入边界 | `app/theme/`, `app/widget/`, `app/window/`, `features/` |

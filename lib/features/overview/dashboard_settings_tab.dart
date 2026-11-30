@@ -6,25 +6,14 @@ class _SettingsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        DashboardHeaderBar(
-          title: context.l10n.t('settings'),
-          subtitle: context.l10n.t('settingsDesc'),
-        ),
-        Expanded(
-          child: SettingsWorkspace(
-            items: [
-              ..._catalogItems(context, ref),
-              ..._mediaItems(context, ref),
-              ...buildToolPathSettingsItems(context),
-            ],
-            cardBuilder: (title, children) =>
-                _buildSectionCard(context, title: title, children: children),
-          ),
-        ),
+    return SettingsWorkspace(
+      items: [
+        ..._catalogItems(context, ref),
+        ..._mediaItems(context, ref),
+        ...buildToolPathSettingsItems(context),
       ],
+      cardBuilder: (title, children) =>
+          _buildSectionCard(context, title: title, children: children),
     );
   }
 }

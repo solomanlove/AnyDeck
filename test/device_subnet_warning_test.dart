@@ -43,6 +43,49 @@ HostNetworkInfo _network(String ip) => HostNetworkInfo.resolve(
   [HostNetworkAddress('en0', ip)],
 );
 
+/// 从底栏按钮打开真实菜单，可预留侧栏宽度以校验工作区坐标。
+Future<void> _openNetworkDetails(
+  WidgetTester tester,
+  String locale,
+  double workspaceWidth,
+  double scale, {
+  double railWidth = 0,
+}) async {
+  tester.view.physicalSize = Size(railWidth + workspaceWidth, 480);
+  tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = scale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        hostNetworkServiceProvider.overrideWithValue(_HostNetworkService()),
+      ],
+      child: MaterialApp(
+        locale: Locale(locale),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizationsDelegate(),
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        home: Scaffold(
+          body: Row(
+            children: [
+              SizedBox(width: railWidth),
+              const Expanded(
+                child: Column(children: [Spacer(), HostNetworkFooter()]),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('hostNetworkDetails')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   test('截图中的手机与电脑 IPv4 不应触发网段警告', () {
     expect(
@@ -104,34 +147,39 @@ void main() {
     ('zh', 800.0, 1.0),
     ('en', 320.0, 1.6),
   ]) {
-    testWidgets('网络详情的刷新入口与标题同行并移除分割线 $locale', (tester) async {
-      tester.view.physicalSize = Size(width, 480);
-      tester.view.devicePixelRatio = 1;
-      tester.platformDispatcher.textScaleFactorTestValue = scale;
-      addTearDown(tester.view.reset);
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    testWidgets('网络详情在主内容区左下角展开 $locale', (tester) async {
+      const railWidth = 80.0;
       final l10n = AppLocalizations(Locale(locale));
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            hostNetworkServiceProvider.overrideWithValue(_HostNetworkService()),
-          ],
-          child: MaterialApp(
-            locale: Locale(locale),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: const [
-              AppLocalizationsDelegate(),
-              ...GlobalMaterialLocalizations.delegates,
-            ],
-            home: const Scaffold(
-              body: Column(children: [Spacer(), HostNetworkFooter()]),
-            ),
-          ),
-        ),
+      await _openNetworkDetails(
+        tester,
+        locale,
+        width,
+        scale,
+        railWidth: railWidth,
       );
+
+      // 使用菜单实际绘制的表面边界，避免把标题自身的内边距当作弹框位置。
+      final button = find.byKey(const Key('hostNetworkDetails'));
+      final title = find.text(l10n.t('hostNetworkComputer'));
+      final panel = tester.getRect(
+        find.ancestor(of: title, matching: find.byType(Material)).first,
+      );
+      final hostIcon = tester.getRect(find.byIcon(Icons.laptop_mac_outlined));
+      expect(panel.left, closeTo(hostIcon.left, 0.01));
+      expect(panel.bottom, lessThanOrEqualTo(tester.getRect(button).top));
+      expect(panel.right, lessThanOrEqualTo(railWidth + width));
+      final interfaceName = find.text('en0');
+      await tester.ensureVisible(interfaceName);
+      expect(interfaceName.hitTestable(), findsOneWidget);
+      await tester.tap(button);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('hostNetworkDetails')));
-      await tester.pumpAndSettle();
+      expect(title, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('网络详情的刷新入口与标题同行并移除分割线 $locale', (tester) async {
+      final l10n = AppLocalizations(Locale(locale));
+      await _openNetworkDetails(tester, locale, width, scale);
 
       final title = tester.getRect(find.text(l10n.t('hostNetworkComputer')));
       final refresh = find.widgetWithText(

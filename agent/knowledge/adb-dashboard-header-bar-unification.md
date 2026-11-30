@@ -30,7 +30,7 @@ DashboardHeaderBar(
 - **统一容器高度**：固定 72px 最小高度（`constraints: const BoxConstraints(minHeight: 72)`）。
 - **统一内边距**：水平内边距规范为 `EdgeInsets.symmetric(horizontal: 28)`。
 - **桌面背景与通透材质**：集成 `DesktopWorkspaceSurface`，并在底部渲染 `theme.colorScheme.outlineVariant` 细分割线，完美衔接左侧导航栏。
-- **原生窗口拖拽**：外层包裹 `DragToMoveArea`，macOS / Windows / Linux 桌面端拖拽标题栏空白处可直接平移窗口。
+- 标题文字和背景留白通过 `DragToMoveArea` 支持拖动窗口，前景输入框和按钮自行接收鼠标手势。
 - **标准纯文本标题**：内置 `DashboardHeaderTitle`，统一 20px 粗体主标题、13px 柔和副标题与 3px 行间隔；不渲染图标徽章，相关参数只作兼容保留。
 - **灵活右侧区域**：支持 `trailing`（单个组件如平台切换 Tabs 或状态徽标）及 `actions`（动作按钮组），并在动作按钮间自动维护 8px 间隔。
 
@@ -42,7 +42,7 @@ DashboardHeaderBar(
 | **模拟器管理** | `emulators` / `CupertinoIcons.device_desktop` | `EmulatorPlatformTabs` 平台切换标签（Android / DevEco / iOS） | 搜索栏与工具栏内边距统一为 `fromLTRB(28, 12, 28, 12)`，与标题栏垂直对齐 |
 | **投屏接收** | `receiverCenter` / `Icons.cast_connected_rounded` | 页面内 AirPlay 与 DLNA Card 分别管理服务，不在标题栏直接启停 | 内容区宽屏双列、窄屏单列，统一 28px 外边距 |
 | **AI MCP** | `aiMcp` / `CupertinoIcons.sparkles` | `_McpServerStatusHeaderBadge` 实时服务运行与端口状态徽章 | 移除 Body 内嵌标题，`SingleChildScrollView(padding: (28, 20))`，卡片间距 16px |
-| **设置** | `settings` / `CupertinoIcons.settings` | 保持清爽留空，支持灵活扩展 | 移除 Body 内嵌标题，`SingleChildScrollView(padding: (28, 24))`，居中最大宽度 860px |
+| **设置** | `settings` / `settingsDesc` | 常驻全局搜索框，输入即展示匹配结果 | 标题栏下方为分类导航与内容区，设置卡片最大宽度 860px |
 
 ## 3. 验收与回归标准
 
