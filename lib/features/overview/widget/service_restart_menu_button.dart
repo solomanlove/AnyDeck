@@ -32,6 +32,8 @@ class ServiceRestartMenuButton extends ConsumerWidget {
         : Colors.black.withValues(alpha: 0.08);
 
     return PopupMenuButton<String>(
+      menuPadding: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       tooltip: context.l10n.t('restartServices'),
       icon: const MenuCornerIndicator(
         child: Icon(CupertinoIcons.restart),

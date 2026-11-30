@@ -189,6 +189,8 @@ class ScreenshotEditToolbar extends StatelessWidget {
   }
 
   Widget _widthButton(BuildContext context) => PopupMenuButton<double>(
+    menuPadding: EdgeInsets.zero,
+    clipBehavior: Clip.antiAlias,
     key: const ValueKey('screenshotEditWidth'),
     enabled: !busy,
     tooltip: context.l10n.t('screenshotEditWidth'),

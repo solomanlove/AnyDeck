@@ -71,6 +71,8 @@ class _WebpageTableState extends State<_WebpageTable> {
         isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xffeceef1);
 
     final result = await showMenu<String>(
+      menuPadding: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       context: context,
       position: RelativeRect.fromLTRB(
         position.dx,

@@ -20,6 +20,8 @@ dependencies:
   flutter:
     sdk: flutter
 
+  # 可配置列表内边距和外框裁切的表单下拉菜单。
+  dropdown_button2: ^2.3.9
   cupertino_icons: ^1.0.8
   lucide_icons_flutter: ^4.0.1
   ffi: ^2.1.3

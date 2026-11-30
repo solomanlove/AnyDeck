@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/device_context_menu_fixture.dart';
+import 'support/popup_menu_ink_expectations.dart';
 
 Future<void> _rightClick(WidgetTester tester, String name) async {
   await tester.tap(
@@ -220,6 +221,10 @@ void main() {
       tester,
       (fixture) async {
         await _rightClick(tester, 'AirPlay test');
+        expectPopupMenuInkBounds(
+          tester,
+          find.byType(PopupMenuItem<DeviceContextAction>),
+        );
         expect(find.byType(PopupMenuItem<DeviceContextAction>), findsOneWidget);
         expect(
           find.widgetWithText(PopupMenuItem<DeviceContextAction>, '投屏'),

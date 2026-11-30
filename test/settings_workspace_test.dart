@@ -3,6 +3,7 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/l10n/tables/app_l10n_settings.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
+import 'package:any_deck/app/widget/app_dropdown.dart';
 import 'package:any_deck/features/overview/settings/settings_item.dart';
 import 'package:any_deck/features/overview/settings/settings_workspace.dart';
 import 'package:any_deck/features/widgets/dashboard_header_bar.dart';
@@ -313,7 +314,7 @@ void main() {
       find.byKey(const ValueKey('settings-category-navigation')),
       findsNothing,
     );
-    await tester.tap(find.byType(DropdownButtonFormField<SettingsCategory>));
+    await tester.tap(find.byType(AppDropdownFormField<SettingsCategory>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cast receiving').last);
     await tester.pumpAndSettle();

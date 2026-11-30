@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/l10n/app_localizations.dart';
+import '../../../app/widget/app_dropdown.dart';
 import '../../../core/usage/companion_database.dart';
 import '../../../core/usage/companion_history.dart';
 import '../controller/usage_report_view_controller.dart';
@@ -57,7 +58,7 @@ class LocationHistoryView extends ConsumerWidget {
               Text(
                 '${context.l10n.t('usageAndroidUser')}: ${history.source?.androidUserId ?? '-'}',
               ),
-              DropdownButton<String>(
+              AppDropdownButton<String>(
                 value: day,
                 isExpanded: true,
                 items: days

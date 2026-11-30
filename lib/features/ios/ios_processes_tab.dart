@@ -167,6 +167,8 @@ class _IosProcessesViewState extends ConsumerState<_IosProcessesView> {
       IosProcessAction.kill: 'iosKillProcess',
     };
     final action = await showMenu<IosProcessAction>(
+      menuPadding: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       context: context,
       position: RelativeRect.fromLTRB(
         position.dx,

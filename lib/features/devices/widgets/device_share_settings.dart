@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/l10n/app_localizations.dart';
+import '../../../app/widget/app_dropdown.dart';
 import '../../../core/device_share/device_share_models.dart';
 import '../../../core/network/host_network_info.dart';
 
@@ -36,7 +37,7 @@ class DeviceShareSettings extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DropdownButtonFormField<DeviceShareLifetime>(
+        AppDropdownFormField<DeviceShareLifetime>(
           key: ValueKey(lifetime),
           initialValue: lifetime,
           decoration: InputDecoration(labelText: l10n.t('deviceShareLifetime')),

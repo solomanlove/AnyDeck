@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/l10n/app_localizations.dart';
+import '../../../app/widget/app_dropdown.dart';
 import '../../../core/apk/apk_install_controller.dart';
 import '../../../core/apk/apk_window_client.dart';
 import '../../../core/apk/local_apk_info.dart';
@@ -62,7 +63,7 @@ class ApkInstallBar extends ConsumerWidget {
           Row(
             children: [
               Expanded(
-                child: DropdownButtonFormField<String>(
+                child: AppDropdownFormField<String>(
                   key: ValueKey(selected),
                   initialValue: selected,
                   isExpanded: true,

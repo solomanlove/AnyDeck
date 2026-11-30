@@ -92,7 +92,7 @@ class _BatchScheduleDialogState extends ConsumerState<_BatchScheduleDialog> {
                   ),
                 ),
                 child: DropdownButtonHideUnderline(
-                  child: DropdownButton<int>(
+                  child: AppDropdownButton<int>(
                     value: _delayMinutes,
                     borderRadius: BorderRadius.circular(12),
                     icon: const Padding(
@@ -114,7 +114,7 @@ class _BatchScheduleDialogState extends ConsumerState<_BatchScheduleDialog> {
             ],
           ),
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
+          AppDropdownFormField<String>(
             initialValue: _selectedAction,
             borderRadius: BorderRadius.circular(12),
             icon: const Icon(CupertinoIcons.chevron_down, size: 16),

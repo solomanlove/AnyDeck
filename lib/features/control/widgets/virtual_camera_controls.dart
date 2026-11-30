@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/l10n/app_localizations.dart';
+import '../../../app/widget/app_dropdown.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/scrcpy/device_capture_compatibility.dart';
 import '../../../core/virtual_camera/virtual_camera_controller.dart';
@@ -81,7 +82,7 @@ class _VirtualCameraControlsState extends ConsumerState<VirtualCameraControls> {
                 child: Text(l10n.t('virtualCameraUninstall')),
               ),
             if (state.ready || ownsDevice)
-              DropdownButton<bool>(
+              AppDropdownButton<bool>(
                 key: const ValueKey('virtual-camera-lens'),
                 value: front,
                 items: [

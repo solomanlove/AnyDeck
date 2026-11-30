@@ -235,7 +235,7 @@ class _CompactDropdown<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: 38,
-      child: DropdownButtonFormField<T>(
+      child: AppDropdownFormField<T>(
         initialValue: value,
         isDense: true,
         isExpanded: true,

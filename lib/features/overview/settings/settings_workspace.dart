@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/l10n/app_localizations.dart';
+import '../../../app/widget/app_dropdown.dart';
 import '../../../app/widget/app_navigation_item.dart';
 import '../widget/settings_search_header.dart';
 import 'settings_item.dart';
@@ -127,7 +128,7 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
           child: Column(
             children: [
               if (narrow) ...[
-                DropdownButtonFormField<SettingsCategory>(
+                AppDropdownFormField<SettingsCategory>(
                   key: ValueKey('settings-category-${_category.name}'),
                   initialValue: _category,
                   isExpanded: true,

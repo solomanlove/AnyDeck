@@ -189,6 +189,8 @@ class _EmulatorToolbar extends StatelessWidget {
           icon: const Icon(CupertinoIcons.refresh, size: 20),
         ),
         PopupMenuButton<int>(
+          menuPadding: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
           tooltip: context.l10n.t('emulatorMore'),
           icon: const Icon(CupertinoIcons.ellipsis, size: 20),
           onSelected: (index) => actions[index].$3?.call(),

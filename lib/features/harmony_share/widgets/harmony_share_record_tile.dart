@@ -53,6 +53,8 @@ class HarmonyShareRecordTile extends StatelessWidget {
       ),
       onTap: onDetails,
       trailing: PopupMenuButton<String>(
+        menuPadding: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
         tooltip: context.l10n.t('harmonyShareRecordActions'),
         onSelected: (action) => switch (action) {
           'details' => onDetails?.call(),

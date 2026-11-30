@@ -1,5 +1,6 @@
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
+import 'package:any_deck/app/widget/app_dropdown.dart';
 import 'package:any_deck/app/window/mirror/widget/mirror_window_title_bar.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/core/scrcpy/device_capture_compatibility.dart';
@@ -178,7 +179,7 @@ void main() {
         expect(paint, paints..rrect(color: selected.color));
         expect(
           tester
-              .widget<DropdownButton<bool>>(find.byType(DropdownButton<bool>))
+              .widget<AppDropdownButton<bool>>(find.byType(AppDropdownButton<bool>))
               .value,
           isTrue,
         );

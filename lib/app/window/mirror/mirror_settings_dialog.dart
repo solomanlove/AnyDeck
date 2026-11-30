@@ -3,6 +3,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../widget/app_dropdown.dart';
 import '../../settings/app_settings_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
@@ -140,7 +141,7 @@ void showMirrorSettingsDialog({
                       ),
                     ),
                     child: DropdownButtonHideUnderline(
-                      child: DropdownButton<int>(
+                      child: AppDropdownButton<int>(
                         value: selectedBitrate,
                         isExpanded: true,
                         dropdownColor: cardColor,
@@ -195,7 +196,7 @@ void showMirrorSettingsDialog({
                       ),
                     ),
                     child: DropdownButtonHideUnderline(
-                      child: DropdownButton<int>(
+                      child: AppDropdownButton<int>(
                         value: selectedMaxSize,
                         isExpanded: true,
                         dropdownColor: cardColor,

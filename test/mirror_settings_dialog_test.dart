@@ -2,6 +2,7 @@ import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/settings/app_settings.dart';
 import 'package:any_deck/app/settings/app_settings_controller.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
+import 'package:any_deck/app/widget/app_dropdown.dart';
 import 'package:any_deck/app/window/mirror/mirror_settings_dialog.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:flutter/material.dart';
@@ -64,7 +65,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final dropdowns = tester
-          .widgetList<DropdownButton<int>>(find.byType(DropdownButton<int>))
+          .widgetList<AppDropdownButton<int>>(find.byType(AppDropdownButton<int>))
           .toList();
       expect(dropdowns, hasLength(2));
       expect(dropdowns.first.value, bitrate);

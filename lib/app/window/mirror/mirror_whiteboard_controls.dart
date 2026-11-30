@@ -48,6 +48,8 @@ class MirrorWhiteboardControls extends StatelessWidget {
           ),
           if (controller.active) ...[
             PopupMenuButton<Color>(
+              menuPadding: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
               key: const ValueKey('mirror-whiteboard-color'),
               tooltip: context.l10n.t('mirrorWhiteboardColor'),
               onSelected: controller.setColor,

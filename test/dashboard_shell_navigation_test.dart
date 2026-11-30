@@ -2,6 +2,7 @@ import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/router/app_router.dart';
 import 'package:any_deck/app/router/dashboard_route.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
+import 'package:any_deck/app/widget/app_dropdown.dart';
 import 'package:any_deck/app/widget/app_navigation_item.dart';
 import 'package:any_deck/app/settings/app_settings_controller.dart';
 import 'package:any_deck/app/settings/desktop_autostart_service.dart';
@@ -303,7 +304,7 @@ void main() {
     tester.view.physicalSize = const Size(900, 900);
     await tester.pumpAndSettle();
     for (final category in workspace.items.map((item) => item.category).toSet()) {
-      await tester.tap(find.byType(DropdownButtonFormField<SettingsCategory>));
+      await tester.tap(find.byType(AppDropdownFormField<SettingsCategory>));
       await tester.pumpAndSettle();
       final label = AppLocalizations(const Locale('zh')).t(category.labelKey);
       await tester.tap(find.text(label).last);
@@ -520,7 +521,7 @@ void main() {
             .toSet();
         for (final category in categories) {
           await tester.tap(
-            find.byType(DropdownButtonFormField<SettingsCategory>),
+            find.byType(AppDropdownFormField<SettingsCategory>),
           );
           await tester.pumpAndSettle();
           final categoryLabel = AppLocalizations(Locale(language))

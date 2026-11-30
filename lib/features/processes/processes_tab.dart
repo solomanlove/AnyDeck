@@ -132,6 +132,8 @@ class _ProcessesTabState extends ConsumerState<ProcessesTab> {
     if (overlay == null) return;
 
     final result = await showMenu<_ProcessContextAction>(
+      menuPadding: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       context: context,
       position: RelativeRect.fromLTRB(
         position.dx,

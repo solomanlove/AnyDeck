@@ -270,7 +270,7 @@ class _AnimationScaleDropdown extends StatelessWidget {
             border: Border.all(color: theme.appColors.subtleDivider),
           ),
           child: DropdownButtonHideUnderline(
-            child: DropdownButton<double>(
+            child: AppDropdownButton<double>(
               value: effectiveValue,
               borderRadius: BorderRadius.circular(12),
               dropdownColor: theme.appColors.panelSurface,
