@@ -35,6 +35,18 @@ Future<void> _saveName(WidgetTester tester, String name) async {
 }
 
 void main() {
+  testWidgets('iOS 与管理分组之间只占一条分隔线的高度', (tester) async {
+    await withDeviceMenu(tester, (_) async {
+      await tester.tap(find.byKey(const Key('deviceGroupFilter')));
+      await tester.pumpAndSettle();
+      final ios = tester.getRect(
+        find.byKey(const Key('deviceGroupOption-ios')),
+      );
+      final manage = tester.getRect(find.byKey(const Key('deviceGroupManage')));
+      expect(manage.top - ios.bottom, 1);
+    });
+  });
+
   testWidgets('自定义归属随注册表补齐serial并切换无线通道继续保留', (tester) async {
     await withDeviceMenu(tester, (fixture) async {
       final controller = fixture.container.read(deviceGroupsProvider.notifier);

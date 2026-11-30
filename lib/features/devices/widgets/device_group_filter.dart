@@ -84,7 +84,11 @@ class DeviceGroupFilter extends ConsumerWidget {
             label: group.name,
             ellipsize: !group.isBuiltIn,
           ),
-        const PopupMenuDivider(indent: 6, endIndent: 6),
+        const PopupMenuDivider(
+          height: AppThemeSizes.borderWidth,
+          indent: 6,
+          endIndent: 6,
+        ),
         if (data.hasError)
           _menuItem(
             context,
