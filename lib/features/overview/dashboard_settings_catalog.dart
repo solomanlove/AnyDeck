@@ -241,7 +241,9 @@ extension _SettingsTabCatalog on _SettingsTab {
           brandGreen: primary,
           onCheckUpdate: () => showDialog<void>(
             context: context,
-            builder: (_) => const _UpdateCheckDialog(),
+            builder: (_) => DashboardUpdateDialog(
+              openUri: ref.read(hostPlatformServiceProvider).openWebUri,
+            ),
           ),
         ),
       ),

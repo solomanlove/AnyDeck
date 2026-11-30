@@ -56,3 +56,7 @@ v1.0.1 已公开发布，含 arm64/x86_64 的 DMG 与 ZIP、共用安装说明�
 [Release](https://github.com/solomanlove/AnyDeck/releases/tag/v1.0.1) 确认为非 Draft / Pre-release，共 6 项附件；公开 API digest 与实际下载的 SHA256SUMS 一致，四个包的公网 Range 下载均返回 HTTP 206。
 
 [官网部署 42639812891](https://github.com/solomanlove/AnyDeckWeb/actions/runs/42639812891) 已成功，官网提供两个 CPU 的独立入口。官网发布仅包含下载页、测试与知识库，未改截图或 CSS；另一项局域网共享提交保留在本地，未混入本次上线。设备连接、Intel 蓝牙及旧 macOS 仍不属于此次 Hosted Runner 验收范围。
+
+## 设置页检查更新与手动下载
+
+「关于与说明」读取 Flutter 注入的 `FLUTTER_BUILD_NAME`。打开检查弹窗时匿名查询本仓库 GitHub Releases 的 `releases/latest`，按语义版本比较。macOS 按当前进程 ABI 匹配 Release 中实际存在的 arm64 或 x86_64 DMG，同版本也允许重新下载。浏览器负责下载，用户打开 DMG 安装。当前构建领先、缺少对应附件或查询失败时，可以打开官方发布页。

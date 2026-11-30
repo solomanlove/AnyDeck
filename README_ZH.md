@@ -24,6 +24,8 @@ AnyDeck 是一个基于 Flutter Desktop 开发的轻量级 Android 调试与辅�
 
 ## ✨ 核心特性 (Features)
 
+在「设置 → 关于与说明 → 检查更新」查看最新稳定版。macOS 可手动下载对应架构的 DMG，同版本也可重新下载。打开 DMG 后将 AnyDeck 拖入「应用程序」完成安装。
+
 *   **🔌 设备发现与连接**：通过 USB 或无线方式（TCP/IP、二维码配对、配对码）自动扫描并连接 Android 设备。
 *   **💻 原生屏幕投影与低延迟控制**：内置纯 Rust 高性能底座，结合 Apple VideoToolbox 硬解、AudioQueue 音频直通与极低延迟触控/键盘逆向控制。
 *   **⚙️ 快捷控制中心**：支持文本快速键入、模拟物理按键（Home、Back、Power 等）、Wi-Fi 开关、显示屏旋转及开发者选项快捷切换。

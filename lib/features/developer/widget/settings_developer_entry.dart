@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/config/app_build_version.dart';
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/settings/app_settings_controller.dart';
 import '../../../app/widget/app_toast.dart';
@@ -95,7 +96,7 @@ class _SettingsDeveloperEntryState extends ConsumerState<SettingsDeveloperEntry>
           contentPadding: const EdgeInsets.symmetric(horizontal: 20),
           onTap: _handleVersionTap,
           title: Text(context.l10n.t('appVersion')),
-          subtitle: const Text('v1.0.0'),
+          subtitle: Text(appBuildVersion.isEmpty ? '—' : 'v$appBuildVersion'),
           trailing: ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: widget.brandGreen ?? theme.colorScheme.primary,
