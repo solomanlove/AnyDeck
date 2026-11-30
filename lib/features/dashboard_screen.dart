@@ -45,6 +45,7 @@ import '../app/window/mirror/app_mirror_launch_coordinator.dart';
 import '../core/scrcpy/fusion_mode_preference.dart';
 import 'apps/widgets/fusion_mode_setting_row.dart';
 import '../app/window/window_close_shortcut.dart';
+import '../core/update/app_update_controller.dart';
 import '../core/adb/discovered_device.dart';
 import '../core/notifications/notification_click_target.dart';
 import '../core/adb/adb_result.dart';

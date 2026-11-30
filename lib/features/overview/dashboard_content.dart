@@ -141,7 +141,7 @@ extension _DashboardContent on _DashboardScreenState {
               children: [
                 const _DashboardHomeContent(),
                 workspace,
-                const _SettingsTab(),
+                _SettingsTab(quit: _exitApp),
                 if (_hasVisitedWanAndroid)
                   InAppWebViewWidget(
                     initialUrl:

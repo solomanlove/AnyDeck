@@ -242,6 +242,8 @@ extension _SettingsTabCatalog on _SettingsTab {
           onCheckUpdate: () => showDialog<void>(
             context: context,
             builder: (_) => DashboardUpdateDialog(
+              controller: ref.read(appUpdateControllerProvider),
+              quit: quit,
               openUri: ref.read(hostPlatformServiceProvider).openWebUri,
             ),
           ),

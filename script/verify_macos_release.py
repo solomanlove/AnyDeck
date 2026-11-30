@@ -15,6 +15,7 @@ REQUIRED = (
     'Contents/MacOS/AnyDeck',
     'Contents/Frameworks/libanydeck_device_bridge.dylib',
     'Contents/Helpers/anydeck-apk-inspector',
+    'Contents/Helpers/anydeck-updater',
     'Contents/Resources/ShareCore/manifest.json',
     *('Contents/MacOS/ShareCore/' + name for name in (
         'anydeck-share-core', 'anydeck-dfile', 'share-discovery', 'share-network',

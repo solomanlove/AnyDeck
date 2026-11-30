@@ -6,7 +6,7 @@ import 'package:pub_semver/pub_semver.dart';
 
 /// GitHub 最新稳定版及适合当前进程架构的安装包。
 class AnyDeckRelease {
-  const AnyDeckRelease._(this.version, this.installer);
+  const AnyDeckRelease._(this.version, this.installer, this.archive);
 
   static const _repository = '/solomanlove/AnyDeck';
   static final latestPage = Uri.https(
@@ -15,6 +15,7 @@ class AnyDeckRelease {
   );
   final Version version;
   final Uri? installer;
+  final UpdateArchive? archive;
 
   /// 比较用户可见的版本号；同一版本的构建序号不触发更新。
   int? compareToInstalled(String installed) {
@@ -54,28 +55,50 @@ class AnyDeckRelease {
     return AnyDeckRelease.fromJson(data as Map<String, dynamic>, abi);
   }
 
-  /// 只采用当前 Release 已上传、且下载地址属于本仓库的对应架构 DMG。
+  /// 仅接受本仓库当前 Tag 的附件；自动更新还要求 GitHub 提供大小与 SHA-256。
   factory AnyDeckRelease.fromJson(Map<String, dynamic> data, Abi abi) {
     final tag = data['tag_name'] as String;
     final nameWithoutPrefix = tag.startsWith('v') ? tag.substring(1) : tag;
     final version = Version.parse(nameWithoutPrefix.split('+').first);
-    final name = switch (abi) {
-      Abi.macosArm64 => 'AnyDeck-macOS-arm64.dmg',
-      Abi.macosX64 => 'AnyDeck-macOS-x86_64.dmg',
+    final arch = switch (abi) {
+      Abi.macosArm64 => 'arm64',
+      Abi.macosX64 => 'x86_64',
       _ => null,
     };
-    if (name != null) {
-      final expected = Uri.https(
-        'github.com',
-        '$_repository/releases/download/$tag/$name',
-      );
+    Uri? installer;
+    UpdateArchive? archive;
+    if (arch != null) {
+      final base = 'AnyDeck-macOS-$arch';
       for (final asset in (data['assets'] as List).whereType<Map>()) {
-        if (asset['name'] == name &&
-            asset['browser_download_url'] == expected.toString()) {
-          return AnyDeckRelease._(version, expected);
+        final name = asset['name'];
+        if (name != '$base.dmg' && name != '$base.zip') continue;
+        final uri = Uri.https(
+          'github.com',
+          '$_repository/releases/download/$tag/$name',
+        );
+        if (asset['browser_download_url'] != uri.toString()) continue;
+        if (name == '$base.dmg') {
+          installer = uri;
+        } else {
+          final digest = asset['digest'];
+          final size = asset['size'];
+          if (digest is String &&
+              RegExp(r'^sha256:[0-9a-f]{64}$').hasMatch(digest) &&
+              size is int &&
+              size > 0) {
+            archive = UpdateArchive(uri, size, digest.substring(7));
+          }
         }
       }
     }
-    return AnyDeckRelease._(version, null);
+    return AnyDeckRelease._(version, installer, archive);
   }
+}
+
+/// 来自 GitHub Release 元数据的 ZIP 完整性凭据。
+class UpdateArchive {
+  const UpdateArchive(this.uri, this.size, this.digest);
+  final Uri uri;
+  final int size;
+  final String digest;
 }

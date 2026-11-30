@@ -57,6 +57,10 @@ v1.0.1 已公开发布，含 arm64/x86_64 的 DMG 与 ZIP、共用安装说明�
 
 [官网部署 42639812891](https://github.com/solomanlove/AnyDeckWeb/actions/runs/42639812891) 已成功，官网提供两个 CPU 的独立入口。官网发布仅包含下载页、测试与知识库，未改截图或 CSS；另一项局域网共享提交保留在本地，未混入本次上线。设备连接、Intel 蓝牙及旧 macOS 仍不属于此次 Hosted Runner 验收范围。
 
-## 设置页检查更新与手动下载
+## 设置页检查更新与重启安装
 
-「关于与说明」读取 Flutter 注入的 `FLUTTER_BUILD_NAME`。打开检查弹窗时匿名查询本仓库 GitHub Releases 的 `releases/latest`，按语义版本比较。macOS 按当前进程 ABI 匹配 Release 中实际存在的 arm64 或 x86_64 DMG，同版本也允许重新下载。浏览器负责下载，用户打开 DMG 安装。当前构建领先、缺少对应附件或查询失败时，可以打开官方发布页。
+- 「检查更新」按 `FLUTTER_BUILD_NAME` 和最新稳定 Release 的语义版本比较。仅发现更高版本、同架构 ZIP 且元数据包含长度和 SHA-256 时，主窗口共享任务才自动下载。再次打开弹窗会连接已有任务。最新版本仍提供手动 DMG 入口。
+- ZIP 流式写入独立临时目录，在后台 Isolate 校验磁盘字节的 SHA-256。信任来源是官方仓库 HTTPS Release 元数据。失败后可重试或手动安装。
+- 用户点击「重启并更新」后，当前 App 内签名的 `Contents/Helpers/anydeck-updater` 在安装目录旁建立同卷私有目录，复核摘要，解包并检查 Bundle ID、发布版本、Mach-O 架构和嵌套签名。无法写入安装目录或验证失败时，主进程继续运行。
+- Helper 回报就绪后主窗口走正常退出流程。Helper 确认父进程退出，再用 `renamex_np(RENAME_SWAP)` 原子替换并按原路径启动。Launch Services 拒绝启动时交换回旧包并重新打开。此回滚覆盖启动请求失败，应用启动后的业务崩溃由崩溃诊断处理。
+- 回归命令为 `script/flutter.sh test test/anydeck_update_test.dart test/anydeck_update_download_test.dart` 和 `python3 -m unittest discover -s test/script -p test_macos_updater.py`。后者在独立临时目录打包、签名并启动测试 App，验证真实替换和失败恢复。

@@ -1,33 +1,38 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
-import '../../app/config/app_build_version.dart';
 import '../../app/l10n/app_localizations.dart';
 import '../../core/update/anydeck_release.dart';
+import '../../core/update/app_update_controller.dart';
 
-/// 设置页的手动更新入口，查询稳定版并委托默认浏览器下载。
-///
-/// 通过 showDialog 展示，[openUri] 调用宿主机浏览器启动器。
-/// [checkRelease] 和 [installedVersion] 默认使用官方发布源和本次构建版本。
+/// 设置页检查更新弹窗。通过 showDialog 打开，[controller] 由主窗口持有；
+/// [quit] 复用正常退出流程，[openUri] 用于手动下载与发布页。
 class DashboardUpdateDialog extends StatefulWidget {
   const DashboardUpdateDialog({
     super.key,
+    required this.controller,
+    required this.quit,
     required this.openUri,
-    this.checkRelease = AnyDeckRelease.latest,
-    this.installedVersion = appBuildVersion,
   });
 
+  final AppUpdateController controller;
+  final Future<void> Function() quit;
   final Future<bool> Function(Uri) openUri;
-  final Future<AnyDeckRelease> Function() checkRelease;
-  final String installedVersion;
 
   @override
   State<DashboardUpdateDialog> createState() => _DashboardUpdateDialogState();
 }
 
 class _DashboardUpdateDialogState extends State<DashboardUpdateDialog> {
-  late Future<AnyDeckRelease> _release = widget.checkRelease();
   bool _opening = false;
   Uri? _failedUri;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(widget.controller.checkForUpdate());
+  }
 
   Future<void> _open(Uri uri) async {
     if (_opening) return;
@@ -49,13 +54,21 @@ class _DashboardUpdateDialogState extends State<DashboardUpdateDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final controller = widget.controller;
     final l10n = context.l10n;
-    return FutureBuilder<AnyDeckRelease>(
-      future: _release,
-      builder: (context, snapshot) {
-        final ready = snapshot.connectionState == ConnectionState.done;
-        final release = ready ? snapshot.data : null;
-        final comparison = release?.compareToInstalled(widget.installedVersion);
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final phase = controller.phase;
+        final release = controller.release;
+        final comparison = release?.compareToInstalled(
+          controller.currentVersion,
+        );
+        final manual =
+            phase == UpdatePhase.available ||
+            phase == UpdatePhase.checkFailed ||
+            phase == UpdatePhase.downloadFailed ||
+            phase == UpdatePhase.installFailed;
         final installer = comparison != null && comparison >= 0
             ? release?.installer
             : null;
@@ -68,14 +81,23 @@ class _DashboardUpdateDialogState extends State<DashboardUpdateDialog> {
           -1 => l10n.t('updateAhead'),
           _ => l10n.t('checkUpdate'),
         };
-        final message = !ready
-            ? l10n.t('checkingUpdate')
-            : comparison == null
-            ? l10n.t('updateCheckFailed')
-            : installer != null
-            ? l10n.t('updateDownloadHint')
-            : l10n.t('updateReleaseHint');
-
+        final message = switch (phase) {
+          UpdatePhase.checking => l10n.t('checkingUpdate'),
+          UpdatePhase.checkFailed => l10n.t('updateCheckFailed'),
+          UpdatePhase.downloadFailed => l10n.t('updateDownloadFailed'),
+          UpdatePhase.installFailed => l10n.t('updateInstallFailed'),
+          UpdatePhase.ready => l10n.t('updateVerified'),
+          UpdatePhase.installing => l10n.t('updatePreparingRestart'),
+          UpdatePhase.downloading =>
+            controller.percent == 100
+                ? l10n.t('updateVerifying')
+                : l10n
+                      .t('downloading')
+                      .replaceAll('{progress}', '${controller.percent}'),
+          UpdatePhase.available => l10n.t(
+            installer == null ? 'updateReleaseHint' : 'updateDownloadHint',
+          ),
+        };
         return AlertDialog(
           scrollable: true,
           title: Text(title),
@@ -84,6 +106,10 @@ class _DashboardUpdateDialogState extends State<DashboardUpdateDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(message),
+              if (phase == UpdatePhase.downloading) ...[
+                const SizedBox(height: 12),
+                LinearProgressIndicator(value: controller.percent / 100),
+              ],
               if (_failedUri != null)
                 SelectableText(
                   l10n
@@ -97,17 +123,21 @@ class _DashboardUpdateDialogState extends State<DashboardUpdateDialog> {
               onPressed: () => Navigator.of(context).pop(),
               child: Text(l10n.t('close')),
             ),
-            if (ready && snapshot.hasError)
+            if ([
+              UpdatePhase.checkFailed,
+              UpdatePhase.downloadFailed,
+              UpdatePhase.installFailed,
+            ].contains(phase))
               TextButton(
                 onPressed: _opening
                     ? null
-                    : () => setState(() {
-                        _failedUri = null;
-                        _release = widget.checkRelease();
-                      }),
+                    : () {
+                        setState(() => _failedUri = null);
+                        unawaited(controller.checkForUpdate());
+                      },
                 child: Text(l10n.t('retry')),
               ),
-            if (ready)
+            if (manual)
               FilledButton(
                 onPressed: _opening
                     ? null
@@ -119,6 +149,11 @@ class _DashboardUpdateDialogState extends State<DashboardUpdateDialog> {
                         : 'updateDownloadInstaller',
                   ),
                 ),
+              ),
+            if (phase == UpdatePhase.ready)
+              FilledButton(
+                onPressed: () => controller.restart(widget.quit),
+                child: Text(l10n.t('updateRestart')),
               ),
           ],
         );

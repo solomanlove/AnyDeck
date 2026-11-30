@@ -2,7 +2,9 @@ part of '../dashboard_screen.dart';
 
 /// 设置仅负责目录编排；分类切换与搜索状态由独立 Workspace 管理。
 class _SettingsTab extends ConsumerWidget {
-  const _SettingsTab();
+  const _SettingsTab({required this.quit});
+
+  final Future<void> Function() quit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

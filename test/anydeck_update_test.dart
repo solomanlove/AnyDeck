@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:ffi';
 import 'dart:io';
 
 import 'package:any_deck/app/config/app_build_version.dart';
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/core/update/anydeck_release.dart';
+import 'package:any_deck/core/update/app_update_controller.dart';
 import 'package:any_deck/features/developer/widget/settings_developer_entry.dart';
 import 'package:any_deck/features/widgets/dashboard_update_dialog.dart';
 import 'package:flutter/material.dart';
@@ -18,21 +20,32 @@ const tag = 'v1.0.10';
 const base = 'https://github.com/solomanlove/AnyDeck/releases/download/$tag/';
 const arm = 'AnyDeck-macOS-arm64.dmg';
 const intel = 'AnyDeck-macOS-x86_64.dmg';
+const armZip = 'AnyDeck-macOS-arm64.zip';
+const intelZip = 'AnyDeck-macOS-x86_64.zip';
 
-AnyDeckRelease release(Abi abi, {List<String> files = const [arm, intel]}) =>
-    AnyDeckRelease.fromJson({
-      'tag_name': tag,
-      'assets': [
-        for (final name in files)
-          {'name': name, 'browser_download_url': '$base$name'},
-      ],
-    }, abi);
+AnyDeckRelease release(
+  Abi abi, {
+  List<String> files = const [arm, intel, armZip, intelZip],
+}) => AnyDeckRelease.fromJson({
+  'tag_name': tag,
+  'assets': [
+    for (final name in files)
+      {
+        'name': name,
+        'browser_download_url': '$base$name',
+        'digest': 'sha256:${'0' * 64}',
+        'size': 100,
+      },
+  ],
+}, abi);
 
 Future<void> showUpdate(
   WidgetTester tester, {
   required String current,
   required Future<AnyDeckRelease> Function() check,
   required Future<bool> Function(Uri) open,
+  AppUpdateController? controller,
+  Future<void> Function()? quit,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -43,8 +56,10 @@ Future<void> showUpdate(
             context: context,
             builder: (_) => DashboardUpdateDialog(
               openUri: open,
-              checkRelease: check,
-              installedVersion: current,
+              controller:
+                  controller ??
+                  AppUpdateController(currentVersion: current, check: check),
+              quit: quit ?? () async {},
             ),
           ),
           child: const Text('check'),
@@ -81,9 +96,26 @@ void main() {
 
   for (final entry in {Abi.macosArm64: arm, Abi.macosX64: intel}.entries) {
     test('${entry.key} 选择本架构 DMG', () {
-      expect(release(entry.key).installer, Uri.parse('$base${entry.value}'));
+      final found = release(entry.key);
+      expect(found.installer, Uri.parse('$base${entry.value}'));
+      expect(
+        found.archive!.uri,
+        Uri.parse('$base${entry.key == Abi.macosArm64 ? armZip : intelZip}'),
+      );
     });
   }
+
+  test('缺少发布摘要只能手动下载', () {
+    final result = AnyDeckRelease.fromJson({
+      'tag_name': tag,
+      'assets': [
+        {'name': arm, 'browser_download_url': '$base$arm'},
+        {'name': armZip, 'browser_download_url': '$base$armZip', 'size': 100},
+      ],
+    }, Abi.macosArm64);
+    expect(result.archive, isNull);
+    expect(result.installer, Uri.parse('$base$arm'));
+  });
 
   test('对应架构缺包时不提供其他架构的 DMG', () {
     expect(release(Abi.macosArm64, files: [intel]).installer, isNull);
@@ -92,32 +124,103 @@ void main() {
     expect(release(Abi.linuxX64).installer, isNull);
   });
 
-  for (final current in ['1.0.2', '1.0.10+3']) {
-    testWidgets('$current 检查后可以手动下载正确安装包', (tester) async {
-      Uri? opened;
-      await showUpdate(
-        tester,
-        current: current,
-        check: () async => release(Abi.macosArm64),
-        open: (uri) async {
-          opened = uri;
-          return true;
-        },
-      );
-      expect(
-        find.text(
-          current == '1.0.2'
-              ? 'New version $tag found'
-              : 'You are on the latest version',
-        ),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Download installer'));
-      await tester.pumpAndSettle();
-      expect(opened, Uri.parse('$base$arm'));
-      expect(find.byType(AlertDialog), findsNothing);
+  testWidgets('发现新版自动下载，校验完成且用户确认后才重启', (tester) async {
+    final verified = Completer<File>();
+    var downloads = 0;
+    var restarts = 0;
+    final controller = AppUpdateController(
+      currentVersion: '1.0.2',
+      check: () async => release(Abi.macosArm64),
+      download: (asset, progress) {
+        downloads++;
+        expect(asset.uri, Uri.parse('$base$armZip'));
+        progress(64);
+        return verified.future;
+      },
+      install: (_, _, _, quit) async => quit(),
+    );
+    await showUpdate(
+      tester,
+      current: '1.0.2',
+      check: controller.check,
+      controller: controller,
+      open: (_) => throw StateError('unexpected browser'),
+      quit: () async {
+        restarts++;
+      },
+    );
+    expect(find.textContaining('64%'), findsOneWidget);
+    expect(find.text('Restart and update'), findsNothing);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    verified.complete(File('verified-fixture'));
+    await tester.tap(find.text('check'));
+    await tester.pumpAndSettle();
+    expect(downloads, 1);
+    expect(restarts, 0);
+    await tester.tap(find.text('Restart and update'));
+    await tester.pumpAndSettle();
+    expect(restarts, 1);
+  });
+
+  testWidgets('同版本可手动重下 DMG', (tester) async {
+    Uri? opened;
+    await showUpdate(
+      tester,
+      current: '1.0.10+3',
+      check: () async => release(Abi.macosArm64),
+      open: (uri) async {
+        opened = uri;
+        return true;
+      },
+    );
+    expect(find.text('You are on the latest version'), findsOneWidget);
+    expect(find.text('Restart and update'), findsNothing);
+    await tester.tap(find.text('Download installer'));
+    await tester.pumpAndSettle();
+    expect(opened, Uri.parse('$base$arm'));
+  });
+
+  testWidgets('校验失败时不提供重启', (tester) async {
+    final controller = AppUpdateController(
+      currentVersion: '1.0.2',
+      check: () async => release(Abi.macosArm64),
+      download: (_, _) async => throw const FormatException('SHA-256'),
+    );
+    await showUpdate(
+      tester,
+      current: '1.0.2',
+      controller: controller,
+      check: controller.check,
+      open: (_) async => false,
+    );
+    expect(find.text('Restart and update'), findsNothing);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(find.textContaining('integrity check failed'), findsOneWidget);
+  });
+
+  test('安装预检失败清理临时包且不退出', () async {
+    final dir = await Directory.systemTemp.createTemp('anydeck-update-test-');
+    addTearDown(() async {
+      if (await dir.exists()) await dir.delete(recursive: true);
     });
-  }
+    final file = await File('${dir.path}/update.zip').create();
+    var quit = false;
+    final controller = AppUpdateController(
+      currentVersion: '1.0.1',
+      check: () async => release(Abi.macosArm64),
+      download: (_, _) async => file,
+      install: (_, _, _, _) async =>
+          throw const ProcessException('helper', [], '', 9),
+    );
+    await controller.checkForUpdate();
+    await controller.restart(() async {
+      quit = true;
+    });
+    expect(controller.phase, UpdatePhase.installFailed);
+    expect(quit, isFalse);
+    expect(await file.exists(), isFalse);
+  });
 
   testWidgets('开发版领先时不引导下载旧包', (tester) async {
     await showUpdate(
@@ -140,7 +243,7 @@ void main() {
       current: '1.0.2',
       check: () async {
         if (attempts++ == 0) throw const HttpException('test');
-        return release(Abi.macosArm64);
+        return release(Abi.macosArm64, files: [arm]);
       },
       open: (_) async => true,
     );
@@ -154,7 +257,7 @@ void main() {
   testWidgets('浏览器启动失败后保留可复制的真实下载地址', (tester) async {
     await showUpdate(
       tester,
-      current: '1.0.2',
+      current: '1.0.10',
       check: () async => release(Abi.macosArm64),
       open: (_) async => false,
     );
