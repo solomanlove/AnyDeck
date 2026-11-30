@@ -49,7 +49,6 @@ class DeviceGroupFilter extends ConsumerWidget {
       tooltip: context.l10n.t('deviceGroupFilter'),
       enabled: !data.isLoading,
       matchButtonWidth: true,
-      menuPadding: EdgeInsets.zero,
       onSelected: (value) {
         if (value == '__retry') {
           ref.invalidate(deviceGroupsProvider);

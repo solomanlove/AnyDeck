@@ -190,6 +190,9 @@ extension _SettingsTabWidgets on _SettingsTab {
       tooltip: '',
       // shape 只影响弹出菜单；触发按钮的水波纹必须单独匹配外框圆角。
       borderRadius: selectorRadius,
+      // 选项铺到外框，由菜单裁切首尾圆角，相邻选项的交界保持直角。
+      menuPadding: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       enabled: onChanged != null,
       position: alignMenu ? PopupMenuPosition.under : null,
       offset: alignMenu ? const Offset(0, 4) : const Offset(0, 34),

@@ -8,9 +8,9 @@
 | --- | --- | --- |
 | 设备管理「全部分组」下拉菜单 | Hover 和按压水波纹铺满整行，由菜单 **12 px** 圆角外框裁切。首项**上圆下直**，中间项四角为直角，末项**上直下圆**。菜单外层内边距为 **0**，菜单项内仍保留 **水平 16 px、垂直 8 px**，分隔线两端各留 **6 px**。 | [DeviceGroupFilter](../../lib/features/devices/widgets/device_group_filter.dart)、[DeviceWorkspacePopupMenu](../../lib/features/devices/widgets/device_workspace_popup_menu.dart)，`11f54953` |
 | 分组按钮和展开菜单 | 展开时以触发按钮的实际宽度为准，左右边缘齐平，窄窗换行和放大字号同样按实际布局计算。按钮和菜单项共用 **18 px** 图标、**10 px** 图文间距，菜单项最小高度 **40 px**。全部分组用打开的文件夹，平台分组用现有平台 Logo，自定义组用文件夹，选中勾放在右侧。 | [设备分组](adb-device-groups.md)，`712876d5`、`551c97a1` |
-| 「连接设备」下拉菜单 | 与分组共用 **12 px** 外框、主题边框和轻阴影。菜单基础宽度 **240 px**，普通菜单项最小高度 **40 px**，默认外层留白 **6 px**。从按钮下方展开，右边缘对齐，窗口过窄时受安全边距约束。使用 Wi-Fi、链接、用户组图标，底部 USB 说明用分隔线与操作项隔开。 | [设备墙与诊断](adb-device-workspace-diagnostics.md)，`2cc2a4b2`、`01236c9f` |
+| 「连接设备」下拉菜单 | 与分组共用 **12 px** 外框、主题边框和轻阴影。菜单基础宽度 **240 px**，普通菜单项最小高度 **40 px**，水波纹铺满整行。首项上圆下直，后两项四角为直角，底部圆角位于不可点击的 USB 说明区。从按钮下方展开，右边缘对齐，窗口过窄时受安全边距约束。使用 Wi-Fi、链接、用户组图标，底部 USB 说明用分隔线与操作项隔开。 | [设备墙与诊断](adb-device-workspace-diagnostics.md)，`2cc2a4b2`、`01236c9f` |
 | 设备列表操作列 | 共享、投屏、无线连接或断开、编辑使用 **4 px** 圆角矩形水波纹，图标四周保留 **8 px** 内边距。编辑图标与相邻投屏、连接图标共用主题主色。 | [设备身份与操作](adb-dashboard-device-identity.md)，`e80bcaca`、`1869edac`、`88670dc6` |
-| 设置页下拉选择器 | 触发按钮的外框、Hover 和水波纹共用 **8 px** 圆角。用 `Material` / `Ink` 承载背景和点击反馈，分别给触发按钮与弹出的菜单设置形状。 | [设置分类与选择器](adb-settings-organization.md)，`e5bf3cd3` |
+| 设置页下拉选择器 | 触发按钮的外框、Hover 和水波纹共用 **8 px** 圆角。用 `Material` / `Ink` 承载背景和点击反馈，弹出菜单的选项连续贴边，由 **10 px** 圆角外框裁切。语言、外观、主题色、传输码率、最大分辨率及前台 App 识别间隔均为首项上圆下直、中间项四角直、末项上直下圆。 | [设置分类与选择器](adb-settings-organization.md)，`e5bf3cd3` |
 | Dashboard 公共标题栏图标操作 | `DashboardHeaderActionButton` 使用 **30 px** 图标、**48 × 48 px** 点击区域、**10 px** 圆角水波纹，前景色由所在工具栏决定。设备管理的「刷新」使用中性细描边圆角按钮，图标在左，文字在右。 | [标题栏统一](adb-dashboard-header-bar-unification.md)，`ba11d7c6`、`4484aeb4` |
 
 ## 背景与状态配色

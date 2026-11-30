@@ -32,6 +32,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_adb_service.dart';
+import 'support/popup_menu_ink_expectations.dart';
 import 'support/settings_selector_expectations.dart';
 
 /// 两类快捷键标题必须各显示一次且位于内容控件（Card 内）之外。
@@ -350,7 +351,9 @@ void main() {
         final buttonRect = tester.getRect(selector);
         await tester.tap(selector);
         await tester.pumpAndSettle();
-        final menuRect = tester.getRect(find.byType(PopupMenuItem<int>).first);
+        final entries = find.byType(PopupMenuItem<int>);
+        expectPopupMenuInkBounds(tester, entries);
+        final menuRect = tester.getRect(entries.first);
         expect(menuRect.left, closeTo(buttonRect.left, 0.01));
         expect(menuRect.right, closeTo(buttonRect.right, 0.01));
         expect(menuRect.top, greaterThanOrEqualTo(buttonRect.bottom));

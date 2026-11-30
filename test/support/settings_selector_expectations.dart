@@ -4,6 +4,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'popup_menu_ink_expectations.dart';
+
 /// 在实际设置页检查按钮墨水层、Hover 与展开菜单，不触发设置值变更。
 Future<void> expectSettingsSelectorInk(WidgetTester tester) async {
   final selectors = [
@@ -35,6 +37,7 @@ Future<void> expectSettingsSelectorInk(WidgetTester tester) async {
       (widget) => widget is PopupMenuItem,
     );
     expect(menuItem, findsWidgets);
+    expectPopupMenuInkBounds(tester, menuItem);
     final menuRect = tester.getRect(menuItem.first);
     expect(menuRect.left, closeTo(buttonRect.left, 0.01));
     expect(menuRect.right, closeTo(buttonRect.right, 0.01));
