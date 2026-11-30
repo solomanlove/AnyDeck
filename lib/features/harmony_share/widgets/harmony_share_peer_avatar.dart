@@ -43,6 +43,7 @@ class HarmonySharePeerAvatar extends StatelessWidget {
     final logoAsset = switch (state.peer.protocol) {
       ShareTransferProtocol.huawei => AppIcons.huawei,
       ShareTransferProtocol.honor => AppIcons.honor,
+      ShareTransferProtocol.xiaomi => AppIcons.xiaomi,
     };
     final label = state.peer.name.isEmpty
         ? state.peer.address.address

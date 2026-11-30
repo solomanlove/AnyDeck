@@ -180,7 +180,10 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
     context: context,
     builder: (context) => AlertDialog(
       title: Text(context.l10n.t('harmonyShareHelp')),
-      content: Text(context.l10n.t('harmonyShareGuide')),
+      content: Text([
+        context.l10n.t('harmonyShareGuide'),
+        if (_service.supportsXiaomi) context.l10n.t('harmonyShareXiaomiGuide'),
+      ].join('\n\n')),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
@@ -198,7 +201,8 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
       children: [
         DashboardHeaderBar(
           title: context.l10n.t('harmonyShareTitle'),
-          subtitle: context.l10n.t('harmonyShareSubtitle'),
+          subtitle: context.l10n.t(_service.supportsXiaomi
+              ? 'harmonyShareSubtitleXiaomi' : 'harmonyShareSubtitle'),
           actions: [
             IconButton(
               tooltip: context.l10n.t('harmonyShareSettings'),
@@ -259,7 +263,8 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                context.l10n.t('harmonyShareHint'),
+                                context.l10n.t(_service.supportsXiaomi
+                                    ? 'harmonyShareHintXiaomi' : 'harmonyShareHint'),
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                             ],

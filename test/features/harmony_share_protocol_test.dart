@@ -104,6 +104,7 @@ void main() {
         for (final entry in {
           ShareTransferProtocol.huawei: AppIcons.huawei,
           ShareTransferProtocol.honor: AppIcons.honor,
+          ShareTransferProtocol.xiaomi: AppIcons.xiaomi,
         }.entries) {
           final avatar = find.byWidgetPredicate(
             (widget) =>

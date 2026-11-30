@@ -8,6 +8,7 @@ import 'share_batch_client.dart';
 import 'share_batch_sessions.dart';
 import 'share_core_sessions.dart';
 import 'share_local_name.dart';
+import 'share_local_instance.dart';
 import 'share_transfer_protocol.dart';
 
 export 'share_core_contract.dart';
@@ -27,6 +28,7 @@ class ShareCoreCapabilities {
     required this.maxFileBytes,
     this.directMode = false,
     this.honor = false,
+    this.xiaomi = false,
   });
 
   final bool discovery;
@@ -37,6 +39,7 @@ class ShareCoreCapabilities {
   final bool directMode;
   /// 独立实验能力；不提升生产send/receive声明。
   final bool honor;
+  final bool xiaomi;
 
   /// 仅接受与当前主仓库兼容的握手版本与明确声明的布尔能力。
   static ShareCoreCapabilities parse(String line) {
@@ -67,7 +70,8 @@ class ShareCoreCapabilities {
         experimental['max_local_name_bytes'] != ShareLocalName.maxBytes ||
         experimental['max_files'] != ShareBatchContract.maxFiles ||
         experimental['max_batch_bytes'] != ShareBatchContract.maxBytes ||
-        (experimental.containsKey('honor') && experimental['honor'] is! bool)) {
+        (experimental.containsKey('honor') && experimental['honor'] is! bool) ||
+        (experimental.containsKey('xiaomi') && experimental['xiaomi'] is! bool)) {
       throw const FormatException(
         'Incompatible experimental transfer contract',
       );
@@ -80,6 +84,7 @@ class ShareCoreCapabilities {
       maxFileBytes: experimental['max_file_bytes'] as int,
       directMode: experimental['direct_mode'] == true,
       honor: experimental['honor'] == true,
+      xiaomi: experimental['xiaomi'] == true,
     );
   }
 }
@@ -174,12 +179,14 @@ class ShareCoreClient {
         duration.inSeconds > 120) {
       throw const FormatException('Invalid Share Core discovery request');
     }
+    final capabilities = await probe();
     final process = await Process.start(_executable.path, const []);
     try {
       process.stdin.writeln(
         jsonEncode({
           'version': ShareCoreContract.version,
           'command': 'discover',
+          if (capabilities.xiaomi) 'local_instance_id': ShareLocalInstance.id,
           'local_name': localName,
           'local_ip': localAddress.address,
           'broadcast_ip': broadcastAddress.address,
@@ -198,7 +205,10 @@ class ShareCoreClient {
         }
         switch (value['event']) {
           case 'device':
-            yield ShareCorePeer.parse(value);
+            final peer = ShareCorePeer.parse(value);
+            if (peer.protocol != ShareTransferProtocol.xiaomi || capabilities.xiaomi) {
+              yield peer;
+            }
             break;
           case 'discovery_finished':
             return;
@@ -336,6 +346,7 @@ class ShareCoreClient {
       if (protocol == ShareTransferProtocol.honor && !capabilities.honor) {
         throw const FormatException('Share Core Honor unavailable');
       }
+      return capabilities.xiaomi;
     },
     launch: () => Process.start(_executable.path, const [],
       environment: const {'ANYDECK_SHARE_EXPERIMENTAL': '1'}),

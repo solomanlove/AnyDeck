@@ -7,6 +7,13 @@ extension _HarmonyShareReceiveEvents on HarmonyShareService {
     ShareCoreReceiveSession receiver,
   ) {
     if (_configuring) return;
+    // 旧版单文件接收器没有小米能力；只有本轮批次会话可以确认小米来件。
+    if (event['protocol'] == 'xiaomi' && !_supportsXiaomi) {
+      if (event['event'] == 'incoming_batch' || event['event'] == 'incoming_offer') {
+        receiver.decide(false);
+      }
+      return;
+    }
     switch (event['event']) {
       case 'discovery_ready':
         if (!_enabled || _closingWindows > 0 || _receiver != receiver || busy) return;

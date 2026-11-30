@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 part 'share_file_progress_session_cases.dart';
 part 'share_direct_mode_ipc_cases.dart';
+part 'share_xiaomi_ipc_cases.dart';
 part 'share_network_transition_session_cases.dart';
 part 'share_transfer_started_session_cases.dart';
 
@@ -64,6 +65,7 @@ class _BrokenProcess extends _Process {
 void main() {
   _fileProgressSessionCases();
   _directModeIpcCases();
+  _xiaomiIpcCases();
   _networkTransitionSessionCases();
   _transferStartedSessionCases();
   ShareBatchRequest request() => ShareBatchRequest([
@@ -88,7 +90,7 @@ void main() {
   };
   test('Honor批次协议贯穿IPC，兼容Huawei默认值不覆盖显式选择', () async {
     final process = _Process();
-    final client = ShareBatchClient(probe: () async {}, launch: () async => process);
+    final client = ShareBatchClient(probe: () async => false, launch: () async => process);
     final transfer = await client.send(request: request(), local: InternetAddress('192.0.2.1'),
       peer: InternetAddress('192.0.2.2'), port: 5700, protocol: ShareTransferProtocol.honor);
     final message = jsonDecode(utf8.decode(process.written)) as Map;
@@ -235,7 +237,7 @@ void main() {
     final process = _Process();
     var launches = 0;
     final client = ShareBatchClient(
-      probe: () async {},
+      probe: () async => false,
       launch: () async {
         launches++;
         return process;
@@ -277,7 +279,7 @@ void main() {
   test('stdin 写入失败会回收已经启动的发送进程', () async {
     final process = _BrokenProcess();
     final client = ShareBatchClient(
-      probe: () async {},
+      probe: () async => false,
       launch: () async => process,
     );
     await expectLater(
@@ -295,7 +297,7 @@ void main() {
     final root = await Directory.systemTemp.createTemp('batch-client-');
     final process = _Process();
     final client = ShareBatchClient(
-      probe: () async {},
+      probe: () async => false,
       launch: () async => process,
     );
     try {
@@ -331,6 +333,7 @@ void main() {
     final client = ShareBatchClient(
       probe: () async {
         touched = true;
+        return false;
       },
       launch: () async {
         touched = true;
@@ -356,7 +359,7 @@ void main() {
     var probes = 0;
     var launches = 0;
     final client = ShareBatchClient(
-      probe: () async { probes++; },
+      probe: () async { probes++; return false; },
       launch: () async { launches++; return _Process(); },
     );
     await expectLater(client.receive(

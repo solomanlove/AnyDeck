@@ -37,6 +37,8 @@ void main() {
             'harmonyShareSelectionLimit',
         const FormatException('Invalid local name'):
             'harmonyShareLocalNameInvalid',
+        const FormatException('Share Core Xiaomi unavailable'): 'harmonyShareCoreUnavailable',
+        StateError('Share Core send_failed: xiaomi xiaomi_transfer_failed'): 'harmonyShareXiaomiFailed',
         StateError('outbox_full'): 'harmonyShareOutboxFull',
         StateError('outbox_cancelling'): 'harmonyShareOutboxUnavailable',
         StateError('Settings active'): 'harmonyShareSettingsBusy',

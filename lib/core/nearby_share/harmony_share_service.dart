@@ -103,6 +103,8 @@ class HarmonyShareService extends ChangeNotifier {
   Timer? _windowTimer;
   Timer? _discoveryStartTimer;
   bool _discoveryReady = false;
+  bool _supportsXiaomi = false;
+  bool get supportsXiaomi => _supportsXiaomi;
   Future<void>? _startingWindow;
   Future<void>? _sending;
   int _windowRevision = 0;
@@ -260,6 +262,7 @@ class HarmonyShareService extends ChangeNotifier {
     if (!_enabled || busy || _configuring || _receiver != null || _closingWindows > 0) return;
     final revision = _windowRevision;
     error = null;
+    _supportsXiaomi = false;
     _discoveryReady = false;
     _changed();
     try {
@@ -294,6 +297,7 @@ class HarmonyShareService extends ChangeNotifier {
         await receiver.stop();
         return;
       }
+      _supportsXiaomi = receiver is ShareBatchReceiveSession && receiver.supportsXiaomi;
       _receiver = receiver;
       _watchDiscoveryStartup(receiver);
       _receiveDirectory = folder.path;
