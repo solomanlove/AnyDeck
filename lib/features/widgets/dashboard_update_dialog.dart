@@ -18,7 +18,7 @@ class DashboardUpdateDialog extends StatefulWidget {
     required this.openUri,
   });
 
-  /// 首页使用已查询的版本，自动恢复以前开始的下载，新任务由用户确认。
+  /// 首页使用已查询的版本及共享下载进度。
   final bool fromHome;
   final AppUpdateController controller;
   final Future<void> Function() quit;

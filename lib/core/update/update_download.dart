@@ -11,9 +11,6 @@ Future<UpdateDownloadStore> _store() async {
   return UpdateDownloadStore(Directory('${support.path}/updates'));
 }
 
-Future<bool> hasPendingUpdate(UpdateArchive asset) async =>
-    (await _store()).hasPending(asset);
-
 Future<File> downloadUpdate(
   UpdateArchive asset,
   void Function(int) progress,

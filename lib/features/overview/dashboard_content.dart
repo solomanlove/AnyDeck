@@ -141,6 +141,7 @@ extension _DashboardContent on _DashboardScreenState {
               children: [
                 HomeUpdatePrompt(
                   active: stackIndex == 0,
+                  automaticUpdates: settings.automaticUpdates,
                   canPresent: _startupPromptsFinished,
                   controller: ref.watch(appUpdateControllerProvider),
                   showUpdate: () => showDialog<void>(

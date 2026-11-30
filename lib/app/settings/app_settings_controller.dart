@@ -32,6 +32,7 @@ import '../window/sub_window_method_dispatcher.dart';
 
 part 'app_settings_broadcast.dart';
 part 'app_settings_appearance.dart';
+part 'app_settings_updates.dart';
 part 'app_settings_tool_paths.dart';
 part 'app_settings_mirror_presets.dart';
 part 'app_settings_notifications.dart';
@@ -50,7 +51,7 @@ final appSettingsProvider =
     );
 
 /// 负责加载和保存设置，并通过乐观更新保持 UI 响应。
-class AppSettingsController extends Notifier<AppSettings> with SettingsBroadcast, NotificationSettings, HarmonyNameSettings, HarmonyTransferSettings, MirrorPresetSettings, ShortcutSettings, ReceiverNameSettings, ToolPathSettings, AppearanceSettings {
+class AppSettingsController extends Notifier<AppSettings> with SettingsBroadcast, NotificationSettings, HarmonyNameSettings, HarmonyTransferSettings, MirrorPresetSettings, ShortcutSettings, ReceiverNameSettings, ToolPathSettings, AppearanceSettings, UpdateSettings {
   static const _languageKey = 'settings.language';
   static const _themeModeKey = 'settings.themeMode';
   static const _themeColorKey = 'settings.themeColor';
@@ -83,11 +84,19 @@ class AppSettingsController extends Notifier<AppSettings> with SettingsBroadcast
     // 先返回默认设置，SharedPreferences 读取完成后再覆盖真实值。
     _settingsLoaded = _load();
     unawaited(_initializeSettingsSynchronization(_handleSettingsCall));
-    return const AppSettings();
+    // 在读到用户偏好之前，不向更新服务器发出启动请求。
+    return const AppSettings(automaticUpdates: false);
   }
 
   Future<dynamic> _handleSettingsCall(MethodCall call) async {
     stdout.writeln('[SettingsController] _handleSettingsCall: method=${call.method}, args=${call.arguments}, currentWindowId=${ref.read(windowIdProvider)}');
+    if (call.method == _automaticUpdatesMethod && call.arguments is bool) {
+      await _settingsLoaded;
+      if (ref.mounted) {
+        state = state.copyWith(automaticUpdates: call.arguments as bool);
+      }
+      return null;
+    }
     if (call.method == 'update_theme_color') return _receiveThemeColor(call.arguments);
     if (call.method == 'resolve_receiver_names') {
       await ensureReceiverNames();
@@ -452,6 +461,7 @@ class AppSettingsController extends Notifier<AppSettings> with SettingsBroadcast
       harmonyShareReceiveDirectory: preferences.getString(HarmonySharePreferenceKeys.receiveDirectory) ?? '',
       harmonyShareLocalName: preferences.getString(HarmonySharePreferenceKeys.localName) ?? ShareLocalName.defaultName,
       harmonyShareDirectMode: preferences.getBool(HarmonySharePreferenceKeys.directMode) ?? false,
+      automaticUpdates: preferences.getBool(_automaticUpdatesKey) ?? true,
       launchAtStartup: launchAtStartup,
       showWindowShortcutKey: showWindowShortcutKey,
       mainWindowShortcut: decodeMainWindowShortcut(preferences.getString(mainWindowShortcutPreferenceKey)),

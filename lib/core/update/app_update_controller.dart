@@ -44,13 +44,11 @@ class AppUpdateController extends ChangeNotifier {
     this.currentVersion = appBuildVersion,
     this.check = AnyDeckRelease.latest,
     this.download = downloadUpdate,
-    this.hasPending = hasPendingUpdate,
     this.install = restartWithUpdate,
   });
 
   final String currentVersion;
   final Future<AnyDeckRelease> Function() check;
-  final Future<bool> Function(UpdateArchive) hasPending;
   final Future<File> Function(UpdateArchive, void Function(int)) download;
   final Future<void> Function(
     File,
@@ -76,29 +74,12 @@ class AppUpdateController extends ChangeNotifier {
     return 'v${found.version}';
   }
 
-  /// 首页只自动恢复用户已开始、且仍匹配当前 Release 的任务。
-  Future<void> checkOnHome() => _homeCheck ??= _handledHomePrompt
-      ? Future<void>.value()
-      : _checkAndResume();
-
-  Future<void> _checkAndResume() async {
-    await _refresh();
-    final asset = release?.archive;
-    if (_handledHomePrompt ||
-        phase != UpdatePhase.available ||
-        newVersion == null ||
-        asset == null) {
-      return;
-    }
-    try {
-      final pending = await hasPending(asset);
-      if (pending &&
-          !_handledHomePrompt &&
-          identical(release?.archive, asset)) {
-        unawaited(downloadAvailable());
-      }
-    } catch (error) {
-      debugPrint('AnyDeck update cache lookup failed: ${error.runtimeType}');
+  /// 每次启动只查询一次。查询返回时再次读取开关，避免关闭后开始新下载。
+  Future<void> checkOnHome({required bool Function() enabled}) async {
+    if (!enabled() || _handledHomePrompt) return;
+    await (_homeCheck ??= _refresh());
+    if (enabled() && !_handledHomePrompt) {
+      unawaited(downloadAvailable());
     }
   }
 

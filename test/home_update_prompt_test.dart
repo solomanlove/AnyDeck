@@ -20,6 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_adb_service.dart';
 import 'support/dashboard_test_environment.dart';
+import 'support/shortcut_test_fixture.dart';
 
 /// 测试使用官方 Release 的字段约定，隔离网络与设备扫描。
 AnyDeckRelease _release() => AnyDeckRelease.fromJson({
@@ -50,26 +51,25 @@ void main() {
           return _release();
         },
       );
-      await c.checkOnHome();
+      await c.checkOnHome(enabled: () => true);
       expect(c.takeHomePrompt(), isFalse);
       expect(c.newVersion, isNull);
     });
   }
 
-  test('首页自动恢复已开始的更新，与设置共享进度并等待重启确认', () async {
+  test('首页自动下载更新，与设置共享进度并等待重启确认', () async {
     final verified = Completer<File>();
     var downloads = 0;
     final c = AppUpdateController(
       currentVersion: '1.0.2',
       check: () async => _release(),
-      hasPending: (_) async => true,
       download: (_, progress) {
         downloads++;
         progress(50);
         return verified.future;
       },
     );
-    await c.checkOnHome();
+    await c.checkOnHome(enabled: () => true);
     expect(c.takeHomePrompt(), isTrue);
     expect(c.phase, UpdatePhase.downloading);
     expect(c.percent, 50);
@@ -81,12 +81,51 @@ void main() {
     expect(c.takeHomePrompt(), isFalse);
   });
 
+  test('关闭自动更新后首页跳过检查，仍可手动下载', () async {
+    var checks = 0;
+    final c = AppUpdateController(
+      currentVersion: '1.0.2',
+      check: () async {
+        checks++;
+        return _release();
+      },
+      download: (_, _) async => File('verified-fixture'),
+    );
+    await c.checkOnHome(enabled: () => false);
+    expect(checks, 0);
+    expect(c.takeHomePrompt(), isFalse);
+    await c.checkForUpdate();
+    expect(checks, 1);
+    expect(c.phase, UpdatePhase.ready);
+  });
+
+  test('查询期间关闭开关会阻止自动下载，再次开启可复用查询结果', () async {
+    final api = Completer<AnyDeckRelease>();
+    var enabled = true;
+    var downloads = 0;
+    final c = AppUpdateController(
+      currentVersion: '1.0.2',
+      check: () => api.future,
+      download: (_, _) async {
+        downloads++;
+        return File('verified-fixture');
+      },
+    );
+    final lookup = c.checkOnHome(enabled: () => enabled);
+    enabled = false;
+    api.complete(_release());
+    await lookup;
+    expect(downloads, 0);
+    enabled = true;
+    await c.checkOnHome(enabled: () => enabled);
+    expect(downloads, 1);
+  });
+
   test('首页和手动检查并发时只查询一次、下载一次并抑制重复弹窗', () async {
     final api = Completer<AnyDeckRelease>();
     var checks = 0;
     var downloads = 0;
     final c = AppUpdateController(
-      hasPending: (_) async => false,
       currentVersion: '1.0.2',
       check: () {
         checks++;
@@ -97,7 +136,11 @@ void main() {
         return File('verified-fixture');
       },
     );
-    final futures = [c.checkOnHome(), c.checkForUpdate(), c.checkForUpdate()];
+    final futures = [
+      c.checkOnHome(enabled: () => true),
+      c.checkForUpdate(),
+      c.checkForUpdate(),
+    ];
     api.complete(_release());
     await Future.wait(futures);
     expect(checks, 1);
@@ -113,7 +156,6 @@ void main() {
     final active = ValueNotifier(true);
     addTearDown(active.dispose);
     final controller = AppUpdateController(
-      hasPending: (_) async => false,
       currentVersion: '1.0.2',
       check: () {
         lookups++;
@@ -132,6 +174,7 @@ void main() {
             valueListenable: active,
             builder: (_, visible, _) => HomeUpdatePrompt(
               active: visible,
+              automaticUpdates: true,
               canPresent: true,
               controller: controller,
               showUpdate: () => showDialog<void>(
@@ -156,10 +199,6 @@ void main() {
     expect(find.byType(DashboardUpdateDialog), findsNothing);
     active.value = true;
     await tester.pumpAndSettle();
-    expect(find.text('Download update'), findsOneWidget);
-    expect(downloads, 0);
-    await tester.tap(find.text('Download update'));
-    await tester.pumpAndSettle();
     expect(lookups, 1);
     expect(downloads, 1);
     expect(find.text('Restart and update'), findsOneWidget);
@@ -170,11 +209,11 @@ void main() {
       tester.view.physicalSize = Size(width, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      SharedPreferences.setMockInitialValues({});
+      final platform = ShortcutPlatformMocks()..setUp();
+      addTearDown(platform.tearDown);
       var checks = 0;
       var downloads = 0;
       final updates = AppUpdateController(
-        hasPending: (_) async => false,
         currentVersion: '1.0.2',
         check: () async {
           checks++;
@@ -217,7 +256,7 @@ void main() {
         expect(find.text('New version v2.0.0 found'), findsOneWidget);
         expect(find.text('Installed version v1.0.2'), findsOneWidget);
         expect(find.text('Improved device discovery.'), findsOneWidget);
-        expect(downloads, 0);
+        expect(downloads, 1);
         await tester.tap(find.text('Later'));
         await tester.pumpAndSettle();
         expect(find.byTooltip('New version v2.0.0 found'), findsOneWidget);
@@ -235,11 +274,21 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(UpdateNoticeDot), findsNWidgets(2));
         expect(find.text('New version v2.0.0 found'), findsOneWidget);
+        final toggle = find.byKey(const ValueKey('automatic-updates-switch'));
+        await tester.ensureVisible(toggle);
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+        expect(
+          (await SharedPreferences.getInstance()).getBool(
+            'settings.automaticUpdates',
+          ),
+          isFalse,
+        );
         router.go('/devices');
         await tester.pumpAndSettle();
         expect(find.byType(DashboardUpdateDialog), findsNothing);
         expect(checks, 1);
-        expect(downloads, 0);
+        expect(downloads, 1);
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());
         container.dispose();
