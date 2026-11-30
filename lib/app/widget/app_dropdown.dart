@@ -12,7 +12,7 @@ DropdownStyleData _menuStyle(BorderRadius radius, Color? background) =>
 
 /// 普通下拉选择器。用 [items] 提供选项，[value] 与 [onChanged] 绑定当前值。
 /// [isExpanded] 控制按钮宽度，[icon] 和 [style] 沿用所在工具栏的样式，
-/// [dropdownColor] 和 [borderRadius] 只设置弹出菜单。
+/// [buttonPadding] 在按钮点击区域内部留白，[dropdownColor] 和 [borderRadius] 只设置弹出菜单。
 class AppDropdownButton<T> extends DropdownButton2<T> {
   AppDropdownButton({
     super.key,
@@ -22,9 +22,11 @@ class AppDropdownButton<T> extends DropdownButton2<T> {
     super.isExpanded,
     super.style,
     Widget icon = const Icon(Icons.arrow_drop_down),
+    EdgeInsetsGeometry? buttonPadding,
     Color? dropdownColor,
     BorderRadius borderRadius = AppThemeSizes.radiusLarge,
   }) : super(
+         buttonStyleData: ButtonStyleData(padding: buttonPadding),
          iconStyleData: IconStyleData(icon: icon),
          dropdownStyleData: _menuStyle(borderRadius, dropdownColor),
        );

@@ -281,8 +281,11 @@ class _SystemSettingsPanelState extends ConsumerState<_SystemSettingsPanel> {
   }
 
   Widget _animationRow(DeviceOverview overview) {
+    const buttonSize = Size(0, kMinInteractiveDimension);
     return _AdvancedSettingRow(
       label: context.l10n.t('animationScaleLabel'),
+      // 每次换行后按控件底边对齐，标签高度只占用选择器上方的空间。
+      controlAlignment: WrapCrossAlignment.end,
       controls: [
         _AnimationScaleDropdown(
           label: context.l10n.t('windowAnimationScale'),
@@ -306,6 +309,7 @@ class _SystemSettingsPanelState extends ConsumerState<_SystemSettingsPanel> {
           icon: const Icon(CupertinoIcons.bolt_slash),
           label: Text(context.l10n.t('disableAllAnimations')),
           style: FilledButton.styleFrom(
+            minimumSize: buttonSize,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             shape: const RoundedRectangleBorder(
               borderRadius: AppThemeSizes.radiusMedium,
@@ -316,7 +320,9 @@ class _SystemSettingsPanelState extends ConsumerState<_SystemSettingsPanel> {
         OutlinedButton.icon(
           icon: const Icon(CupertinoIcons.refresh),
           label: Text(context.l10n.t('resetAllAnimations')),
-          style: _displayActionStyle(context, primary: false),
+          style: _displayActionStyle(context, primary: false).copyWith(
+            minimumSize: const WidgetStatePropertyAll(buttonSize),
+          ),
           onPressed: () => _setAllAnimations(1),
         ),
       ],
