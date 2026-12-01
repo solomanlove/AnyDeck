@@ -124,3 +124,9 @@
 - macOS 检查系统与用户的 Applications 目录，并用有超时的 Spotlight 查询补充自定义安装位置。Android 也检查 Windows 常用安装目录和 Linux 启动器。iOS 优先查找 DEVELOPER_DIR 或 xcode-select 对应的完整 Xcode，选中 Command Line Tools 时继续查找 Xcode 应用包。
 - Android 使用 Device Manager 创建虚拟设备。Xcode 27 使用 Device Hub，旧版使用 Devices and Simulators。打开 IDE 失败后重新探测。相关测试以临时文件和启动替身覆盖状态切换、主窗口各平台标签和搜索。 [Android 官方指南](https://developer.android.com/studio/run/managing-avds) · [Apple Device Hub 指南](https://developer.apple.com/documentation/xcode/managing-your-simulated-and-physical-devices-in-device-hub) · [Apple 旧版模拟器指南](https://developer.apple.com/documentation/safari-developer-tools/adding-additional-simulators)
 - 主窗口布局回归固定 `androidStudioAppPathProvider` 的返回值。切换到无 AVD 的 Android 页时，空态可以结束加载，`pumpAndSettle` 无需等待宿主文件系统或 Spotlight。
+
+## macOS 独立 HarmonyOS Emulator CLI（2026-12-01）
+
+管理页从工具包的 `emulator/Emulator.app/Contents/emulator/Emulator` 调用 CLI。解析 AnyDeck 进程的 `PATH` 和 `~/development/command-line-tools/emulator`，通过应用包结构区分 Android 同名工具。实例清单使用 `-list -details` 的 JSON，目录按钮打开对应的 `instancePath`。CLI 返回 `[Empty]` 时提供创建指引，查询失败提供重试。缺少 CLI 时沿用旧配置目录扫描与 IDE 引导。
+
+选中实例后，启动按钮独立拉起 `-start <name>`，停止按钮执行 `-stop <name>`。停止命令在实例不存在时也可能返回退出码 0，因此两种操作均按名称回读 `isRunning` 并限时确认。

@@ -5,6 +5,7 @@ import 'package:any_deck/app/settings/app_settings_controller.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/core/adb/adb_environment_service.dart';
 import 'package:any_deck/core/adb/discovered_device.dart';
+import 'package:any_deck/core/emulator/harmony/deveco_emulator.dart';
 import 'package:any_deck/core/emulator/harmony/deveco_emulator_providers.dart';
 import 'package:any_deck/core/emulator/harmony/deveco_emulator_service.dart';
 import 'package:any_deck/core/emulator/ios/ios_simulator_providers.dart';
@@ -53,7 +54,9 @@ void main() {
         runningEmulatorCountsProvider.overrideWith((ref) => counts),
         emulatorListProvider.overrideWith((ref) async => []),
         emulatorConnectionsProvider.overrideWith((ref) async => {}),
-        devecoEmulatorsProvider.overrideWith((ref) async => []),
+        devecoEmulatorsProvider.overrideWith(
+          (ref) async => const DevEcoEmulatorInventory([]),
+        ),
         devecoEmulatorServiceProvider.overrideWithValue(
           const DevEcoEmulatorService(platform: TargetPlatform.macOS),
         ),

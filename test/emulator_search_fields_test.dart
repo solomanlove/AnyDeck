@@ -73,7 +73,7 @@ void main() {
             ),
             devecoEmulatorsProvider.overrideWith((ref) async {
               await scan.future;
-              return [if (hasEmulator) _devecoEmulator];
+              return DevEcoEmulatorInventory([if (hasEmulator) _devecoEmulator]);
             }),
             devecoEmulatorServiceProvider.overrideWithValue(
               const DevEcoEmulatorService(platform: TargetPlatform.macOS),
@@ -216,7 +216,7 @@ void main() {
                   ),
                   emulatorConnectionsProvider.overrideWith((ref) async => {}),
                   devecoEmulatorsProvider.overrideWith(
-                    (ref) async => [_devecoEmulator],
+                    (ref) async => DevEcoEmulatorInventory([_devecoEmulator]),
                   ),
                   iosSimulatorsProvider.overrideWith(
                     (ref) async => [_iosSimulator],
@@ -314,7 +314,7 @@ void main() {
           ProviderScope(
             overrides: [
               devecoEmulatorsProvider.overrideWith(
-                (ref) async => [_devecoEmulator],
+                (ref) async => DevEcoEmulatorInventory([_devecoEmulator]),
               ),
               iosSimulatorsProvider.overrideWith(
                 (ref) async => [_iosSimulator],

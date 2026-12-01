@@ -35,3 +35,11 @@ class DevEcoEmulator {
   /// 是否处于运行中状态
   bool get isRunning => state.toLowerCase() == 'running';
 }
+
+/// 同一次探测得到的实例和管理工具，空列表仍能区分 CLI 与旧目录扫描。
+class DevEcoEmulatorInventory {
+  const DevEcoEmulatorInventory(this.items, {this.cliPath});
+
+  final List<DevEcoEmulator> items;
+  final String? cliPath;
+}

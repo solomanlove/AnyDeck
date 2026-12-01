@@ -92,14 +92,14 @@ void main() {
             emulatorConnectionsProvider.overrideWith((ref) async => {}),
             emulatorLaunchProvider.overrideWith(_Launch.new),
             devecoEmulatorsProvider.overrideWith(
-              (ref) async => [
+              (ref) async => DevEcoEmulatorInventory([
                 const DevEcoEmulator(
                   name: 'DevEco Test',
                   apiVersion: 'API 12',
                   deviceType: 'Phone',
                   state: 'Stopped',
                 ),
-              ],
+              ]),
             ),
             iosSimulatorsProvider.overrideWith(
               (ref) async => [

@@ -73,14 +73,14 @@ void main() {
               },
             ),
             devecoEmulatorsProvider.overrideWith(
-              (ref) async => [
+              (ref) async => DevEcoEmulatorInventory([
                 DevEcoEmulator(
                   name: 'Audit DevEco',
                   apiVersion: 'API 12',
                   deviceType: 'Phone',
                   state: running ? 'Running' : 'Stopped',
                 ),
-              ],
+              ]),
             ),
             iosSimulatorsProvider.overrideWith(
               (ref) async => [

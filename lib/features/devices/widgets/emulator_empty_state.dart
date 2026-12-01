@@ -48,6 +48,23 @@ class _EmulatorEmptyStateState extends ConsumerState<EmulatorEmptyState> {
       return _buildProgress(l10n.t(guide.scanningKey));
     }
 
+    if (widget.platform == EmulatorPlatform.harmony) {
+      final inventory = ref.watch(devecoEmulatorsProvider);
+      final failed = inventory.hasError;
+      if (failed || inventory.value?.cliPath != null) {
+        return _buildMessage(
+          context,
+          title: l10n.t(failed ? 'devecoCliListFailed' : guide.noEmulatorsKey),
+          message: l10n.t(failed ? 'devecoCliRetryHint' : 'devecoCliCreateHint'),
+          action: FilledButton.icon(
+            icon: const Icon(Icons.refresh, size: 16),
+            label: Text(l10n.t(failed ? 'retry' : 'refresh')),
+            onPressed: () => ref.invalidate(devecoEmulatorsProvider),
+          ),
+        );
+      }
+    }
+
     // 开发工具的安装状态独立于真机连接和本地模拟器列表。
     final supportsDetection =
         widget.platform != EmulatorPlatform.harmony ||
