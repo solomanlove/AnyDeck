@@ -1,6 +1,6 @@
 /// 模拟器诊断和 AVD 配置释义；原始 key 始终保留，未知 key 使用通用名称。
 const emulatorConfigZh = {
-  "emulatorSearch": "搜索模拟器",
+  "emulatorSearch": "搜索 Android 模拟器",
   "emulatorReconnect": "重连 ADB",
   "emulatorColdBoot": "冷启动（不加载快照）",
   "emulatorStop": "关闭模拟器",
@@ -108,7 +108,7 @@ const emulatorConfigZh = {
 };
 
 const emulatorConfigEn = {
-  "emulatorSearch": "Search emulators",
+  "emulatorSearch": "Search Android emulators",
   "emulatorReconnect": "Reconnect ADB",
   "emulatorColdBoot": "Cold boot (skip snapshot)",
   "emulatorStop": "Stop emulator",

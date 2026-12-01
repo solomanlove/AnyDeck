@@ -9,10 +9,10 @@ final devecoEmulatorServiceProvider = Provider<DevEcoEmulatorService>((ref) {
 
 /// DevEco 模拟器列表异步状态 Provider
 final devecoEmulatorsProvider =
-    FutureProvider.autoDispose<List<DevEcoEmulator>>((ref) async {
-  final service = ref.watch(devecoEmulatorServiceProvider);
-  return service.fetchEmulators();
-});
+    FutureProvider.autoDispose<DevEcoEmulatorInventory>(
+  (ref) => ref.watch(devecoEmulatorServiceProvider).fetchEmulators(),
+  retry: (_, _) => null,
+);
 
 /// 仅在模拟器空态订阅，离开 HarmonyOS 标签后释放探测结果。
 final devecoStudioAppPathProvider = FutureProvider.autoDispose<String?>((ref) {

@@ -20,9 +20,17 @@ class _StudioService extends DevEcoEmulatorService {
   _StudioService({required this.detect, super.platform = TargetPlatform.macOS});
 
   final Future<String?> Function() detect;
+  final stateRequests = <(String, String, bool)>[];
+  final stateResult = Completer<bool>();
   final openResult = Completer<bool>();
   final openedPaths = <String?>[];
   var detectionCount = 0;
+
+  @override
+  Future<bool> setRunning(String cli, String name, {required bool running}) {
+    stateRequests.add((cli, name, running));
+    return stateResult.future;
+  }
 
   @override
   Future<String?> findDevEcoStudio() {
@@ -53,6 +61,7 @@ Future<void> _pumpView(
   required _StudioService service,
   required _BrowserLauncher browser,
   required Future<List<DevEcoEmulator>> Function() scan,
+  String? cliPath,
   String language = 'zh',
   Brightness brightness = Brightness.light,
   Size viewport = const Size(320, 450),
@@ -65,7 +74,9 @@ Future<void> _pumpView(
     ProviderScope(
       overrides: [
         devecoEmulatorServiceProvider.overrideWithValue(service),
-        devecoEmulatorsProvider.overrideWith((ref) => scan()),
+        devecoEmulatorsProvider.overrideWith(
+          (ref) async => DevEcoEmulatorInventory(await scan(), cliPath: cliPath),
+        ),
         hostPlatformServiceProvider.overrideWithValue(browser),
       ],
       child: MaterialApp(
@@ -171,6 +182,96 @@ void main() {
       findsOneWidget,
     );
     expect(browser.openedUris, isEmpty);
+  });
+
+  testWidgets('仅装 CLI 且没有实例时显示创建指引，刷新后展示实例', (tester) async {
+    final service = _StudioService(detect: () async => null);
+    var refresh = false;
+    await _pumpView(
+      tester,
+      service: service,
+      browser: _BrowserLauncher(),
+      viewport: const Size(800, 700),
+      cliPath: '/tools/Emulator',
+      scan: () async => [
+        if (refresh)
+          const DevEcoEmulator(
+            name: 'Test Phone',
+            apiVersion: '26',
+            deviceType: 'phone',
+            state: 'Stopped',
+          ),
+      ],
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Emulator -create'), findsOneWidget);
+    expect(find.text('下载 DevEco Studio'), findsNothing);
+    refresh = true;
+    await tester.tap(find.widgetWithText(FilledButton, '刷新'));
+    await tester.pumpAndSettle();
+    expect(find.text('Test Phone'), findsOneWidget);
+    expect(find.byTooltip('打开 DevEco Studio'), findsNothing);
+    expect(service.detectionCount, 0);
+  });
+
+  for (final running in [true, false]) {
+    testWidgets('CLI 实例从工具栏提交${running ? "启动" : "停止"}并刷新', (tester) async {
+      final service = _StudioService(detect: () async => null);
+      var wasRunning = !running;
+      const cli = '/tools/Emulator';
+      await _pumpView(
+        tester,
+        service: service,
+        browser: _BrowserLauncher(),
+        viewport: const Size(850, 700),
+        cliPath: cli,
+        scan: () async => [
+          DevEcoEmulator(
+            name: 'Test Phone',
+            apiVersion: '26',
+            deviceType: 'phone',
+            state: wasRunning ? 'Running' : 'Stopped',
+          ),
+        ],
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Test Phone'));
+      await tester.pump();
+      final action = running
+          ? find.widgetWithText(FilledButton, '启动')
+          : find.widgetWithText(OutlinedButton, '停止');
+      await tester.tap(action);
+      await tester.pump();
+      expect(service.stateRequests, [(cli, 'Test Phone', running)]);
+      expect(tester.widget<ButtonStyleButton>(action).onPressed, isNull);
+      wasRunning = running;
+      service.stateResult.complete(true);
+      await tester.pumpAndSettle();
+      expect(find.text(running ? '已运行' : '已停止'), findsOneWidget);
+      expect(service.detectionCount, 0);
+    });
+  }
+
+  testWidgets('CLI 读取失败时可重试并跳过 IDE 安装提示', (tester) async {
+    final service = _StudioService(detect: () async => null);
+    var failed = true;
+    await _pumpView(
+      tester,
+      service: service,
+      browser: _BrowserLauncher(),
+      cliPath: '/tools/Emulator',
+      scan: () async {
+        if (failed) throw const FormatException();
+        return [];
+      },
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('读取 HarmonyOS 模拟器列表失败'), findsOneWidget);
+    failed = false;
+    await tester.tap(find.widgetWithText(FilledButton, '重试'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Emulator -create'), findsOneWidget);
+    expect(service.detectionCount, 0);
   });
 
   testWidgets('其他平台显示通用安装引导', (tester) async {

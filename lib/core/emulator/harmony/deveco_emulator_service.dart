@@ -1,35 +1,164 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
 import '../../process/bounded_process.dart';
+import '../../process/posix_executable_access.dart';
 import '../emulator_ide_service.dart';
 import 'deveco_emulator.dart';
 
 /// 华为 DevEco 模拟器管理服务。
 class DevEcoEmulatorService {
   const DevEcoEmulatorService({
-    this._runProcess = runBoundedProcess,
+    this._runProcess = _runCommand,
+    this._startDetached = _launch,
     this._platform,
+    this._environment,
     this._applicationDirectories,
   });
 
   static const _appNames = ['DevEco-Studio', 'DevEco Studio'];
   final EmulatorIdeCommandRunner _runProcess;
+  final Future<void> Function(String, List<String>) _startDetached;
+
+  static Future<void> _launch(String cli, List<String> args) async {
+    await Process.start(cli, args, mode: ProcessStartMode.detached);
+  }
+
+  // 每条实例详情包含屏幕与镜像配置，多台实例可能超过默认的 64 KiB。
+  static Future<ProcessResult> _runCommand(
+    String cli,
+    List<String> args, {
+    required Duration timeout,
+  }) => runBoundedProcess(
+    cli,
+    args,
+    timeout: timeout,
+    maxOutputBytes: 4 * 1024 * 1024,
+  );
+
   final TargetPlatform? _platform;
+  final Map<String, String>? _environment;
+  Map<String, String> get _env => _environment ?? Platform.environment;
   final List<String>? _applicationDirectories;
 
   /// 只有 macOS 使用应用包和 Spotlight 探测。
   bool get supportsStudioDetection =>
       (_platform ?? defaultTargetPlatform) == TargetPlatform.macOS;
 
-  /// 扫描并获取本地 DevEco 模拟器列表
-  Future<List<DevEcoEmulator>> fetchEmulators() async {
+  /// 使用独立 Command Line Tools 查询实例，缺少 CLI 时兼容旧目录布局。
+  Future<DevEcoEmulatorInventory> fetchEmulators() async {
+    final cli = await _findCli();
+    if (cli == null) return DevEcoEmulatorInventory(await _scanDirectories());
+
+    return DevEcoEmulatorInventory(await _listInstances(cli), cliPath: cli);
+  }
+
+  Future<List<DevEcoEmulator>> _listInstances(String cli) async {
+    final result = await _runProcess(cli, [
+      '-list',
+      '-details',
+    ], timeout: const Duration(seconds: 15));
+    if (result.exitCode != 0) {
+      throw ProcessException(
+        cli,
+        ['-list', '-details'],
+        result.stderr.toString(),
+        result.exitCode,
+      );
+    }
+    final output = result.stdout.toString().trim();
+    // 真实 CLI 在没有实例时输出 [Empty]，有实例时返回 JSON 数组。
+    final rows = output == '[Empty]' ? [] : jsonDecode(output);
+    if (rows is! List) throw const FormatException('Expected emulator list');
+    final items = <DevEcoEmulator>[];
+    for (final row in rows) {
+      if (row is! Map ||
+          row['name'] is! String ||
+          (row['name'] as String).trim().isEmpty) {
+        throw const FormatException('Missing emulator name');
+      }
+      items.add(
+        DevEcoEmulator(
+          id: row['uuid'] as String?,
+          name: row['name'] as String,
+          apiVersion: (row['os.osVersion'] ?? row['os.apiVersion'] ?? '—')
+              .toString(),
+          deviceType: (row['deviceType'] ?? '—').toString(),
+          state: switch (row['isRunning'].toString().toLowerCase()) {
+            'true' => 'Running',
+            'false' => 'Stopped',
+            _ => 'Unknown',
+          },
+          configPath: row['instancePath'] as String?,
+        ),
+      );
+    }
+    return items;
+  }
+
+  /// 定位 macOS 工具包内真正的可执行文件，避免误选同名 Android emulator。
+  Future<String?> _findCli() async {
+    if (!supportsStudioDetection) return null;
+    final dirs = <String>{
+      for (final dir in (_env['PATH'] ?? '').split(':'))
+        if (dir.startsWith('/')) ...[
+          dir,
+          if (dir.endsWith('/bin')) '${Directory(dir).parent.path}/emulator',
+        ],
+      if (_env['HOME'] case final home? when home.isNotEmpty)
+        '$home/development/command-line-tools/emulator',
+    };
+    for (final dir in dirs) {
+      final path = '$dir/Emulator.app/Contents/emulator/Emulator';
+      if (await File(path).exists() && canExecutePosixFile(path)) return path;
+    }
+    return null;
+  }
+
+  /// 通过列出该实例的同一 CLI 提交启停请求，实例名称作为单个参数传递。
+  Future<bool> setRunning(
+    String cli,
+    String name, {
+    required bool running,
+  }) async {
+    try {
+      if (running) {
+        // 模拟器窗口可能长期存活，启动后独立于 AnyDeck 和探测命令的超时。
+        await _startDetached(cli, ['-start', name]);
+      } else {
+        final result = await _runProcess(cli, [
+          '-stop',
+          name,
+        ], timeout: const Duration(seconds: 15));
+        if (result.exitCode != 0) return false;
+      }
+      // CLI 停止失败时也可能返回 0，按实例状态确认结果。
+      final expected = running ? 'Running' : 'Stopped';
+      final elapsed = Stopwatch()..start();
+      do {
+        final instances = await _listInstances(cli);
+        final instance = instances
+            .where((item) => item.name == name)
+            .firstOrNull;
+        if (instance == null) return false;
+        if (instance.state == expected) return true;
+        await Future<void>.delayed(const Duration(seconds: 1));
+      } while (elapsed.elapsed < const Duration(seconds: 15));
+      return false;
+    } on Exception catch (error) {
+      debugPrint('DevEco emulator command failed: $error');
+      return false;
+    }
+  }
+
+  Future<List<DevEcoEmulator>> _scanDirectories() async {
     final List<DevEcoEmulator> emulators = [];
 
     try {
       // 1. 扫描 DevEco 常见模拟器镜像/配置目录
-      final userHome = Platform.environment['HOME'] ?? '';
+      final userHome = _env['HOME'] ?? '';
       final candidateDirs = [
         Directory('$userHome/Library/Huawei/Sdk/hmscore/emulator'),
         Directory('$userHome/Library/Huawei/Sdk/openharmony/emulator'),

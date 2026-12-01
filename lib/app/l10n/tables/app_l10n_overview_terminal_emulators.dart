@@ -131,8 +131,12 @@ const overviewTerminalEmulatorsZh = {
   'androidEmulatorInstallHint': '安装 Android Studio 后，在 Device Manager 中创建虚拟设备并下载系统镜像。',
   'androidEmulatorConfigureHint': '在 Android Studio 中打开 Device Manager，选择 + → Create Virtual Device，再选择设备型号和系统镜像。',
   'devecoScanningEmulators': '正在扫描 DevEco 模拟器...',
+  'devecoStateUnconfirmed': '未能确认模拟器已切换到目标状态，请刷新列表。',
+  'devecoCliListFailed': '读取 HarmonyOS 模拟器列表失败',
+  'devecoCliRetryHint': '请检查 Emulator -list -details 是否能正常执行，然后重试。',
+  'devecoCliCreateHint': '已检测到 HarmonyOS Emulator CLI。使用 Emulator -create 创建实例后刷新列表。',
   'devecoNoLocalEmulators': '未发现本地 HarmonyOS 模拟器',
-  'devecoInstallStudioHint': '如需使用 HarmonyOS 模拟器，请先安装 DevEco Studio，再在设备管理器中配置本地模拟器。',
+  'devecoInstallStudioHint': '可使用 HarmonyOS Command Line Tools，也可安装 DevEco Studio 并在设备管理器中配置模拟器。',
   'devecoConfigureEmulatorHint': '在 DevEco Studio 的 Tools → Device Manager 中下载镜像并配置本地模拟器。',
   'devecoEmulatorSearch': '搜索 DevEco 模拟器...',
   'devecoEmulatorNoMatches': '未发现 DevEco 本地模拟器',
@@ -350,9 +354,13 @@ const overviewTerminalEmulatorsEn = {
   'androidEmulatorConfigureHint':
       'In Android Studio, open Device Manager and select + → Create Virtual Device. Then choose a device model and a system image.',
   'devecoScanningEmulators': 'Scanning for DevEco emulators...',
+  'devecoStateUnconfirmed': 'Could not confirm the emulator state. Refresh the list to check.',
+  'devecoCliListFailed': 'Could not read the HarmonyOS emulator list',
+  'devecoCliRetryHint': 'Check that Emulator -list -details runs successfully, then retry.',
+  'devecoCliCreateHint': 'HarmonyOS Emulator CLI detected. Create an instance with Emulator -create, then refresh.',
   'devecoNoLocalEmulators': 'No local HarmonyOS emulators found',
   'devecoInstallStudioHint':
-      'To use a HarmonyOS emulator, install DevEco Studio and configure a local emulator in Device Manager.',
+      'Use HarmonyOS Command Line Tools or install DevEco Studio and configure an emulator in Device Manager.',
   'devecoConfigureEmulatorHint':
       'In DevEco Studio, go to Tools → Device Manager to download a system image and configure a local emulator.',
   'devecoEmulatorSearch': 'Search DevEco emulators...',

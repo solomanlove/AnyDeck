@@ -26,6 +26,7 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
   final TextEditingController _searchController = TextEditingController();
   String _filter = '';
   String? _selectedName;
+  bool _changingState = false;
 
   String get _openStudioLabel =>
       context.l10n.t('emulatorIdeOpen').replaceAll('{ide}', 'DevEco Studio');
@@ -43,8 +44,9 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
     final isDark = theme.brightness == Brightness.dark;
     final emulatorsAsync = ref.watch(devecoEmulatorsProvider);
 
-    final allItems = emulatorsAsync.value ?? [];
-    if (allItems.isEmpty) {
+    final cli = emulatorsAsync.value?.cliPath;
+    final allItems = emulatorsAsync.value?.items ?? const <DevEcoEmulator>[];
+    if (allItems.isEmpty || emulatorsAsync.hasError) {
       return EmulatorEmptyState(
         platform: EmulatorPlatform.harmony,
         isScanning: emulatorsAsync.isLoading,
@@ -122,16 +124,18 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 13, color: Colors.grey),
                   ),
-                  const SizedBox(height: 20),
-                  FilledButton.icon(
-                    icon: const Icon(Icons.launch, size: 16),
-                    label: Text(_openStudioLabel),
-                    onPressed: _openDevEcoStudio,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                  if (cli == null) ...[
+                    const SizedBox(height: 20),
+                    FilledButton.icon(
+                      icon: const Icon(Icons.launch, size: 16),
+                      label: const Text(_openStudioLabel),
+                      onPressed: _openDevEcoStudio,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -140,7 +144,11 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
           content = _buildTable(context, filtered, isDark);
         }
 
-        final toolbar = _buildToolbar(context, selectedEmu);
+        final toolbar = _buildToolbar(
+          context,
+          emulatorsAsync.isLoading ? null : selectedEmu,
+          cli,
+        );
         return Column(
           children: [
             Padding(
@@ -167,7 +175,11 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
     );
   }
 
-  Widget _buildToolbar(BuildContext context, DevEcoEmulator? selected) {
+  Widget _buildToolbar(
+    BuildContext context,
+    DevEcoEmulator? selected,
+    String? cli,
+  ) {
     final l10n = context.l10n;
     return Wrap(
       spacing: 8,
@@ -175,11 +187,13 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
       children: [
         FilledButton.icon(
           icon: const Icon(CupertinoIcons.play_arrow, size: 16),
-          label: Text(l10n.t('deviceWorkspaceStartEmulator')),
-          onPressed: selected != null && !selected.isRunning
-              ? () {
-                  AppToast.show(context, l10n.t('devecoEmulatorStartHint'));
-                }
+          label: const Text(l10n.t('deviceWorkspaceStartEmulator')),
+          onPressed: selected != null &&
+                  selected.state == 'Stopped' &&
+                  !_changingState
+              ? () => cli == null
+                  ? _openDevEcoStudio()
+                  : _setRunning(cli, selected.name, true)
               : null,
           style: FilledButton.styleFrom(
             backgroundColor: Theme.of(context).colorScheme.primary,
@@ -189,11 +203,11 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
         ),
         OutlinedButton.icon(
           icon: const Icon(CupertinoIcons.stop, size: 16),
-          label: Text(l10n.t('stop')),
-          onPressed: selected != null && selected.isRunning
-              ? () {
-                  AppToast.show(context, l10n.t('devecoEmulatorStopping'));
-                }
+          label: const Text(l10n.t('stop')),
+          onPressed: selected != null && selected.isRunning && !_changingState
+              ? () => cli == null
+                  ? _openDevEcoStudio()
+                  : _setRunning(cli, selected.name, false)
               : null,
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -210,11 +224,12 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             ),
           ),
-        IconButton(
-          tooltip: _openStudioLabel,
-          icon: const Icon(Icons.open_in_new, size: 20),
-          onPressed: _openDevEcoStudio,
-        ),
+        if (cli == null)
+          IconButton(
+            tooltip: _openStudioLabel,
+            icon: const Icon(Icons.open_in_new, size: 20),
+            onPressed: _openDevEcoStudio,
+          ),
         IconButton(
           tooltip: l10n.t('emulatorListRefresh'),
           icon: const Icon(CupertinoIcons.refresh, size: 20),
@@ -306,9 +321,11 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
                 Expanded(
                   flex: 1,
                   child: Text(
-                    l10n.t(
-                      item.isRunning ? 'emulatorListRunning' : 'emulatorListStopped',
-                    ),
+                    switch (item.state) {
+                      'Running' => l10n.t('emulatorListRunning'),
+                      'Stopped' => l10n.t('emulatorListStopped'),
+                      _ => '—',
+                    },
                     style: TextStyle(
                       fontSize: 12,
                       color: item.isRunning
@@ -336,6 +353,59 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
         );
       },
     );
+  }
+
+  Widget _buildTableHeader(BuildContext context) {
+    final headerStyle = Theme.of(context).textTheme.titleSmall?.copyWith(
+      fontSize: 12,
+      fontWeight: FontWeight.bold,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+
+    return Container(
+      height: 48,
+      decoration: BoxDecoration(
+        color: Theme.of(
+          context,
+        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+        border: Border(
+          bottom: BorderSide(
+            color: Theme.of(context).dividerColor.withValues(alpha: 0.5),
+            width: 1,
+          ),
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 28),
+      child: Row(
+        children: [
+          const SizedBox(width: 20),
+          Expanded(flex: 3, child: Text('模拟器名称', style: headerStyle)),
+          Expanded(flex: 2, child: Text('系统 / API 版本', style: headerStyle)),
+          Expanded(flex: 2, child: Text('设备类型', style: headerStyle)),
+          Expanded(flex: 1, child: Text('状态', style: headerStyle)),
+          SizedBox(width: 48, child: Text('操作', style: headerStyle)),
+        ],
+      ),
+    );
+  }
+
+  /// 命令提交后重新读取 CLI 状态，避免按钮根据猜测切换。
+  Future<void> _setRunning(String cli, String name, bool running) async {
+    if (_changingState) return;
+    setState(() => _changingState = true);
+    try {
+      final ok = await ref
+          .read(devecoEmulatorServiceProvider)
+          .setRunning(cli, name, running: running);
+      if (!mounted) return;
+      final key = ok
+          ? (running ? 'startSuccess' : 'stopSuccess')
+          : 'devecoStateUnconfirmed';
+      AppToast.show(context, context.l10n.t(key), isError: !ok);
+      ref.invalidate(devecoEmulatorsProvider);
+    } finally {
+      if (mounted) setState(() => _changingState = false);
+    }
   }
 
   Future<void> _openDevEcoStudio() async {
