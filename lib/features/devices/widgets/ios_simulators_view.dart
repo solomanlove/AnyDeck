@@ -11,6 +11,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/emulator/ios/ios_simulator.dart';
 import '../../../core/emulator/ios/ios_simulator_providers.dart';
 import 'emulator_empty_state.dart';
+import 'emulator_list_table_header.dart';
 import 'emulator_platform_tabs.dart';
 
 /// iOS Xcode 模拟器独立管理视图。
@@ -37,6 +38,7 @@ class _IosSimulatorsViewState extends ConsumerState<IosSimulatorsView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final simulatorsAsync = ref.watch(iosSimulatorsProvider);
@@ -88,7 +90,7 @@ class _IosSimulatorsViewState extends ConsumerState<IosSimulatorsView> {
                       },
                     )
                   : null,
-              hintText: '搜索 iOS 模拟器...',
+              hintText: l10n.t('iosSimulatorSearch'),
               border: const OutlineInputBorder(
                 borderRadius: AppThemeSizes.radiusNavigation,
               ),
@@ -104,13 +106,18 @@ class _IosSimulatorsViewState extends ConsumerState<IosSimulatorsView> {
               children: [
                 buildPlatformIcon(PlatformDistributionType.ios, size: 48),
                 const SizedBox(height: 12),
-                const Text(
-                  '未发现 iOS 模拟器',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                Text(
+                  l10n.t('iosSimulatorNoMatches'),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '没有匹配 "$_filter" 的模拟器',
+                  l10n
+                      .t('emulatorSearchNoMatches')
+                      .replaceAll('{query}', _filter),
                   style: const TextStyle(fontSize: 13, color: Colors.grey),
                 ),
               ],
@@ -181,7 +188,7 @@ class _IosSimulatorsViewState extends ConsumerState<IosSimulatorsView> {
         ),
         OutlinedButton.icon(
           icon: const Icon(CupertinoIcons.stop, size: 16),
-          label: const Text('停止'),
+          label: Text(l10n.t('stop')),
           onPressed: hasSelection && isBooted && !_isActionBusy
               ? () => _shutdownSimulator(selected)
               : null,
@@ -191,7 +198,7 @@ class _IosSimulatorsViewState extends ConsumerState<IosSimulatorsView> {
         ),
         OutlinedButton.icon(
           icon: const Icon(CupertinoIcons.delete, size: 16),
-          label: const Text('抹掉数据'),
+          label: Text(l10n.t('iosSimulatorEraseData')),
           onPressed: hasSelection && !isBooted && !_isActionBusy
               ? () => _eraseSimulator(selected)
               : null,
@@ -205,7 +212,7 @@ class _IosSimulatorsViewState extends ConsumerState<IosSimulatorsView> {
           onPressed: _isActionBusy ? null : () => _openSimulator(null),
         ),
         IconButton(
-          tooltip: '刷新列表',
+          tooltip: l10n.t('emulatorListRefresh'),
           icon: const Icon(CupertinoIcons.refresh, size: 20),
           onPressed: () => ref.invalidate(iosSimulatorsProvider),
         ),
@@ -214,11 +221,21 @@ class _IosSimulatorsViewState extends ConsumerState<IosSimulatorsView> {
   }
 
   Widget _buildTable(BuildContext context, List<IosSimulator> list, bool isDark) {
+    final l10n = context.l10n;
     return ListView.builder(
       itemCount: list.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) {
-          return _buildTableHeader(context);
+          return const EmulatorListTableHeader(
+            columns: [
+              (labelKey: 'iosSimulatorNameCol', flex: 3),
+              (labelKey: 'iosSimulatorRuntimeCol', flex: 2),
+              (labelKey: 'emulatorStatusCol', flex: 1),
+              (labelKey: 'storageUsed', flex: 1),
+              (labelKey: 'iosSimulatorUdidCol', flex: 3),
+            ],
+            actionsWidth: 80,
+          );
         }
         final item = list[index - 1];
         final isSelected = item.udid == _selectedUdid;
@@ -285,7 +302,9 @@ class _IosSimulatorsViewState extends ConsumerState<IosSimulatorsView> {
                 Expanded(
                   flex: 1,
                   child: Text(
-                    item.isBooted ? '已运行' : '已停止',
+                    l10n.t(
+                      item.isBooted ? 'emulatorListRunning' : 'emulatorListStopped',
+                    ),
                     style: TextStyle(
                       fontSize: 12,
                       color: item.isBooted
@@ -321,11 +340,14 @@ class _IosSimulatorsViewState extends ConsumerState<IosSimulatorsView> {
                       ),
                       IconButton(
                         icon: const Icon(CupertinoIcons.doc_on_doc, size: 14),
-                        tooltip: '复制 UDID',
+                        tooltip: l10n.t('iosSimulatorCopyUdid'),
                         splashRadius: 16,
                         onPressed: () {
                           Clipboard.setData(ClipboardData(text: item.udid));
-                          AppToast.show(context, 'UDID 已复制到剪贴板');
+                          AppToast.show(
+                            context,
+                            l10n.t('iosSimulatorUdidCopied'),
+                          );
                         },
                       ),
                     ],
@@ -339,7 +361,7 @@ class _IosSimulatorsViewState extends ConsumerState<IosSimulatorsView> {
                       IconButton(
                         icon: Icon(CupertinoIcons.play_circle,
                             color: Theme.of(context).colorScheme.primary, size: 20),
-                        tooltip: context.l10n.t('iosSimulatorStart'),
+                        tooltip: l10n.t('iosSimulatorStart'),
                         onPressed: _isActionBusy
                             ? null
                             : () => _openSimulator(item),
@@ -348,7 +370,7 @@ class _IosSimulatorsViewState extends ConsumerState<IosSimulatorsView> {
                       IconButton(
                         icon: const Icon(CupertinoIcons.stop_circle,
                             color: Colors.orange, size: 20),
-                        tooltip: '停止',
+                        tooltip: l10n.t('stop'),
                         onPressed: _isActionBusy
                             ? null
                             : () => _shutdownSimulator(item),
@@ -356,7 +378,7 @@ class _IosSimulatorsViewState extends ConsumerState<IosSimulatorsView> {
                     if (item.dataPath != null)
                       IconButton(
                         icon: const Icon(CupertinoIcons.folder, size: 20),
-                        tooltip: '打开数据沙盒目录',
+                        tooltip: l10n.t('iosSimulatorOpenDataFolder'),
                         onPressed: () => ref
                             .read(iosSimulatorServiceProvider)
                             .openDataFolder(item.dataPath!),
@@ -368,41 +390,6 @@ class _IosSimulatorsViewState extends ConsumerState<IosSimulatorsView> {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildTableHeader(BuildContext context) {
-    final headerStyle = Theme.of(context).textTheme.titleSmall?.copyWith(
-      fontSize: 12,
-      fontWeight: FontWeight.bold,
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
-
-    return Container(
-      height: 48,
-      decoration: BoxDecoration(
-        color: Theme.of(
-          context,
-        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-        border: Border(
-          bottom: BorderSide(
-            color: Theme.of(context).dividerColor.withValues(alpha: 0.5),
-            width: 1,
-          ),
-        ),
-      ),
-      padding: AppThemeSizes.emulatorTablePadding,
-      child: Row(
-        children: [
-          const SizedBox(width: 20),
-          Expanded(flex: 3, child: Text('模拟器名称', style: headerStyle)),
-          Expanded(flex: 2, child: Text('运行时系统', style: headerStyle)),
-          Expanded(flex: 1, child: Text('状态', style: headerStyle)),
-          Expanded(flex: 1, child: Text('存储占用', style: headerStyle)),
-          Expanded(flex: 3, child: Text('UDID', style: headerStyle)),
-          SizedBox(width: 80, child: Text('操作', style: headerStyle)),
-        ],
-      ),
     );
   }
 
@@ -441,32 +428,30 @@ class _IosSimulatorsViewState extends ConsumerState<IosSimulatorsView> {
   Future<void> _shutdownSimulator(IosSimulator sim) async {
     setState(() => _isActionBusy = true);
     final ok = await ref.read(iosSimulatorServiceProvider).shutdownSimulator(sim.udid);
-    if (mounted) {
-      setState(() => _isActionBusy = false);
-      if (ok) {
-        AppToast.show(context, '${sim.name} 已关闭');
-        ref.invalidate(iosSimulatorsProvider);
-      } else {
-        AppToast.show(context, '关闭 ${sim.name} 失败', isError: true);
-      }
-    }
+    _finishAction(
+      sim,
+      ok ? 'iosSimulatorStopped' : 'iosSimulatorStopFailed',
+      success: ok,
+    );
   }
 
   Future<void> _eraseSimulator(IosSimulator sim) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('抹掉模拟器内容和设置'),
-        content: Text('确定要抹掉 "${sim.name}" 的所有用户数据与设置吗？该操作不可逆。'),
+        title: Text(ctx.l10n.t('iosSimulatorEraseTitle')),
+        content: Text(
+          ctx.l10n.t('iosSimulatorEraseConfirm').replaceAll('{name}', sim.name),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('取消'),
+            child: Text(ctx.l10n.t('cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
-            child: const Text('抹掉'),
+            child: Text(ctx.l10n.t('iosSimulatorErase')),
           ),
         ],
       ),
@@ -476,14 +461,19 @@ class _IosSimulatorsViewState extends ConsumerState<IosSimulatorsView> {
 
     setState(() => _isActionBusy = true);
     final ok = await ref.read(iosSimulatorServiceProvider).eraseSimulator(sim.udid);
-    if (mounted) {
-      setState(() => _isActionBusy = false);
-      if (ok) {
-        AppToast.show(context, '${sim.name} 数据已抹掉');
-        ref.invalidate(iosSimulatorsProvider);
-      } else {
-        AppToast.show(context, '抹掉 ${sim.name} 数据失败', isError: true);
-      }
-    }
+    _finishAction(
+      sim,
+      ok ? 'iosSimulatorErased' : 'iosSimulatorEraseFailed',
+      success: ok,
+    );
+  }
+
+  /// 按操作结束时的界面语言提示结果，成功时重新读取列表。
+  void _finishAction(IosSimulator sim, String key, {required bool success}) {
+    if (!mounted) return;
+    setState(() => _isActionBusy = false);
+    final message = context.l10n.t(key).replaceAll('{name}', sim.name);
+    AppToast.show(context, message, isError: !success);
+    if (success) ref.invalidate(iosSimulatorsProvider);
   }
 }

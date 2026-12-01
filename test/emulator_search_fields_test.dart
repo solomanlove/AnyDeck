@@ -306,10 +306,13 @@ void main() {
 
   for (final brightness in Brightness.values) {
     for (final platform in ['DevEco', 'iOS']) {
-      testWidgets('$platform 搜索框复用 Tab 圆角并保留清除交互 $brightness', (tester) async {
+      testWidgets('$platform 列表随语言切换并保留搜索和清除交互 $brightness', (tester) async {
         tester.view.physicalSize = const Size(1200, 800);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
+        final locale = ValueNotifier(const Locale('en'));
+        addTearDown(locale.dispose);
+        final isDevEco = platform == 'DevEco';
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
@@ -320,25 +323,63 @@ void main() {
                 (ref) async => [_iosSimulator],
               ),
             ],
-            child: MaterialApp(
-              theme: buildAppTheme(brightness),
-              supportedLocales: AppLocalizations.supportedLocales,
-              localizationsDelegates: const [AppLocalizationsDelegate()],
-              home: Scaffold(
-                body: platform == 'DevEco'
+            child: ValueListenableBuilder<Locale>(
+              valueListenable: locale,
+              child: Scaffold(
+                body: isDevEco
                     ? const DevecoEmulatorsView()
                     : const IosSimulatorsView(),
+              ),
+              builder: (context, language, child) => MaterialApp(
+                locale: language,
+                theme: buildAppTheme(brightness),
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: const [
+                  AppLocalizationsDelegate(),
+                  ...GlobalMaterialLocalizations.delegates,
+                ],
+                home: child,
               ),
             ),
           ),
         );
         await tester.pumpAndSettle();
         final search = find.byType(TextField);
+        expect(
+          tester.widget<TextField>(search).decoration!.hintText,
+          isDevEco ? 'Search DevEco emulators...' : 'Search iOS simulators...',
+        );
+        for (final label in [
+          'Start',
+          'Stop',
+          'Status',
+          'Actions',
+          'Stopped',
+          if (isDevEco)
+            ...['Emulator Name', 'OS / API Version', 'Device Type']
+          else
+            ...['Simulator Name', 'Runtime', 'Storage', 'UDID', 'Erase Data'],
+        ]) {
+          expect(find.text(label), findsOneWidget, reason: label);
+        }
+        expect(find.byTooltip('Refresh list'), findsOneWidget);
         expectSearchFieldRadius(tester, search, focused: false);
         await tester.enterText(search, 'no matches');
         await tester.pumpAndSettle();
         expectSearchFieldRadius(tester, search, focused: true);
-        expect(find.textContaining('没有匹配 "no matches"'), findsOneWidget);
+        expect(find.text('No matches for "no matches".'), findsOneWidget);
+        expect(
+          find.text(
+            isDevEco ? 'No matching DevEco emulators' : 'No matching iOS simulators',
+          ),
+          findsOneWidget,
+        );
+
+        // 在已有筛选条件下切换语言，列表和输入状态都应即时更新。
+        locale.value = const Locale('zh');
+        await tester.pumpAndSettle();
+        expect(find.text('没有匹配 "no matches" 的模拟器'), findsOneWidget);
+        expect(tester.widget<TextField>(search).controller!.text, 'no matches');
         await tester.tap(
           find.descendant(
             of: search,
@@ -347,8 +388,14 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.widget<TextField>(search).controller!.text, isEmpty);
-        expect(find.textContaining('没有匹配 "no matches"'), findsNothing);
+        expect(find.text('模拟器名称'), findsOneWidget);
+        expect(find.text('已停止'), findsOneWidget);
+        expect(find.text('没有匹配 "no matches" 的模拟器'), findsNothing);
         expectSearchFieldRadius(tester, search);
+        locale.value = const Locale('en');
+        await tester.pumpAndSettle();
+        expect(find.text(isDevEco ? 'Emulator Name' : 'Simulator Name'), findsOneWidget);
+        expect(find.text('Stopped'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }

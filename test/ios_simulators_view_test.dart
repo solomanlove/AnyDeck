@@ -15,8 +15,11 @@ import 'package:flutter_test/flutter_test.dart';
 class _SimulatorService extends IosSimulatorService {
   final opened = <String>[];
   final booted = <String>[];
+  final stopped = <String>[];
+  final erased = <String>[];
   final windowResult = Completer<bool>();
   var appOpenCount = 0;
+  var actionSucceeds = true;
 
   @override
   Future<bool> bootSimulator(String udid) async {
@@ -34,6 +37,18 @@ class _SimulatorService extends IosSimulatorService {
   Future<bool> openSimulatorApp() async {
     appOpenCount++;
     return true;
+  }
+
+  @override
+  Future<bool> shutdownSimulator(String udid) async {
+    stopped.add(udid);
+    return actionSucceeds;
+  }
+
+  @override
+  Future<bool> eraseSimulator(String udid) async {
+    erased.add(udid);
+    return actionSucceeds;
   }
 }
 
@@ -53,6 +68,7 @@ const _stopped = IosSimulator(
   deviceTypeIdentifier: 'iPhone',
   state: 'Shutdown',
   isAvailable: true,
+  dataPath: '/simulators/stopped/data',
 );
 
 Future<void> _pumpList(
@@ -88,6 +104,61 @@ Finder _primaryButton(String label) => find.ancestor(
 );
 
 void main() {
+  for (final success in [true, false]) {
+    testWidgets('iOS 英文列表的行操作、抹掉确认和结果提示 $success', (tester) async {
+      final service = _SimulatorService()..actionSucceeds = success;
+      await _pumpList(tester, service, const Locale('en'));
+      expect(find.text('Running'), findsOneWidget);
+      expect(find.byTooltip('Open data folder'), findsOneWidget);
+      await tester.tap(find.byTooltip('Copy UDID').first);
+      // 数据行支持双击，单击行内按钮后推进手势识别窗口。
+      await tester.pump(kDoubleTapTimeout);
+      await tester.pumpAndSettle();
+      expect(find.text('UDID copied to clipboard'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Stop'));
+      await tester.pump(kDoubleTapTimeout);
+      await tester.pumpAndSettle();
+      expect(service.stopped, [_running.udid]);
+      expect(
+        find.text(success ? 'iPhone 17 stopped' : 'Could not stop iPhone 17'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text(_stopped.name));
+      await tester.pump(kDoubleTapTimeout);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Erase Data'));
+      await tester.pumpAndSettle();
+      expect(find.text('Erase All Content and Settings'), findsOneWidget);
+      expect(
+        find.text(
+          'Erase all user data and settings on "iPhone 17 Pro"? '
+          'This cannot be undone.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(service.erased, isEmpty);
+
+      await tester.tap(find.text('Erase Data'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Erase'));
+      await tester.pumpAndSettle();
+      expect(service.erased, [_stopped.udid]);
+      expect(
+        find.text(
+          success
+              ? 'Erased data for iPhone 17 Pro'
+              : 'Could not erase data for iPhone 17 Pro',
+        ),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 2));
+    });
+  }
+
   testWidgets('已运行设备显示窗口，打开中禁用入口，失败后可重试', (tester) async {
     final service = _SimulatorService();
     await _pumpList(tester, service, const Locale('zh'));

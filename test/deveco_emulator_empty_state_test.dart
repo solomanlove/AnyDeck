@@ -193,6 +193,58 @@ void main() {
     );
   });
 
+  testWidgets('DevEco 英文列表本地化选中项操作和 Studio 提示', (tester) async {
+    final service = _StudioService(detect: () async => null);
+    await _pumpView(
+      tester,
+      service: service,
+      browser: _BrowserLauncher(),
+      language: 'en',
+      viewport: const Size(1200, 700),
+      scan: () async => [
+        const DevEcoEmulator(
+          name: 'MyPhone',
+          apiVersion: 'API 12',
+          deviceType: 'Phone',
+          state: 'Stopped',
+          configPath: '/emulators/MyPhone',
+        ),
+        const DevEcoEmulator(
+          name: 'MyTablet',
+          apiVersion: 'API 12',
+          deviceType: 'Tablet',
+          state: 'Running',
+        ),
+      ],
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Running'), findsOneWidget);
+    expect(find.byTooltip('Open configuration folder'), findsOneWidget);
+    await tester.tap(find.text('MyPhone'));
+    await tester.pumpAndSettle();
+    expect(find.text('Config Folder'), findsOneWidget);
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    expect(
+      find.text('Use DevEco Studio to start or manage this emulator.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('MyTablet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stop'));
+    await tester.pump();
+    expect(find.text('Stopping emulator...'), findsOneWidget);
+    await tester.tap(find.byTooltip('Open DevEco Studio'));
+    service.openResult.complete(false);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Could not open DevEco Studio. Check that it is installed.'),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 2));
+  });
+
   testWidgets('有本地模拟器及搜索无匹配时跳过应用探测', (tester) async {
     final service = _StudioService(detect: () async => null);
     await _pumpView(

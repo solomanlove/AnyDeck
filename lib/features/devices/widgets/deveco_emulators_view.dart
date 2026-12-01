@@ -2,11 +2,13 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/l10n/app_localizations.dart';
 import '../../../app/widget/app_toast.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/emulator/harmony/deveco_emulator.dart';
 import '../../../core/emulator/harmony/deveco_emulator_providers.dart';
 import 'emulator_empty_state.dart';
+import 'emulator_list_table_header.dart';
 import 'emulator_platform_tabs.dart';
 
 /// 华为 HarmonyOS DevEco 模拟器独立管理视图。
@@ -25,6 +27,9 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
   String _filter = '';
   String? _selectedName;
 
+  String get _openStudioLabel =>
+      context.l10n.t('emulatorIdeOpen').replaceAll('{ide}', 'DevEco Studio');
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -33,6 +38,7 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final emulatorsAsync = ref.watch(devecoEmulatorsProvider);
@@ -83,7 +89,7 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
                       },
                     )
                   : null,
-              hintText: '搜索 DevEco 模拟器...',
+              hintText: l10n.t('devecoEmulatorSearch'),
               border: const OutlineInputBorder(
                 borderRadius: AppThemeSizes.radiusNavigation,
               ),
@@ -101,20 +107,25 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
                 children: [
                   const Icon(Icons.devices, size: 52, color: Colors.grey),
                   const SizedBox(height: 16),
-                  const Text(
-                    '未发现 DevEco 本地模拟器',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  Text(
+                    l10n.t('devecoEmulatorNoMatches'),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '没有匹配 "$_filter" 的模拟器',
+                    l10n
+                        .t('emulatorSearchNoMatches')
+                        .replaceAll('{query}', _filter),
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 13, color: Colors.grey),
                   ),
                   const SizedBox(height: 20),
                   FilledButton.icon(
                     icon: const Icon(Icons.launch, size: 16),
-                    label: const Text('打开 DevEco Studio'),
+                    label: Text(_openStudioLabel),
                     onPressed: _openDevEcoStudio,
                     style: FilledButton.styleFrom(
                       backgroundColor: Theme.of(context).colorScheme.primary,
@@ -157,16 +168,17 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
   }
 
   Widget _buildToolbar(BuildContext context, DevEcoEmulator? selected) {
+    final l10n = context.l10n;
     return Wrap(
       spacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         FilledButton.icon(
           icon: const Icon(CupertinoIcons.play_arrow, size: 16),
-          label: const Text('启动'),
+          label: Text(l10n.t('deviceWorkspaceStartEmulator')),
           onPressed: selected != null && !selected.isRunning
               ? () {
-                  AppToast.show(context, '请在 DevEco Studio 中启动或管理该模拟器');
+                  AppToast.show(context, l10n.t('devecoEmulatorStartHint'));
                 }
               : null,
           style: FilledButton.styleFrom(
@@ -177,10 +189,10 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
         ),
         OutlinedButton.icon(
           icon: const Icon(CupertinoIcons.stop, size: 16),
-          label: const Text('停止'),
+          label: Text(l10n.t('stop')),
           onPressed: selected != null && selected.isRunning
               ? () {
-                  AppToast.show(context, '正在停止模拟器...');
+                  AppToast.show(context, l10n.t('devecoEmulatorStopping'));
                 }
               : null,
           style: OutlinedButton.styleFrom(
@@ -190,7 +202,7 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
         if (selected?.configPath != null)
           OutlinedButton.icon(
             icon: const Icon(CupertinoIcons.folder, size: 16),
-            label: const Text('配置目录'),
+            label: Text(l10n.t('devecoConfigFolder')),
             onPressed: () => ref
                 .read(devecoEmulatorServiceProvider)
                 .openFolder(selected!.configPath!),
@@ -199,12 +211,12 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
             ),
           ),
         IconButton(
-          tooltip: '打开 DevEco Studio',
+          tooltip: _openStudioLabel,
           icon: const Icon(Icons.open_in_new, size: 20),
           onPressed: _openDevEcoStudio,
         ),
         IconButton(
-          tooltip: '刷新列表',
+          tooltip: l10n.t('emulatorListRefresh'),
           icon: const Icon(CupertinoIcons.refresh, size: 20),
           onPressed: () => ref.invalidate(devecoEmulatorsProvider),
         ),
@@ -213,11 +225,20 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
   }
 
   Widget _buildTable(BuildContext context, List<DevEcoEmulator> list, bool isDark) {
+    final l10n = context.l10n;
     return ListView.builder(
       itemCount: list.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) {
-          return _buildTableHeader(context);
+          return const EmulatorListTableHeader(
+            columns: [
+              (labelKey: 'emulatorNameCol', flex: 3),
+              (labelKey: 'devecoEmulatorSystemCol', flex: 2),
+              (labelKey: 'devecoEmulatorTypeCol', flex: 2),
+              (labelKey: 'emulatorStatusCol', flex: 1),
+            ],
+            actionsWidth: 48,
+          );
         }
         final item = list[index - 1];
         final isSelected = item.name == _selectedName;
@@ -285,7 +306,9 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
                 Expanded(
                   flex: 1,
                   child: Text(
-                    item.isRunning ? '已运行' : '已停止',
+                    l10n.t(
+                      item.isRunning ? 'emulatorListRunning' : 'emulatorListStopped',
+                    ),
                     style: TextStyle(
                       fontSize: 12,
                       color: item.isRunning
@@ -300,7 +323,7 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
                   child: item.configPath != null
                       ? IconButton(
                           icon: const Icon(CupertinoIcons.folder, size: 20),
-                          tooltip: '打开配置目录',
+                          tooltip: l10n.t('devecoOpenConfigFolder'),
                           onPressed: () => ref
                               .read(devecoEmulatorServiceProvider)
                               .openFolder(item.configPath!),
@@ -315,45 +338,15 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
     );
   }
 
-  Widget _buildTableHeader(BuildContext context) {
-    final headerStyle = Theme.of(context).textTheme.titleSmall?.copyWith(
-      fontSize: 12,
-      fontWeight: FontWeight.bold,
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
-
-    return Container(
-      height: 48,
-      decoration: BoxDecoration(
-        color: Theme.of(
-          context,
-        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-        border: Border(
-          bottom: BorderSide(
-            color: Theme.of(context).dividerColor.withValues(alpha: 0.5),
-            width: 1,
-          ),
-        ),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 28),
-      child: Row(
-        children: [
-          const SizedBox(width: 20),
-          Expanded(flex: 3, child: Text('模拟器名称', style: headerStyle)),
-          Expanded(flex: 2, child: Text('系统 / API 版本', style: headerStyle)),
-          Expanded(flex: 2, child: Text('设备类型', style: headerStyle)),
-          Expanded(flex: 1, child: Text('状态', style: headerStyle)),
-          SizedBox(width: 48, child: Text('操作', style: headerStyle)),
-        ],
-      ),
-    );
-  }
-
   Future<void> _openDevEcoStudio() async {
     final ok = await ref.read(devecoEmulatorServiceProvider).openDevEcoStudio();
     if (!mounted) return;
     if (!ok) {
-      AppToast.show(context, '未找到 DevEco Studio 应用，请确认是否已安装。', isError: true);
+      AppToast.show(
+        context,
+        context.l10n.t('devecoStudioOpenFailed'),
+        isError: true,
+      );
     }
   }
 }
