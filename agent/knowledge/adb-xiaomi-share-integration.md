@@ -35,3 +35,14 @@ script/flutter.sh test --no-pub test/core/nearby_share test/features/harmony_sha
 点选手机，选择一个文件并在 AnyDeck 确认。AnyDeck 调用 macOS 的标准打开文档接口，将文件交给「蓝牙文件交换」。在系统窗口再次核对收件设备，点「发送」，按手机提示操作。Apple 管理实际 Bluetooth Object Push 传输；AnyDeck 显示交付提示，系统窗口和手机提供传输结果。该入口不创建小米原生互传成功历史。
 
 2026-12-01 从正常 Debug App 的该入口选择 Xiaomi 17，确认发送 101 字节的测试文件，并在 macOS 蓝牙窗口选择同一手机。手机文件保存在 `Download/`，系统为名称追加时间后缀。Mac 源文件和手机落盘文件的 SHA-256 均为 `1aec493044141c52ef9a581737aee9fd4f14b7709330a930078f8c2609a21376`。ADB 仅用于真机验证操作和文件校验。该结果验证系统蓝牙单文件发送；Lyra 和联盟 Wi-Fi Direct 的出站验收独立记录。
+
+## 官方客户端访客发送对照
+
+2026-12-01，在 Mac 的「小米互联服务」3.0.300 (285) 设置页退出小米账号后，从「小米互传 → 发文件 → 其他设备」选择 Xiaomi 17。手机使用内置 MIShare 5.5.0，开启「所有人（10分钟）」。首次确认后手机提示连接失败。在原发送窗口再次点选 Xiaomi 17，手机在系统通知栏显示 Mac 来源和「接收1个文件」。点「接收」后，62 字节文件写入 `Download/MiShare/`，与 Mac 源文件的 SHA-256 同为 `6f948878c07c9d974863a70aedad3371d5b0db2b3caf415cec1a907267dbdb1c`。
+
+| 同一台手机上的观测点 | 官方客户端（已退出账号） | 私有 Core（自有标识 `com.github.anydeck`） |
+| --- | --- | --- |
+| 服务确认 | 手机在 `checkConfirmValid` 记录 `apple=true`，随后 `rejectCode=0` | 同日使用 Core 发现的文件服务端口发送，手机在同一处记录 `apple=false`，随后 `rejectCode=888` |
+| 手机接收与完成 | Mac 记录 `WifiLan`、`kSendRequest`。手机确认后，Mac 发送文件并收到 `kSendFileCompleteResponse` | Core 返回 `peer_declined_service`，流程在文件请求和系统接收通知之前结束 |
+
+这组实测表明，打开「所有人」后手机仍会校验发起方。日志给出了客户端分类和服务应答，判定依据是否涉及签名、授权或其他字段仍待证实。官方访客发送成功只验证了官方客户端，以 AnyDeck 自有标识发送时应继续按收件版能力展示。
