@@ -95,6 +95,22 @@ class ShareCoreCapabilities {
   }
 }
 
+/// 发现摘要中的设备形态。旧版或未识别的字段保留为 unknown。
+enum ShareDeviceKind {
+  computer,
+  tablet,
+  phone,
+  unknown;
+
+  static ShareDeviceKind parse(Object? value) =>
+      switch (value is String ? value.trim().toLowerCase() : null) {
+        'computer' || 'desktop' || 'laptop' || 'pc' => computer,
+        'tablet' || 'pad' => tablet,
+        'phone' || 'smartphone' => phone,
+        _ => unknown,
+      };
+}
+
 /// 私有核心发现的局域网设备摘要；只暴露界面需要的字段。
 class ShareCorePeer {
   const ShareCorePeer({
@@ -103,17 +119,23 @@ class ShareCorePeer {
     required this.name,
     this.protocol = ShareTransferProtocol.huawei,
     this.isComputer = false,
+    this.brand = '',
+    this.kind = ShareDeviceKind.unknown,
   });
 
   final InternetAddress address;
   final int port;
   final String name;
   final ShareTransferProtocol protocol;
+
+  /// 已确认可跨协议合并的桌面广播，独立于名称推断的展示形态。
   final bool isComputer;
+  final String brand;
+  final ShareDeviceKind kind;
   String get key => protocol.peerKey(address.address);
 
   /// 为同机的发送端点保留电脑标记，发现窗口关闭后批次头像仍可沿用。
-  ShareCorePeer asComputer() => isComputer
+  ShareCorePeer asComputer(String desktopBrand) => isComputer
       ? this
       : ShareCorePeer(
           address: address,
@@ -121,6 +143,8 @@ class ShareCorePeer {
           name: name,
           protocol: protocol,
           isComputer: true,
+          brand: desktopBrand,
+          kind: ShareDeviceKind.computer,
         );
 
   /// 拒绝格式错误或超出端口范围的核心进程输出。
@@ -140,6 +164,8 @@ class ShareCorePeer {
         name.length > 256) {
       throw const FormatException('Invalid Share Core peer');
     }
+    final brand = value['brand'];
+    final kind = ShareDeviceKind.parse(value['device_type']);
     return ShareCorePeer(
       address: address,
       port: port,
@@ -147,7 +173,11 @@ class ShareCorePeer {
       protocol: protocol,
       // 当前 macOS Core 的 Honor 桌面广播使用 Apple，手机广播使用 HONOR。
       isComputer:
-          protocol == ShareTransferProtocol.honor && value['brand'] == 'Apple',
+          protocol == ShareTransferProtocol.honor &&
+          brand == 'Apple' &&
+          (kind == ShareDeviceKind.unknown || kind == ShareDeviceKind.computer),
+      brand: brand is String ? brand : '',
+      kind: kind,
     );
   }
 }

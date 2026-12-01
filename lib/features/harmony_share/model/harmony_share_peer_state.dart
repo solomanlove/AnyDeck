@@ -52,14 +52,15 @@ class HarmonySharePeerState {
         .where((batch) => batch.items.isNotEmpty)
         .map((batch) => batch.items.first.peer);
     final computers = {
-      for (final peer in [...peers, ...batchPeers])
-        if (peer.isComputer) (peer.address.address, peer.name),
+      for (final peer in [...batchPeers, ...peers])
+        if (peer.isComputer) (peer.address.address, peer.name): peer.brand,
     };
-    ShareCorePeer displayPeer(ShareCorePeer peer) =>
-        peer.protocol == ShareTransferProtocol.huawei &&
-            computers.contains((peer.address.address, peer.name))
-        ? peer.asComputer()
-        : peer;
+    ShareCorePeer displayPeer(ShareCorePeer peer) {
+      final brand = computers[(peer.address.address, peer.name)];
+      return peer.protocol == ShareTransferProtocol.huawei && brand != null
+          ? peer.asComputer(brand)
+          : peer;
+    }
 
     final discovered = <String, ShareCorePeer>{};
     for (final route in peers) {

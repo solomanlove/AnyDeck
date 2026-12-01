@@ -559,8 +559,10 @@ macOS Core 0.4.3 将本机身份保存在 AnyDeck 专用的 UserDefaults 中。�
 
 nova 12 Ultra（HarmonyOS 6.1.0.117）实测在这两种模式下均弹出确认。限制模式下由新启动的 Core 重新发现手机，手机两份落盘文件的 SHA-256 均与 Mac 源文件一致。完整退出并重新启动 arm64 Release App 后，App 和 Core 进程均已更换，BLE 广播中的本机身份与退出前一致。核心实现和回归保存在私有 AnyDeck-Share-Core。
 
-## 附近列表的电脑头像
+## 附近列表的品牌头像与设备类型
 
-macOS 版 AnyDeck 的 Honor 发现事件携带 `brand=Apple`。界面将它与同 IPv4 地址、同显示名称的 Huawei 端点合并为一个电脑头像。双通道同时可见时，点击和拖放使用 Huawei 端点的实际端口。单独发现桌面 Honor 端点时使用其自身端口。只有 Huawei 记录时，若批次和本轮发现都没有对应的桌面标记，沿用 Huawei 头像。设备名称可自定义。
+macOS 版 AnyDeck 的 Honor 发现事件携带 `brand=Apple`。界面将它与同 IPv4 地址、同显示名称的 Huawei 端点合并为一个电脑头像。双通道同时可见时，点击和拖放使用 Huawei 端点的实际端口。单独发现桌面 Honor 端点时使用其自身端口。合并时将桌面广播的品牌带到选中的发送端点，批次快照可继续使用该品牌。设备名称可自定义。
 
-原始协议端点继续用于收发与历史重试。附近列表按合并后的电脑身份归集批次进度。回归命令为 `script/flutter.sh test test/features/harmony_share_peer_{state,avatar}_test.dart`。
+原始协议端点继续用于收发与历史重试。附近列表按合并后的电脑身份归集批次进度。回归命令为 `script/flutter.sh test test/features/harmony_share_peer_{state,appearance,avatar}_test.dart`。
+
+附近头像中央使用已有的品牌资源，右下角分别显示电脑、平板、手机或未知类型角标。品牌与形态独立解析。当前锁定的 Huawei 摘要仅返回名称和端点，Honor 摘要还提供品牌。头像优先使用明确的广播字段，缺少字段时识别名称中的品牌、产品系列或设备类型词。没有足够线索时显示通用图案。名称推断只影响头像。待接收和发送中继续显示品牌和角标，批次进度在外圈显示。

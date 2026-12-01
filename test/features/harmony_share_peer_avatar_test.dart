@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:any_deck/app/l10n/app_localizations.dart';
+import 'package:any_deck/app/theme/app_icon.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/app/widget/app_asset_image.dart';
 import 'package:any_deck/core/nearby_share/harmony_share_send_queue.dart';
@@ -188,13 +189,26 @@ void main() {
         ),
       );
       expect(find.text('mini_AnyDeck'), findsOneWidget);
-      expect(find.byIcon(Icons.laptop_mac_rounded), findsOneWidget);
       expect(find.text(peer.name), findsOneWidget);
-      expect(find.byType(AppAssetImage), findsOneWidget);
+      final computerBadge = find.byIcon(Icons.desktop_windows_rounded);
+      final appleLogo = find.byWidgetPredicate(
+        (w) => w is AppAssetImage && w.assetName == AppIcons.apple,
+      );
+      expect(computerBadge, findsOneWidget);
+      expect(appleLogo, findsOneWidget);
+      expect(
+        tester.getCenter(computerBadge).dx,
+        greaterThan(tester.getCenter(appleLogo).dx),
+      );
+      expect(
+        tester.getCenter(computerBadge).dy,
+        greaterThan(tester.getCenter(appleLogo).dy),
+      );
+      expect(find.byIcon(Icons.smartphone_rounded), findsOneWidget);
       await tester.tap(find.text('mini_AnyDeck'));
       final target = tester.widget<HarmonyShareDropTarget>(
         find.ancestor(
-          of: find.byIcon(Icons.laptop_mac_rounded),
+          of: computerBadge,
           matching: find.byType(HarmonyShareDropTarget),
         ),
       );
@@ -266,10 +280,8 @@ void main() {
       await tester.pumpWidget(host(stage(batches: [entry.value])));
       expect(find.text(entry.key), findsOneWidget);
       expect(find.text('本批 3 个文件'), findsOneWidget);
-      expect(
-        find.byType(AppAssetImage),
-        entry.key == '待接收' ? findsNothing : findsOneWidget,
-      );
+      expect(find.byType(AppAssetImage), findsOneWidget);
+      expect(find.byIcon(Icons.smartphone_rounded), findsOneWidget);
       expect(
         find.byIcon(Icons.circle),
         entry.key == '待接收' ? findsNWidgets(2) : findsNothing,
