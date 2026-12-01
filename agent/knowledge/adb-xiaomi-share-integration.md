@@ -10,7 +10,7 @@ AnyDeck 的“文件互传”可通过私有 Share Core 对接小米手机的系
 
 ## 入口与确认
 
-- 收件版通过 IPC 3 的 `hello.experimental.xiaomi_receive` 声明小米收件能力。手机在原生分享面板选择电脑后，AnyDeck 使用已有确认和保存流程。收件版隐藏小米发送目标和发送重试。
+- 收件版通过 IPC 3 的 `hello.experimental.xiaomi_receive` 声明小米收件能力。手机在原生分享面板选择电脑后，AnyDeck 使用已有确认和保存流程。收件版在「附近」显示当前监听发现的小米设备，标注「仅支持手机发到电脑」。该头像禁用点选和拖放，历史发送重试仍按双向能力判断。
 - 开发构建可用 `hello.experimental.xiaomi` 同时声明两个方向。旧版双向候选继续兼容，旧版 Core 缺少两个能力字段时保持原有功能。
 - 启用发送的开发构建使用 Core 报告的端口、协议和现有小米 Logo。点击头像或拖入文件走已有批次选择、发送队列与取消流程。
 - 手机来件进入现有通知和确认弹窗。App 向本次接收进程写入一次 `accept` 或 `reject`，沿用 30 秒确认期限、既有接收目录、进度与整批完成校验。
@@ -22,7 +22,7 @@ AnyDeck 的“文件互传”可通过私有 Share Core 对接小米手机的系
 
 2026-11-30 在 Xiaomi 17（MIShare 5.5）及候选 AnyDeck 上完成两次入站。手机从系统分享栏选择电脑，两份 38 B 收件的 SHA-256 与手机源文件一致，历史记录为 `xiaomi / receive / succeeded`。另一次请求在确认窗口超时，历史记录为 `timedOut`，接收字节数为零。手机沿用原账号，电脑使用匿名身份。
 
-反向 Lyra 请求使用 AnyDeck 自有应用标识。手机在“所有人（10 分钟）”内完成密钥协商，随后在弹出原生文件确认之前拒绝建立业务通道。App 用 `peer_declined_service` 提示该情形；手机用户主动点拒绝时使用 `user_rejected`。主仓库构建锁定 Core 0.5.0 的双架构收件制品，电脑发往小米的入口保持关闭。互传联盟 BLE/LAN 发送在私有 Core 中保留作开发验证；本机 1 GiB 文件校验通过，Xiaomi 17 的 GATT、原生确认和收件哈希仍待真机验证。Flutter 回归覆盖三协议同 IP、旧制品能力门控、实例 ID、重复决策、批次历史与 Logo。
+反向 Lyra 请求使用 AnyDeck 自有应用标识。手机在“所有人（10 分钟）”内完成密钥协商，随后在弹出原生文件确认之前拒绝建立业务通道。App 用 `peer_declined_service` 提示该情形；手机用户主动点拒绝时使用 `user_rejected`。主仓库构建锁定 Core 0.5.0 的双架构收件制品，电脑发往小米的入口保持关闭。互传联盟 BLE/LAN 发送在私有 Core 中保留作开发验证；本机 1 GiB 文件校验通过，2026-12-01 在 Xiaomi 17 上关闭「所有人」后，Mac 在 9 秒内未发现联盟广播；恢复后在 14 秒内重新发现，定向 GATT 读取返回 P2P、state=0、带公钥、wlan_capable=false。该次普通 BLE 收件进入 Wi-Fi Direct，当前开发路由需要对端支持同 LAN 协商。手机端原生确认与收件哈希仍待验证。Flutter 回归覆盖三协议同 IP、旧制品能力门控、实例 ID、重复决策、批次历史与 Logo。
 
 ```sh
 script/flutter.sh test --no-pub test/core/nearby_share test/features/harmony_share_protocol_test.dart test/features/harmony_share_offer_presenter_test.dart test/features/harmony_share_error_test.dart

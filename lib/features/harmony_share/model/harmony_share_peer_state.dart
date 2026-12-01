@@ -4,6 +4,7 @@ import '../../../core/nearby_share/share_core_client.dart';
 /// 头像状态只描述选中的一个批次，不能用单个文件或累计字节冒充整批成功。
 enum HarmonySharePeerPhase {
   ready,
+  incomingOnly,
   queued,
   waiting,
   sending,
@@ -43,6 +44,7 @@ class HarmonySharePeerState {
   /// 重新发现的端口优先用于操作；保留离线任务头像，但禁止用旧端口发起新发送。
   static List<HarmonySharePeerState> resolve({
     required List<ShareCorePeer> peers,
+    Iterable<ShareCorePeer> incomingOnlyPeers = const [],
     List<ShareSendBatch> batches = const [],
     String? activeBatchId,
     bool cancelling = false,
@@ -78,7 +80,9 @@ class HarmonySharePeerState {
       final key = identity(displayPeer(batch.items.first.peer));
       (grouped[key] ??= []).add(batch);
     }
-    final devices = {...discovered};
+    // 当前窗口的真实广播覆盖此前离线的批次头像，但不增加发送能力。
+    final incoming = {for (final peer in incomingOnlyPeers) identity(peer): peer};
+    final devices = {...incoming, ...discovered};
     for (final entry in grouped.entries) {
       devices.putIfAbsent(
         entry.key,
@@ -87,13 +91,20 @@ class HarmonySharePeerState {
     }
     return [
       for (final entry in devices.entries)
-        _resolveDevice(
-          entry.value,
-          discovered.containsKey(entry.key),
-          grouped[entry.key] ?? const [],
-          activeBatchId,
-          cancelling,
-        ),
+        if (incoming.containsKey(entry.key) && !discovered.containsKey(entry.key))
+          HarmonySharePeerState(
+            peer: entry.value,
+            available: false,
+            phase: HarmonySharePeerPhase.incomingOnly,
+          )
+        else
+          _resolveDevice(
+            entry.value,
+            discovered.containsKey(entry.key),
+            grouped[entry.key] ?? const [],
+            activeBatchId,
+            cancelling,
+          ),
     ];
   }
 

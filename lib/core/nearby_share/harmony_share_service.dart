@@ -92,8 +92,9 @@ class HarmonyShareService extends ChangeNotifier {
   final ShareTransferHistory? history;
   String? _incomingHistoryId;
   final Map<String, ShareCorePeer> peers = {};
-  // 本次监听收到的单向发送方名称只供来件确认，与可主动发送的设备列表隔离。
-  final Map<String, String> _incomingNames = {};
+  // 按当前监听窗口保存来件来源；这些设备可以展示，但不能加入发送队列。
+  final Map<String, ShareCorePeer> _incomingPeers = {};
+  Iterable<ShareCorePeer> get incomingOnlyPeers => _incomingPeers.values;
   ShareCorePeer? peerFor(String address, {ShareTransferProtocol protocol = ShareTransferProtocol.huawei}) =>
       peers[protocol.peerKey(address)];
   final List<String> recent = [];
@@ -304,7 +305,7 @@ class HarmonyShareService extends ChangeNotifier {
       }
       _xiaomiSupport = receiver is ShareBatchReceiveSession
           ? receiver.xiaomiSupport : XiaomiShareSupport.unavailable;
-      _incomingNames.clear();
+      _incomingPeers.clear();
       _receiver = receiver;
       _watchDiscoveryStartup(receiver);
       _receiveDirectory = folder.path;
@@ -340,6 +341,7 @@ class HarmonyShareService extends ChangeNotifier {
           _windowTimer?.cancel();
           _windowTimer = null;
           _receiver = null;
+          _incomingPeers.clear();
           history?.receiveChanged(
             _incomingHistoryId,
             status: ShareTransferStatus.interrupted,
@@ -448,7 +450,7 @@ class HarmonyShareService extends ChangeNotifier {
       _windowTimer = null;
       _events = null;
       _receiver = null;
-      _incomingNames.clear();
+      _incomingPeers.clear();
       _incomingHistoryId = null;
       _receiveProgress = null;
       _receiveAccepted = false;

@@ -298,6 +298,7 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
                     directMode: _service.directModeEnabled,
                     scanning: _service.scanning,
                     peers: peers,
+                    incomingOnlyPeers: _service.incomingOnlyPeers,
                     enabled: _service.enabled,
                     busy: !_service.canSelectFiles,
                     onPick: _pick,

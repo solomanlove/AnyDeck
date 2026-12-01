@@ -62,6 +62,7 @@ void main() {
   );
   Widget stage({
     List<ShareCorePeer>? peers,
+    List<ShareCorePeer> incomingOnlyPeers = const [],
     List<ShareSendBatch> batches = const [],
     bool enabled = true,
     bool busy = false,
@@ -73,6 +74,7 @@ void main() {
     void Function(ShareCorePeer, List<File>)? onDrop,
   }) => HarmonyShareStage(
     peers: peers ?? [peer],
+    incomingOnlyPeers: incomingOnlyPeers,
     batches: batches,
     header: const SizedBox(height: 88),
     footer: const SizedBox(height: 100),
@@ -87,6 +89,23 @@ void main() {
     onDrop: onDrop ?? (_, _) {},
     onInvalidDrop: () {},
   );
+
+  testWidgets('小米收件版显示本轮发现的手机与方向，点选和拖放均停用', (tester) async {
+    final phone = ShareCorePeer.parse({
+      'event': 'device', 'ip': '192.0.2.11', 'port': 51000,
+      'name': 'Xiaomi 17', 'protocol': 'xiaomi',
+    });
+    var picked = false;
+    await tester.pumpWidget(host(stage(peers: [], incomingOnlyPeers: [phone], onPick: (_) => picked = true)));
+    expect(find.text('Xiaomi 17'), findsOneWidget);
+    expect(find.text('仅支持手机发到电脑'), findsOneWidget);
+    expect(find.text('正在搜索设备…'), findsNothing);
+    expect(tester.widget<HarmonyShareDropTarget>(find.byType(HarmonyShareDropTarget)).enabled, isFalse);
+    await tester.tap(find.text('Xiaomi 17'));
+    expect(picked, isFalse);
+    await tester.pumpWidget(host(stage(peers: [])));
+    expect(find.text('Xiaomi 17'), findsNothing);
+  });
 
   for (final brightness in Brightness.values) {
     for (final language in ['zh', 'en']) {

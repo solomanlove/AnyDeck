@@ -25,9 +25,13 @@ extension _HarmonyShareReceiveEvents on HarmonyShareService {
         try {
           final peer = ShareCorePeer.parse(event);
           if (peer.protocol == ShareTransferProtocol.xiaomi && !supportsXiaomi) {
-            if (_receiver == receiver && peer.name.isNotEmpty &&
-                (_incomingNames.containsKey(peer.key) || _incomingNames.length < 256)) {
-              _incomingNames[peer.key] = peer.name;
+            if (_receiver == receiver && _closingWindows == 0 && peer.name.isNotEmpty &&
+                (_incomingPeers.containsKey(peer.key) || _incomingPeers.length < 256)) {
+              final previous = _incomingPeers[peer.key];
+              if (previous?.name != peer.name || previous?.port != peer.port) {
+                _incomingPeers[peer.key] = peer;
+                _changed();
+              }
             }
             return;
           }
@@ -100,7 +104,7 @@ extension _HarmonyShareReceiveEvents on HarmonyShareService {
             bytes <= ShareBatchContract.maxBytes) {
           try {
             // 先预留记录清单容量，存储积压时在用户接受之前拒绝新来件。
-            final sourceName = _incomingNames[protocol.peerKey(address.address)] ??
+            final sourceName = _incomingPeers[protocol.peerKey(address.address)]?.name ??
                 peerFor(address.address, protocol: protocol)?.name;
             _incomingHistoryId = history?.incoming(
               address: address.address,

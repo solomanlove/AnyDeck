@@ -114,6 +114,7 @@ void main() {
       expect(service.supportsXiaomi, isFalse);
       expect(service.supportsXiaomiReceive, isTrue);
       expect(service.peers.values.single.name, 'Other phone');
+      expect(service.incomingOnlyPeers.single.name, 'Test phone');
       expect(service.peerFor('192.0.2.2', protocol: ShareTransferProtocol.xiaomi), isNull);
       expect(service.pendingOffer!.protocol, ShareTransferProtocol.xiaomi);
       expect(service.pendingOffer!.deviceName, 'Test phone');
