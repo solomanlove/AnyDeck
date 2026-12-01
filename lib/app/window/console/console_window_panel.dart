@@ -38,6 +38,11 @@ class ConsoleWindowPanel extends ConsumerStatefulWidget {
 }
 
 class _ConsoleWindowPanelState extends ConsumerState<ConsoleWindowPanel> {
+  /// 匹配 HDC 设备发现的详细列表和兼容回退命令。
+  static final _hdcDiscoveryLog = RegExp(
+    r'^\S+\s+[VDI]\s+(?:\[\S+\]\s+)?hdc: hdc list targets(?: -v)?$',
+  );
+
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
 
@@ -79,7 +84,8 @@ class _ConsoleWindowPanelState extends ConsumerState<ConsoleWindowPanel> {
         l.contains('ps -ef') ||
         l.contains('ps -w') ||
         l.contains('getprop sys.power') ||
-        l.contains('screencap -p');
+        l.contains('screencap -p') ||
+        _hdcDiscoveryLog.hasMatch(line);
   }
 
   /// 复制当前过滤后的全部日志到剪贴板
