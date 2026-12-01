@@ -296,6 +296,18 @@ class HostPlatformService {
     return '$dir/screenshot_${safeDeviceId}_$timestamp.png';
   }
 
+  /// 将截图写入设置指定的目录并返回实际路径，供批量操作逐台反馈结果。
+  Future<String> saveScreenshot(
+    String configuredPath,
+    String deviceId,
+    Uint8List bytes,
+  ) async {
+    final file = File(generateScreenshotPath(configuredPath, deviceId));
+    await file.parent.create(recursive: true);
+    await file.writeAsBytes(bytes);
+    return file.path;
+  }
+
   /// 在保存目录中生成录屏视频的唯一绝对路径。
   String generateRecordPath(String configuredPath, String deviceId) {
     final dir = getSaveDirectory(configuredPath);

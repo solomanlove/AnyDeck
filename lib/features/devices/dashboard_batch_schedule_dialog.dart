@@ -151,7 +151,7 @@ class _BatchScheduleDialogState extends ConsumerState<_BatchScheduleDialog> {
   Widget _buildActionFields() {
     switch (_selectedAction) {
       case 'screenshot':
-        return const Text('截图结果将自动保存至您的默认下载目录中。');
+        return Text(context.l10n.t('deviceWorkspaceBatchScreenshotSaveHint'));
       case 'install':
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -282,27 +282,26 @@ class _BatchScheduleDialogState extends ConsumerState<_BatchScheduleDialog> {
     switch (_selectedAction) {
       case 'screenshot':
         title = '批量截图';
+        // 定时器归 Provider 容器管理；触发时从该容器读取设置，弹窗此时已关闭。
+        final container = ProviderScope.containerOf(context, listen: false);
+        final summary = context.l10n.t('deviceWorkspaceBatchScreenshotResult');
         execute = () async {
-          final home =
-              Platform.environment['HOME'] ?? Directory.systemTemp.path;
-          final saveDir = '$home/Downloads';
-          final dir = Directory(saveDir);
-          if (!dir.existsSync()) {
-            dir.createSync(recursive: true);
-          }
+          final adb = container.read(adbServiceProvider);
+          final host = container.read(hostPlatformServiceProvider);
+          final saveDir = host.getSaveDirectory(
+            container.read(appSettingsProvider).screenshotSavePath,
+          );
           int success = 0;
           for (final d in targetDevices) {
             try {
-              final bytes = await ref
-                  .read(adbServiceProvider)
-                  .captureScreenshot(d.id);
-              final timestamp = DateTime.now().millisecondsSinceEpoch;
-              final file = File('$saveDir/screenshot_${d.id}_$timestamp.png');
-              await file.writeAsBytes(bytes);
+              final bytes = await adb.captureScreenshot(d.id);
+              await host.saveScreenshot(saveDir, d.id, bytes);
               success++;
             } catch (_) {}
           }
-          return '$success台成功，已保存至 Downloads';
+          return summary
+              .replaceAll('{count}', '$success')
+              .replaceAll('{path}', saveDir);
         };
         break;
 

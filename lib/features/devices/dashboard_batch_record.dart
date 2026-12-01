@@ -32,14 +32,12 @@ class _BatchRecordDialogState extends ConsumerState<_BatchRecordDialog> {
   @override
   void dispose() {
     _timer?.cancel();
-    for (final entry in _hostRecordings.entries) {
-      entry.value.cancel();
-      unawaited(entry.value.stop().then((_) async {
-        final path = _localRecordPaths[entry.key];
-        if (path != null && File(path).existsSync()) await File(path).delete();
-      }).catchError((Object _) {}));
-    }
     if (_recording) {
+      // 电脑录屏后端负责收尾并发布 MP4，关闭弹窗只释放仍在运行的会话。
+      for (final host in _hostRecordings.values) {
+        host.cancel();
+        unawaited(host.stop().catchError((Object _) {}));
+      }
       // Emergency clean up of remaining recording processes
       for (final device in widget.devices) {
         if (_processes.containsKey(device.id) && _isHostRecordingMap[device.id] != true) {
@@ -60,6 +58,7 @@ class _BatchRecordDialogState extends ConsumerState<_BatchRecordDialog> {
     });
 
     final settings = ref.read(appSettingsProvider);
+    final hostPlatform = ref.read(hostPlatformServiceProvider);
 
     for (final device in widget.devices) {
       if (!mounted || _stopping) break;
@@ -73,19 +72,18 @@ class _BatchRecordDialogState extends ConsumerState<_BatchRecordDialog> {
         final useHostRecord = settings.forceHostRecording || !isSupported;
         _isHostRecordingMap[device.id] = useHostRecord;
 
+        // 两种录屏后端共用本批次的设置，电脑录屏直接在目标卷收尾。
+        final localPath = hostPlatform.generateRecordPath(
+          settings.screenshotSavePath,
+          device.id,
+        );
+        await File(localPath).parent.create(recursive: true);
+        if (!mounted || _stopping) return;
+        _localRecordPaths[device.id] = localPath;
+
         if (useHostRecord) {
-          final tempDir = Directory.systemTemp.path;
-          final timestamp = DateTime.now().millisecondsSinceEpoch;
-          final cleanName = device.displayName.replaceAll(RegExp(r'[^\w\-_]'), '_');
-          final filename = 'screenrecord_${cleanName}_$timestamp.mp4';
-          final tempPath = '$tempDir/$filename';
-          _localRecordPaths[device.id] = tempPath;
-
-          final file = File(tempPath);
-          await file.parent.create(recursive: true);
-          if (!mounted || _stopping) return;
-
-          final host = _hostRecordings[device.id] = ref.read(hostRecordingFactoryProvider)(device.id, tempPath);
+          final host = ref.read(hostRecordingFactoryProvider)(device.id, localPath);
+          _hostRecordings[device.id] = host;
           await host.start();
           if (!mounted) { await host.stop(); return; }
           host.exited.then((error) {
@@ -180,80 +178,42 @@ class _BatchRecordDialogState extends ConsumerState<_BatchRecordDialog> {
 
     if (!mounted) return;
 
-    // 3. Select local destination folder
-    final directoryPath = await getDirectoryPath();
-    if (directoryPath != null) {
-      for (final device in widget.devices) {
-        if ((!_processes.containsKey(device.id) && !_hostRecordings.containsKey(device.id)) ||
-            _failedHostRecordings.contains(device.id)) {
-          continue;
-        }
-
-        setState(() {
-          _statuses[device.id] = '正在保存视频文件...';
-        });
-
-        try {
-          final timestamp = DateTime.now().millisecondsSinceEpoch;
-          final cleanName = device.displayName.replaceAll(
-            RegExp(r'[^\w\-_]'),
-            '_',
-          );
-          final filename = 'screenrecord_${cleanName}_$timestamp.mp4';
-          final localPath = '$directoryPath/$filename';
-
-          if (_isHostRecordingMap[device.id] == true) {
-            final tempPath = _localRecordPaths[device.id];
-            if (tempPath != null && File(tempPath).existsSync()) {
-              await File(tempPath).rename(localPath);
-              _statuses[device.id] = '已保存: $filename';
-            } else {
-              _statuses[device.id] = '本地视频文件丢失';
-            }
-          } else {
-            final pullRes = await ref
-                .read(fileManagerServiceProvider)
-                .pull(device.id, '/sdcard/adb_batch_record_temp.mp4', localPath);
-
-            if (pullRes.isSuccess) {
-              _statuses[device.id] = '已保存: $filename';
-            } else {
-              _statuses[device.id] = '下载失败: ${pullRes.stderr}';
-            }
-
-            // Cleanup temp file on device
-            try {
-              await ref
-                  .read(fileManagerServiceProvider)
-                  .delete(device.id, '/sdcard/adb_batch_record_temp.mp4');
-            } catch (_) {}
-          }
-        } catch (e) {
-          _statuses[device.id] = '出错: $e';
-        }
+    final files = ref.read(fileManagerServiceProvider);
+    final saved = context.l10n.t('recordSuccess');
+    for (final device in widget.devices) {
+      if (!mounted) return;
+      final localPath = _localRecordPaths[device.id];
+      if (localPath == null || _failedHostRecordings.contains(device.id)) {
+        continue;
       }
-    } else {
-      // User cancelled directory selection, clean up temp records anyway
-      for (final device in widget.devices) {
-        _statuses[device.id] = '用户取消保存';
 
+      setState(() {
+        _statuses[device.id] = '正在保存视频文件...';
+      });
+      try {
         if (_isHostRecordingMap[device.id] == true) {
-          final tempPath = _localRecordPaths[device.id];
-          if (tempPath != null) {
-            try {
-              await File(tempPath).delete();
-            } catch (_) {}
+          if (!await File(localPath).exists()) {
+            _statuses[device.id] = '本地视频文件丢失';
+            continue;
           }
         } else {
+          const remotePath = '/sdcard/adb_batch_record_temp.mp4';
+          final result = await files.pull(device.id, remotePath, localPath);
           try {
-            await ref
-                .read(fileManagerServiceProvider)
-                .delete(device.id, '/sdcard/adb_batch_record_temp.mp4');
+            await files.delete(device.id, remotePath);
           } catch (_) {}
+          if (!result.isSuccess) {
+            _statuses[device.id] = '下载失败: ${result.stderr}';
+            continue;
+          }
         }
+        _statuses[device.id] = saved.replaceAll('{path}', localPath);
+      } catch (e) {
+        _statuses[device.id] = '出错: $e';
       }
     }
 
+    if (!mounted) return;
     setState(() {
       _recording = false;
       _stopping = false;

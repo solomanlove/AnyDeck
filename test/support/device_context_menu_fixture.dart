@@ -24,6 +24,7 @@ import 'package:any_deck/core/network/host_network_info.dart';
 import 'package:any_deck/core/process/host_platform_service.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/core/providers/host_network_provider.dart';
+import 'package:any_deck/core/scrcpy/host_recording_backend.dart';
 import 'package:any_deck/features/dashboard_screen.dart';
 import 'package:any_deck/features/devices/controller/device_screen_preview_controller.dart';
 import 'package:any_deck/features/devices/model/device_context_action.dart';
@@ -288,6 +289,8 @@ Future<void> withDeviceMenu(
   DeviceShareService? sharing,
   DeviceMenuAdb? adbService,
   DeviceMenuHdc? hdcService,
+  HostPlatformService? hostPlatform,
+  HostRecordingBackend Function(String, String)? hostRecordingFactory,
   bool enableAutomaticPreviews = false,
   Size windowSize = const Size(1200, 900),
   HostNetworkInfo network = const HostNetworkInfo(),
@@ -308,7 +311,9 @@ Future<void> withDeviceMenu(
       adbServiceProvider.overrideWithValue(adb),
       hdcServiceProvider.overrideWithValue(hdc),
       iosCommandServiceProvider.overrideWithValue(ios),
-      hostPlatformServiceProvider.overrideWithValue(host),
+      hostPlatformServiceProvider.overrideWithValue(hostPlatform ?? host),
+      if (hostRecordingFactory != null)
+        hostRecordingFactoryProvider.overrideWithValue(hostRecordingFactory),
       appSettingsProvider.overrideWith(() => _Settings(directory.path)),
       iosDeviceServiceProvider.overrideWithValue(_IosDiscovery()),
       discoveredDevicesProvider.overrideWith(

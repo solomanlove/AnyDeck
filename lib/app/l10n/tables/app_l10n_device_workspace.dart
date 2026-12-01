@@ -30,6 +30,8 @@ const deviceWorkspaceZh = {
   'deviceWorkspaceBatchExit': '退出管理',
   'deviceWorkspaceSelectAll': '全选({count})',
   'deviceWorkspaceBatchScreenshot': '截屏',
+  'deviceWorkspaceBatchScreenshotSaveHint': '截图将使用任务执行时设置的文件保存路径。',
+  'deviceWorkspaceBatchScreenshotResult': '已保存 {count} 张截图到 {path}',
   'deviceWorkspaceBatchInstall': '安装App',
   'deviceWorkspaceBatchSchedule': '定时任务',
   'deviceWorkspaceBatchDelete': '删除设备',
@@ -88,6 +90,10 @@ const deviceWorkspaceEn = {
   'deviceWorkspaceBatchExit': 'Exit batch mode',
   'deviceWorkspaceSelectAll': 'Select all ({count})',
   'deviceWorkspaceBatchScreenshot': 'Screenshot',
+  'deviceWorkspaceBatchScreenshotSaveHint':
+      'Screenshots use the save directory set when the task runs.',
+  'deviceWorkspaceBatchScreenshotResult':
+      'Screenshots saved to {path} ({count} total)',
   'deviceWorkspaceBatchInstall': 'Install App',
   'deviceWorkspaceBatchSchedule': 'Schedule',
   'deviceWorkspaceBatchDelete': 'Delete devices',

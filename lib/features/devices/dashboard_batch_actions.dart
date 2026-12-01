@@ -63,30 +63,25 @@ extension _DeviceListPanelBatchActions on _DeviceListPanelState {
     BuildContext context,
     List<RegisteredDevice> devices,
   ) async {
-    final directoryPath = await getDirectoryPath();
-    if (directoryPath == null) return;
+    final configuredPath = ref.read(appSettingsProvider).screenshotSavePath;
+    final host = ref.read(hostPlatformServiceProvider);
+    final adb = ref.read(adbServiceProvider);
+    final saved = context.l10n.t('saveSuccess');
 
-    if (!context.mounted) return;
-
-    showDialog<void>(
+    await showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => _BatchProgressDialog(
         title: '批量截取屏幕',
         devices: devices,
         action: (device) async {
-          final bytes = await ref
-              .read(adbServiceProvider)
-              .captureScreenshot(device.id);
-          final timestamp = DateTime.now().millisecondsSinceEpoch;
-          final cleanName = device.displayName.replaceAll(
-            RegExp(r'[^\w\-_]'),
-            '_',
+          final bytes = await adb.captureScreenshot(device.id);
+          final path = await host.saveScreenshot(
+            configuredPath,
+            device.id,
+            bytes,
           );
-          final filename = 'screenshot_${cleanName}_$timestamp.png';
-          final file = File('$directoryPath/$filename');
-          await file.writeAsBytes(bytes);
-          return '保存成功: $filename';
+          return '$saved: $path';
         },
       ),
     );
@@ -97,7 +92,7 @@ extension _DeviceListPanelBatchActions on _DeviceListPanelState {
     BuildContext context,
     List<RegisteredDevice> devices,
   ) async {
-    showDialog<void>(
+    await showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => _BatchRecordDialog(devices: devices),
