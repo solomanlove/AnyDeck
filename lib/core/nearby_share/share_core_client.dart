@@ -102,13 +102,26 @@ class ShareCorePeer {
     required this.port,
     required this.name,
     this.protocol = ShareTransferProtocol.huawei,
+    this.isComputer = false,
   });
 
   final InternetAddress address;
   final int port;
   final String name;
   final ShareTransferProtocol protocol;
+  final bool isComputer;
   String get key => protocol.peerKey(address.address);
+
+  /// 为同机的发送端点保留电脑标记，发现窗口关闭后批次头像仍可沿用。
+  ShareCorePeer asComputer() => isComputer
+      ? this
+      : ShareCorePeer(
+          address: address,
+          port: port,
+          name: name,
+          protocol: protocol,
+          isComputer: true,
+        );
 
   /// 拒绝格式错误或超出端口范围的核心进程输出。
   static ShareCorePeer parse(Map<String, dynamic> value) {
@@ -127,7 +140,15 @@ class ShareCorePeer {
         name.length > 256) {
       throw const FormatException('Invalid Share Core peer');
     }
-    return ShareCorePeer(address: address, port: port, name: name, protocol: protocol);
+    return ShareCorePeer(
+      address: address,
+      port: port,
+      name: name,
+      protocol: protocol,
+      // 当前 macOS Core 的 Honor 桌面广播使用 Apple，手机广播使用 HONOR。
+      isComputer:
+          protocol == ShareTransferProtocol.honor && value['brand'] == 'Apple',
+    );
   }
 }
 

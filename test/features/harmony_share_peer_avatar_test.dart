@@ -157,6 +157,57 @@ void main() {
     }
   }
 
+  testWidgets('同一台 AnyDeck 电脑显示一个电脑头像，点击和拖放使用电脑互传端口', (tester) async {
+    final huawei = ShareCorePeer.parse({
+      'event': 'device',
+      'ip': '192.0.2.8',
+      'port': 44809,
+      'name': 'mini_AnyDeck',
+    });
+    final honor = ShareCorePeer.parse({
+      'event': 'device',
+      'ip': '192.0.2.8',
+      'port': 5700,
+      'name': 'mini_AnyDeck',
+      'protocol': 'honor',
+      'brand': 'Apple',
+    });
+    for (final routes in [
+      [huawei, honor],
+      [honor, huawei],
+    ]) {
+      ShareCorePeer? picked;
+      ShareCorePeer? dropped;
+      await tester.pumpWidget(
+        host(
+          stage(
+            peers: [peer, ...routes],
+            onPick: (target) => picked = target,
+            onDrop: (target, _) => dropped = target,
+          ),
+        ),
+      );
+      expect(find.text('mini_AnyDeck'), findsOneWidget);
+      expect(find.byIcon(Icons.laptop_mac_rounded), findsOneWidget);
+      expect(find.text(peer.name), findsOneWidget);
+      expect(find.byType(AppAssetImage), findsOneWidget);
+      await tester.tap(find.text('mini_AnyDeck'));
+      final target = tester.widget<HarmonyShareDropTarget>(
+        find.ancestor(
+          of: find.byIcon(Icons.laptop_mac_rounded),
+          matching: find.byType(HarmonyShareDropTarget),
+        ),
+      );
+      target.onDrop([File('/synthetic/file')]);
+      for (final route in [picked!, dropped!]) {
+        expect(route.protocol, ShareTransferProtocol.huawei);
+        expect(route.address, huawei.address);
+        expect(route.port, huawei.port);
+        expect(route.isComputer, isTrue);
+      }
+    }
+  });
+
   testWidgets('设备项按内容收紧，文字下方留白不触发选择', (tester) async {
     var picks = 0;
     await tester.pumpWidget(host(stage(onPick: (_) => picks++)));

@@ -37,7 +37,7 @@ class HarmonySharePeerState {
 
   // 名称一起参与匹配，避免同 IP 被另一台手机占用时继承旧发送状态。
   static String identity(ShareCorePeer peer) =>
-      '${peer.protocol.name}\n${peer.address.address}\n${peer.name}';
+      '${peer.isComputer ? 'computer' : peer.protocol.name}\n${peer.address.address}\n${peer.name}';
 
   /// 当前活动批次优先，其次待发，最后才是该设备最近一次批次结果。
   /// 重新发现的端口优先用于操作；保留离线任务头像，但禁止用旧端口发起新发送。
@@ -47,16 +47,42 @@ class HarmonySharePeerState {
     String? activeBatchId,
     bool cancelling = false,
   }) {
-    final discovered = {for (final peer in peers) identity(peer): peer};
+    // Huawei 摘要没有设备类型。用同地址、同名称的桌面广播关联两条路由。
+    final batchPeers = batches
+        .where((batch) => batch.items.isNotEmpty)
+        .map((batch) => batch.items.first.peer);
+    final computers = {
+      for (final peer in [...peers, ...batchPeers])
+        if (peer.isComputer) (peer.address.address, peer.name),
+    };
+    ShareCorePeer displayPeer(ShareCorePeer peer) =>
+        peer.protocol == ShareTransferProtocol.huawei &&
+            computers.contains((peer.address.address, peer.name))
+        ? peer.asComputer()
+        : peer;
+
+    final discovered = <String, ShareCorePeer>{};
+    for (final route in peers) {
+      final peer = displayPeer(route);
+      final key = identity(peer);
+      // 双通道就绪时优先使用已有的 Huawei 电脑互传路径，与发现顺序无关。
+      if (discovered[key]?.protocol != ShareTransferProtocol.huawei ||
+          peer.protocol == ShareTransferProtocol.huawei) {
+        discovered[key] = peer;
+      }
+    }
     final grouped = <String, List<ShareSendBatch>>{};
     for (final batch in batches) {
       if (batch.items.isEmpty) continue;
-      final key = identity(batch.items.first.peer);
+      final key = identity(displayPeer(batch.items.first.peer));
       (grouped[key] ??= []).add(batch);
     }
     final devices = {...discovered};
     for (final entry in grouped.entries) {
-      devices.putIfAbsent(entry.key, () => entry.value.last.items.first.peer);
+      devices.putIfAbsent(
+        entry.key,
+        () => displayPeer(entry.value.last.items.first.peer),
+      );
     }
     return [
       for (final entry in devices.entries)

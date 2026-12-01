@@ -558,3 +558,9 @@ flutter --no-version-check analyze --no-pub --no-fatal-infos \
 macOS Core 0.4.3 将本机身份保存在 AnyDeck 专用的 UserDefaults 中。发现、发送和接收在进程重启后仍使用同一身份。首次从 Mac 分享时，在手机选择“所有人可见（10 分钟）”并确认接收，再切回“仅分享过的设备可见”。
 
 nova 12 Ultra（HarmonyOS 6.1.0.117）实测在这两种模式下均弹出确认。限制模式下由新启动的 Core 重新发现手机，手机两份落盘文件的 SHA-256 均与 Mac 源文件一致。完整退出并重新启动 arm64 Release App 后，App 和 Core 进程均已更换，BLE 广播中的本机身份与退出前一致。核心实现和回归保存在私有 AnyDeck-Share-Core。
+
+## 附近列表的电脑头像
+
+macOS 版 AnyDeck 的 Honor 发现事件携带 `brand=Apple`。界面将它与同 IPv4 地址、同显示名称的 Huawei 端点合并为一个电脑头像。双通道同时可见时，点击和拖放使用 Huawei 端点的实际端口。单独发现桌面 Honor 端点时使用其自身端口。只有 Huawei 记录时，若批次和本轮发现都没有对应的桌面标记，沿用 Huawei 头像。设备名称可自定义。
+
+原始协议端点继续用于收发与历史重试。附近列表按合并后的电脑身份归集批次进度。回归命令为 `script/flutter.sh test test/features/harmony_share_peer_{state,avatar}_test.dart`。
