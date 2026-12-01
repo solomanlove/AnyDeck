@@ -27,3 +27,11 @@ AnyDeck 的“文件互传”可通过私有 Share Core 对接小米手机的系
 ```sh
 script/flutter.sh test --no-pub test/core/nearby_share test/features/harmony_share_protocol_test.dart test/features/harmony_share_offer_presenter_test.dart test/features/harmony_share_error_test.dart
 ```
+
+## Mac 用系统蓝牙向手机发送文件
+
+在 macOS 蓝牙设置完成配对，打开 AnyDeck「文件互传 → 系统蓝牙发送」。该区列出系统已配对且已缓存 Object Push 服务的设备；配对后可手动刷新。同一地址的重复记录合并，同名不同地址分别展示。该入口可独立于局域网接收开关工作。手机无需安装应用，Mac 无需使用小米账号。
+
+点选手机，选择一个文件并在 AnyDeck 确认。AnyDeck 调用 macOS 的标准打开文档接口，将文件交给「蓝牙文件交换」。在系统窗口再次核对收件设备，点「发送」，按手机提示操作。Apple 管理实际 Bluetooth Object Push 传输；AnyDeck 显示交付提示，系统窗口和手机提供传输结果。该入口不创建小米原生互传成功历史。
+
+2026-12-01 从正常 Debug App 的该入口选择 Xiaomi 17，确认发送 101 字节的测试文件，并在 macOS 蓝牙窗口选择同一手机。手机文件保存在 `Download/`，系统为名称追加时间后缀。Mac 源文件和手机落盘文件的 SHA-256 均为 `1aec493044141c52ef9a581737aee9fd4f14b7709330a930078f8c2609a21376`。ADB 仅用于真机验证操作和文件校验。该结果验证系统蓝牙单文件发送；Lyra 和联盟 Wi-Fi Direct 的出站验收独立记录。

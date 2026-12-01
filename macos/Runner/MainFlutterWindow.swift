@@ -33,6 +33,7 @@ class MainFlutterWindow: NSWindow {
       object: self
     )
 
+    BluetoothFileExchangeBridge.register(on: flutterViewController.engine.binaryMessenger)
     let windowChannel = FlutterMethodChannel(
       name: "any_deck/window",
       binaryMessenger: flutterViewController.engine.binaryMessenger

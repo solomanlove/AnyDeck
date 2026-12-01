@@ -22,6 +22,7 @@ import 'widgets/harmony_share_history_dialog.dart';
 import 'widgets/harmony_share_history_recent.dart';
 import 'widgets/harmony_share_settings_dialog.dart';
 import 'widgets/harmony_share_receive_progress.dart';
+import 'widgets/harmony_bluetooth_send_panel.dart';
 
 /// 独立互联页面；附近设备与任务状态均来自主窗口常驻服务。
 class HarmonyShareDashboardTab extends StatefulWidget {
@@ -306,6 +307,7 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
                     onInvalidDrop: _invalidDrop,
                   ),
                 ),
+                if (Platform.isMacOS) const HarmonyBluetoothSendPanel(),
                 if (_service.error case final error?) ...[
                   const SizedBox(height: 12),
                   Card(
