@@ -20,6 +20,10 @@ class _FixtureLogs extends LogService {
     '2026-10-04T00:00:00.002 E [main] adb: devices -l failed\n#0 stack',
     '2026-10-04T00:00:00.003 W [main] app: warning',
     '2026-10-04T00:00:00.004 I [main] app: connected',
+    '2026-10-04T00:00:00.005 I [main] hdc: hdc list targets -v',
+    '2026-10-04T00:00:00.006 I [main] hdc: hdc list targets',
+    '2026-10-04T00:00:00.007 E [main] hdc: Command failed: unsupported verbose',
+    '2026-10-04T00:00:00.008 I [main] hdc: hdc shell echo hdc list targets',
   ];
 
   @override
@@ -28,6 +32,54 @@ class _FixtureLogs extends LogService {
 
 void main() {
   for (final embedded in [false, true]) {
+    testWidgets('隐藏 HDC 设备发现心跳并保留其他 HDC 日志 embedded=$embedded', (tester) async {
+      tester.view.physicalSize = const Size(900, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [logHistoryProvider.overrideWith(_FixtureLogs.new)],
+          child: MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: const [AppLocalizationsDelegate()],
+            theme: buildAppTheme(Brightness.light),
+            home: Scaffold(body: ConsoleWindowPanel(isEmbedded: embedded)),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // 两种列表查询随开关切换，失败日志和普通 HDC 命令始终可见。
+      final detailedDiscovery = find.textContaining(
+        'I [main] hdc: hdc list targets -v\n',
+        findRichText: true,
+      );
+      final fallbackDiscovery = find.textContaining(
+        'I [main] hdc: hdc list targets\n',
+        findRichText: true,
+      );
+      final failure = find.textContaining(
+        'hdc: Command failed: unsupported verbose',
+        findRichText: true,
+      );
+      final otherCommand = find.textContaining(
+        'hdc: hdc shell echo hdc list targets',
+        findRichText: true,
+      );
+      expect(detailedDiscovery, findsNothing);
+      expect(fallbackDiscovery, findsNothing);
+      expect(failure, findsOneWidget);
+      expect(otherCommand, findsOneWidget);
+
+      await tester.tap(find.byTooltip('Hide heartbeats'));
+      await tester.pumpAndSettle();
+      expect(detailedDiscovery, findsOneWidget);
+      expect(fallbackDiscovery, findsOneWidget);
+      expect(failure, findsOneWidget);
+      expect(otherCommand, findsOneWidget);
+    });
+
     for (final brightness in Brightness.values) {
       testWidgets('控制台导出样式与自适应布局 embedded=$embedded $brightness', (
         tester,
