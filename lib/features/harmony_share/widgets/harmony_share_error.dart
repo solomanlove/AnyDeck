@@ -25,6 +25,7 @@ String formatShareError(String error, String Function(String) text) {
       'harmonyShareCoreUnavailable',
     'FormatException: Invalid Share Core protocol' ||
     'FormatException: Share Core Honor unavailable' ||
+    'FormatException: Share Core Xiaomi unavailable' ||
     'FormatException: Share Core native batch required' =>
       'harmonyShareCoreUnavailable',
     'FormatException: Invalid local name' => 'harmonyShareLocalNameInvalid',
@@ -51,6 +52,7 @@ String formatShareError(String error, String Function(String) text) {
   final core = _coreError.firstMatch(message);
   final reason = core?.group(2);
   final coreKey = switch (reason) {
+    'xiaomi_transfer_failed' => 'harmonyShareXiaomiFailed',
     'honor_transfer_failed' => 'harmonyShareHonorFailed',
     'cancelled' || 'peer_cancelled' => 'harmonyShareStatus_cancelled',
     'user_rejected' => core?.group(1) == 'send_failed'
@@ -66,6 +68,8 @@ String formatShareError(String error, String Function(String) text) {
         when core?.group(1) != 'send_failed' => 'harmonyShareDiscoveryPermission',
     'phone_rejected' when core?.group(1) == 'send_failed' =>
       'harmonySharePeerRejected',
+    'peer_declined_service' when core?.group(1) == 'send_failed' =>
+      'harmonySharePeerDeclinedService',
     'decision_timeout' ||
     'deadline' ||
     'dfile_timeout' => 'harmonyShareOperationTimedOut',

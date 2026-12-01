@@ -10,7 +10,9 @@ import 'package:any_deck/core/nearby_share/share_transfer_record.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class _Receiver extends Fake implements ShareCoreReceiveSession {
+class _Receiver extends Fake implements ShareBatchReceiveSession {
+  @override
+  XiaomiShareSupport xiaomiSupport = XiaomiShareSupport.bidirectional;
   final controller = StreamController<Map<String, dynamic>>();
   final decisions = <bool>[];
   Future<void> Function()? onStop;
@@ -59,31 +61,69 @@ Future<void> until(bool Function() condition) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  test('双协议发现同IP各自保留，Honor来件按协议读取名称并保存历史', () async {
-    final root = await Directory.systemTemp.createTemp('share-honor-receive-');
+  for (final protocol in [ShareTransferProtocol.honor, ShareTransferProtocol.xiaomi]) {
+    test('同 IP 的 ${protocol.name} 来件复用确认器并按原协议保持历史', () async {
+      final root = await Directory.systemTemp.createTemp('share-protocol-receive-');
+      final history = ShareTransferHistory(open: () async => ShareHistoryDatabase('${root.path}/history.sqlite'));
+      final client = _Client();
+      final service = HarmonyShareService.testing(client: client, nativeBatch: true, history: history,
+        downloads: () async => root,
+        detectNetwork: () async => ShareNetwork(InternetAddress('192.0.2.1'), InternetAddress('192.0.2.255')));
+      try {
+        await service.start();
+        client.receiver.controller.add({'event': 'device', 'ip': '192.0.2.2', 'port': 44800, 'name': 'Huawei phone'});
+        client.receiver.controller.add({'event': 'device', 'ip': '192.0.2.2', 'port': 5700, 'name': 'HONOR phone', 'protocol': 'honor'});
+        client.receiver.controller.add({'event': 'device', 'ip': '192.0.2.2', 'port': 60123,
+          'name': 'Xiaomi phone', 'protocol': 'xiaomi'});
+        client.receiver.controller.add({'event': 'session_started', 'protocol': protocol.name});
+        client.receiver.controller.add({'event': 'incoming_batch', 'ip': '192.0.2.2', 'file_count': 1,
+          'total_bytes': 1024, 'protocol': protocol.name});
+        await until(() => service.pendingOffer != null);
+        expect(service.peers.length, 3);
+        expect(service.peerFor('192.0.2.2')!.name, 'Huawei phone');
+        expect(service.pendingOffer!.protocol, protocol);
+        expect(history.recent.single.deviceName, protocol == ShareTransferProtocol.xiaomi ? 'Xiaomi phone' : 'HONOR phone');
+        expect(history.recent.single.protocol, protocol);
+        service.decide(false);
+        await history.flush();
+        expect(history.recent.single.status, ShareTransferStatus.rejected);
+        expect(client.receiver.decisions, [false]);
+        final stored = await ShareHistoryDatabase('${root.path}/history.sqlite').query();
+        expect(stored.single.protocol, protocol);
+      } finally {
+        await service.stop(); await history.flush(); service.dispose(); history.dispose();
+        await client.receiver.controller.close(); await root.delete(recursive: true);
+      }
+    });
+  }
+  test('小米仅收件仍显示确认，对方不会出现在可发送列表', () async {
+    final root = await Directory.systemTemp.createTemp('share-receive-only-');
+    final client = _Client()..receiver.xiaomiSupport = XiaomiShareSupport.receiveOnly;
     final history = ShareTransferHistory(open: () async => ShareHistoryDatabase('${root.path}/history.sqlite'));
-    final client = _Client();
-    final service = HarmonyShareService.testing(client: client, nativeBatch: true, history: history,
-      downloads: () async => root,
-      detectNetwork: () async => ShareNetwork(InternetAddress('192.0.2.1'), InternetAddress('192.0.2.255')));
+    final service = HarmonyShareService.testing(client: client, history: history, nativeBatch: true, downloads: () async => root,
+        detectNetwork: () async => ShareNetwork(InternetAddress('192.0.2.1'), InternetAddress('192.0.2.255')));
     try {
       await service.start();
-      client.receiver.controller.add({'event': 'device', 'ip': '192.0.2.2', 'port': 44800, 'name': 'Huawei phone'});
-      client.receiver.controller.add({'event': 'device', 'ip': '192.0.2.2', 'port': 5700, 'name': 'HONOR phone', 'protocol': 'honor'});
-      client.receiver.controller.add({'event': 'session_started', 'protocol': 'honor'});
-      client.receiver.controller.add({'event': 'incoming_batch', 'ip': '192.0.2.2', 'file_count': 1,
-        'total_bytes': 1024, 'protocol': 'honor'});
+      client.receiver.controller.add({'event': 'device', 'ip': '192.0.2.2', 'port': 44800,
+        'name': 'Other phone', 'protocol': 'huawei'});
+      client.receiver.controller.add({'event': 'device', 'ip': '192.0.2.2', 'port': 50001,
+        'name': 'Test phone', 'protocol': 'xiaomi'});
+      client.receiver.controller.add({'event': 'incoming_batch', 'ip': '192.0.2.2',
+        'file_count': 1, 'total_bytes': 38, 'protocol': 'xiaomi'});
       await until(() => service.pendingOffer != null);
-      expect(service.peers.length, 2);
-      expect(service.peerFor('192.0.2.2')!.name, 'Huawei phone');
-      expect(service.pendingOffer!.protocol, ShareTransferProtocol.honor);
-      expect(history.recent.single.deviceName, 'HONOR phone');
-      expect(history.recent.single.protocol, ShareTransferProtocol.honor);
-      service.decide(false);
-      await history.flush();
-      expect(history.recent.single.status, ShareTransferStatus.rejected);
+      expect(service.supportsXiaomi, isFalse);
+      expect(service.supportsXiaomiReceive, isTrue);
+      expect(service.peers.values.single.name, 'Other phone');
+      expect(service.incomingOnlyPeers.single.name, 'Test phone');
+      expect(service.peerFor('192.0.2.2', protocol: ShareTransferProtocol.xiaomi), isNull);
+      expect(service.pendingOffer!.protocol, ShareTransferProtocol.xiaomi);
+      expect(service.pendingOffer!.deviceName, 'Test phone');
+      expect(history.recent.single.deviceName, 'Test phone');
+      expect(client.receiver.decisions, isEmpty);
+      service.decide(true);
+      expect(client.receiver.decisions, [true]);
     } finally {
-      await service.stop(); await history.flush(); service.dispose(); history.dispose();
+      await service.stop(); await history.flush(); history.dispose(); service.dispose();
       await client.receiver.controller.close(); await root.delete(recursive: true);
     }
   });

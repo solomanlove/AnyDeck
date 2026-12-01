@@ -21,6 +21,30 @@ Semantic Versioning while the project is in early development.
 
 - No fixes yet.
 
+## [1.0.3]
+
+- Added macOS in-app updates for Apple Silicon and Intel. Downloads resume after interruption, verify SHA-256, and wait for confirmation before restarting.
+- Added a persistent automatic update switch under Settings → About and corrected the displayed app version.
+- File transfer starts disabled and preserves local history. Settings search, device menus, and the network details panel have updated layouts.
+
+## [1.0.2]
+
+### Added
+
+- Device wall and list views with custom groups, live screenshot previews, and batch actions.
+- Service diagnostics and improved local emulator discovery and setup guidance.
+- Separate Android, HarmonyOS, and iOS MCP endpoints, with a persistent audit history and support for discovering and launching cloned Android apps.
+
+### Changed
+
+- Local screen recordings use the built-in Rust recorder for H.264/AAC MP4 output.
+- File sharing combines the Honor and HarmonyOS flows in one view.
+
+### Fixed
+
+- Reduced UI stalls during device discovery and shell commands.
+- Fixed iOS simulator window visibility with Xcode 27 and incorrect ports in DLNA device descriptions.
+
 ## [1.0.0] - 2026-06-20
 
 ### Added

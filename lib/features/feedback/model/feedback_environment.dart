@@ -1,6 +1,7 @@
 import 'dart:ffi';
 import 'dart:io';
 
+import '../../../app/config/app_build_version.dart';
 import '../../../app/l10n/app_localizations.dart';
 import '../../../core/providers/modules/registered_device_model.dart';
 
@@ -22,7 +23,7 @@ class FeedbackEnvironment {
 
   /// 当前 Flutter 工具链自动从构建参数或 pubspec 注入版本，无需读取源码文件。
   factory FeedbackEnvironment.capture(RegisteredDevice? device) {
-    const version = String.fromEnvironment('FLUTTER_BUILD_NAME');
+    const version = appBuildVersion;
     const build = String.fromEnvironment('FLUTTER_BUILD_NUMBER');
     return FeedbackEnvironment(
       hostSystem:

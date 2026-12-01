@@ -18,6 +18,8 @@ extension _DeviceListContextMenu on _DeviceListPanelState {
     _deviceContextMenuOpen = true;
     try {
       final action = await showMenu<DeviceContextAction>(
+        menuPadding: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
         context: context,
         useRootNavigator: true,
         position: RelativeRect.fromSize(

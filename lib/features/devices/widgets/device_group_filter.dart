@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../app/widget/app_dropdown.dart';
 import '../../../app/widget/device_os_logo_widget.dart';
 import '../../../core/device_groups/device_groups_controller.dart';
 import '../../../core/providers/modules/registered_device_model.dart';
@@ -44,12 +45,11 @@ class DeviceGroupFilter extends ConsumerWidget {
         .firstOrNull;
     final label = selected?.name ?? context.l10n.t('deviceGroupAll');
     final theme = Theme.of(context);
-    return DeviceWorkspacePopupMenu<String>(
+    final menu = DeviceWorkspacePopupMenu<String>(
       buttonKey: const Key('deviceGroupFilter'),
       tooltip: context.l10n.t('deviceGroupFilter'),
       enabled: !data.isLoading,
       matchButtonWidth: true,
-      menuPadding: EdgeInsets.zero,
       onSelected: (value) {
         if (value == '__retry') {
           ref.invalidate(deviceGroupsProvider);
@@ -85,7 +85,11 @@ class DeviceGroupFilter extends ConsumerWidget {
             label: group.name,
             ellipsize: !group.isBuiltIn,
           ),
-        const PopupMenuDivider(indent: 6, endIndent: 6),
+        const PopupMenuDivider(
+          height: AppThemeSizes.borderWidth,
+          indent: 6,
+          endIndent: 6,
+        ),
         if (data.hasError)
           _menuItem(
             context,
@@ -105,12 +109,8 @@ class DeviceGroupFilter extends ConsumerWidget {
       ],
       child: Container(
         constraints: const BoxConstraints(minHeight: 36),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        decoration: BoxDecoration(
-          color: theme.appColors.panelSurface,
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-          borderRadius: AppThemeSizes.radiusMedium,
-        ),
+        // 将原描边所占的 1 px 保留在图文内边距内。
+        padding: const EdgeInsets.all(8 + AppThemeSizes.borderWidth),
         child: Row(
           children: [
             _leadingIcon(
@@ -130,6 +130,11 @@ class DeviceGroupFilter extends ConsumerWidget {
           ],
         ),
       ),
+    );
+    return AppDropdownSurface(
+      color: theme.appColors.panelSurface,
+      borderColor: theme.colorScheme.outlineVariant,
+      child: menu,
     );
   }
 

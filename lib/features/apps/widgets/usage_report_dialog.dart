@@ -96,7 +96,7 @@ class UsageReportDialog extends ConsumerWidget {
                 style: TextStyle(color: colors.error),
               ),
             if (tab == 0 && state.history.usage.isNotEmpty)
-              DropdownButton<UsageSnapshot>(
+              AppDropdownButton<UsageSnapshot>(
                 isExpanded: true,
                 value: snapshot,
                 items: state.history.usage

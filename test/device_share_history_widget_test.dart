@@ -1,3 +1,4 @@
+import 'package:any_deck/app/widget/app_dropdown.dart';
 import 'package:any_deck/core/device_share/device_share_invitation.dart';
 import 'package:any_deck/core/device_share/device_share_models.dart';
 import 'package:any_deck/core/device_share/device_share_service.dart';
@@ -122,7 +123,7 @@ void main() {
           await _open(tester, local: true);
           expect(find.text('30 分钟（推荐）'), findsOneWidget);
           final dropdown = find.byType(
-            DropdownButtonFormField<DeviceShareLifetime>,
+            AppDropdownFormField<DeviceShareLifetime>,
           );
           await tester.tap(dropdown);
           await tester.pumpAndSettle();

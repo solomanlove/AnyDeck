@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/popup_menu_ink_expectations.dart';
+
 /// 用独立工具栏验证窄窗口、本地化和导出过程中的交互锁定。
 Widget _app({
   required Locale locale,
@@ -107,6 +109,7 @@ void main() {
     expect(selected, ScreenshotEditTool.mosaic);
     await tester.tap(find.byKey(const ValueKey('screenshotEditWidth')));
     await tester.pumpAndSettle();
+    expectPopupMenuInkBounds(tester, find.byType(PopupMenuItem<double>));
     await tester.tap(find.text('48 px'));
     await tester.pumpAndSettle();
     expect(selectedWidth, 48);

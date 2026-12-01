@@ -30,6 +30,8 @@ class _HarmonyPowerButtonState extends ConsumerState<HarmonyPowerButton> {
       Offset.zero & overlay.size,
     );
     final powerOn = await showMenu<bool>(
+      menuPadding: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       context: context,
       position: position,
       items: [

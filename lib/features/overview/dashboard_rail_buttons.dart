@@ -70,6 +70,8 @@ class _RailMoreButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: _verticalPadding),
         child: Center(
           child: PopupMenuButton<int>(
+            menuPadding: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
             tooltip: context.l10n.t('moreTools'),
             onSelected: anyEnabled ? onSelected : null,
             enabled: anyEnabled,
@@ -121,6 +123,8 @@ class _RailMoreButton extends StatelessWidget {
           horizontal: 12,
         ),
         child: PopupMenuButton<int>(
+          menuPadding: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
           tooltip: context.l10n.t('moreTools'),
           onSelected: anyEnabled ? onSelected : null,
           enabled: anyEnabled,

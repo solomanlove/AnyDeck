@@ -2,12 +2,15 @@ import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/settings/app_settings.dart';
 import 'package:any_deck/app/settings/app_settings_controller.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
+import 'package:any_deck/app/widget/app_dropdown.dart';
 import 'package:any_deck/app/window/mirror/mirror_settings_dialog.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/popup_menu_ink_expectations.dart';
 
 /// 为弹窗提供指定的已保存画质，不启动原生服务。
 class _Settings extends AppSettingsController {
@@ -64,7 +67,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final dropdowns = tester
-          .widgetList<DropdownButton<int>>(find.byType(DropdownButton<int>))
+          .widgetList<AppDropdownButton<int>>(find.byType(AppDropdownButton<int>))
           .toList();
       expect(dropdowns, hasLength(2));
       expect(dropdowns.first.value, bitrate);
@@ -77,6 +80,33 @@ void main() {
         dropdowns.last.items!.where((item) => item.value == maxSize),
         hasLength(1),
       );
+      for (var i = 0; i < dropdowns.length; i++) {
+        final selector = find.byType(AppDropdownButton<int>).at(i);
+        await tester.ensureVisible(selector);
+        await tester.pumpAndSettle();
+        await expectDropdownTriggerInk(
+          tester,
+          selector: selector,
+          frame: find
+              .ancestor(of: selector, matching: find.byType(Material))
+              .first,
+          menuSurface: find.byType(ListView),
+        );
+        final option = dropdowns[i].items!.first;
+        await tester.tap(selector);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(ListView),
+            matching: find.text((option.child as Text).data!),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<AppDropdownButton<int>>(selector).value,
+          option.value,
+        );
+      }
       expect(tester.takeException(), isNull);
     });
   }

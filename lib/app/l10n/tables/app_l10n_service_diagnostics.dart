@@ -28,6 +28,7 @@ const serviceDiagnosticsZh = {
   'diagnosticsStatuschecking': '检查中',
   'diagnosticsStatusrunning': '运行正常',
   'diagnosticsStatusready': '已就绪',
+  'diagnosticsStatusidle': '空闲',
   'diagnosticsStatusdisabled': '未启用',
   'diagnosticsStatusmissing': '依赖缺失',
   'diagnosticsStatuserror': '运行异常',
@@ -70,6 +71,7 @@ const serviceDiagnosticsZh = {
   'diagnosticsCheckingReason': '正在读取此服务的状态和依赖。',
   'diagnosticsUnknownAdvice': '稍后重新诊断；若仍无法确认，请在控制台查看相关记录。',
   'diagnosticsReadyReason': '所需组件已就绪，尚未建立功能会话。',
+  'diagnosticsIdleReason': '当前没有活动会话。',
   'diagnosticsDisabledReason': '服务当前未启用，属于正常停用状态。',
   'diagnosticsDisabledAdvice': '无需处理；使用时从对应功能入口启动。',
   'diagnosticsUnsupportedReason': '当前系统不提供此功能。',
@@ -145,6 +147,7 @@ const serviceDiagnosticsEn = {
   'diagnosticsStatuschecking': 'Checking',
   'diagnosticsStatusrunning': 'Running',
   'diagnosticsStatusready': 'Ready',
+  'diagnosticsStatusidle': 'Idle',
   'diagnosticsStatusdisabled': 'Disabled',
   'diagnosticsStatusmissing': 'Dependency missing',
   'diagnosticsStatuserror': 'Error',
@@ -194,6 +197,7 @@ const serviceDiagnosticsEn = {
   'diagnosticsRunningReason': 'The existing service reports a running state.',
   'diagnosticsReadyReason':
       'Required components are ready; no feature session was created.',
+  'diagnosticsIdleReason': 'There are no active sessions.',
   'diagnosticsDisabledReason':
       'The service is currently disabled. This is a normal stopped state.',
   'diagnosticsDisabledAdvice':

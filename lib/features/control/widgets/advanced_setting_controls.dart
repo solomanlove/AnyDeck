@@ -2,10 +2,15 @@ part of '../../dashboard_screen.dart';
 
 /// 高级设置共用标签列。窄卡片把标签排在上一行，输入控件在缩放时保留焦点。
 class _AdvancedSettingRow extends StatelessWidget {
-  const _AdvancedSettingRow({required this.label, required this.controls});
+  const _AdvancedSettingRow({
+    required this.label,
+    required this.controls,
+    this.controlAlignment = WrapCrossAlignment.center,
+  });
 
   final String label;
   final List<Widget> controls;
+  final WrapCrossAlignment controlAlignment;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +39,7 @@ class _AdvancedSettingRow extends StatelessWidget {
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
+                crossAxisAlignment: controlAlignment,
                 children: controls,
               ),
             ),
@@ -262,41 +267,36 @@ class _AnimationScaleDropdown extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: theme.appColors.subtleSurface,
-            borderRadius: AppThemeSizes.radiusMedium,
-            border: Border.all(color: theme.appColors.subtleDivider),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<double>(
-              value: effectiveValue,
-              borderRadius: BorderRadius.circular(12),
-              dropdownColor: theme.appColors.panelSurface,
-              icon: Padding(
-                padding: const EdgeInsets.only(left: 5),
-                child: Icon(
-                  CupertinoIcons.chevron_down,
-                  size: 14,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+        // 外框直接承载墨水，左右留白放在点击区内，使菜单与按钮等宽。
+        AppDropdownSurface(
+          color: theme.appColors.subtleSurface,
+          borderColor: theme.appColors.subtleDivider,
+          child: AppDropdownButton<double>(
+            value: effectiveValue,
+            buttonPadding: const EdgeInsets.symmetric(horizontal: 10),
+            dropdownColor: theme.appColors.panelSurface,
+            icon: Padding(
+              padding: const EdgeInsets.only(left: 5),
+              child: Icon(
+                CupertinoIcons.chevron_down,
+                size: 14,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface,
-                fontWeight: FontWeight.w500,
-              ),
-              onChanged: (value) {
-                if (value != null) onSelected(value);
-              },
-              items: [
-                for (final entry in options.entries)
-                  DropdownMenuItem<double>(
-                    value: entry.key,
-                    child: Text(entry.value),
-                  ),
-              ],
             ),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurface,
+              fontWeight: FontWeight.w500,
+            ),
+            onChanged: (value) {
+              if (value != null) onSelected(value);
+            },
+            items: [
+              for (final entry in options.entries)
+                DropdownMenuItem<double>(
+                  value: entry.key,
+                  child: Text(entry.value),
+                ),
+            ],
           ),
         ),
       ],

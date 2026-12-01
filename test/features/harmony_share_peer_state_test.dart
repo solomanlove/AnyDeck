@@ -153,6 +153,70 @@ void main() {
     expect(resolve([old], peers: [rediscovered]).single.peer.port, 4);
   });
 
+  group('电脑与协议端点', () {
+    ShareCorePeer route({
+      String ip = '192.0.2.2',
+      String name = '书房',
+      String? brand,
+    }) => ShareCorePeer.parse({
+      'event': 'device',
+      'ip': ip,
+      'name': name,
+      'port': brand == null ? 44801 : 5700,
+      if (brand != null) 'protocol': 'honor',
+      'brand': ?brand,
+    });
+
+    test('单独发现桌面广播也可按荣耀端口选择自定义名称的电脑', () {
+      final desktop = route(brand: 'Apple');
+      final state = resolve([], peers: [desktop]).single;
+      expect(state.peer, same(desktop));
+      expect(state.peer.isComputer, isTrue);
+      expect(state.available, isTrue);
+    });
+
+    test('同名异址和同址异名的端点与电脑分别展示', () {
+      final desktop = route(brand: 'Apple');
+      final otherAddress = route(ip: '192.0.2.3');
+      final otherName = route(name: '另一台');
+      final states = resolve([], peers: [desktop, otherAddress, otherName]);
+      expect(states.map((s) => s.peer), [desktop, otherAddress, otherName]);
+      expect(states.where((s) => s.peer.isComputer), hasLength(1));
+    });
+
+    test('手机即使改名为 mini_AnyDeck 也保留各自的协议头像', () {
+      final states = resolve(
+        [],
+        peers: [
+          route(name: 'mini_AnyDeck'),
+          route(name: 'mini_AnyDeck', brand: 'HONOR'),
+        ],
+      );
+      expect(states, hasLength(2));
+      expect(states.every((s) => !s.peer.isComputer), isTrue);
+    });
+
+    test('另一个协议上的活动批次归到同一电脑，继续使用当前发现的端口', () {
+      final desktop = route(brand: 'Apple');
+      final state = resolve(
+        [
+          batch(
+            'active',
+            ShareSendStatus.transferring,
+            peer: desktop,
+            bytes: 100,
+          ),
+        ],
+        peers: [route()],
+        active: 'active',
+      ).single;
+      expect(state.peer.protocol, ShareTransferProtocol.huawei);
+      expect(state.peer.isComputer, isTrue);
+      expect(state.phase, HarmonySharePeerPhase.sending);
+      expect(state.available, isTrue);
+    });
+  });
+
   test('实际原生队列在100%后等待Core结果，下一批启动即切换状态', () async {
     final result = Completer<void>();
     late void Function(ShareCoreProgress) progress;

@@ -7,6 +7,13 @@ extension _HarmonyShareReceiveEvents on HarmonyShareService {
     ShareCoreReceiveSession receiver,
   ) {
     if (_configuring) return;
+    // 旧版单文件接收器没有小米能力；只有本轮批次会话可以确认小米来件。
+    if (event['protocol'] == 'xiaomi' && !supportsXiaomiReceive) {
+      if (event['event'] == 'incoming_batch' || event['event'] == 'incoming_offer') {
+        receiver.decide(false);
+      }
+      return;
+    }
     switch (event['event']) {
       case 'discovery_ready':
         if (!_enabled || _closingWindows > 0 || _receiver != receiver || busy) return;
@@ -17,6 +24,17 @@ extension _HarmonyShareReceiveEvents on HarmonyShareService {
       case 'device':
         try {
           final peer = ShareCorePeer.parse(event);
+          if (peer.protocol == ShareTransferProtocol.xiaomi && !supportsXiaomi) {
+            if (_receiver == receiver && _closingWindows == 0 && peer.name.isNotEmpty &&
+                (_incomingPeers.containsKey(peer.key) || _incomingPeers.length < 256)) {
+              final previous = _incomingPeers[peer.key];
+              if (previous?.name != peer.name || previous?.port != peer.port) {
+                _incomingPeers[peer.key] = peer;
+                _changed();
+              }
+            }
+            return;
+          }
           peers[peer.key] = peer;
           _changed();
         } catch (_) {
@@ -86,14 +104,16 @@ extension _HarmonyShareReceiveEvents on HarmonyShareService {
             bytes <= ShareBatchContract.maxBytes) {
           try {
             // 先预留记录清单容量，存储积压时在用户接受之前拒绝新来件。
+            final sourceName = _incomingPeers[protocol.peerKey(address.address)]?.name ??
+                peerFor(address.address, protocol: protocol)?.name;
             _incomingHistoryId = history?.incoming(
               address: address.address,
-              name: peerFor(address.address, protocol: protocol)?.name ?? address.address,
+              name: sourceName ?? address.address,
               protocol: protocol,
               bytes: bytes,
               fileCount: count,
             );
-            pendingOffer = ShareIncomingOffer(address, bytes, fileCount: count, protocol: protocol);
+            pendingOffer = ShareIncomingOffer(address, bytes, fileCount: count, protocol: protocol, deviceName: sourceName);
             _batchOffer = pendingOffer;
             _receiveProgress = ShareFileProgressLedger(count: count, bytes: bytes, direction: 'receive');
             _receiveAccepted = false;

@@ -3,6 +3,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../widget/app_dropdown.dart';
 import '../../settings/app_settings_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
@@ -131,111 +132,99 @@ void showMirrorSettingsDialog({
                 children: [
                   Text(context.l10n.t('videoBitrateLabel'), style: titleStyle),
                   const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5),
+                  AppDropdownSurface(
+                    child: AppDropdownButton<int>(
+                      value: selectedBitrate,
+                      isExpanded: true,
+                      dropdownColor: cardColor,
+                      buttonPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 2,
                       ),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<int>(
-                        value: selectedBitrate,
-                        isExpanded: true,
-                        dropdownColor: cardColor,
-                        borderRadius: BorderRadius.circular(12),
-                        icon: const Icon(CupertinoIcons.chevron_down, size: 16),
-                        style: dropdownStyle,
-                        items: [
+                      icon: const Icon(CupertinoIcons.chevron_down, size: 16),
+                      style: dropdownStyle,
+                      items: [
+                        DropdownMenuItem(
+                          value: 2000000,
+                          child: Text(context.l10n.t('bitrate2Mbps')),
+                        ),
+                        DropdownMenuItem(
+                          value: 4000000,
+                          child: Text(context.l10n.t('bitrate4Mbps')),
+                        ),
+                        DropdownMenuItem(
+                          value: 8000000,
+                          child: Text(context.l10n.t('bitrate8Mbps')),
+                        ),
+                        DropdownMenuItem(
+                          value: 16000000,
+                          child: Text(context.l10n.t('bitrate16Mbps')),
+                        ),
+                        DropdownMenuItem(
+                          value: 32000000,
+                          child: Text(context.l10n.t('bitrate32Mbps')),
+                        ),
+                        // 保留旧版本或外部设置写入的值，避免下拉框因缺少当前值而断言。
+                        if (!_knownMirrorBitrates.contains(selectedBitrate))
                           DropdownMenuItem(
-                            value: 2000000,
-                            child: Text(context.l10n.t('bitrate2Mbps')),
+                            value: selectedBitrate,
+                            child: Text('${selectedBitrate / 1000000} Mbps'),
                           ),
-                          DropdownMenuItem(
-                            value: 4000000,
-                            child: Text(context.l10n.t('bitrate4Mbps')),
-                          ),
-                          DropdownMenuItem(
-                            value: 8000000,
-                            child: Text(context.l10n.t('bitrate8Mbps')),
-                          ),
-                          DropdownMenuItem(
-                            value: 16000000,
-                            child: Text(context.l10n.t('bitrate16Mbps')),
-                          ),
-                          DropdownMenuItem(
-                            value: 32000000,
-                            child: Text(context.l10n.t('bitrate32Mbps')),
-                          ),
-                          // 保留旧版本或外部设置写入的值，避免下拉框因缺少当前值而断言。
-                          if (!_knownMirrorBitrates.contains(selectedBitrate))
-                            DropdownMenuItem(
-                              value: selectedBitrate,
-                              child: Text('${selectedBitrate / 1000000} Mbps'),
-                            ),
-                        ],
-                        onChanged: (val) {
-                          if (val != null) {
-                            setDialogState(() => selectedBitrate = val);
-                          }
-                        },
-                      ),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) {
+                          setDialogState(() => selectedBitrate = val);
+                        }
+                      },
                     ),
                   ),
                   const SizedBox(height: 20),
                   Text(context.l10n.t('maxSizeLabel'), style: titleStyle),
                   const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5),
+                  AppDropdownSurface(
+                    child: AppDropdownButton<int>(
+                      value: selectedMaxSize,
+                      isExpanded: true,
+                      dropdownColor: cardColor,
+                      buttonPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 2,
                       ),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<int>(
-                        value: selectedMaxSize,
-                        isExpanded: true,
-                        dropdownColor: cardColor,
-                        borderRadius: BorderRadius.circular(12),
-                        icon: const Icon(CupertinoIcons.chevron_down, size: 16),
-                        style: dropdownStyle,
-                        items: [
+                      icon: const Icon(CupertinoIcons.chevron_down, size: 16),
+                      style: dropdownStyle,
+                      items: [
+                        DropdownMenuItem(
+                          value: 0,
+                          child: Text(context.l10n.t('sizeOriginal')),
+                        ),
+                        DropdownMenuItem(
+                          value: 720,
+                          child: const Text('720p (1280x720)'),
+                        ),
+                        DropdownMenuItem(
+                          value: 1080,
+                          child: const Text('1080p (1920x1080, 默认)'),
+                        ),
+                        DropdownMenuItem(
+                          value: 1440,
+                          child: const Text('1440p (2K / 2560x1440)'),
+                        ),
+                        const DropdownMenuItem(
+                          value: 1920,
+                          child: Text('1920 px'),
+                        ),
+                        // 自定义尺寸也要有唯一选项，打开设置时保持原值。
+                        if (!_knownMirrorMaxSizes.contains(selectedMaxSize))
                           DropdownMenuItem(
-                            value: 0,
-                            child: Text(context.l10n.t('sizeOriginal')),
+                            value: selectedMaxSize,
+                            child: Text('$selectedMaxSize px'),
                           ),
-                          DropdownMenuItem(
-                            value: 720,
-                            child: const Text('720p (1280x720)'),
-                          ),
-                          DropdownMenuItem(
-                            value: 1080,
-                            child: const Text('1080p (1920x1080, 默认)'),
-                          ),
-                          DropdownMenuItem(
-                            value: 1440,
-                            child: const Text('1440p (2K / 2560x1440)'),
-                          ),
-                          const DropdownMenuItem(
-                            value: 1920,
-                            child: Text('1920 px'),
-                          ),
-                          // 自定义尺寸也要有唯一选项，打开设置时保持原值。
-                          if (!_knownMirrorMaxSizes.contains(selectedMaxSize))
-                            DropdownMenuItem(
-                              value: selectedMaxSize,
-                              child: Text('$selectedMaxSize px'),
-                            ),
-                        ],
-                        onChanged: (val) {
-                          if (val != null) {
-                            setDialogState(() => selectedMaxSize = val);
-                          }
-                        },
-                      ),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) {
+                          setDialogState(() => selectedMaxSize = val);
+                        }
+                      },
                     ),
                   ),
                   const SizedBox(height: 20),

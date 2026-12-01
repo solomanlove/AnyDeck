@@ -241,7 +241,44 @@ extension _SettingsTabCatalog on _SettingsTab {
           brandGreen: primary,
           onCheckUpdate: () => showDialog<void>(
             context: context,
-            builder: (_) => const _UpdateCheckDialog(),
+            builder: (_) => DashboardUpdateDialog(
+              controller: ref.read(appUpdateControllerProvider),
+              quit: quit,
+              openUri: ref.read(hostPlatformServiceProvider).openWebUri,
+            ),
+          ),
+        ),
+      ),
+      SettingsItem(
+        id: 'automaticUpdates',
+        category: SettingsCategory.about,
+        section: context.l10n.t('aboutAndSupport'),
+        title: context.l10n.t('automaticUpdates'),
+        description: context.l10n.t('automaticUpdatesDesc'),
+        child: _buildSettingRow(
+          context,
+          label: context.l10n.t('automaticUpdates'),
+          subtitle: context.l10n.t('automaticUpdatesDesc'),
+          child: Semantics(
+            label: context.l10n.t('automaticUpdates'),
+            child: CupertinoSwitch(
+              key: const ValueKey('automatic-updates-switch'),
+              activeTrackColor: primary,
+              value: settings.automaticUpdates,
+              onChanged: (enabled) async {
+                try {
+                  await controller.setAutomaticUpdates(enabled);
+                } catch (_) {
+                  if (context.mounted) {
+                    AppToast.show(
+                      context,
+                      context.l10n.t('automaticUpdatesSaveFailed'),
+                      isError: true,
+                    );
+                  }
+                }
+              },
+            ),
           ),
         ),
       ),

@@ -1,9 +1,14 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/l10n/tables/app_l10n_settings.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
+import 'package:any_deck/app/widget/app_dropdown.dart';
 import 'package:any_deck/features/overview/settings/settings_item.dart';
 import 'package:any_deck/features/overview/settings/settings_workspace.dart';
+import 'package:any_deck/features/widgets/dashboard_header_bar.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -92,6 +97,84 @@ void _expectSearchRadius(WidgetTester tester, {required bool focused}) {
 }
 
 void main() {
+  testWidgets('标题栏拖选搜索词和拖动窗口各自响应鼠标', (tester) async {
+    const channel = MethodChannel('window_manager');
+    final calls = <String>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(_harness('en', Brightness.light));
+
+    final search = find.byKey(const ValueKey('settings-search'));
+    await tester.enterText(search, 'audio forwarding');
+    await tester.pumpAndSettle();
+    final editor = find.descendant(
+      of: search,
+      matching: find.byType(EditableText),
+    );
+    await tester.dragFrom(
+      tester.getRect(editor).centerLeft + const Offset(1, 0),
+      const Offset(44, 0),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    final controller = tester.widget<TextField>(search).controller!;
+    expect(controller.selection.textInside(controller.text), isNotEmpty);
+    expect(calls, isEmpty);
+
+    await tester.dragFrom(
+      tester.getCenter(find.text('Settings')),
+      const Offset(44, 0),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(calls, contains('startDragging'));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  for (final (width, language, scale) in [
+    (1200.0, 'zh', 1.0),
+    (320.0, 'en', 1.6),
+  ]) {
+    testWidgets('设置标题栏右侧可直接输入并跨分类搜索 $width', (tester) async {
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(_harness(language, Brightness.light));
+
+      final header = find.byType(DashboardHeaderBar);
+      final search = find.byKey(const ValueKey('settings-search'));
+      expect(search, findsOneWidget);
+      expect(find.descendant(of: header, matching: search), findsOneWidget);
+      final bounds = tester.getRect(header);
+      final field = tester.getRect(search);
+      final title = find.text(AppLocalizations(Locale(language)).t('settings'));
+      expect(field.left, greaterThan(tester.getRect(title).right));
+      expect(bounds.right - field.right, closeTo(28, 0.01));
+      expect(field.center.dy, closeTo(bounds.center.dy, 1));
+
+      // 通过鼠标聚焦后直接发送输入，避免 enterText 自动聚焦掩盖点击问题。
+      await tester.tap(search, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.hasAnyClients, isTrue);
+      tester.testTextInput.enterText('sound');
+      await tester.pumpAndSettle();
+      final result = find.byKey(const ValueKey('settings-result-sound'));
+      expect(result.hitTestable(), findsOneWidget);
+      await tester.tap(result);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Audio forwarding control').hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('多空格动作搜索仍定位到快捷键具体行', (tester) async {
     tester.view.physicalSize = const Size(1200, 800);
     tester.view.devicePixelRatio = 1;
@@ -139,6 +222,9 @@ void main() {
       expect(settingsEn[key], isNotNull, reason: key);
     }
     expect(SettingsCategory.values, hasLength(8));
+    final aboutKey = SettingsCategory.about.labelKey;
+    expect(settingsZh[aboutKey], '关于');
+    expect(settingsEn[aboutKey], 'About');
   });
 
   for (final language in ['zh', 'en']) {
@@ -231,7 +317,7 @@ void main() {
       find.byKey(const ValueKey('settings-category-navigation')),
       findsNothing,
     );
-    await tester.tap(find.byType(DropdownButtonFormField<SettingsCategory>));
+    await tester.tap(find.byType(AppDropdownFormField<SettingsCategory>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cast receiving').last);
     await tester.pumpAndSettle();

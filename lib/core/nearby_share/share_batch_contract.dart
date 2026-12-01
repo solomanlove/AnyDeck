@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'share_core_contract.dart';
 import 'share_local_name.dart';
+import 'share_local_instance.dart';
 import 'share_transfer_protocol.dart';
 
 /// IPC 3 批次契约；实际批次能力由已校验的原生制品和服务接线共同提供。
@@ -79,6 +80,7 @@ class ShareBatchRequest {
       'version': ShareBatchContract.version,
       'command': 'send_batch_experimental',
       'protocol': protocol.name,
+      if (protocol == ShareTransferProtocol.xiaomi) 'local_instance_id': ShareLocalInstance.id,
       'local_name': localName,
       'local_ip': localIp,
       'peer_ip': peerIp,

@@ -37,7 +37,7 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         await tester.pumpWidget(
           host(
-            const HarmonyShareDashboardTab(),
+            const HarmonyShareDashboardTab(localName: 'AnyDeck QA'),
             brightness: brightness,
             language: language,
           ),
@@ -68,7 +68,8 @@ void main() {
             tester.getRect(find.text(l10n.t('harmonyShareHelp'))).bottom,
           ),
         );
-        expect(find.byType(Switch), findsOneWidget);
+        expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+        expect(find.text('AnyDeck QA'), findsOneWidget);
         expect(find.byType(HarmonyShareStage), findsOneWidget);
         expect(tester.takeException(), isNull);
         final guide = find.text(

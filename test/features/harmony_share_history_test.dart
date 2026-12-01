@@ -1,6 +1,9 @@
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/core/nearby_share/share_transfer_history.dart';
+import 'package:any_deck/core/nearby_share/share_transfer_protocol.dart';
+import 'package:any_deck/features/harmony_share/widgets/harmony_share_history_recent.dart';
+import 'package:any_deck/features/harmony_share/widgets/harmony_share_record_tile.dart';
 import 'package:any_deck/core/nearby_share/share_transfer_record.dart';
 import 'package:any_deck/features/harmony_share/widgets/harmony_share_history_dialog.dart';
 import 'package:flutter/material.dart';
@@ -87,6 +90,27 @@ void main() {
     ],
     home: Scaffold(body: child),
   );
+  testWidgets('小米仅支持接收时，最近和完整历史保留原记录、隐藏发送重试', (tester) async {
+    final history = _History();
+    history.rows.add(ShareTransferRecord(
+      id: 'xiaomi', direction: ShareTransferDirection.send, status: ShareTransferStatus.failed,
+      deviceName: 'Xiaomi', address: '192.0.2.2', fileName: 'old.bin', path: '/old.bin',
+      bytes: 17, createdAt: DateTime(2026, 10, 28), protocol: ShareTransferProtocol.xiaomi,
+    ));
+    bool allowed(ShareTransferRecord row) => row.protocol != ShareTransferProtocol.xiaomi;
+    for (final widget in [
+      HarmonyShareHistoryRecent(records: history.rows, onHistory: () {}, onOpen: (_) async {},
+          onFolder: (_) async {}, onRetry: (_) async {}, canRetryProtocol: allowed),
+      HarmonyShareHistoryDialog(history: history, onOpen: (_) async {}, onFolder: (_) async {},
+          onRetry: (_) async {}, canRetryProtocol: allowed),
+    ]) {
+      await tester.pumpWidget(host(widget));
+      await tester.pumpAndSettle();
+      final tiles = tester.widgetList<HarmonyShareRecordTile>(find.byType(HarmonyShareRecordTile));
+      expect(tiles.singleWhere((tile) => tile.record.protocol == ShareTransferProtocol.xiaomi).onRetry, isNull);
+      expect(tiles.singleWhere((tile) => tile.record.protocol == ShareTransferProtocol.huawei).onRetry, isNotNull);
+    }
+  });
   for (final brightness in Brightness.values) {
     for (final language in ['zh', 'en']) {
       testWidgets('记录筛选/搜索与窄窗口 ${brightness.name} $language', (tester) async {

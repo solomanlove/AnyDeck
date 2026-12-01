@@ -21,6 +21,8 @@ extension _HarmonyAppContextMenu on _AppsTabState {
         Overlay.of(context).context.findRenderObject() as RenderBox?;
     if (overlay == null) return;
     final action = await showMenu<_HarmonyAppAction>(
+      menuPadding: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       context: context,
       position: RelativeRect.fromLTRB(
         position.dx,

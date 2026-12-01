@@ -139,17 +139,13 @@ class _DashboardHistoryTextFieldState extends State<DashboardHistoryTextField> {
   Widget _buildDropdownOverlayContent() {
     return Material(
       elevation: 8,
-      borderRadius: BorderRadius.circular(12),
+      shape: RoundedRectangleBorder(
+        borderRadius: AppThemeSizes.radiusLarge,
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
       clipBehavior: Clip.antiAlias,
       color: Theme.of(context).appColors.panelSurface,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outlineVariant,
-            width: 1,
-          ),
-        ),
+      child: ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 250),
         child: Column(
           mainAxisSize: MainAxisSize.min,

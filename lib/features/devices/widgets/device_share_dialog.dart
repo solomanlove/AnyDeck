@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/l10n/app_localizations.dart';
+import '../../../app/widget/app_dropdown.dart';
 import '../../../core/device_share/device_share_provider.dart';
 import '../../../core/device_share/device_share_models.dart';
 import '../../../core/device_share/device_share_service.dart';
@@ -112,7 +113,7 @@ class _DeviceShareDialogState extends ConsumerState<DeviceShareDialog> {
               ),
               const SizedBox(height: 12),
               if (addresses.isNotEmpty)
-                DropdownButtonFormField<String>(
+                AppDropdownFormField<String>(
                   initialValue: host,
                   decoration: InputDecoration(
                     labelText: l10n.t('deviceShareAddress'),

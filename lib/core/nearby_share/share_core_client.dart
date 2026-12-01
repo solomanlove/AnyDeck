@@ -8,6 +8,7 @@ import 'share_batch_client.dart';
 import 'share_batch_sessions.dart';
 import 'share_core_sessions.dart';
 import 'share_local_name.dart';
+import 'share_local_instance.dart';
 import 'share_transfer_protocol.dart';
 
 export 'share_core_contract.dart';
@@ -27,7 +28,10 @@ class ShareCoreCapabilities {
     required this.maxFileBytes,
     this.directMode = false,
     this.honor = false,
-  });
+    bool xiaomi = false,
+    bool xiaomiReceive = false,
+  }) : xiaomiSupport = xiaomi ? XiaomiShareSupport.bidirectional
+           : xiaomiReceive ? XiaomiShareSupport.receiveOnly : XiaomiShareSupport.unavailable;
 
   final bool discovery;
   final bool send;
@@ -37,6 +41,9 @@ class ShareCoreCapabilities {
   final bool directMode;
   /// 独立实验能力；不提升生产send/receive声明。
   final bool honor;
+  final XiaomiShareSupport xiaomiSupport;
+  bool get xiaomi => xiaomiSupport == XiaomiShareSupport.bidirectional;
+  bool get xiaomiReceive => xiaomiSupport != XiaomiShareSupport.unavailable;
 
   /// 仅接受与当前主仓库兼容的握手版本与明确声明的布尔能力。
   static ShareCoreCapabilities parse(String line) {
@@ -67,7 +74,9 @@ class ShareCoreCapabilities {
         experimental['max_local_name_bytes'] != ShareLocalName.maxBytes ||
         experimental['max_files'] != ShareBatchContract.maxFiles ||
         experimental['max_batch_bytes'] != ShareBatchContract.maxBytes ||
-        (experimental.containsKey('honor') && experimental['honor'] is! bool)) {
+        (experimental.containsKey('honor') && experimental['honor'] is! bool) ||
+        (experimental.containsKey('xiaomi') && experimental['xiaomi'] is! bool) ||
+        (experimental.containsKey('xiaomi_receive') && experimental['xiaomi_receive'] is! bool)) {
       throw const FormatException(
         'Incompatible experimental transfer contract',
       );
@@ -80,8 +89,26 @@ class ShareCoreCapabilities {
       maxFileBytes: experimental['max_file_bytes'] as int,
       directMode: experimental['direct_mode'] == true,
       honor: experimental['honor'] == true,
+      xiaomi: experimental['xiaomi'] == true,
+      xiaomiReceive: experimental['xiaomi_receive'] == true,
     );
   }
+}
+
+/// 发现摘要中的设备形态。旧版或未识别的字段保留为 unknown。
+enum ShareDeviceKind {
+  computer,
+  tablet,
+  phone,
+  unknown;
+
+  static ShareDeviceKind parse(Object? value) =>
+      switch (value is String ? value.trim().toLowerCase() : null) {
+        'computer' || 'desktop' || 'laptop' || 'pc' => computer,
+        'tablet' || 'pad' => tablet,
+        'phone' || 'smartphone' => phone,
+        _ => unknown,
+      };
 }
 
 /// 私有核心发现的局域网设备摘要；只暴露界面需要的字段。
@@ -91,13 +118,34 @@ class ShareCorePeer {
     required this.port,
     required this.name,
     this.protocol = ShareTransferProtocol.huawei,
+    this.isComputer = false,
+    this.brand = '',
+    this.kind = ShareDeviceKind.unknown,
   });
 
   final InternetAddress address;
   final int port;
   final String name;
   final ShareTransferProtocol protocol;
+
+  /// 已确认可跨协议合并的桌面广播，独立于名称推断的展示形态。
+  final bool isComputer;
+  final String brand;
+  final ShareDeviceKind kind;
   String get key => protocol.peerKey(address.address);
+
+  /// 为同机的发送端点保留电脑标记，发现窗口关闭后批次头像仍可沿用。
+  ShareCorePeer asComputer(String desktopBrand) => isComputer
+      ? this
+      : ShareCorePeer(
+          address: address,
+          port: port,
+          name: name,
+          protocol: protocol,
+          isComputer: true,
+          brand: desktopBrand,
+          kind: ShareDeviceKind.computer,
+        );
 
   /// 拒绝格式错误或超出端口范围的核心进程输出。
   static ShareCorePeer parse(Map<String, dynamic> value) {
@@ -116,7 +164,21 @@ class ShareCorePeer {
         name.length > 256) {
       throw const FormatException('Invalid Share Core peer');
     }
-    return ShareCorePeer(address: address, port: port, name: name, protocol: protocol);
+    final brand = value['brand'];
+    final kind = ShareDeviceKind.parse(value['device_type']);
+    return ShareCorePeer(
+      address: address,
+      port: port,
+      name: name,
+      protocol: protocol,
+      // 当前 macOS Core 的 Honor 桌面广播使用 Apple，手机广播使用 HONOR。
+      isComputer:
+          protocol == ShareTransferProtocol.honor &&
+          brand == 'Apple' &&
+          (kind == ShareDeviceKind.unknown || kind == ShareDeviceKind.computer),
+      brand: brand is String ? brand : '',
+      kind: kind,
+    );
   }
 }
 
@@ -174,12 +236,14 @@ class ShareCoreClient {
         duration.inSeconds > 120) {
       throw const FormatException('Invalid Share Core discovery request');
     }
+    final capabilities = await probe();
     final process = await Process.start(_executable.path, const []);
     try {
       process.stdin.writeln(
         jsonEncode({
           'version': ShareCoreContract.version,
           'command': 'discover',
+          if (capabilities.xiaomiReceive) 'local_instance_id': ShareLocalInstance.id,
           'local_name': localName,
           'local_ip': localAddress.address,
           'broadcast_ip': broadcastAddress.address,
@@ -198,7 +262,10 @@ class ShareCoreClient {
         }
         switch (value['event']) {
           case 'device':
-            yield ShareCorePeer.parse(value);
+            final peer = ShareCorePeer.parse(value);
+            if (peer.protocol != ShareTransferProtocol.xiaomi || capabilities.xiaomi) {
+              yield peer;
+            }
             break;
           case 'discovery_finished':
             return;
@@ -336,6 +403,7 @@ class ShareCoreClient {
       if (protocol == ShareTransferProtocol.honor && !capabilities.honor) {
         throw const FormatException('Share Core Honor unavailable');
       }
+      return capabilities.xiaomiSupport;
     },
     launch: () => Process.start(_executable.path, const [],
       environment: const {'ANYDECK_SHARE_EXPERIMENTAL': '1'}),

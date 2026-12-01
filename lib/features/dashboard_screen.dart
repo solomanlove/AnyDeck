@@ -23,6 +23,7 @@ import '../app/router/dashboard_route.dart';
 import '../app/theme/app_icon.dart';
 import '../app/theme/app_navigation_icons.dart';
 import '../app/theme/app_theme.dart';
+import '../app/widget/app_dropdown.dart';
 import '../app/widget/dashboard_tab_layout.dart';
 import '../app/widget/dashboard_history_text_field.dart';
 import '../app/widget/app_detail_layout.dart';
@@ -45,6 +46,7 @@ import '../app/window/mirror/app_mirror_launch_coordinator.dart';
 import '../core/scrcpy/fusion_mode_preference.dart';
 import 'apps/widgets/fusion_mode_setting_row.dart';
 import '../app/window/window_close_shortcut.dart';
+import '../core/update/app_update_controller.dart';
 import '../core/adb/discovered_device.dart';
 import '../core/notifications/notification_click_target.dart';
 import '../core/adb/adb_result.dart';
@@ -104,6 +106,8 @@ import 'mcp/presentation/mcp_dashboard_tab.dart';
 import 'mcp/controller/mcp_server_controller.dart';
 import 'widgets/android_foreground_window_dialog.dart';
 import 'widgets/dashboard_snack.dart';
+import 'widgets/dashboard_update_dialog.dart';
+import 'widgets/home_update_prompt.dart';
 import 'devices/widgets/tcpip_connection_dialog.dart';
 import 'devices/widgets/device_share_dialog.dart';
 import '../core/device_share/device_share_provider.dart';
@@ -186,7 +190,6 @@ part 'overview/dashboard_rail.dart';
 part 'overview/dashboard_rail_buttons.dart';
 part 'overview/dashboard_rail_footer.dart';
 part 'overview/dashboard_rail_identity.dart';
-part 'widgets/dashboard_update_dialog.dart';
 part 'devices/dashboard_emulators.dart';
 part 'devices/dashboard_emulator_layout.dart';
 part 'devices/dashboard_emulator_error.dart';
@@ -196,6 +199,7 @@ part 'devices/dashboard_emulators_table.dart';
 part 'devices/dashboard_emulator_details.dart';
 part 'overview/dashboard_workspace.dart';
 part 'overview/dashboard_route_sync.dart';
+part 'overview/dashboard_startup_prompts.dart';
 part 'devices/device_mirror_window_launcher.dart';
 part 'overview/dashboard_overview.dart';
 part 'overview/dashboard_overview_widgets.dart';
@@ -322,6 +326,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   bool _hasVisitedWanAndroid = false;
   bool _isAirplayReceiverRunning = false;
   bool _routeSyncScheduled = false;
+  bool _startupPromptsFinished = false;
   String? _resolvedRouteDeviceId;
   StreamSubscription<Map<String, dynamic>>? _notificationClickSub;
   HarmonyShareOfferPresenter? _shareOfferPresenter;
@@ -337,16 +342,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         .listen(_handleNotificationClick);
     _initializeShareCore();
     _scheduleDashboardRouteSync();
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final initialClicks =
-          await ref.read(macNotificationBridgeProvider).ready();
-      for (final click in initialClicks) {
-        _handleNotificationClick(click);
-      }
-      if (mounted) {
-        ref.read(adbEnvironmentProvider.notifier).checkAndPromptIfNeeded(context);
-      }
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _runStartupPrompts().whenComplete(() {
+      if (mounted) setState(() => _startupPromptsFinished = true);
+    }));
   }
 
   @override

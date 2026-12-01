@@ -2,6 +2,7 @@ import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/router/app_router.dart';
 import 'package:any_deck/app/router/dashboard_route.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
+import 'package:any_deck/app/widget/app_dropdown.dart';
 import 'package:any_deck/app/widget/app_navigation_item.dart';
 import 'package:any_deck/app/settings/app_settings_controller.dart';
 import 'package:any_deck/app/settings/desktop_autostart_service.dart';
@@ -32,6 +33,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_adb_service.dart';
+import 'support/popup_menu_ink_expectations.dart';
 import 'support/settings_selector_expectations.dart';
 
 /// 两类快捷键标题必须各显示一次且位于内容控件（Card 内）之外。
@@ -302,7 +304,7 @@ void main() {
     tester.view.physicalSize = const Size(900, 900);
     await tester.pumpAndSettle();
     for (final category in workspace.items.map((item) => item.category).toSet()) {
-      await tester.tap(find.byType(DropdownButtonFormField<SettingsCategory>));
+      await tester.tap(find.byType(AppDropdownFormField<SettingsCategory>));
       await tester.pumpAndSettle();
       final label = AppLocalizations(const Locale('zh')).t(category.labelKey);
       await tester.tap(find.text(label).last);
@@ -350,7 +352,9 @@ void main() {
         final buttonRect = tester.getRect(selector);
         await tester.tap(selector);
         await tester.pumpAndSettle();
-        final menuRect = tester.getRect(find.byType(PopupMenuItem<int>).first);
+        final entries = find.byType(PopupMenuItem<int>);
+        expectPopupMenuInkBounds(tester, entries);
+        final menuRect = tester.getRect(entries.first);
         expect(menuRect.left, closeTo(buttonRect.left, 0.01));
         expect(menuRect.right, closeTo(buttonRect.right, 0.01));
         expect(menuRect.top, greaterThanOrEqualTo(buttonRect.bottom));
@@ -517,7 +521,7 @@ void main() {
             .toSet();
         for (final category in categories) {
           await tester.tap(
-            find.byType(DropdownButtonFormField<SettingsCategory>),
+            find.byType(AppDropdownFormField<SettingsCategory>),
           );
           await tester.pumpAndSettle();
           final categoryLabel = AppLocalizations(Locale(language))

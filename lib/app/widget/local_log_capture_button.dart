@@ -64,6 +64,8 @@ class LocalLogCaptureButton extends ConsumerWidget {
         : const Icon(Icons.file_download_outlined, size: 18);
     if (filteredLogs != null) {
       return PopupMenuButton<bool>(
+        menuPadding: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
         tooltip: context.l10n.t('consoleExportLogs'),
         enabled: !busy,
         icon: icon,

@@ -4,6 +4,7 @@ import '../../../core/nearby_share/share_core_client.dart';
 /// 头像状态只描述选中的一个批次，不能用单个文件或累计字节冒充整批成功。
 enum HarmonySharePeerPhase {
   ready,
+  incomingOnly,
   queued,
   waiting,
   sending,
@@ -37,36 +38,73 @@ class HarmonySharePeerState {
 
   // 名称一起参与匹配，避免同 IP 被另一台手机占用时继承旧发送状态。
   static String identity(ShareCorePeer peer) =>
-      '${peer.protocol.name}\n${peer.address.address}\n${peer.name}';
+      '${peer.isComputer ? 'computer' : peer.protocol.name}\n${peer.address.address}\n${peer.name}';
 
   /// 当前活动批次优先，其次待发，最后才是该设备最近一次批次结果。
   /// 重新发现的端口优先用于操作；保留离线任务头像，但禁止用旧端口发起新发送。
   static List<HarmonySharePeerState> resolve({
     required List<ShareCorePeer> peers,
+    Iterable<ShareCorePeer> incomingOnlyPeers = const [],
     List<ShareSendBatch> batches = const [],
     String? activeBatchId,
     bool cancelling = false,
   }) {
-    final discovered = {for (final peer in peers) identity(peer): peer};
+    // Huawei 摘要没有设备类型。用同地址、同名称的桌面广播关联两条路由。
+    final batchPeers = batches
+        .where((batch) => batch.items.isNotEmpty)
+        .map((batch) => batch.items.first.peer);
+    final computers = {
+      for (final peer in [...batchPeers, ...peers])
+        if (peer.isComputer) (peer.address.address, peer.name): peer.brand,
+    };
+    ShareCorePeer displayPeer(ShareCorePeer peer) {
+      final brand = computers[(peer.address.address, peer.name)];
+      return peer.protocol == ShareTransferProtocol.huawei && brand != null
+          ? peer.asComputer(brand)
+          : peer;
+    }
+
+    final discovered = <String, ShareCorePeer>{};
+    for (final route in peers) {
+      final peer = displayPeer(route);
+      final key = identity(peer);
+      // 双通道就绪时优先使用已有的 Huawei 电脑互传路径，与发现顺序无关。
+      if (discovered[key]?.protocol != ShareTransferProtocol.huawei ||
+          peer.protocol == ShareTransferProtocol.huawei) {
+        discovered[key] = peer;
+      }
+    }
     final grouped = <String, List<ShareSendBatch>>{};
     for (final batch in batches) {
       if (batch.items.isEmpty) continue;
-      final key = identity(batch.items.first.peer);
+      final key = identity(displayPeer(batch.items.first.peer));
       (grouped[key] ??= []).add(batch);
     }
-    final devices = {...discovered};
+    // 当前窗口的真实广播覆盖此前离线的批次头像，但不增加发送能力。
+    final incoming = {for (final peer in incomingOnlyPeers) identity(peer): peer};
+    final devices = {...incoming, ...discovered};
     for (final entry in grouped.entries) {
-      devices.putIfAbsent(entry.key, () => entry.value.last.items.first.peer);
+      devices.putIfAbsent(
+        entry.key,
+        () => displayPeer(entry.value.last.items.first.peer),
+      );
     }
     return [
       for (final entry in devices.entries)
-        _resolveDevice(
-          entry.value,
-          discovered.containsKey(entry.key),
-          grouped[entry.key] ?? const [],
-          activeBatchId,
-          cancelling,
-        ),
+        if (incoming.containsKey(entry.key) && !discovered.containsKey(entry.key))
+          HarmonySharePeerState(
+            peer: entry.value,
+            available: false,
+            phase: HarmonySharePeerPhase.incomingOnly,
+          )
+        else
+          _resolveDevice(
+            entry.value,
+            discovered.containsKey(entry.key),
+            grouped[entry.key] ?? const [],
+            activeBatchId,
+            cancelling,
+          ),
     ];
   }
 

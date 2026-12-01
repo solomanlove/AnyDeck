@@ -3,9 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/config/app_build_version.dart';
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/settings/app_settings_controller.dart';
 import '../../../app/widget/app_toast.dart';
+import '../../../core/update/app_update_controller.dart';
+import '../../widgets/update_notice_dot.dart';
 import '../developer_options_screen.dart';
 
 /// 设置页版本号与开发者选项入口复合组件。
@@ -86,6 +89,7 @@ class _SettingsDeveloperEntryState extends ConsumerState<SettingsDeveloperEntry>
   Widget build(BuildContext context) {
     final settings = ref.watch(appSettingsProvider);
     final theme = Theme.of(context);
+    final newVersion = ref.watch(availableUpdateVersionProvider);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -94,8 +98,16 @@ class _SettingsDeveloperEntryState extends ConsumerState<SettingsDeveloperEntry>
         ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 20),
           onTap: _handleVersionTap,
-          title: Text(context.l10n.t('appVersion')),
-          subtitle: const Text('v1.0.0'),
+          title: Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text(context.l10n.t('appVersion')),
+            if (newVersion != null) UpdateNoticeDot(version: newVersion),
+          ]),
+          subtitle: Wrap(spacing: 10, children: [
+            Text(appBuildVersion.isEmpty ? '—' : 'v$appBuildVersion'),
+            if (newVersion != null)
+              Text(context.l10n.t('updateAvailable').replaceAll('{version}', newVersion),
+                  style: TextStyle(color: theme.colorScheme.primary)),
+          ]),
           trailing: ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: widget.brandGreen ?? theme.colorScheme.primary,

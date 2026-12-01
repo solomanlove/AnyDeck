@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/l10n/app_localizations.dart';
+import '../../../app/widget/app_dropdown.dart';
 import '../../../core/harmony/wireless/harmony_wireless_models.dart';
 import '../../../core/harmony/hdc_service_device_info.dart';
 import '../../../core/providers/app_providers.dart';
@@ -156,7 +157,7 @@ class _HarmonyWirelessConnectionViewState
         if (usbDevices.isEmpty)
           Text(context.l10n.t('harmonyNoUsbDevice'))
         else ...[
-          DropdownButtonFormField<RegisteredDevice>(
+          AppDropdownFormField<RegisteredDevice>(
             initialValue: _selectedUsbDevice,
             isExpanded: true,
             decoration: const InputDecoration(isDense: true),

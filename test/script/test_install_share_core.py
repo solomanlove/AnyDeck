@@ -43,6 +43,22 @@ class ShareCoreInstallTests(unittest.TestCase):
             "path": "artifacts/core.zip"}}}
         return data, lock
 
+    def test_reads_pinned_object_when_sibling_checkout_differs(self):
+        data, lock = self.locked_archive()
+        root = Path(self.temporary.name) / "AnyDeck"
+        repo = root.parent / "AnyDeck-Share-Core"
+        subprocess.run(["git", "init", "-q", str(repo)], check=True)
+        path = repo / lock["artifacts"]["arm64"]["path"]
+        path.parent.mkdir()
+        path.write_bytes(data)
+        subprocess.run(["git", "add", "."], cwd=repo, check=True)
+        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@localhost",
+                        "commit", "-qm", "fixture"], cwd=repo, check=True)
+        lock["commit"] = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+        path.write_bytes(b"other checkout")
+        with patch("script.install_share_core.fetch_archive", side_effect=AssertionError):
+            self.assertEqual(load_archive(lock, "arm64", root=root), data)
+
     def test_installs_intel_artifact_only_for_its_matching_architecture(self):
         self.manifest['architecture'] = 'x86_64'
         data = self.archive()

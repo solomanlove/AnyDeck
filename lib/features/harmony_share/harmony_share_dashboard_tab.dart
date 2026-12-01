@@ -22,10 +22,14 @@ import 'widgets/harmony_share_history_dialog.dart';
 import 'widgets/harmony_share_history_recent.dart';
 import 'widgets/harmony_share_settings_dialog.dart';
 import 'widgets/harmony_share_receive_progress.dart';
+import 'widgets/harmony_bluetooth_send_panel.dart';
 
 /// 独立互联页面；附近设备与任务状态均来自主窗口常驻服务。
 class HarmonyShareDashboardTab extends StatefulWidget {
-  const HarmonyShareDashboardTab({super.key});
+  const HarmonyShareDashboardTab({super.key, this.localName});
+
+  /// 主窗口已加载的设备名称，关闭互传时也可显示。
+  final String? localName;
 
   @override
   State<HarmonyShareDashboardTab> createState() =>
@@ -144,9 +148,12 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
     }
   }
 
+  bool _canRetryProtocol(ShareTransferRecord record) =>
+      record.protocol != ShareTransferProtocol.xiaomi || _service.supportsXiaomi;
+
   Future<void> _retryRecord(ShareTransferRecord record) async {
     final peer = _service.peerFor(record.address, protocol: record.protocol);
-    if (!_service.canSelectFiles ||
+    if (!_canRetryProtocol(record) || !_service.canSelectFiles ||
         peer == null ||
         peer.name != record.deviceName ||
         record.path == null) {
@@ -168,6 +175,7 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
         legacyPaths: List.of(_service.recent),
         onOpen: _openRecord,
         onFolder: (record) => _openRecord(record, folder: true),
+        canRetryProtocol: _canRetryProtocol,
         onRetry: _retryRecord,
       ),
     );
@@ -177,7 +185,10 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
     context: context,
     builder: (context) => AlertDialog(
       title: Text(context.l10n.t('harmonyShareHelp')),
-      content: Text(context.l10n.t('harmonyShareGuide')),
+      content: Text([
+        context.l10n.t('harmonyShareGuide'),
+        if (_service.supportsXiaomiReceive) context.l10n.t('harmonyShareXiaomiGuide'),
+      ].join('\n\n')),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
@@ -195,7 +206,9 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
       children: [
         DashboardHeaderBar(
           title: context.l10n.t('harmonyShareTitle'),
-          subtitle: context.l10n.t('harmonyShareSubtitle'),
+          subtitle: context.l10n.t(_service.supportsXiaomi
+              ? 'harmonyShareSubtitleXiaomi' : _service.supportsXiaomiReceive
+                  ? 'harmonyShareSubtitleXiaomiReceive' : 'harmonyShareSubtitle'),
           actions: [
             IconButton(
               tooltip: context.l10n.t('harmonyShareSettings'),
@@ -227,7 +240,9 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
                   ),
                   child: HarmonyShareStage(
                     header: HarmonyShareIdentity(
-                      localName: _service.localName,
+                      localName: _service.enabled
+                          ? _service.localName
+                          : widget.localName ?? _service.localName,
                       enabled: _service.enabled,
                       onChanged: _service.busy || _service.configuring
                           ? null
@@ -254,7 +269,8 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                context.l10n.t('harmonyShareHint'),
+                                context.l10n.t(_service.supportsXiaomiReceive
+                                    ? 'harmonyShareHintXiaomi' : 'harmonyShareHint'),
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                             ],
@@ -283,6 +299,7 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
                     directMode: _service.directModeEnabled,
                     scanning: _service.scanning,
                     peers: peers,
+                    incomingOnlyPeers: _service.incomingOnlyPeers,
                     enabled: _service.enabled,
                     busy: !_service.canSelectFiles,
                     onPick: _pick,
@@ -290,6 +307,7 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
                     onInvalidDrop: _invalidDrop,
                   ),
                 ),
+                if (Platform.isMacOS) const HarmonyBluetoothSendPanel(),
                 if (_service.error case final error?) ...[
                   const SizedBox(height: 12),
                   Card(
@@ -381,6 +399,7 @@ class _HarmonyShareDashboardTabState extends State<HarmonyShareDashboardTab> {
                   onHistory: _showHistory,
                   onOpen: _openRecord,
                   onFolder: (record) => _openRecord(record, folder: true),
+                  canRetryProtocol: _canRetryProtocol,
                   onRetry: _retryRecord,
                 ),
               ],

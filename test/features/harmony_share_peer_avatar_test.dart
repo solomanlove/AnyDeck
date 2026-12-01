@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:any_deck/app/l10n/app_localizations.dart';
+import 'package:any_deck/app/theme/app_icon.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/app/widget/app_asset_image.dart';
 import 'package:any_deck/core/nearby_share/harmony_share_send_queue.dart';
@@ -61,6 +62,7 @@ void main() {
   );
   Widget stage({
     List<ShareCorePeer>? peers,
+    List<ShareCorePeer> incomingOnlyPeers = const [],
     List<ShareSendBatch> batches = const [],
     bool enabled = true,
     bool busy = false,
@@ -72,6 +74,7 @@ void main() {
     void Function(ShareCorePeer, List<File>)? onDrop,
   }) => HarmonyShareStage(
     peers: peers ?? [peer],
+    incomingOnlyPeers: incomingOnlyPeers,
     batches: batches,
     header: const SizedBox(height: 88),
     footer: const SizedBox(height: 100),
@@ -86,6 +89,23 @@ void main() {
     onDrop: onDrop ?? (_, _) {},
     onInvalidDrop: () {},
   );
+
+  testWidgets('小米收件版显示本轮发现的手机与方向，点选和拖放均停用', (tester) async {
+    final phone = ShareCorePeer.parse({
+      'event': 'device', 'ip': '192.0.2.11', 'port': 51000,
+      'name': 'Xiaomi 17', 'protocol': 'xiaomi',
+    });
+    var picked = false;
+    await tester.pumpWidget(host(stage(peers: [], incomingOnlyPeers: [phone], onPick: (_) => picked = true)));
+    expect(find.text('Xiaomi 17'), findsOneWidget);
+    expect(find.text('仅支持手机发到电脑'), findsOneWidget);
+    expect(find.text('正在搜索设备…'), findsNothing);
+    expect(tester.widget<HarmonyShareDropTarget>(find.byType(HarmonyShareDropTarget)).enabled, isFalse);
+    await tester.tap(find.text('Xiaomi 17'));
+    expect(picked, isFalse);
+    await tester.pumpWidget(host(stage(peers: [])));
+    expect(find.text('Xiaomi 17'), findsNothing);
+  });
 
   for (final brightness in Brightness.values) {
     for (final language in ['zh', 'en']) {
@@ -157,6 +177,70 @@ void main() {
     }
   }
 
+  testWidgets('同一台 AnyDeck 电脑显示一个电脑头像，点击和拖放使用电脑互传端口', (tester) async {
+    final huawei = ShareCorePeer.parse({
+      'event': 'device',
+      'ip': '192.0.2.8',
+      'port': 44809,
+      'name': 'mini_AnyDeck',
+    });
+    final honor = ShareCorePeer.parse({
+      'event': 'device',
+      'ip': '192.0.2.8',
+      'port': 5700,
+      'name': 'mini_AnyDeck',
+      'protocol': 'honor',
+      'brand': 'Apple',
+    });
+    for (final routes in [
+      [huawei, honor],
+      [honor, huawei],
+    ]) {
+      ShareCorePeer? picked;
+      ShareCorePeer? dropped;
+      await tester.pumpWidget(
+        host(
+          stage(
+            peers: [peer, ...routes],
+            onPick: (target) => picked = target,
+            onDrop: (target, _) => dropped = target,
+          ),
+        ),
+      );
+      expect(find.text('mini_AnyDeck'), findsOneWidget);
+      expect(find.text(peer.name), findsOneWidget);
+      final computerBadge = find.byIcon(Icons.desktop_windows_rounded);
+      final appleLogo = find.byWidgetPredicate(
+        (w) => w is AppAssetImage && w.assetName == AppIcons.apple,
+      );
+      expect(computerBadge, findsOneWidget);
+      expect(appleLogo, findsOneWidget);
+      expect(
+        tester.getCenter(computerBadge).dx,
+        greaterThan(tester.getCenter(appleLogo).dx),
+      );
+      expect(
+        tester.getCenter(computerBadge).dy,
+        greaterThan(tester.getCenter(appleLogo).dy),
+      );
+      expect(find.byIcon(Icons.smartphone_rounded), findsOneWidget);
+      await tester.tap(find.text('mini_AnyDeck'));
+      final target = tester.widget<HarmonyShareDropTarget>(
+        find.ancestor(
+          of: computerBadge,
+          matching: find.byType(HarmonyShareDropTarget),
+        ),
+      );
+      target.onDrop([File('/synthetic/file')]);
+      for (final route in [picked!, dropped!]) {
+        expect(route.protocol, ShareTransferProtocol.huawei);
+        expect(route.address, huawei.address);
+        expect(route.port, huawei.port);
+        expect(route.isComputer, isTrue);
+      }
+    }
+  });
+
   testWidgets('设备项按内容收紧，文字下方留白不触发选择', (tester) async {
     var picks = 0;
     await tester.pumpWidget(host(stage(onPick: (_) => picks++)));
@@ -215,10 +299,8 @@ void main() {
       await tester.pumpWidget(host(stage(batches: [entry.value])));
       expect(find.text(entry.key), findsOneWidget);
       expect(find.text('本批 3 个文件'), findsOneWidget);
-      expect(
-        find.byType(AppAssetImage),
-        entry.key == '待接收' ? findsNothing : findsOneWidget,
-      );
+      expect(find.byType(AppAssetImage), findsOneWidget);
+      expect(find.byIcon(Icons.smartphone_rounded), findsOneWidget);
       expect(
         find.byIcon(Icons.circle),
         entry.key == '待接收' ? findsNWidgets(2) : findsNothing,

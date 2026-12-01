@@ -55,13 +55,16 @@ void main() {
     );
   });
 
-  test('相同IP和名称的双协议设备不覆盖或继承彼此头像状态', () {
+  test('相同IP和名称的三个协议设备分别保留独立状态', () {
     final huawei = ShareCorePeer.parse(device());
     final honor = ShareCorePeer.parse(device(protocol: 'honor'));
+    final xiaomi = ShareCorePeer.parse(device(protocol: 'xiaomi', port: 60123));
+    expect(xiaomi.key, 'xiaomi:192.0.2.2');
+    expect(xiaomi.port, 60123);
     expect(huawei.key, '192.0.2.2');
     expect(honor.key, 'honor:192.0.2.2');
-    final states = HarmonySharePeerState.resolve(peers: [huawei, honor]);
-    expect(states.length, 2);
+    final states = HarmonySharePeerState.resolve(peers: [huawei, honor, xiaomi]);
+    expect(states.length, 3);
     expect(states.every((state) => state.available), isTrue);
     expect(
       states.map((state) => state.peer.protocol).toSet(),
@@ -101,7 +104,7 @@ void main() {
     );
   });
 
-  test('hello Honor实验能力必须是bool，不提升生产收发声明', () {
+  test('hello 协议位严格使用布尔值，老制品缺省关闭新能力', () {
     final experimental = <String, Object?>{
       'max_file_bytes': ShareCoreContract.maxFileBytes,
       'max_transfer_seconds': ShareCoreContract.transferTimeout.inSeconds,
@@ -122,6 +125,31 @@ void main() {
       'experimental': experimental,
     });
     expect(ShareCoreCapabilities.parse(hello()).honor, isFalse);
+    expect(ShareCoreCapabilities.parse(hello()).xiaomi, isFalse);
+    for (final value in [false, true, null, 1, 'true']) {
+      experimental['xiaomi'] = value;
+      if (value is bool) {
+        expect(ShareCoreCapabilities.parse(hello()).xiaomi, value);
+      } else {
+        expect(() => ShareCoreCapabilities.parse(hello()), throwsFormatException);
+      }
+    }
+    experimental.remove('xiaomi');
+    for (final flag in [false, true, null, 'true', 1]) {
+      experimental['xiaomi_receive'] = flag;
+      if (flag is! bool) {
+        expect(() => ShareCoreCapabilities.parse(hello()), throwsFormatException);
+        continue;
+      }
+      final capabilities = ShareCoreCapabilities.parse(hello());
+      expect(capabilities.xiaomiReceive, flag);
+      expect(capabilities.xiaomi, isFalse);
+    }
+    experimental['xiaomi'] = true;
+    experimental['xiaomi_receive'] = false;
+    expect(ShareCoreCapabilities.parse(hello()).xiaomiReceive, isTrue);
+    experimental.remove('xiaomi');
+    experimental.remove('xiaomi_receive');
     for (final value in [false, true]) {
       experimental['honor'] = value;
       final capabilities = ShareCoreCapabilities.parse(hello());

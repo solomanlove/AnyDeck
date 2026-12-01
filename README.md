@@ -33,6 +33,8 @@ AnyDeck is a lightweight desktop developer toolbox for Android debugging and scr
 *   **📄 Live Logcat**: Start/stop active Logcat logging with dynamic keyword filters and high-priority flags.
 *   **🐚 Interactive Terminal**: Multi-tab embedded ADB Shell emulator with shell command history and a collection of custom diagnostic bookmarks.
 *   **🤖 Emulator Manager**: List, start, and monitor local Android Virtual Devices (AVD).
+*   Type in the upper-right corner of Settings to search across categories. Select a result to jump to that setting.
+*   Select **Network details** in the status bar to see the host IP, Wi-Fi and network interface in the lower-left corner of the workspace.
 
 ---
 

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/l10n/app_localizations.dart';
-import '../../../app/theme/app_theme_sizes.dart';
-import 'settings_item.dart';
+import '../../../app/widget/app_dropdown.dart';
 import '../../../app/widget/app_navigation_item.dart';
+import '../../widgets/update_notice_dot.dart';
+import '../widget/settings_search_header.dart';
+import 'settings_item.dart';
 
 /// 设置分类导航与全局搜索，不修改设置值。
 ///
@@ -12,10 +14,13 @@ import '../../../app/widget/app_navigation_item.dart';
 class SettingsWorkspace extends StatefulWidget {
   const SettingsWorkspace({
     super.key,
+    this.newVersion,
     required this.items,
     required this.cardBuilder,
   });
 
+  /// 有更新时在宽、窄布局的「关于」分类旁显示标记。
+  final String? newVersion;
   final List<SettingsItem> items;
   final Widget Function(String title, List<Widget> children) cardBuilder;
 
@@ -104,6 +109,16 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
 
   @override
   Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsSearchHeader(controller: _search, onChanged: _setQuery),
+        Expanded(child: _buildContent(context)),
+      ],
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
     final l10n = context.l10n;
     // 平台专属分类只在存在内容时出现，避免非 macOS 展示空的权限页。
     final categories = SettingsCategory.values.where(
@@ -116,31 +131,8 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
           padding: EdgeInsets.all(narrow ? 16 : 24),
           child: Column(
             children: [
-              TextField(
-                key: const ValueKey('settings-search'),
-                controller: _search,
-                onChanged: _setQuery,
-                decoration: InputDecoration(
-                  hintText: l10n.t('settingsSearchHint'),
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _query.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: l10n.t('settingsClearSearch'),
-                          icon: const Icon(Icons.close),
-                          onPressed: () {
-                            _search.clear();
-                            _setQuery('');
-                          },
-                        ),
-                  border: const OutlineInputBorder(
-                    borderRadius: AppThemeSizes.radiusNavigation,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
               if (narrow) ...[
-                DropdownButtonFormField<SettingsCategory>(
+                AppDropdownFormField<SettingsCategory>(
                   key: ValueKey('settings-category-${_category.name}'),
                   initialValue: _category,
                   isExpanded: true,
@@ -152,7 +144,16 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
                     for (final category in categories)
                       DropdownMenuItem(
                         value: category,
-                        child: Text(l10n.t(category.labelKey)),
+                        child: category == SettingsCategory.about && widget.newVersion != null
+                            ? Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(l10n.t(category.labelKey)),
+                                  const SizedBox(width: 8),
+                                  UpdateNoticeDot(version: widget.newVersion!),
+                                ],
+                              )
+                            : Text(l10n.t(category.labelKey)),
                       ),
                   ],
                   onChanged: (value) {
@@ -186,6 +187,12 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
                                         _category == category && _query.isEmpty,
                                     icon: category.icon,
                                     label: l10n.t(category.labelKey),
+                                    trailing: category == SettingsCategory.about && widget.newVersion != null
+                                        ? Padding(
+                                            padding: const EdgeInsets.only(right: 10),
+                                            child: UpdateNoticeDot(version: widget.newVersion!),
+                                          )
+                                        : null,
                                     onTap: () => _selectCategory(category),
                                   ),
                                 ),

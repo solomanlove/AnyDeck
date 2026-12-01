@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/l10n/app_localizations.dart';
+import '../../../app/widget/app_dropdown.dart';
 import '../../../core/providers/app_providers.dart';
 import '../controller/camera_preview_controller.dart';
 import '../../../core/scrcpy/device_capture_compatibility.dart';
@@ -56,7 +57,7 @@ class CameraPreviewView extends ConsumerWidget {
                     spacing: 8,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      DropdownButton<CameraPreviewMode>(
+                      AppDropdownButton<CameraPreviewMode>(
                         value: effectiveMode,
                         items: [
                           DropdownMenuItem(

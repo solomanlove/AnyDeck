@@ -76,7 +76,10 @@ void main() {
                             port: protocol == ShareTransferProtocol.honor
                                 ? 5700
                                 : 44800,
-                            name: 'Synthetic device',
+                            name: '旅行平板',
+                            brand: protocol == ShareTransferProtocol.huawei
+                                ? 'OPPO'
+                                : protocol.name,
                             protocol: protocol,
                           ),
                         ),
@@ -102,8 +105,9 @@ void main() {
         );
         expect(find.byType(Tooltip), findsNothing);
         for (final entry in {
-          ShareTransferProtocol.huawei: AppIcons.huawei,
+          ShareTransferProtocol.huawei: AppIcons.oppo,
           ShareTransferProtocol.honor: AppIcons.honor,
+          ShareTransferProtocol.xiaomi: AppIcons.xiaomi,
         }.entries) {
           final avatar = find.byWidgetPredicate(
             (widget) =>
@@ -126,7 +130,7 @@ void main() {
           expect(image.color, isNull);
           expect(image.fit, BoxFit.contain);
         }
-        expect(find.byIcon(Icons.phone_android_rounded), findsNothing);
+        expect(find.byIcon(Icons.tablet_rounded), findsNWidgets(3));
         expect(tester.takeException(), isNull);
       });
     }

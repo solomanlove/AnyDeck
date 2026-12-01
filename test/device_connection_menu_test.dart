@@ -8,6 +8,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'support/popup_menu_ink_expectations.dart';
+
 const _buttonKey = Key('deviceConnectionButton');
 const _usbHintKey = Key('deviceConnectionUsbHint');
 const _actions = ['pair', 'tcp', 'share'];
@@ -67,6 +69,7 @@ void main() {
           expect(textLeft[0], closeTo(textLeft[1], 0.1));
           expect(textLeft[1], closeTo(textLeft[2], 0.1));
           _expectThemedSurface(tester, surface);
+          expectPopupMenuInkBounds(tester, find.byType(PopupMenuItem<String>));
           _expectUsbFooter(tester, copy.usb);
 
           // 提示不是第四个连接动作，点击后菜单应继续保持打开。

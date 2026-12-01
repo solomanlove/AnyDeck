@@ -56,3 +56,14 @@ v1.0.1 已公开发布，含 arm64/x86_64 的 DMG 与 ZIP、共用安装说明�
 [Release](https://github.com/solomanlove/AnyDeck/releases/tag/v1.0.1) 确认为非 Draft / Pre-release，共 6 项附件；公开 API digest 与实际下载的 SHA256SUMS 一致，四个包的公网 Range 下载均返回 HTTP 206。
 
 [官网部署 42639812891](https://github.com/solomanlove/AnyDeckWeb/actions/runs/42639812891) 已成功，官网提供两个 CPU 的独立入口。官网发布仅包含下载页、测试与知识库，未改截图或 CSS；另一项局域网共享提交保留在本地，未混入本次上线。设备连接、Intel 蓝牙及旧 macOS 仍不属于此次 Hosted Runner 验收范围。
+
+## 首页更新提醒与设置页重启安装
+
+「关于 → 自动更新」默认开启。首次显示首页并读到已保存的开关后，共享 Controller 静默查询 Release 元数据。关闭开关会跳过启动检查和自动下载，手动检查仍可用。仅在首页可见、没有其他弹窗且发现更高版本时提示一次。首页显示 Release 的正文和当前、目标版本，符合条件的 ZIP 复用设置更新流程自动下载。稍后处理时，设置侧栏、关于分类（含窄屏菜单）和版本号行仍显示更新标记。手动检查与首页复用进行中的请求，同版本、领先版本和首次查询失败时均不弹窗。
+
+- 「检查更新」按 `FLUTTER_BUILD_NAME` 和最新稳定 Release 的语义版本比较。仅发现更高版本、同架构 ZIP 且元数据包含长度和 SHA-256 时，主窗口共享任务才自动下载。再次打开弹窗会连接已有任务。最新版本仍提供手动 DMG 入口。
+- ZIP 写入 Application Support 下的 `updates/`，按 Release 附件 URL、长度和 SHA-256 隔离。启用自动更新时首页会下载新附件或续传同一附件，安装仍需用户确认。下载中断后弹窗显示已落盘进度，可点击「继续下载」。
+- 续传按半包的实际字节数发送 HTTP Range。收到匹配的 206 后追加，服务器返回 200 时从头覆盖，416 或错误区间时重新请求整包。完整文件在后台 Isolate 校验官方 Release 的 SHA-256 后才进入待重启状态，跨启动复用完整包也会重新校验。
+- 用户点击「重启并更新」后，当前 App 内签名的 `Contents/Helpers/anydeck-updater` 在安装目录旁建立同卷私有目录，复核摘要，解包并检查 Bundle ID、发布版本、Mach-O 架构和嵌套签名。无法写入安装目录或验证失败时，主进程继续运行。
+- Helper 回报就绪后主窗口走正常退出流程。Helper 确认父进程退出，再用 `renamex_np(RENAME_SWAP)` 原子替换并按原路径启动。Launch Services 拒绝启动时交换回旧包并重新打开。此回滚覆盖启动请求失败，应用启动后的业务崩溃由崩溃诊断处理。
+- 回归命令为 `script/flutter.sh test test/anydeck_update_test.dart test/anydeck_update_download_test.dart test/home_update_prompt_test.dart` 和 `python3 -m unittest discover -s test/script -p test_macos_updater.py`。后者在独立临时目录打包、签名并启动测试 App，验证真实替换和失败恢复。

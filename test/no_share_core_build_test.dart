@@ -12,6 +12,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/device_context_menu_fixture.dart';
+
 /// 仅验证编译开关与导航，不探测设备或启动外部服务。
 class _EmptyRegistry extends DeviceRegistryNotifier {
   @override
@@ -29,6 +31,14 @@ class _IdleMcp extends McpServerNotifier {
 }
 
 void main() {
+  testWidgets('主窗口启动后文件互传保持关闭', (tester) async {
+    await withDeviceMenu(tester, (fixture) async {
+      final service = fixture.container.read(harmonyShareServiceProvider);
+      expect(service.enabled, isFalse);
+      expect(service.startingDiscovery, isFalse);
+    }, devices: const []);
+  }, skip: !AnyDeckBuildFeatures.shareCore);
+
   for (final language in ['zh', 'en']) {
     for (final brightness in Brightness.values) {
       testWidgets('构建开关控制互传入口：$language $brightness', (tester) async {

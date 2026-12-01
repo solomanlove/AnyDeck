@@ -3,14 +3,15 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../../app/l10n/app_localizations.dart';
-import '../../../app/theme/app_icon.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_theme_sizes.dart';
 import '../../../app/widget/app_asset_image.dart';
-import '../../../core/nearby_share/share_transfer_protocol.dart';
+import '../../../core/nearby_share/share_core_client.dart' show ShareDeviceKind;
+import '../model/harmony_share_peer_appearance.dart';
 import '../model/harmony_share_peer_state.dart';
 import 'harmony_share_drop_target.dart';
 
-/// 圆形厂商 Logo 头像；state 提供真实批次状态，enabled 控制选文件与整组拖放。
+/// 附近设备的品牌头像与右下角类型标记；state 提供真实批次状态，enabled 控制选文件与整组拖放。
 /// onPick 与 onDrop 都交回页面确认，不在头像内启动传输或生成模拟进度。
 class HarmonySharePeerAvatar extends StatelessWidget {
   const HarmonySharePeerAvatar({
@@ -39,11 +40,8 @@ class HarmonySharePeerAvatar extends StatelessWidget {
     final sending =
         phase == HarmonySharePeerPhase.sending ||
         phase == HarmonySharePeerPhase.confirming;
-    // 发现摘要仅提供协议，按协议选择品牌资源，不从用户自定义名称猜测厂商。
-    final logoAsset = switch (state.peer.protocol) {
-      ShareTransferProtocol.huawei => AppIcons.huawei,
-      ShareTransferProtocol.honor => AppIcons.honor,
-    };
+    final appearance = HarmonySharePeerAppearance.fromPeer(state.peer);
+    final logo = appearance.logo;
     final label = state.peer.name.isEmpty
         ? state.peer.address.address
         : state.peer.name;
@@ -77,24 +75,16 @@ class HarmonySharePeerAvatar extends StatelessWidget {
                           height: 76,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: colors.surfaceContainerHighest,
+                            color: logo == null
+                                ? colors.surfaceContainerHighest
+                                : AppPalette.deviceBrandCoverBackground,
                             border: Border.all(color: colors.outlineVariant),
                           ),
-                          child: waiting
-                              ? Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(Icons.circle, size: 12, color: color),
-                                    const SizedBox(width: 14),
-                                    Icon(
-                                      Icons.circle,
-                                      size: 8,
-                                      color: color.withValues(alpha: .6),
-                                    ),
-                                  ],
-                                )
-                              : ClipOval(
-                                  child: AppAssetImage(logoAsset),
+                          child: logo != null
+                              ? ClipOval(child: AppAssetImage(logo))
+                              : Icon(
+                                  Icons.devices_other_rounded,
+                                  color: colors.onSurfaceVariant,
                                 ),
                         ),
                         if (sending)
@@ -106,6 +96,40 @@ class HarmonySharePeerAvatar extends StatelessWidget {
                               backgroundColor: colors.outlineVariant,
                             ),
                           ),
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: colors.inverseSurface,
+                              border: Border.all(
+                                color: colors.surface,
+                                width: 2,
+                              ),
+                            ),
+                            child: SizedBox.square(
+                              dimension: 32,
+                              child: Icon(
+                                switch (appearance.kind) {
+                                  ShareDeviceKind.computer =>
+                                    Icons.desktop_windows_rounded,
+                                  ShareDeviceKind.tablet =>
+                                    Icons.tablet_rounded,
+                                  ShareDeviceKind.phone =>
+                                    Icons.smartphone_rounded,
+                                  ShareDeviceKind.unknown =>
+                                    Icons.device_unknown_rounded,
+                                },
+                                size: 18,
+                                color: colors.onInverseSurface,
+                                semanticLabel: context.l10n.t(
+                                  'harmonyShareKind_${appearance.kind.name}',
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -124,6 +148,15 @@ class HarmonySharePeerAvatar extends StatelessWidget {
                   ),
                   if (status.isNotEmpty) ...[
                     const SizedBox(height: 3),
+                    if (waiting)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.circle, size: 6, color: color),
+                          const SizedBox(width: 4),
+                          Icon(Icons.circle, size: 4, color: color),
+                        ],
+                      ),
                     Text(
                       status,
                       maxLines: 2,

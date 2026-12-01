@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_adb_service.dart';
+import 'support/popup_menu_ink_expectations.dart';
 
 const _device = DiscoveredDevice(id: 'menu-device', status: 'device');
 const _first = AdbPackage(name: 'com.example.first', label: '应用甲');
@@ -367,6 +368,10 @@ void main() {
   testWidgets('HarmonyOS 右键继续展示平台支持的操作', (tester) async {
     await _mount(tester, harmony: true);
     await _rightClick(tester, _second.label!);
+    expectPopupMenuInkBounds(
+      tester,
+      find.byWidgetPredicate((widget) => widget is PopupMenuItem),
+    );
     expect(find.text('清除缓存'), findsOneWidget);
     expect(find.text('卸载'), findsOneWidget);
     expect(find.text('权限管理'), findsNothing);

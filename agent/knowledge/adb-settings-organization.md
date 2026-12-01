@@ -18,7 +18,8 @@
 
 ## 实现边界
 
-- `dashboard_settings_tab.dart`：原设置入口与 Header，负责装配目录与 Workspace。
+- `dashboard_settings_tab.dart` 装配设置目录与 Workspace。
+- `widget/settings_search_header.dart` 在公共 `DashboardHeaderBar.trailing` 中显示搜索框，与 Workspace 共用输入控制器。
 - `dashboard_settings_catalog.dart`：常规、快捷键、通知、存储、支持的展示目录。
 - `dashboard_settings_media.dart`：投屏、录制与接收展示目录。原设置页的 15 个 Controller 保存回调完整保留，自动启动、通知、缓存等仍走原扩展方法。
 - `settings/settings_item.dart`：稳定分类与设置项元数据；名称、说明、关键词、复合控件内部动作名称与 Widget 分离。
@@ -29,7 +30,7 @@
 ## 导航与搜索
 
 1. 默认进入常规，每次只挂载当前分类的控件；切换分类后恢复该分类的滚动位置。
-2. 搜索框始终可见，跨 7 类匹配名称、说明、分类、Card 分组及关键词；忽略大小写和首尾空白，多词按 AND 匹配。
+2. 在标题栏右侧直接输入，正文即时展示所有可用分类中名称、说明、分类、Card 分组或关键词匹配的设置项。检索忽略大小写和首尾空白，多词按 AND 匹配。
 3. “声音 / sound”等别名可以匹配音频转发；快捷键还索引当前绑定的按键显示文本。
 4. 搜索结果展示所属分类和分组，点击后清空搜索、切换分类、滚动定位并以主题主色标记目标行；快捷键、通知等复合控件优先定位命中的具体动作文案。
 5. 搜索不直接修改设置；清除搜索回到原分类。无结果提供提示，手动选择分类会退出搜索。
@@ -37,6 +38,8 @@
 7. 设置行扣除 Padding 后宽度不足 480px 时，说明和控件上下排列，避免接收端名称输入框挤压标题；右侧内容最大宽度仍为 860px。
 
 UI 状态由 Workspace 持有，Controller / ScrollController 随销毁释放；延迟定位和滚动恢复通过导航版本号避免旧回调覆盖新操作。不缓存多个完整分类 Widget 树，也不新增日志或投屏订阅。
+
+搜索框最大宽度为 240px，窄窗口按工作区宽度收缩。 `settings_workspace_test.dart` 覆盖 1200px 中文窗口及 320px、160% 字号的英文窗口，验证右侧位置、直接输入和结果跳转。
 
 ## 验证与人工边界
 

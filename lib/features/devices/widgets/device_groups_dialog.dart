@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/l10n/app_localizations.dart';
+import '../../../app/widget/app_dropdown.dart';
 import '../../../core/device_groups/device_groups_controller.dart';
 import '../../../core/providers/modules/registered_device_model.dart';
 import 'device_group_name_dialog.dart';
@@ -204,7 +205,7 @@ class _DeviceGroupsDialogState extends ConsumerState<DeviceGroupsDialog> {
   ) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      DropdownButtonFormField<String>(
+      AppDropdownFormField<String>(
         key: ValueKey('deviceGroupEditor-${group.id}'),
         initialValue: group.id,
         isExpanded: true,

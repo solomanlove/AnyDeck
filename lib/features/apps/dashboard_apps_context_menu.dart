@@ -55,6 +55,8 @@ extension _AppsContextMenu on _AppsTabState {
       final isOnline = ref.read(deviceOnlineProvider(deviceId));
       final theme = Theme.of(context);
       final action = await showMenu<_AndroidAppAction>(
+        menuPadding: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
         context: context,
         useRootNavigator: true,
         position: RelativeRect.fromSize(

@@ -52,6 +52,37 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  test('启动加载最近记录，手动开启后才启动接收器', () async {
+    const previous = '/tmp/previous.txt';
+    SharedPreferences.setMockInitialValues({
+      'harmony_share_recent_paths': [previous],
+    });
+    final client = _Client();
+    final service = HarmonyShareService.testing(
+      client: client,
+      detectNetwork: () async => ShareNetwork(
+        InternetAddress('192.168.1.2'),
+        InternetAddress('192.168.1.255'),
+      ),
+      downloads: () async => Directory('/tmp'),
+    );
+    try {
+      await service.initializeHistory();
+      expect(service.recent, [previous]);
+      expect(service.enabled, isFalse);
+      expect(client.starts, 0);
+
+      await service.start();
+      expect(service.enabled, isTrue);
+      expect(client.starts, 1);
+      expect(service.recent, [previous]);
+    } finally {
+      await service.stop();
+      unawaited(client.session.controller.close());
+      service.dispose();
+    }
+  });
+
   test('接收大文件期间不被125秒发现 watchdog终止，停止后释放监听', () async {
     late _Client client;
     late HarmonyShareService service;

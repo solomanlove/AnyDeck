@@ -25,9 +25,11 @@ part 'harmony_share_discovery_state.dart';
 class ShareIncomingOffer {
   const ShareIncomingOffer(this.address, this.bytes, {
     this.fileCount = 1,
+    this.deviceName,
     this.protocol = ShareTransferProtocol.huawei,
   });
   final int fileCount;
+  final String? deviceName;
   final InternetAddress address;
   final int bytes;
   final ShareTransferProtocol protocol;
@@ -90,10 +92,14 @@ class HarmonyShareService extends ChangeNotifier {
   final ShareTransferHistory? history;
   String? _incomingHistoryId;
   final Map<String, ShareCorePeer> peers = {};
+  // 按当前监听窗口保存来件来源；这些设备可以展示，但不能加入发送队列。
+  final Map<String, ShareCorePeer> _incomingPeers = {};
+  Iterable<ShareCorePeer> get incomingOnlyPeers => _incomingPeers.values;
   ShareCorePeer? peerFor(String address, {ShareTransferProtocol protocol = ShareTransferProtocol.huawei}) =>
       peers[protocol.peerKey(address)];
   final List<String> recent = [];
   static const _recentKey = 'harmony_share_recent_paths';
+  late final _recentPathsLoaded = _loadRecentPaths();
   ShareIncomingOffer? pendingOffer;
   ShareNetwork? network;
   ShareCoreReceiveSession? _receiver;
@@ -102,6 +108,9 @@ class HarmonyShareService extends ChangeNotifier {
   Timer? _windowTimer;
   Timer? _discoveryStartTimer;
   bool _discoveryReady = false;
+  XiaomiShareSupport _xiaomiSupport = XiaomiShareSupport.unavailable;
+  bool get supportsXiaomi => _xiaomiSupport == XiaomiShareSupport.bidirectional;
+  bool get supportsXiaomiReceive => _xiaomiSupport != XiaomiShareSupport.unavailable;
   Future<void>? _startingWindow;
   Future<void>? _sending;
   int _windowRevision = 0;
@@ -177,21 +186,28 @@ class HarmonyShareService extends ChangeNotifier {
   bool get startingDiscovery => _enabled && !busy && !_configuring &&
       error == null && !scanning;
 
+  /// 主窗口启动时恢复本地记录，查看历史无需开启发现和接收。
+  Future<void> initializeHistory() async {
+    if (!_supported) return;
+    await _recentPathsLoaded;
+    await history?.initialize();
+  }
+
+  Future<void> _loadRecentPaths() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      recent.addAll(prefs.getStringList(_recentKey) ?? const []);
+    } catch (_) {
+      // 本地记录读取失败不阻断发现与接收。
+    }
+  }
+
   Future<void> start() async {
     if (_enabled || !_supported) return;
     _enabled = true;
     // 新一轮启用必须重新发现，不能沿用已结束窗口的设备。
     peers.clear();
-    await history?.initialize();
-    if (!_enabled) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      recent
-        ..clear()
-        ..addAll(prefs.getStringList(_recentKey) ?? const []);
-    } catch (_) {
-      // 本地记录读取失败不阻断发现与接收。
-    }
+    await initializeHistory();
     if (!_enabled) return;
     _networkTimer = Timer.periodic(const Duration(seconds: 30), (_) async {
       if (!_enabled || busy || _refreshing) return;
@@ -252,6 +268,7 @@ class HarmonyShareService extends ChangeNotifier {
     if (!_enabled || busy || _configuring || _receiver != null || _closingWindows > 0) return;
     final revision = _windowRevision;
     error = null;
+    _xiaomiSupport = XiaomiShareSupport.unavailable;
     _discoveryReady = false;
     _changed();
     try {
@@ -286,6 +303,9 @@ class HarmonyShareService extends ChangeNotifier {
         await receiver.stop();
         return;
       }
+      _xiaomiSupport = receiver is ShareBatchReceiveSession
+          ? receiver.xiaomiSupport : XiaomiShareSupport.unavailable;
+      _incomingPeers.clear();
       _receiver = receiver;
       _watchDiscoveryStartup(receiver);
       _receiveDirectory = folder.path;
@@ -321,6 +341,7 @@ class HarmonyShareService extends ChangeNotifier {
           _windowTimer?.cancel();
           _windowTimer = null;
           _receiver = null;
+          _incomingPeers.clear();
           history?.receiveChanged(
             _incomingHistoryId,
             status: ShareTransferStatus.interrupted,
@@ -429,6 +450,7 @@ class HarmonyShareService extends ChangeNotifier {
       _windowTimer = null;
       _events = null;
       _receiver = null;
+      _incomingPeers.clear();
       _incomingHistoryId = null;
       _receiveProgress = null;
       _receiveAccepted = false;

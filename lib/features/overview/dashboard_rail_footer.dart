@@ -8,6 +8,7 @@ class _DashboardRailFooter extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final newVersion = ref.watch(availableUpdateVersionProvider);
     final selectedTool = ref.watch(selectedToolTabProvider);
     final consoleOpen = ref.watch(
       consoleDockProvider.select((state) => state.isOpen),
@@ -50,6 +51,8 @@ class _DashboardRailFooter extends ConsumerWidget {
           tooltip: context.l10n.t('settings'),
           isNarrow: isNarrow,
           selected: selectedTool == 12,
+          statusColor: newVersion == null ? null : Theme.of(context).colorScheme.primary,
+          statusTooltip: newVersion == null ? null : context.l10n.t('updateAvailable').replaceAll('{version}', newVersion),
           onPressed: () => context.goNamed(AppRouteNames.settings),
         ),
       ],

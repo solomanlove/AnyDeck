@@ -49,9 +49,14 @@ class DeviceConnectionMenu extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Divider(height: 1, color: scheme.outlineVariant),
+                Divider(
+                  height: 1,
+                  indent: 6,
+                  endIndent: 6,
+                  color: scheme.outlineVariant,
+                ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
                   child: Text(
                     context.l10n.t('deviceWorkspaceUsbHint'),
                     style: TextStyle(
@@ -101,7 +106,7 @@ class DeviceConnectionMenu extends StatelessWidget {
       key: Key('deviceConnection-$action'),
       value: action,
       height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
           Icon(icon, size: 18, color: foreground),

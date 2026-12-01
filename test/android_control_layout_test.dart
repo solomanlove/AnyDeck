@@ -1,10 +1,13 @@
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/router/app_router.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
+import 'package:any_deck/app/widget/app_dropdown.dart';
 import 'package:any_deck/app/widget/app_toast.dart';
 import 'package:any_deck/core/adb/adb_result.dart';
 import 'package:any_deck/core/adb/discovered_device.dart';
 import 'package:any_deck/core/device_info/device_overview.dart';
+import 'package:any_deck/core/device_share/device_share_provider.dart';
+import 'package:any_deck/core/device_share/device_share_service.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -15,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_adb_service.dart';
 import 'support/dashboard_test_environment.dart';
+import 'support/popup_menu_ink_expectations.dart';
 
 const _phone = DiscoveredDevice(id: 'control-layout', status: 'device');
 
@@ -62,6 +66,8 @@ Future<_ControlAdb> _openControl(
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({});
   final adb = _ControlAdb();
+  final sharing = DeviceShareService(adb);
+  addTearDown(sharing.dispose);
   final overview = DeviceOverview.fromJson({
     'serial': _phone.id,
     'name': 'AnyDeck test phone',
@@ -72,6 +78,7 @@ Future<_ControlAdb> _openControl(
     overrides: [
       ...dashboardTestPlatformOverrides(),
       adbServiceProvider.overrideWithValue(adb),
+      deviceShareServiceProvider.overrideWithValue(sharing),
       deviceRegistryProvider.overrideWith(() => _Registry(online)),
       discoveredDevicesProvider.overrideWith(
         (ref) => Stream.value(online ? [_phone] : []),
@@ -271,6 +278,67 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  for (final width in [1800.0, 820.0]) {
+    testWidgets('动画倍率与批量操作在各自所在行上下对齐 $width', (tester) async {
+      final l10n = AppLocalizations(const Locale('zh'));
+      await _openControl(
+        tester,
+        size: Size(width, 900),
+        l10n: l10n,
+        brightness: Brightness.light,
+      );
+      final selectors = find.byType(AppDropdownButton<double>);
+      expect(selectors, findsNWidgets(3));
+      final controls = [
+        for (var i = 0; i < 3; i++) tester.getRect(selectors.at(i)),
+        for (final key in ['disableAllAnimations', 'resetAllAnimations'])
+          tester.getRect(
+            find.descendant(
+              of: find.ancestor(
+                of: find.text(l10n.t(key)),
+                matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+              ),
+              matching: find.byType(Material),
+            ),
+          ),
+      ];
+      var runs = 1;
+      for (var i = 1; i < controls.length; i++) {
+        final prev = controls[i - 1];
+        final next = controls[i];
+        expect(next.height, closeTo(controls.first.height, 0.01));
+        if (next.left < prev.right) {
+          expect(next.top, greaterThanOrEqualTo(prev.bottom + 8));
+          runs++;
+        } else {
+          expect(next.top, closeTo(prev.top, 0.01));
+          expect(next.bottom, closeTo(prev.bottom, 0.01));
+        }
+      }
+      expect(runs, width == 1800 ? equals(1) : greaterThan(1));
+    });
+  }
+
+  testWidgets('动画倍率两侧均可按压并从完整外框展开菜单', (tester) async {
+    await _openControl(
+      tester,
+      size: const Size(1280, 900),
+      l10n: AppLocalizations(const Locale('zh')),
+      brightness: Brightness.light,
+    );
+    final selector = find.byType(AppDropdownButton<double>).first;
+    await Scrollable.ensureVisible(tester.element(selector), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await expectDropdownTriggerInk(
+      tester,
+      selector: selector,
+      frame: find.ancestor(of: selector, matching: find.byType(Material)).first,
+      menuSurface: find
+          .ancestor(of: find.text('0.5x').last, matching: find.byType(ListView))
+          .first,
+    );
+  });
 
   testWidgets('Android 离线时保留设备操作分组并阻止点击', (tester) async {
     final l10n = AppLocalizations(const Locale('zh'));

@@ -65,6 +65,7 @@ class AppSettings {
     this.harmonyShareReceiveDirectory = '',
     this.harmonyShareLocalName = ShareLocalName.defaultName,
     this.harmonyShareDirectMode = false,
+    this.automaticUpdates = true,
     this.launchAtStartup = false,
     this.showWindowShortcutKey = '1',
     this.mainWindowShortcut,
@@ -104,6 +105,8 @@ class AppSettings {
   final String harmonyShareLocalName;
   /// 手动允许连接手机 WLAN；默认关闭，使用现有 LAN 链路。
   final bool harmonyShareDirectMode;
+  /// 允许首页自动检查并下载更新，安装仍需用户确认。
+  final bool automaticUpdates;
   final bool launchAtStartup;
   /// 显示主窗口的快捷键字符（默认 '1'，即 ⌘1）
   final String showWindowShortcutKey;
@@ -178,6 +181,7 @@ class AppSettings {
     String? harmonyShareReceiveDirectory,
     String? harmonyShareLocalName,
     bool? harmonyShareDirectMode,
+    bool? automaticUpdates,
     bool? launchAtStartup,
     String? showWindowShortcutKey,
     KeyboardShortcutBinding? mainWindowShortcut,
@@ -213,6 +217,7 @@ class AppSettings {
       harmonyShareReceiveDirectory: harmonyShareReceiveDirectory ?? this.harmonyShareReceiveDirectory,
       harmonyShareLocalName: harmonyShareLocalName ?? this.harmonyShareLocalName,
       harmonyShareDirectMode: harmonyShareDirectMode ?? this.harmonyShareDirectMode,
+      automaticUpdates: automaticUpdates ?? this.automaticUpdates,
       launchAtStartup: launchAtStartup ?? this.launchAtStartup,
       showWindowShortcutKey: showWindowShortcutKey ?? this.showWindowShortcutKey,
       mainWindowShortcut: mainWindowShortcut ?? this.mainWindowShortcut,

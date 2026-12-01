@@ -1,4 +1,5 @@
 import 'package:any_deck/app/theme/app_theme.dart';
+import 'package:any_deck/app/widget/app_dropdown.dart';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -194,7 +195,7 @@ class MessagesHeaderBar extends ConsumerWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   flex: 1,
-                  child: DropdownButtonFormField<String?>(
+                  child: AppDropdownFormField<String?>(
                     key: ValueKey((device.id, selectedPkg)),
                     initialValue: selectedPkg,
                     isExpanded: true,

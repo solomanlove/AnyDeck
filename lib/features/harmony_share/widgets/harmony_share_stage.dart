@@ -18,6 +18,7 @@ class HarmonyShareStage extends StatelessWidget {
   const HarmonyShareStage({
     super.key,
     required this.peers,
+    this.incomingOnlyPeers = const [],
     required this.enabled,
     required this.busy,
     required this.onPick,
@@ -37,6 +38,8 @@ class HarmonyShareStage extends StatelessWidget {
   final Widget? header;
   final Widget? footer;
   final List<ShareCorePeer> peers;
+  /// 当前监听发现的单向设备，仅展示名称与支持的传输方向。
+  final Iterable<ShareCorePeer> incomingOnlyPeers;
   final List<ShareSendBatch> batches;
   final String? activeBatchId;
   final bool cancelling;
@@ -58,6 +61,7 @@ class HarmonyShareStage extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final devices = HarmonySharePeerState.resolve(
       peers: peers,
+      incomingOnlyPeers: incomingOnlyPeers,
       batches: batches,
       activeBatchId: activeBatchId,
       cancelling: cancelling,
@@ -122,7 +126,7 @@ class HarmonyShareStage extends StatelessWidget {
                               children: [
                                 Text(
                                   context.l10n.t(
-                                    devices.any((device) => !device.available)
+                                    devices.any((device) => device.batchId != null && !device.available)
                                         ? 'harmonyShareTransferDevices'
                                         : 'harmonySharePeerSection',
                                   ),
