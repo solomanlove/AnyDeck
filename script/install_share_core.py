@@ -43,7 +43,8 @@ def load_archive(lock, architecture, archive=None, root=ROOT):
     artifact = lock["artifacts"][architecture]
     expected = artifact["sha256"]
     cache = root / "build/share_core" / (expected + ".zip")
-    sibling = root.parent / "AnyDeck-Share-Core" / artifact["path"]
+    private_repo = root.parent / "AnyDeck-Share-Core"
+    sibling = private_repo / artifact["path"]
     data = None
     if archive is not None:
         data = archive.read_bytes()
@@ -56,6 +57,13 @@ def load_archive(lock, architecture, archive=None, root=ROOT):
                 if sha256(candidate_data) == expected:
                     data = candidate_data
                     break
+        # 相邻仓库可能停留在其他分支，worktree 仍共享已锁定的提交对象。
+        if data is None and (private_repo / ".git").exists() and lock.get("commit"):
+            blob = subprocess.run(["git", "-C", str(private_repo), "cat-file", "blob",
+                                   lock["commit"] + ":" + artifact["path"]],
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60)
+            if blob.returncode == 0 and sha256(blob.stdout) == expected:
+                data = blob.stdout
         if data is None:
             data = fetch_archive(lock, architecture)
             if sha256(data) != expected:
