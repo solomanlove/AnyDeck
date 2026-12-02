@@ -1,12 +1,20 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:any_deck/app/l10n/app_localizations.dart';
+import 'package:any_deck/app/settings/app_settings_controller.dart'
+    show appSettingsProvider;
 import 'package:any_deck/app/theme/app_theme.dart';
+import 'package:any_deck/core/process/tool_path_resolver.dart';
 import 'package:any_deck/core/process/tool_path_settings.dart';
+import 'package:any_deck/features/overview/settings/tool_path_settings_catalog.dart';
 import 'package:any_deck/features/overview/widget/tool_path_setting_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/dashboard_test_environment.dart';
 
 /// 使用真实主题与临时可执行文件，验证目录入口跟随已应用工具的检测状态。
 Widget _harness({
@@ -109,6 +117,7 @@ void main() {
       );
       _expectOpenActions(tester, tool, false);
       await _waitForAvailability(tester, tool, available: false);
+      expect(_control(tool, 'recheck'), findsOneWidget);
       await tester.tap(_control(tool, 'open-directory'));
       await tester.tap(_control(tool, 'open-terminal'));
       expect(opened, isEmpty);
@@ -117,6 +126,7 @@ void main() {
       await tester.pump();
       _expectOpenActions(tester, tool, false);
       await _waitForAvailability(tester, tool, available: true);
+      expect(_control(tool, 'recheck'), findsNothing);
       _expectOpenActions(tester, tool, true);
       await tester.tap(_control(tool, 'open-directory'));
       await _waitForAvailability(tester, tool, available: true);
@@ -135,6 +145,69 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('安装后重新检测只更新当前工具的自动路径，并保留输入草稿', (tester) async {
+    // 注册不可执行的占位文件，避免本机已安装的工具影响初始状态。
+    final placeholder = File('${temporary.path}/未安装.txt')..createSync();
+    const tools = ['ios', 'scrcpy'];
+    for (final tool in tools) {
+      registerCustomToolPath(tool, placeholder.path);
+      addTearDown(() => customToolPaths.remove(tool));
+    }
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appSettingsProvider.overrideWith(DashboardTestSettings.new),
+        ],
+        child: _harness(
+          child: Builder(
+            builder: (context) => Column(
+              children: [
+                for (final item in buildToolPathSettingsItems(context))
+                  if (item.id == 'toolPath-ios' || item.id == 'toolPath-scrcpy')
+                    item.child,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final tool in tools) {
+      await _waitForAvailability(tester, tool, available: false);
+    }
+    final retry = _control('ios', 'recheck');
+    final input = _control('ios', 'path');
+    expect(tester.getTopRight(retry).dx, tester.getTopRight(input).dx);
+    expect(tester.getCenter(retry).dy, tester.getCenter(_warning('ios')).dy);
+    final draft = '${temporary.path}/输入草稿';
+    await tester.enterText(input, draft);
+    await tester.tap(retry);
+    await _waitForAvailability(tester, 'ios', available: false);
+
+    late File executable;
+    await tester.runAsync(() async {
+      executable = await _executable(temporary, 'go-ios');
+    });
+    for (final tool in tools) {
+      registerCustomToolPath(tool, executable.path);
+    }
+    await tester.tap(retry);
+    await _waitForAvailability(tester, 'ios', available: true);
+
+    expect(_control('ios', 'recheck'), findsNothing);
+    expect(
+      tester.widget<SelectableText>(_control('ios', 'current')).data,
+      contains(executable.path),
+    );
+    expect(tester.widget<TextField>(input).controller!.text, draft);
+    expect(
+      tester.widget<TextButton>(_control('ios', 'reset')).onPressed,
+      isNull,
+    );
+    expect(_warning('scrcpy'), findsOneWidget);
+    _expectOpenActions(tester, 'scrcpy', false);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('选择与输入有效草稿保持置灰，保存恢复入口，恢复缺失默认路径再禁用', (tester) async {
     late File executable;
@@ -188,23 +261,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('文件删除后返回应用禁用目录入口，原路径恢复后重新启用', (tester) async {
+  testWidgets('自定义路径修复后可手动复检，重复点击与前台切换正确更新目录入口', (tester) async {
     late File executable;
     await tester.runAsync(() async {
       executable = await _executable(temporary, 'ios');
     });
+    executable.deleteSync();
+    final lookup = Completer<void>();
+    var rechecks = 0;
     await tester.pumpWidget(
       _harness(
         child: ToolPathSettingField(
           toolName: 'ios',
           value: executable.path,
           resolvedPath: executable.path,
+          onRecheck: () {
+            rechecks++;
+            return lookup.future;
+          },
           onChanged: (_) async {},
           onOpen: (_) async {},
         ),
       ),
     );
+    await _waitForAvailability(tester, 'ios', available: false);
+    await tester.runAsync(() => _executable(temporary, 'ios'));
+    final retry = _control('ios', 'recheck');
+    await tester.tap(retry);
+    await tester.tap(retry);
+    await tester.pump();
+    expect(rechecks, 1);
+    expect(tester.widget<TextButton>(retry).onPressed, isNull);
+    _expectOpenActions(tester, 'ios', false);
+    lookup.complete();
     await _waitForAvailability(tester, 'ios', available: true);
+    expect(retry, findsNothing);
     executable.deleteSync();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -246,6 +337,14 @@ void main() {
         expect(
           find.text(language == 'zh' ? '未检测到工具' : 'Tool not detected'),
           findsOneWidget,
+        );
+        expect(
+          find.text(language == 'zh' ? '重新检测' : 'Re-check').hitTestable(),
+          findsOneWidget,
+        );
+        expect(
+          tester.getTopRight(_control('hdc', 'recheck')).dx,
+          tester.getTopRight(_control('hdc', 'path')).dx,
         );
         expect(
           tester.widget<OutlinedButton>(_control('hdc', 'choose')).onPressed,

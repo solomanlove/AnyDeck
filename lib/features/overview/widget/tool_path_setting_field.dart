@@ -9,6 +9,7 @@ import 'tool_path_availability_badge.dart';
 ///
 /// [toolName] 用于稳定的控件标识；[value] 是已保存的自定义路径，空值表示自动查找。
 /// [resolvedPath] 展示当前实际使用的路径；[onChanged] 保存或以空值恢复默认。
+/// 点击重新检测时先调用 [onRecheck] 刷新解析路径，再校验文件。固定路径可省略回调。
 /// [onOpen] 打开当前工具目录，参数为 true 时打开终端；[pickFile] 可替换文件选择器。
 class ToolPathSettingField extends StatefulWidget {
   const ToolPathSettingField({
@@ -18,6 +19,7 @@ class ToolPathSettingField extends StatefulWidget {
     required this.resolvedPath,
     required this.onChanged,
     required this.onOpen,
+    this.onRecheck,
     this.pickFile,
   });
 
@@ -26,6 +28,7 @@ class ToolPathSettingField extends StatefulWidget {
   final String resolvedPath;
   final Future<void> Function(String path) onChanged;
   final Future<void> Function(bool terminal) onOpen;
+  final Future<void> Function()? onRecheck;
   final Future<String?> Function()? pickFile;
 
   @override
@@ -59,15 +62,15 @@ class _ToolPathSettingFieldState extends State<ToolPathSettingField> {
     super.dispose();
   }
 
-  /// 对文件选择、保存和系统目录操作共用防重门控，并保留失败时的草稿。
-  Future<void> _perform(Future<void> Function() operation) async {
+  /// 路径操作共用防重门控，完成后刷新可用性；固定路径可直接重新校验。
+  Future<void> _perform(Future<void> Function()? operation) async {
     if (_busy) return;
     setState(() {
       _busy = true;
       _errorKey = null;
     });
     try {
-      await operation();
+      await operation?.call();
     } on ToolPathValidationException catch (error) {
       if (mounted) setState(() => _errorKey = error.code);
     } catch (_) {
@@ -112,20 +115,37 @@ class _ToolPathSettingFieldState extends State<ToolPathSettingField> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
+          OverflowBar(
+            alignment: MainAxisAlignment.spaceBetween,
+            overflowAlignment: OverflowBarAlignment.end,
             spacing: 8,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
+            overflowSpacing: 6,
             children: [
-              Text(
-                l10n.t(
-                  widget.value.isEmpty ? 'toolPathAutomatic' : 'toolPathCustom',
-                ),
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    l10n.t(
+                      widget.value.isEmpty
+                          ? 'toolPathAutomatic'
+                          : 'toolPathCustom',
+                    ),
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  badge,
+                ],
               ),
-              badge,
+              if (available == false)
+                TextButton.icon(
+                  key: ValueKey('tool-recheck-${widget.toolName}'),
+                  onPressed: _busy ? null : () => _perform(widget.onRecheck),
+                  icon: const Icon(Icons.refresh, size: 18),
+                  label: Text(l10n.t('adbRecheck')),
+                ),
             ],
           ),
           const SizedBox(height: 6),
