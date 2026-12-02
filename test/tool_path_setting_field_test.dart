@@ -41,6 +41,27 @@ Widget _harness({
 
 Finder _key(String action) => find.byKey(ValueKey('tool-$action-adb'));
 
+/// 装配真实工具目录，供分类布局、搜索跳转和路径保存测试共用。
+Widget _pathWorkspace() => SizedBox(
+  height: 850,
+  child: Builder(
+    builder: (context) => SettingsWorkspace(
+      items: [
+        const SettingsItem(
+          id: 'general',
+          category: SettingsCategory.general,
+          section: 'General',
+          title: 'General',
+          child: SizedBox(),
+        ),
+        ...buildToolPathSettingsItems(context),
+      ],
+      cardBuilder: (title, children) =>
+          Card(child: Column(children: [Text(title), ...children])),
+    ),
+  ),
+);
+
 /// 等待真实文件检查完成，避免在恢复按钮前点击异步检测中的操作。
 Future<void> _waitForOpenActions(WidgetTester tester, bool enabled) async {
   await tester.runAsync(() async {
@@ -59,6 +80,62 @@ Future<void> _waitForOpenActions(WidgetTester tester, bool enabled) async {
 }
 
 void main() {
+  for (final (language, brightness) in [
+    ('zh', Brightness.light),
+    ('en', Brightness.dark),
+  ]) {
+    testWidgets('核心依赖路径生效说明仅在首张卡片上方显示一次 $language', (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appSettingsProvider.overrideWith(_PathSettings.new)],
+          child: _harness(
+            language: language,
+            brightness: brightness,
+            child: _pathWorkspace(),
+          ),
+        ),
+      );
+      final l10n = AppLocalizations(Locale(language));
+      final hint = find.text(l10n.t('toolPathEffect'));
+      expect(hint, findsNothing);
+      await tester.tap(find.byKey(const ValueKey('settings-nav-dependencies')));
+
+      for (final width in [1200.0, 360.0]) {
+        tester.view.physicalSize = Size(width, 900);
+        await tester.pumpAndSettle();
+        expect(hint, findsOneWidget);
+        final bounds = tester.getRect(hint);
+        final content = find.byKey(
+          const ValueKey('settings-content-dependencies'),
+        );
+        final title = find.text(l10n.t('toolPathTitle-adb'));
+        final card = find.ancestor(of: title, matching: find.byType(Card));
+        expect(bounds.top, tester.getRect(content).top);
+        expect(bounds.left, tester.getRect(card).left);
+        expect(bounds.bottom, lessThanOrEqualTo(tester.getRect(card).top));
+        expect(hint.hitTestable(), findsOneWidget);
+        if (width == 360) {
+          expect(bounds.height, greaterThan(tester.getSize(title).height));
+        }
+      }
+
+      await tester.enterText(
+        find.byKey(const ValueKey('settings-search')),
+        'ADB',
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('settings-result-toolPath-adb')),
+        findsOneWidget,
+      );
+      expect(hint, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('真实设置目录通过搜索配置 iOS，保存、非法输入与恢复默认保持一致', (tester) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
@@ -96,27 +173,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: scope,
-        child: _harness(
-          child: SizedBox(
-            height: 850,
-            child: Builder(
-              builder: (context) => SettingsWorkspace(
-                items: [
-                  const SettingsItem(
-                    id: 'general',
-                    category: SettingsCategory.general,
-                    section: 'General',
-                    title: 'General',
-                    child: SizedBox(),
-                  ),
-                  ...buildToolPathSettingsItems(context),
-                ],
-                cardBuilder: (title, children) =>
-                    Card(child: Column(children: [Text(title), ...children])),
-              ),
-            ),
-          ),
-        ),
+        child: _harness(child: _pathWorkspace()),
       ),
     );
     await tester.enterText(

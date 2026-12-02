@@ -145,6 +145,6 @@ flutter --no-version-check test --no-pub \
 
 ### 依赖缺失的功能说明
 
-每张卡片在路径生效提示下方常驻一条中英文说明，列出缺少该工具时受限的具体操作。说明按配置工具名读取，在检测前后都可阅读。 [双语文案](../../lib/app/l10n/tables/app_l10n_tool_path_impact.dart)
+路径生效提示在「核心依赖」正文顶部显示一次，位于 ADB 分组标题上方，与工具卡片左边缘对齐，窄窗口下自然换行。各卡片底部仍按工具名列出缺少该工具时受限的具体操作，检测前后都可阅读。 [双语文案](../../lib/app/l10n/tables/app_l10n_tool_path_impact.dart)
 
 外部 scrcpy 窗口依赖宿主机的 scrcpy，macOS 内置投屏使用随 AnyDeck 提供的组件。Android Emulator 负责列出、启动和冷启动 AVD，avdmanager 负责通过 SDK 删除 AVD，缺失时会尝试清理本地文件。iproxy 为 WebDriverAgent 提供 USB 转发，影响投屏中的点击、滑动和文字输入。 [模拟器服务](../../lib/core/emulator/emulator_service.dart) · [iOS 控制](../../lib/core/ios/ios_wda_host.dart)

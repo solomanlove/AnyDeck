@@ -236,27 +236,45 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
       );
       (sections[item.section] ??= []).add(child);
     }
+    final cards = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 24,
+      children: [
+        for (final section in sections.entries)
+          if (items.any(
+            (item) => item.section == section.key && item.standalone,
+          ))
+            Column(children: section.value)
+          else
+            widget.cardBuilder(section.key, section.value),
+      ],
+    );
+    // 核心依赖共用一条生效说明，放在首张卡片上方的留白处。
+    final showPathHint = _category == SettingsCategory.dependencies;
+    final theme = Theme.of(context);
     return SingleChildScrollView(
       key: ValueKey('settings-content-${_category.name}'),
       controller: _scroll,
-      padding: padding,
+      padding: showPathHint ? padding.copyWith(top: 0) : padding,
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 860),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 24,
-            children: [
-              for (final section in sections.entries)
-                if (items.any(
-                  (item) => item.section == section.key && item.standalone,
-                ))
-                  Column(children: section.value)
-                else
-                  widget.cardBuilder(section.key, section.value),
-            ],
-          ),
+          child: showPathHint
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 8,
+                  children: [
+                    Text(
+                      context.l10n.t('toolPathEffect'),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    cards,
+                  ],
+                )
+              : cards,
         ),
       ),
     );
