@@ -298,7 +298,7 @@ class _PlatformEnvironmentGuideDialogState
           ),
           const SizedBox(height: 14),
 
-          // 官方推荐安装方式：Homebrew
+          // go-ios 上游提供的 npm 安装命令。
           _buildSectionHeader(context, context.l10n.t('iosInstallRecommend')),
           const SizedBox(height: 6),
           Text(
@@ -308,7 +308,7 @@ class _PlatformEnvironmentGuideDialogState
             ),
           ),
           const SizedBox(height: 8),
-          _buildCodeBlock(context, 'brew install danielpaulus/tap/game-ci-tools'),
+          _buildCodeBlock(context, 'npm install -g go-ios'),
           const SizedBox(height: 14),
 
           // 备选安装：GitHub Releases
