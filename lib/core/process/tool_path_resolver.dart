@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'bounded_process.dart';
 import 'posix_executable_access.dart';
 
 /// 自定义工具绝对路径覆盖字典（如应用内一键下载的 platform-tools 路径）
@@ -111,6 +112,46 @@ String resolveToolPath(String toolName) {
   }
   // PATH 中的绝对路径同时供命令执行、目录与终端入口使用。
   return resolveToolFromPath(toolName) ?? toolName;
+}
+
+Future<String>? _pendingHdcLookup;
+
+/// macOS 图形应用缺少终端 PATH 时，向用户的交互登录 Shell 查询 HDC。
+/// 只缓存成功解析的路径，让设备服务复用，也允许安装后重新检测。
+Future<String> resolveHarmonyToolPath() {
+  final current = resolveToolPath('hdc');
+  if (!Platform.isMacOS || current != 'hdc' || hasUserToolPath('hdc')) {
+    return Future.value(current);
+  }
+  return _pendingHdcLookup ??= _lookupShellHdc().whenComplete(() {
+    _pendingHdcLookup = null;
+  });
+}
+
+Future<String> _lookupShellHdc() async {
+  final shell = Platform.environment['SHELL'] ?? '/bin/zsh';
+  if (['/bin/zsh', '/bin/bash', '/bin/sh'].contains(shell)) {
+    final path = await findHdcInShell(shell);
+    if (path != null) registerCustomToolPath('hdc', path);
+  }
+  return resolveToolPath('hdc');
+}
+
+/// 仅接受 Shell 成功返回且可执行的 HDC 绝对路径。
+Future<String?> findHdcInShell(String shell) async {
+  try {
+    final result = await runBoundedProcess(shell, ['-ilc', 'command -v hdc']);
+    final path = result.stdout.toString().trimRight().split('\n').last;
+    if (result.exitCode == 0 &&
+        path.startsWith('/') &&
+        File(path).existsSync() &&
+        canExecutePosixFile(path)) {
+      return path;
+    }
+  } on Exception {
+    // Shell 配置异常或查询超时，由原有版本探测返回诊断结果。
+  }
+  return null;
 }
 
 /// 不启动 shell，按宿主 PATH / PATHEXT 定位可执行文件。

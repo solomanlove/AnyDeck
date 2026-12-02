@@ -148,7 +148,7 @@ class ConnectionEnvironmentService {
 
   /// 检测纯血鸿蒙 (HDC) 环境
   Future<PlatformEnvironmentInfo> checkHarmonyEnvironment() async {
-    final hdcPath = resolveToolPath('hdc');
+    final hdcPath = await resolveHarmonyToolPath();
     final hasCandidate = File(hdcPath).existsSync() || hdcPath == 'hdc';
 
     if (!hasCandidate) {

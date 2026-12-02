@@ -24,6 +24,7 @@ import 'app/window/multi_window_compat.dart';
 
 import 'app/settings/app_settings_controller.dart';
 import 'core/logging/log_service.dart';
+import 'core/process/tool_path_resolver.dart';
 import 'core/logging/app_log_capture.dart';
 import 'core/logging/app_log_recorder.dart';
 
@@ -40,6 +41,8 @@ Future<void> _startApplication(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   // 主窗口及子 Engine 都在创建 CLI 服务前恢复路径覆盖。
   await loadToolPathSettings();
+  // 后台补全图形环境缺少的 HDC 路径，避免阻塞窗口启动。
+  unawaited(resolveHarmonyToolPath());
   installAppLogCapture();
   final logWindowId = args.firstOrNull == 'multi_window' && args.length > 1
       ? args[1]
