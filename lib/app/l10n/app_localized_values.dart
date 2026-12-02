@@ -1,4 +1,5 @@
 import 'tables/app_l10n_settings.dart';
+import 'tables/app_l10n_tool_path_impact.dart';
 import 'tables/app_l10n_local_logs.dart';
 import 'tables/app_l10n_feedback.dart';
 import 'tables/app_l10n_devices_control.dart';
@@ -38,6 +39,7 @@ import 'tables/app_l10n_mcp_audit.dart';
 const localizedValues = {
   'zh': {
     ...settingsZh,
+    ...toolPathImpactZh,
     ...localLogsZh,
     ...feedbackZh,
     ...devicesControlZh,
@@ -66,6 +68,7 @@ const localizedValues = {
   },
   'en': {
     ...settingsEn,
+    ...toolPathImpactEn,
     ...localLogsEn,
     ...feedbackEn,
     ...devicesControlEn,

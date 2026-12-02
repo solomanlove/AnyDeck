@@ -90,6 +90,61 @@ void main() {
 
   tearDown(() => temporary.deleteSync(recursive: true));
 
+  for (final language in ['zh', 'en']) {
+    testWidgets('每个核心依赖在可用和缺失时都显示对应的缺失影响 $language', (tester) async {
+      tester.view.physicalSize = const Size(360, 850);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final zh = language == 'zh';
+      final features = {
+        'adb': 'Logcat',
+        'hdc': 'HiLog',
+        'ios': zh ? '应用文件' : 'app files',
+        'scrcpy': zh ? '内置投屏' : 'built-in mirroring',
+        'emulator': zh ? '冷启动' : 'cold boot',
+        'avdmanager': zh ? '本地文件' : 'local files',
+        'iproxy': zh ? '输入文字' : 'text input',
+      };
+      late File executable;
+      await tester.runAsync(() async {
+        executable = await _executable(temporary, 'tool');
+      });
+      for (final available in [false, true]) {
+        await tester.pumpWidget(
+          _harness(
+            language: language,
+            child: Column(
+              children: [
+                for (final tool in configurableToolNames)
+                  ToolPathSettingField(
+                    toolName: tool,
+                    value: '',
+                    resolvedPath: available ? executable.path : tool,
+                    onChanged: (_) async {},
+                    onOpen: (_) async {},
+                  ),
+              ],
+            ),
+          ),
+        );
+        for (final tool in configurableToolNames) {
+          await _waitForAvailability(tester, tool, available: available);
+          final impact = _control(tool, 'impact');
+          final message = tester.widget<Text>(impact).data!;
+          expect(message, startsWith(zh ? '缺少' : 'Without '));
+          expect(message, contains(features[tool]!));
+          expect(
+            tester.getTopLeft(impact).dy,
+            greaterThan(
+              tester.getBottomLeft(_control(tool, 'open-terminal')).dy,
+            ),
+          );
+        }
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
+
   for (final tool in configurableToolNames) {
     testWidgets('$tool 缺失或检测中禁用目录入口，可用后点击使用正确操作', (tester) async {
       late File executable;

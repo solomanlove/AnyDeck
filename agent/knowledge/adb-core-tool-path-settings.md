@@ -142,3 +142,9 @@ flutter --no-version-check test --no-pub \
 点击后重新调用命令服务的路径解析。macOS 常规查找未定位到 HDC 时，`resolveHarmonyToolPath` 会查询登录 Shell。编辑器复用 `isToolPathAvailable` 校验文件和执行权限，既能发现自动查找范围内新安装的工具，也能识别自定义路径上恢复的文件。
 
 回归用例使用临时文件验证自动路径切换、原路径恢复、重复点击、其他工具和输入草稿的隔离，并检查中英文及明暗主题下按钮的右对齐位置。 [工具路径交互测试](../../test/tool_path_action_availability_test.dart)
+
+### 依赖缺失的功能说明
+
+每张卡片在路径生效提示下方常驻一条中英文说明，列出缺少该工具时受限的具体操作。说明按配置工具名读取，在检测前后都可阅读。 [双语文案](../../lib/app/l10n/tables/app_l10n_tool_path_impact.dart)
+
+外部 scrcpy 窗口依赖宿主机的 scrcpy，macOS 内置投屏使用随 AnyDeck 提供的组件。Android Emulator 负责列出、启动和冷启动 AVD，avdmanager 负责通过 SDK 删除 AVD，缺失时会尝试清理本地文件。iproxy 为 WebDriverAgent 提供 USB 转发，影响投屏中的点击、滑动和文字输入。 [模拟器服务](../../lib/core/emulator/emulator_service.dart) · [iOS 控制](../../lib/core/ios/ios_wda_host.dart)

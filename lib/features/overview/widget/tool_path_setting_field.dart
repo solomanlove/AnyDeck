@@ -225,6 +225,12 @@ class _ToolPathSettingFieldState extends State<ToolPathSettingField> {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
+          const SizedBox(height: 6),
+          Text(
+            l10n.t('toolPathImpact-${widget.toolName}'),
+            key: ValueKey('tool-impact-${widget.toolName}'),
+            style: theme.textTheme.bodySmall,
+          ),
         ],
       ),
     );
