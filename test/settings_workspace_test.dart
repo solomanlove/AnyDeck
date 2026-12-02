@@ -134,6 +134,61 @@ void main() {
     expect(calls, contains('startDragging'));
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
+  for (final width in [1000.0, 480.0]) {
+    testWidgets('分类与搜索结果能从最右边拖到底且末项贴底 $width', (tester) async {
+      tester.view.physicalSize = Size(width, 420);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_harness('zh', Brightness.light));
+
+      final workspace = tester.getRect(find.byType(SettingsWorkspace));
+      Future<void> dragScrollbarToEnd(Finder view) async {
+        final bounds = tester.getRect(view);
+        expect(bounds.bottomRight, workspace.bottomRight);
+        final position = tester
+            .state<ScrollableState>(
+              find.descendant(of: view, matching: find.byType(Scrollable)),
+            )
+            .position;
+        expect(position.maxScrollExtent, greaterThan(0));
+
+        // 轻滚使桌面滑块显现，再从窗口最右侧用鼠标拖动实际滑块。
+        position.jumpTo(1);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+        final mouse = await tester.startGesture(
+          Offset(workspace.right - 1, bounds.top + 16),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pump();
+        await mouse.moveBy(const Offset(0, 24));
+        await mouse.moveTo(bounds.bottomRight - const Offset(1, 1));
+        await mouse.up();
+        await tester.pumpAndSettle();
+        expect(position.extentAfter, 0);
+      }
+
+      final category = find.byKey(const ValueKey('settings-content-general'));
+      final card = find.byType(Card);
+      expect(
+        workspace.right - tester.getRect(card).right,
+        width < 900 ? 16 : 24,
+      );
+      await dragScrollbarToEnd(category);
+      expect(tester.getRect(card).bottom, workspace.bottom);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('settings-search')),
+        'setting',
+      );
+      await tester.pumpAndSettle();
+      final results = find.byKey(const ValueKey('settings-search-results'));
+      await dragScrollbarToEnd(results);
+      final last = find.byKey(const ValueKey('settings-result-about'));
+      expect(tester.getRect(last).bottom, workspace.bottom);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  }
+
   for (final (width, language, scale) in [
     (1200.0, 'zh', 1.0),
     (320.0, 'en', 1.6),

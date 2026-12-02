@@ -127,12 +127,17 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final narrow = constraints.maxWidth < 900;
-        return Padding(
-          padding: EdgeInsets.all(narrow ? 16 : 24),
-          child: Column(
-            children: [
-              if (narrow) ...[
-                AppDropdownFormField<SettingsCategory>(
+        final inset = narrow ? 16.0 : 24.0;
+        // 卡片和搜索结果在视口内留白，让右侧滚动条和正文底边贴齐工作区。
+        final contentPadding = EdgeInsets.fromLTRB(inset, inset, inset, 0);
+        return Flex(
+          direction: narrow ? Axis.vertical : Axis.horizontal,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (narrow)
+              Padding(
+                padding: contentPadding,
+                child: AppDropdownFormField<SettingsCategory>(
                   key: ValueKey('settings-category-${_category.name}'),
                   initialValue: _category,
                   isExpanded: true,
@@ -160,64 +165,58 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
                     if (value != null) _selectCategory(value);
                   },
                 ),
-                const SizedBox(height: 16),
-              ],
-              Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (!narrow) ...[
-                      SizedBox(
-                        key: const ValueKey('settings-category-navigation'),
-                        width: 160,
-                        child: ListView(
-                          children: [
-                            for (final category in categories)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 4,
-                                ),
-                                child: Tooltip(
-                                  message: l10n.t(category.labelKey),
-                                  child: AppNavigationItem(
-                                    key: ValueKey(
-                                      'settings-nav-${category.name}',
-                                    ),
-                                    selected:
-                                        _category == category && _query.isEmpty,
-                                    icon: category.icon,
-                                    label: l10n.t(category.labelKey),
-                                    trailing: category == SettingsCategory.about && widget.newVersion != null
-                                        ? Padding(
-                                            padding: const EdgeInsets.only(right: 10),
-                                            child: UpdateNoticeDot(version: widget.newVersion!),
-                                          )
-                                        : null,
-                                    onTap: () => _selectCategory(category),
-                                  ),
-                                ),
-                              ),
-                          ],
+              )
+            else
+              Padding(
+                padding: EdgeInsets.fromLTRB(inset, inset, 0, inset),
+                child: SizedBox(
+                  key: const ValueKey('settings-category-navigation'),
+                  width: 160,
+                  child: ListView(
+                    children: [
+                      for (final category in categories)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Tooltip(
+                            message: l10n.t(category.labelKey),
+                            child: AppNavigationItem(
+                              key: ValueKey('settings-nav-${category.name}'),
+                              selected: _category == category && _query.isEmpty,
+                              icon: category.icon,
+                              label: l10n.t(category.labelKey),
+                              trailing:
+                                  category == SettingsCategory.about &&
+                                      widget.newVersion != null
+                                  ? Padding(
+                                      padding: const EdgeInsets.only(right: 10),
+                                      child: UpdateNoticeDot(
+                                        version: widget.newVersion!,
+                                      ),
+                                    )
+                                  : null,
+                              onTap: () => _selectCategory(category),
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 24),
                     ],
-                    Expanded(
-                      child: _query.isEmpty
-                          ? _buildCategory(context)
-                          : _buildResults(context),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ],
-          ),
+            Expanded(
+              child: ScrollbarTheme(
+                data: ScrollbarTheme.of(context).copyWith(crossAxisMargin: 0),
+                child: _query.isEmpty
+                    ? _buildCategory(context, contentPadding)
+                    : _buildResults(context, contentPadding),
+              ),
+            ),
+          ],
         );
       },
     );
   }
 
-  Widget _buildCategory(BuildContext context) {
+  Widget _buildCategory(BuildContext context, EdgeInsets padding) {
     final items = widget.items.where((item) => item.category == _category);
     final sections = <String, List<Widget>>{};
     for (final item in items) {
@@ -240,24 +239,22 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
     return SingleChildScrollView(
       key: ValueKey('settings-content-${_category.name}'),
       controller: _scroll,
+      padding: padding,
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 860),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 24,
             children: [
               for (final section in sections.entries)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 24),
-                  child:
-                      items.any(
-                        (item) =>
-                            item.section == section.key && item.standalone,
-                      )
-                      ? Column(children: section.value)
-                      : widget.cardBuilder(section.key, section.value),
-                ),
+                if (items.any(
+                  (item) => item.section == section.key && item.standalone,
+                ))
+                  Column(children: section.value)
+                else
+                  widget.cardBuilder(section.key, section.value),
             ],
           ),
         ),
@@ -265,16 +262,22 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
     );
   }
 
-  Widget _buildResults(BuildContext context) {
+  Widget _buildResults(BuildContext context, EdgeInsets padding) {
     final l10n = context.l10n;
     final results = widget.items
         .where((item) => item.matches(_query, l10n.t(item.category.labelKey)))
         .toList();
     if (results.isEmpty) {
-      return Center(child: Text(l10n.t('settingsSearchEmpty')));
+      return Center(
+        child: Padding(
+          padding: padding.copyWith(top: 0),
+          child: Text(l10n.t('settingsSearchEmpty')),
+        ),
+      );
     }
     return ListView.builder(
       key: const ValueKey('settings-search-results'),
+      padding: padding,
       itemCount: results.length,
       itemBuilder: (context, index) {
         final item = results[index];

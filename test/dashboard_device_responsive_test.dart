@@ -212,6 +212,15 @@ void main() {
         expect(tester.getRect(bar), deviceBar);
         expect(tester.getTopLeft(title.first), deviceTitle.topLeft);
         expect(tester.getTopLeft(title.last), deviceSubtitle.topLeft);
+        await tester.tap(find.byKey(const Key('settings-nav-mirroring')));
+        await tester.pumpAndSettle();
+        // 设置正文占满右侧工作区，滚动视口的右下角应与状态栏右上角重合。
+        expect(
+          tester.getBottomRight(
+            find.byKey(const Key('settings-content-mirroring')),
+          ),
+          tester.getTopRight(find.byKey(const Key('hostNetworkFooter'))),
+        );
         container.read(appRouterProvider).go('/emulators');
         await tester.pumpAndSettle();
         await expectDashboardSurfaceSeparation(tester);
