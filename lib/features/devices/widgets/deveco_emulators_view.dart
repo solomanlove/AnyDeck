@@ -128,7 +128,7 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
                     const SizedBox(height: 20),
                     FilledButton.icon(
                       icon: const Icon(Icons.launch, size: 16),
-                      label: const Text(_openStudioLabel),
+                      label: Text(_openStudioLabel),
                       onPressed: _openDevEcoStudio,
                       style: FilledButton.styleFrom(
                         backgroundColor: Theme.of(context).colorScheme.primary,
@@ -187,7 +187,7 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
       children: [
         FilledButton.icon(
           icon: const Icon(CupertinoIcons.play_arrow, size: 16),
-          label: const Text(l10n.t('deviceWorkspaceStartEmulator')),
+          label: Text(l10n.t('deviceWorkspaceStartEmulator')),
           onPressed: selected != null &&
                   selected.state == 'Stopped' &&
                   !_changingState
@@ -203,7 +203,7 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
         ),
         OutlinedButton.icon(
           icon: const Icon(CupertinoIcons.stop, size: 16),
-          label: const Text(l10n.t('stop')),
+          label: Text(l10n.t('stop')),
           onPressed: selected != null && selected.isRunning && !_changingState
               ? () => cli == null
                   ? _openDevEcoStudio()

@@ -375,9 +375,18 @@ void main() {
           findsOneWidget,
         );
 
+        if (isDevEco) {
+          expect(find.text('Open DevEco Studio'), findsOneWidget);
+        }
+
         // 在已有筛选条件下切换语言，列表和输入状态都应即时更新。
         locale.value = const Locale('zh');
         await tester.pumpAndSettle();
+        if (isDevEco) {
+          for (final label in ['启动', '停止', '打开 DevEco Studio']) {
+            expect(find.text(label), findsOneWidget, reason: label);
+          }
+        }
         expect(find.text('没有匹配 "no matches" 的模拟器'), findsOneWidget);
         expect(tester.widget<TextField>(search).controller!.text, 'no matches');
         await tester.tap(

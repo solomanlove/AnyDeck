@@ -326,17 +326,16 @@ void main() {
     expect(find.text('Config Folder'), findsOneWidget);
     await tester.tap(find.text('Start'));
     await tester.pump();
-    expect(
-      find.text('Use DevEco Studio to start or manage this emulator.'),
-      findsOneWidget,
-    );
+    // 无 CLI 时，启动和停止都交给 DevEco Studio。
+    expect(service.openedPaths, [null]);
 
     await tester.tap(find.text('MyTablet'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Stop'));
     await tester.pump();
-    expect(find.text('Stopping emulator...'), findsOneWidget);
+    expect(service.openedPaths, [null, null]);
     await tester.tap(find.byTooltip('Open DevEco Studio'));
+    expect(service.openedPaths, [null, null, null]);
     service.openResult.complete(false);
     await tester.pumpAndSettle();
     expect(
