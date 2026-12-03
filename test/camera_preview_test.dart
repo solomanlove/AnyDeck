@@ -13,6 +13,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class PreviewBackendFake implements CameraBackend {
+  PreviewBackendFake({
+    this.textureId = 77,
+    this.width = 1280,
+    this.height = 720,
+  });
+
+  final int textureId;
+  final int width;
+  final int height;
   int starts = 0;
   int stops = 0;
   bool cancelled = false;
@@ -21,11 +30,14 @@ class PreviewBackendFake implements CameraBackend {
   @override
   Future<int> start() async {
     starts++;
-    return pending == null ? 77 : pending!.future;
+    return pending == null ? textureId : pending!.future;
   }
 
   @override
-  Future<Map<String, int>?> videoSize() async => {'width': 1280, 'height': 720};
+  Future<Map<String, int>?> videoSize() async => {
+    'width': width,
+    'height': height,
+  };
   @override
   Future<int> get exited => exit.future;
   @override
@@ -38,6 +50,33 @@ class PreviewBackendFake implements CameraBackend {
     stops++;
     cancel();
   }
+}
+
+/// 用纹理的三个角验证实际显示方向，以及旋转后是否等比、完整地居中。
+void _expectClockwisePreview(WidgetTester tester, PreviewBackendFake camera) {
+  final texture = find.byWidgetPredicate(
+    (widget) => widget is Texture && widget.textureId == camera.textureId,
+  );
+  final box = tester.renderObject<RenderBox>(texture);
+  final viewport = tester.getRect(
+    find.ancestor(of: texture, matching: find.byType(Expanded)).first,
+  );
+  final rotatedSize = Size(camera.height.toDouble(), camera.width.toDouble());
+  final fitted = applyBoxFit(BoxFit.contain, rotatedSize, viewport.size);
+  final bounds = Alignment.center.inscribe(fitted.destination, viewport);
+
+  expect(
+    box.localToGlobal(Offset.zero),
+    offsetMoreOrLessEquals(bounds.topRight),
+  );
+  expect(
+    box.localToGlobal(Offset(box.size.width, 0)),
+    offsetMoreOrLessEquals(bounds.bottomRight),
+  );
+  expect(
+    box.localToGlobal(Offset(0, box.size.height)),
+    offsetMoreOrLessEquals(bounds.topLeft),
+  );
 }
 
 void main() {
@@ -170,9 +209,11 @@ void main() {
     expect(find.text('前后双摄'), findsNothing);
   });
 
-  testWidgets('支持前后双摄时，显示前后双摄入口且可开启双路画面并排渲染', (tester) async {
-    final backBackend = PreviewBackendFake();
-    final frontBackend = PreviewBackendFake();
+  Future<void> pumpPreview(
+    WidgetTester tester,
+    PreviewBackendFake backBackend,
+    PreviewBackendFake frontBackend,
+  ) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -202,6 +243,32 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+  }
+
+  for (final front in [false, true]) {
+    final lens = front ? '前置镜头' : '后置镜头';
+    testWidgets('$lens 单摄预览按原比例顺时针旋转 90°', (tester) async {
+      final backBackend = PreviewBackendFake();
+      final frontBackend = PreviewBackendFake(textureId: 78, height: 960);
+      await pumpPreview(tester, backBackend, frontBackend);
+      if (front) {
+        await tester.tap(find.text('后置镜头'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(lens).last);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('开始预览'));
+      await tester.pumpAndSettle();
+      _expectClockwisePreview(tester, front ? frontBackend : backBackend);
+      await tester.tap(find.text('停止预览'));
+      await tester.pumpAndSettle();
+    });
+  }
+
+  testWidgets('支持前后双摄时，两路预览分别按各自比例顺时针旋转 90°', (tester) async {
+    final backBackend = PreviewBackendFake();
+    final frontBackend = PreviewBackendFake(textureId: 78, height: 960);
+    await pumpPreview(tester, backBackend, frontBackend);
     await tester.tap(find.text('后置镜头'));
     await tester.pumpAndSettle();
     expect(find.text('前后双摄'), findsOneWidget);
@@ -216,6 +283,8 @@ void main() {
 
     final textures = tester.widgetList<Texture>(find.byType(Texture)).toList();
     expect(textures.length, 2);
+    _expectClockwisePreview(tester, backBackend);
+    _expectClockwisePreview(tester, frontBackend);
 
     await tester.tap(find.text('停止预览'));
     await tester.pumpAndSettle();

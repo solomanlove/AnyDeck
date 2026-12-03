@@ -133,14 +133,32 @@ class CameraPreviewView extends ConsumerWidget {
   ) {
     return ColoredBox(
       color: colors.surfaceContainerHighest,
-      child: state.textureId != null && state.width > 0 && state.height > 0
-          ? Center(
+      child: _buildPreviewFrame(
+        textureId: state.textureId,
+        width: state.width,
+        height: state.height,
+        placeholder: context.l10n.t('cameraIdle'),
+      ),
+    );
+  }
+
+  /// 在布局时旋转纹理，让横向视频帧按旋转后的宽高完整地放入预览区。
+  Widget _buildPreviewFrame({
+    required int? textureId,
+    required int width,
+    required int height,
+    required String placeholder,
+  }) {
+    return Center(
+      child: textureId != null && width > 0 && height > 0
+          ? RotatedBox(
+              quarterTurns: 1,
               child: AspectRatio(
-                aspectRatio: state.width / state.height,
-                child: Texture(textureId: state.textureId!),
+                aspectRatio: width / height,
+                child: Texture(textureId: textureId),
               ),
             )
-          : Center(child: Text(context.l10n.t('cameraIdle'))),
+          : Text(placeholder, textAlign: TextAlign.center),
     );
   }
 
@@ -199,21 +217,14 @@ class CameraPreviewView extends ConsumerWidget {
       child: Stack(
         children: [
           Positioned.fill(
-            child: textureId != null && width > 0 && height > 0
-                ? Center(
-                    child: AspectRatio(
-                      aspectRatio: width / height,
-                      child: Texture(textureId: textureId),
-                    ),
-                  )
-                : Center(
-                    child: Text(
-                      busy
-                          ? context.l10n.t('cameraWaitingFrame')
-                          : context.l10n.t('cameraIdle'),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
+            child: _buildPreviewFrame(
+              textureId: textureId,
+              width: width,
+              height: height,
+              placeholder: context.l10n.t(
+                busy ? 'cameraWaitingFrame' : 'cameraIdle',
+              ),
+            ),
           ),
           Positioned(
             top: 8,
