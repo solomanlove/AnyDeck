@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../adb/discovered_device.dart';
 import '../../emulator/android_emulator.dart';
 import '../../emulator/emulator_connection.dart';
+import '../../emulator/harmony/harmony_emulator_identity.dart';
 import 'device_registry_storage.dart';
 
 typedef _Connection = ({
@@ -19,7 +20,7 @@ typedef _Transport = ({String? transportId, String status});
 /// 保存 Android AVD 连接历史和已确认的 HarmonyOS 模拟器端点。
 class DeviceRegistryEmulators {
   static const _historyKey = 'devices.emulatorConnections.v1';
-  static const _harmonyHistoryKey = 'devices.harmonyEmulators.v1';
+  static const _harmonyHistoryKey = 'devices.harmonyEmulators.v2';
   final _history = <_Connection>[];
   final _harmonyIds = <String>{};
   final _legacy = <String, String>{};
@@ -44,7 +45,18 @@ class DeviceRegistryEmulators {
     Future<List<AndroidEmulator>> Function() listConfigured,
   ) async {
     final prefs = await SharedPreferences.getInstance();
-    _harmonyIds.addAll(prefs.getStringList(_harmonyHistoryKey) ?? const []);
+    final savedHarmonyIds = prefs.getStringList(_harmonyHistoryKey);
+    // 只在升级时补认旧记录，防止真机复用端口后又被过期的概览版本标回模拟器。
+    _harmonyIds.addAll(
+      savedHarmonyIds ?? [
+        ...?prefs.getStringList('devices.harmonyEmulators.v1'),
+        for (final id in data.historyIds)
+          if (data.products[id] == 'HarmonyOS NEXT' &&
+              (HarmonyEmulatorIdentity.matchesModel(data.models[id]) ||
+                  HarmonyEmulatorIdentity.matchesBuild(data.androidVersions[id])))
+            id,
+      ],
+    );
     for (final entry in prefs.getStringList(_historyKey) ?? const <String>[]) {
       try {
         final fields = jsonDecode(entry);
@@ -101,6 +113,7 @@ class DeviceRegistryEmulators {
       }
     }
     _preferences = prefs;
+    if (savedHarmonyIds == null) await _saveHarmonyIds();
   }
 
   static DateTime? _parseTime(Object? value) =>

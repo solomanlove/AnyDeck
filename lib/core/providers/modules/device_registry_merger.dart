@@ -333,6 +333,10 @@ class DeviceRegistryMerger {
             model: mergedModel,
             product: mergedProduct,
             connections: connectionIds,
+            // 在线代表只继承在线通道的标识，离线代表可从同一序列号的历史通道恢复。
+            isHarmonyEmulator: best.isHarmony && candidates.any(
+              (c) => c.isHarmony && c.isOnline == best.isOnline && c.isEmulator,
+            ),
             serial: serial,
             ipAddress: mergedIp,
             androidVersion: mergedAndroidVersion,

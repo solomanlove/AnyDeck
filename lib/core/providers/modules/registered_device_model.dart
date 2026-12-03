@@ -96,7 +96,7 @@ class RegisteredDevice {
   /// 是否为鸿蒙（HarmonyOS NEXT / OpenHarmony）设备
   final bool isHarmony;
 
-  /// 当前或历史 HDC 回环端点已通过 DevEco 模拟器属性确认。
+  /// 当前或历史 HDC 设备已通过 HVD 名称、产品型号或构建信息识别为模拟器。
   final bool isHarmonyEmulator;
 
   /// Android AVD 和旧版 HDC 模拟器也可通过稳定名称或模拟器端口识别。

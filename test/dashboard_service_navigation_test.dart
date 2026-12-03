@@ -6,6 +6,8 @@ import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/app/widget/app_navigation_item.dart';
 import 'package:any_deck/core/adb/adb_result.dart';
 import 'package:any_deck/core/adb/discovered_device.dart';
+import 'package:any_deck/core/emulator/harmony/harmony_emulator_identity.dart';
+import 'package:any_deck/core/emulator/harmony/harmony_emulator_probes.dart';
 import 'package:any_deck/core/emulator/ios/ios_simulator_providers.dart';
 import 'package:any_deck/core/emulator/ios/ios_simulator_service.dart';
 import 'package:any_deck/core/harmony/hdc_service.dart';
@@ -76,7 +78,7 @@ class _Hdc extends HdcService {
   }) async {
     final deviceId = args[1];
     queriedTargets.add(deviceId);
-    expect(args, ['-t', deviceId, 'shell', 'param get | grep hvd']);
+    expect(args, ['-t', deviceId, 'shell', HarmonyEmulatorIdentity.probeCommand]);
     return AdbResult(
       exitCode: 0,
       stdout: deviceId == '127.0.0.1:5555'
@@ -102,6 +104,38 @@ class _IosSimulators extends IosSimulatorService {
 }
 
 void main() {
+  test('非回环 HDC 的模拟器候选型号须经当前属性确认，普通真机跳过查询', () async {
+    const candidate = '192.0.2.30:5555';
+    const phone = '192.0.2.31:5555';
+    final hdc = _Hdc();
+    final container = ProviderContainer.test(
+      overrides: [
+        hdcServiceProvider.overrideWithValue(hdc),
+        discoveredDevicesProvider.overrideWith((ref) => Stream.value(const [
+          DiscoveredDevice(
+            id: candidate,
+            status: 'device',
+            model: 'emulator',
+            isHarmony: true,
+          ),
+          DiscoveredDevice(
+            id: phone,
+            status: 'device',
+            model: 'nova 12 Ultra',
+            isHarmony: true,
+          ),
+        ])),
+      ],
+    );
+    container.listen(harmonyEmulatorProbesProvider, (_, _) {});
+    await pumpEventQueue();
+    expect(hdc.queriedTargets, [candidate]);
+    expect(container.read(harmonyEmulatorProbesProvider), {
+      candidate: false,
+      phone: false,
+    });
+  });
+
   for (final language in ['zh', 'en']) {
     for (final brightness in Brightness.values) {
       for (final width in [900.0, 1400.0]) {
