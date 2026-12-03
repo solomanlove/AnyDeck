@@ -39,7 +39,8 @@ def main():
         run(["swiftc", "-target", platform.machine() + "-apple-macos13.0",
              "-F", framework_directory, "-framework", "FlutterMacOS",
              "-Xlinker", "-rpath", "-Xlinker", framework_directory,
-             "macos/Runner/RustTexturePlugin.swift", "test/native/texture_frame_gate_test.swift",
+             "macos/Runner/RustTexturePlugin.swift", "macos/Runner/CameraPhotoWriter.swift",
+             "test/native/texture_frame_gate_test.swift",
              "-o", str(texture_tests)], repository)
         run([str(texture_tests)], repository)
 

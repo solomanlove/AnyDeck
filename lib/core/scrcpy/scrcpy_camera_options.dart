@@ -4,6 +4,9 @@ import 'dart:math';
 
 /// 摄像头固定配置与取消令牌；每次启动独立会话，避免影响同设备屏幕投屏。
 class ScrcpyCameraOptions {
+  /// 本地预览与照片共用的顺时针旋转量，每单位为 90°。
+  static const previewQuarterTurns = 1;
+
   ScrcpyCameraOptions({required String deviceId, required this.front})
     : scid = (Random.secure().nextInt(0x7ffffffe) + 1).toRadixString(16) {
     sessionId = 'camera:$deviceId:$scid';
