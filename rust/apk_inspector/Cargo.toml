@@ -4,6 +4,10 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 
+# CLI 与 Finder 扩展共享同一个 APK 解析实现。
+[lib]
+crate-type = ["rlib", "staticlib"]
+
 [dependencies]
 apk-info = "=1.0.12"
 serde_json = "1"

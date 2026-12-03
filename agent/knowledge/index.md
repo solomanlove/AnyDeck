@@ -35,7 +35,7 @@
 | `adb-theme-color-settings` | 全局主题色设置与交互高亮 | active | 六种主色选择、默认绿色兼容、持久化、跨窗口同步、各页面按钮/开关/选中态、画质预设与 Chip 配色、MCP 平台接入/安全/Tools 开关样式统一与筛选、投屏接收开关、侧栏服务圆点与 MCP 运行徽章、全页面操作/收藏/版本选中/投屏控制配色巡检、运行徽章对比度、Painter 选区注入、语义色回退、中英文搜索与动态换色回归边界 | `app/theme/`, `app/settings/`, `app/window/`, `features/` |
 | `adb-local-diagnostic-logs` | 控制台与本地诊断日志 | active | 运行异常采集、关键日志筛选、跨窗口汇总、滚动文件、本地日志导出、工具栏图标交互统一与搜索自适应布局及验证边界 | `core/logging/`, `app/window/console/`, `features/developer/` |
 | `adb-github-feedback` | GitHub Issues 意见反馈 | active | 设置页标题与正文编辑、环境信息快照、分类草稿保留、长正文复制兜底、网页模板及验证边界 | `features/feedback/`, `core/process/`, `.github/ISSUE_TEMPLATE/` |
-| `adb-local-apk-inspector` | macOS Android 安装包分析与安装 | active | APK/APKS/AAB/XAPK 文件关联与离线分析、Protobuf 模块/分包清单、签名信息、APK 安装队列、临时目录回收与回归边界 | `core/apk/`, `features/apk/`, `app/window/apk/`, `rust/apk_inspector/` |
+| `adb-local-apk-inspector` | macOS Android 安装包分析与安装 | active | Finder 空格预览 APK、APK/APKS/AAB/XAPK 文件关联与离线分析、Protobuf 模块/分包清单、签名信息、APK 安装队列、临时目录回收与回归边界 | `core/apk/`, `features/apk/`, `app/window/apk/`, `rust/apk_inspector/` |
 | `adb-unified-app-detail-view` | 应用详情统一展示模型与 UI | active | 记录本地 APK 与已安装应用如何转换为统一 `AppDetailViewData`，并复用分栏、概要底色、刷新图标、版本格式和系统版本文案 | `app/widget/`, `features/apk/`, `features/apps/` |
 | `adb-terminal-pty` | 终端 PTY 与 root 提示符 | active | 记录 Android 真实 shell 回显与 root 提示符、HarmonyOS 本地 `$` 输入提示符、流式换行处理与回归边界 | `core/terminal/`, `features/terminal/` |
 | `adb-remote-controller` | Android 与 HarmonyOS 共用遥控器 | active | 记录四方向扇区交互、中心 OK、ADB/HDC 键码路由及验证边界 | `features/widgets/`, `features/control/`, `core/device_actions/` |

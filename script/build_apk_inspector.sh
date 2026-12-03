@@ -9,6 +9,13 @@ if [ -z "$APK_CARGO" ]; then echo "cargo is required to build the APK inspector"
 APK_TARGET_DIR="$APK_ROOT/build/apk_inspector"
 APK_ARCHS="${ARCHS:-$(uname -m)}"
 APK_BINARIES=()
+# 扩展在自身沙箱内链接静态库，详情窗口继续分发独立 CLI。
+APK_PRODUCT=anydeck-apk-inspector
+APK_CARGO_ARGS=(--bin anydeck-apk-inspector)
+if [ "${1:-}" = "--preview-library" ]; then
+  APK_PRODUCT=libanydeck_apk_inspector.a
+  APK_CARGO_ARGS=(--lib)
+fi
 export MACOSX_DEPLOYMENT_TARGET=11.0
 for APK_ARCH in $APK_ARCHS; do
   case "$APK_ARCH" in
@@ -16,10 +23,15 @@ for APK_ARCH in $APK_ARCHS; do
     x86_64) APK_TARGET=x86_64-apple-darwin ;;
     *) echo "Unsupported APK inspector architecture: $APK_ARCH" >&2; exit 1 ;;
   esac
-  "$APK_CARGO" build --locked --release --manifest-path "$APK_ROOT/rust/apk_inspector/Cargo.toml" \
+  "$APK_CARGO" build --locked --release "${APK_CARGO_ARGS[@]}" --manifest-path "$APK_ROOT/rust/apk_inspector/Cargo.toml" \
     --target "$APK_TARGET" --target-dir "$APK_TARGET_DIR"
-  APK_BINARIES+=("$APK_TARGET_DIR/$APK_TARGET/release/anydeck-apk-inspector")
+  APK_BINARIES+=("$APK_TARGET_DIR/$APK_TARGET/release/$APK_PRODUCT")
 done
+if [ "${1:-}" = "--preview-library" ]; then
+  mkdir -p "${DERIVED_FILE_DIR:?}"
+  lipo -create "${APK_BINARIES[@]}" -output "$DERIVED_FILE_DIR/$APK_PRODUCT"
+  exit 0
+fi
 APK_BUNDLE="${TARGET_BUILD_DIR:?}/${WRAPPER_NAME:?}"
 mkdir -p "$APK_BUNDLE/Contents/Helpers" "$APK_BUNDLE/Contents/Resources/apk-inspector-licenses"
 lipo -create "${APK_BINARIES[@]}" -output "$APK_BUNDLE/Contents/Helpers/anydeck-apk-inspector"
