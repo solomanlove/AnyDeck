@@ -10,6 +10,36 @@ import 'rust_device_session.dart';
 import 'embedded_scrcpy_service.dart';
 import 'scrcpy_camera_options.dart';
 
+const _textures = MethodChannel('anydeck/rust_texture');
+
+/// 按下快门时从指定预览纹理取一帧，返回原生层完成 JPEG 写入后的路径。
+Future<String> saveCameraPhoto({
+  required int textureId,
+  required String directory,
+  required bool front,
+}) async {
+  try {
+    final path = await _textures.invokeMethod<String>('saveCameraPhoto', {
+      'textureId': textureId,
+      'directory': directory,
+      'front': front,
+      'quarterTurns': ScrcpyCameraOptions.previewQuarterTurns(front: front),
+    });
+    if (path == null || path.isEmpty) {
+      throw const CameraPreviewException('cameraPhotoSaveFailed');
+    }
+    return path;
+  } on MissingPluginException {
+    // 热重载可更新快门按钮，而原生方法需要重新构建并启动 macOS 宿主。
+    throw const CameraPreviewException('cameraPhotoHostUpdateRequired');
+  } on PlatformException catch (error) {
+    if (error.code == 'cameraPhotoNoFrame') {
+      throw const CameraPreviewException('cameraPhotoNoFrame');
+    }
+    throw const CameraPreviewException('cameraPhotoSaveFailed');
+  }
+}
+
 /// 可替换的内嵌摄像头会话边界，测试不调用真实传感器或启动外部窗口。
 abstract class CameraBackend {
   Future<int> start();
@@ -37,7 +67,6 @@ final cameraBackendFactoryProvider =
 class RustCameraBackend implements CameraBackend {
   RustCameraBackend(this.session);
   final RustDeviceSession session;
-  static const _textures = MethodChannel('anydeck/rust_texture');
   static const _virtualCamera = MethodChannel('anydeck/virtual_camera');
   int? _texture;
   int? _previewLease;

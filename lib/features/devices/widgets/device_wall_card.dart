@@ -21,6 +21,7 @@ import 'device_wall_phone.dart';
 /// [phoneWidth] 决定手机尺寸，默认 120px 并保持 9:18.5 的比例。
 /// 品牌 Logo 复用项目资源，封面和名称旁均展示，真实截图不会遮蔽品牌身份。
 /// [tags] 为用户维护的设备标识，非空标签在名称下居中换行，只负责展示。
+/// [isRecording] 为 true 时，在设备名称下优先展示红色录屏标识。
 /// [batchMode] 为 true 时显示勾选框并隐藏操作栏；[selected]、[selectable]
 /// 和 [onSelected] 由父级管理，点击卡片任意非交互空白或手机均可选择。
 /// 普通模式下主按钮通过 [onOpen] 投屏或重连，设备名称通过 [onInfo] 打开详情。
@@ -42,6 +43,7 @@ class DeviceWallCard extends StatelessWidget {
     this.manufacturer,
     this.statusDescription,
     this.tags = const [],
+    this.isRecording = false,
     this.ipAddress,
     this.screenshot,
     this.batchMode = false,
@@ -69,6 +71,7 @@ class DeviceWallCard extends StatelessWidget {
   final String actionLabel;
   final bool online;
   final List<String> tags;
+  final bool isRecording;
   final String? ipAddress;
   final Uint8List? screenshot;
   final bool batchMode;
@@ -260,13 +263,16 @@ class DeviceWallCard extends StatelessWidget {
             ),
           ),
         ),
-        if (visibleTags.isNotEmpty) ...[
+        if (isRecording || visibleTags.isNotEmpty) ...[
           const SizedBox(height: 3),
           Wrap(
             alignment: WrapAlignment.center,
             spacing: 4,
             runSpacing: 3,
-            children: [for (final tag in visibleTags) DeviceTagBadge(tag: tag)],
+            children: [
+              if (isRecording) DeviceTagBadge.recording(context),
+              for (final tag in visibleTags) DeviceTagBadge(tag: tag),
+            ],
           ),
         ],
         const SizedBox(height: 2),

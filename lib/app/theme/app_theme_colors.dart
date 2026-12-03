@@ -149,6 +149,11 @@ extension AppThemeDataColors on ThemeData {
       ? const Color(0xff40350e)
       : const Color(0xfffff2bf);
 
+  /// 应用概要使用不透明底色，避免独立窗口和设备工作区的底层材质产生色差。
+  Color get appDetailSummaryBackground => brightness == Brightness.dark
+      ? const Color(0xff161c2b)
+      : const Color(0xfffcfdfe);
+
   /// 主窗口导航使用不透明中性底色，与右侧内容形成稳定分区。
   Color get navigationSurface => brightness == Brightness.dark
       ? const Color(0xff282a31) : const Color(0xffeceef2);

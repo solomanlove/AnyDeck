@@ -12,7 +12,9 @@ final class IosUsbCapture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
   private var session: AVCaptureSession?
   private var audioOutput: AVCaptureAudioPreviewOutput?
   private var movieOutput: AVCaptureMovieFileOutput?
-  private var recordingCompletion: ((String?, Error?) -> Void)?
+  private var recordingCompletions: [URL: (String?, Error?) -> Void] = [:]
+  /// USB 会话或系统主动结束时，把已完成的文件交还给窗口。
+  var onRecordingSaved: ((String) -> Void)?
   private var audioEnabled = true
   private var pixel: CVPixelBuffer?
   private var count = 0
@@ -165,14 +167,8 @@ final class IosUsbCapture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
   }
 
   private func stopSession() {
+    // AVFoundation 会在后台完成写盘，即使此时切换采集源也等待各文件的最终委托。
     if movieOutput?.isRecording == true { movieOutput?.stopRecording() }
-    if let completion = recordingCompletion {
-      recordingCompletion = nil
-      DispatchQueue.main.async {
-        completion(nil, NSError(domain: "IosUsbCapture", code: 13,
-          userInfo: [NSLocalizedDescriptionKey: "iosUsbCaptureStopped"]))
-      }
-    }
     session?.stopRunning()
     session = nil
     audioOutput = nil
@@ -210,15 +206,15 @@ final class IosUsbCapture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
 
   func stopRecording(completion: @escaping (String?, Error?) -> Void) {
     queue.async { [self] in
-      guard let movieOutput, movieOutput.isRecording,
-            recordingCompletion == nil else {
+      guard let movieOutput, movieOutput.isRecording, let url = movieOutput.outputFileURL?.standardizedFileURL,
+            recordingCompletions[url] == nil else {
         DispatchQueue.main.async {
           completion(nil, NSError(domain: "IosUsbCapture", code: 12,
             userInfo: [NSLocalizedDescriptionKey: "iosUsbRecordingUnavailable"]))
         }
         return
       }
-      recordingCompletion = completion
+      recordingCompletions[url] = completion
       movieOutput.stopRecording()
     }
   }
@@ -227,9 +223,17 @@ final class IosUsbCapture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
                   didFinishRecordingTo outputFileURL: URL,
                   from connections: [AVCaptureConnection], error: Error?) {
     queue.async { [self] in
-      let completion = recordingCompletion
-      recordingCompletion = nil
-      DispatchQueue.main.async { completion?(outputFileURL.path, error) }
+      // 旧采集源的迟到回调只能结束自己的文件。AVFoundation 也可能携带可播放的结束原因。
+      let completion = recordingCompletions.removeValue(forKey: outputFileURL.standardizedFileURL)
+      let saved = error == nil ||
+        (error as NSError?)?.userInfo[AVErrorRecordingSuccessfullyFinishedKey] as? Bool == true
+      DispatchQueue.main.async { [self] in
+        if let completion {
+          completion(saved ? outputFileURL.path : nil, saved ? nil : error)
+        } else if saved {
+          onRecordingSaved?(outputFileURL.path)
+        }
+      }
     }
   }
 

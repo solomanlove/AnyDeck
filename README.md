@@ -25,14 +25,18 @@ AnyDeck is a lightweight desktop developer toolbox for Android debugging and scr
 ## ✨ Features
 
 *   **🔌 Device Discovery & Pairing**: Automatically scan and connect via USB or wireless methods (TCP/IP, QR code scanning, and pairing code).
+*   **Device screen recording** — Open an online Android or HarmonyOS device’s actions in the wall or list and select **Record Screen**. The menu shows a red timer and the device shows a **Recording** badge. Select the timer to stop. AnyDeck saves the MP4 to the directory set in **Settings → Storage & cache → File saving**, using Downloads by default.
+    After each recording is saved, its full path appears at the top of the window. Choose **Open file** to play the video or **Open folder** to visit its location. Batch recordings have a separate notice for each saved file.
 *   **📺 Native Screen Mirroring & Low-Latency Control**: Built-in pure Rust engine with Apple VideoToolbox hardware decoding, AudioQueue audio pass-through, and zero-latency touch/keyboard reverse control.
 *   **⚙️ Quick Control Center**: Send text input, emulate hardware key events (Home, Back, Power, volume), toggle Wi-Fi, rotate screen, and inspect current window focus.
+*   **Camera photos** — On macOS, open **Device → Control → Camera** for an Android 12 or newer device. Start the preview and select **Take photo** to save a JPEG at the video frame’s resolution and in the orientation shown. Dual-camera previews have a shutter for each lens. Photos go to the folder under **Settings → Storage & cache → File saving**.
 *   **📦 Application Manager**: Drag-and-drop APK files to install. Support app searching (pinyin supported), clearing data, freezing/unfreezing, uninstalling, and exporting/backing up APKs.
 *   **🔍 Layout Inspector**: View the XML hierarchy layout tree of the current Android screen with interactive screenshot outlines.
 *   **📂 File Browser**: Explore `/sdcard/`, upload files via drag-and-drop, batch-download files, and delete them.
 *   **📄 Live Logcat**: Start/stop active Logcat logging with dynamic keyword filters and high-priority flags.
 *   **🐚 Interactive Terminal**: Multi-tab embedded ADB Shell emulator with shell command history and a collection of custom diagnostic bookmarks.
 *   **🤖 Emulator Manager**: List, start, and monitor local Android Virtual Devices (AVD). On macOS, AnyDeck can also list, start, and stop HarmonyOS emulators using standalone Command Line Tools. Install the tools under `~/development/command-line-tools` or add their `bin` or `emulator` directory to AnyDeck’s `PATH`.
+    The device list and device wall show an “Emulator” label on HarmonyOS emulators, even when they are offline.
 *   Type in the upper-right corner of Settings to search across categories. Select a result to jump to that setting.
 *   Select **Network details** in the status bar to see the host IP, Wi-Fi and network interface in the lower-left corner of the workspace.
 

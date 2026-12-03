@@ -42,6 +42,7 @@ class _TestHost extends HostPlatformService {
 class _RecordingAdb extends DeviceMenuAdb {
   final process = ControlledProcess();
   final pulls = <String>[];
+  String get savedPath => pulls.single.replaceFirst(RegExp(r'\.part$'), '');
 
   @override
   Future<bool> isScreenRecordSupported(String deviceId) async =>
@@ -57,7 +58,7 @@ class _RecordingAdb extends DeviceMenuAdb {
   }) async => process;
 
   @override
-  Future<AdbResult> stopScreenRecord(String deviceId) async {
+  Future<AdbResult> stopScreenRecord(String deviceId, {String? remotePath}) async {
     process.finish();
     return const AdbResult(exitCode: 0, stdout: '', stderr: '');
   }
@@ -204,17 +205,23 @@ void main() {
           );
           expect(picker.calls, 0);
           expect(File(host.path).parent.path, destination.path);
-          expect(File(adb.pulls.single).parent.path, destination.path);
-          expect(find.textContaining(adb.pulls.single), findsOneWidget);
+          expect(File(adb.savedPath).parent.path, destination.path);
+          expect(File(adb.pulls.single).existsSync(), isFalse);
+          // 弹窗保留每台设备的结果，顶部给每个成功文件提供独立操作。
+          expect(find.textContaining(adb.savedPath), findsNWidgets(2));
+          expect(find.text('打开文件'), findsNWidgets(failHost ? 1 : 2));
+          expect(find.text('打开文件夹'), findsNWidgets(failHost ? 1 : 2));
           if (failHost) {
             expect(find.textContaining('MP4 finalize failed'), findsOneWidget);
             expect(find.textContaining(host.path), findsNothing);
           } else {
-            expect(find.textContaining(host.path), findsOneWidget);
+            expect(find.textContaining(host.path), findsNWidgets(2));
           }
           await tester.tap(find.text('关闭'));
           await tester.pumpAndSettle();
-          expect(File(adb.pulls.single).readAsStringSync(), 'adb recording');
+          expect(find.textContaining(adb.savedPath), findsOneWidget);
+          expect(find.text('打开文件'), findsNWidgets(failHost ? 1 : 2));
+          expect(File(adb.savedPath).readAsStringSync(), 'adb recording');
           if (failHost) {
             expect(File(host.path).existsSync(), isFalse);
           } else {
@@ -229,6 +236,37 @@ void main() {
       );
     });
   }
+
+  testWidgets('批量设备先结束就能打开文件，弹窗关闭时另一台继续保存', (tester) async {
+    final adb = _RecordingAdb();
+    late _FileRecording host;
+    await withDeviceMenu(
+      tester,
+      (fixture) async {
+        await fixture.container.read(appSettingsProvider.notifier)
+            .setScreenshotSavePath(custom.path, broadcast: false);
+        await _enterBatch(tester);
+        await _tapAction(tester, 'record');
+        await _pumpUntil(tester, () => find.text('正在录制...').evaluate().length == 2);
+        adb.process.finish();
+        await _pumpUntil(tester, () => find.text('打开文件').evaluate().isNotEmpty);
+        expect(find.textContaining(adb.savedPath), findsNWidgets(2));
+        expect(host.stops, 0);
+        // 收起批量页时另一台尚在录制，完成写盘后仍向同一窗口发布 MP4。
+        final dialog = find.text('停止录屏并保存');
+        Navigator.of(tester.element(dialog)).pop();
+        await _pumpUntil(tester, () => find.text('打开文件夹').evaluate().length == 2);
+        expect(find.textContaining(host.path), findsOneWidget);
+        expect(find.textContaining(adb.savedPath), findsOneWidget);
+        expect(File(host.path).readAsStringSync(), 'host recording');
+        expect(host.stops, 1);
+      },
+      devices: _devices,
+      adbService: adb,
+      hostPlatform: _TestHost(fallback),
+      hostRecordingFactory: (_, path) => host = _FileRecording(path),
+    );
+  });
 
   testWidgets('定时批量截图在弹窗关闭后读取执行时的保存目录', (tester) async {
     await withDeviceMenu(

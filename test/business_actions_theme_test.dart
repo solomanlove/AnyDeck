@@ -237,6 +237,8 @@ void main() {
           name: 'com.example.theme',
           label: '主题测试应用',
           apkPath: '/test/theme.apk',
+          versionName: '6.2.0',
+          versionCode: '91',
           enabled: enabled,
         );
         final container = ProviderContainer(
@@ -259,6 +261,11 @@ void main() {
           _app(container, brightness, color, const AppsTab(device: _device)),
         );
         await tester.pumpAndSettle();
+
+        expect(find.text('v6.2.0（91）'), findsOneWidget);
+        expect(find.text('最低支持系统版本'), findsOneWidget);
+        expect(find.text('目标系统版本'), findsOneWidget);
+        expect(find.byIcon(CupertinoIcons.arrow_2_circlepath), findsOneWidget);
 
         void expectActions(AppThemeColor selected) {
           for (final title in [

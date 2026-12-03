@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:any_deck/core/adb/discovered_device.dart';
 import 'package:any_deck/core/adb/device_discovery_tracker.dart';
 import 'package:any_deck/core/adb/adb_result.dart';
+import 'package:any_deck/core/emulator/harmony/harmony_emulator_identity.dart';
 import 'package:any_deck/core/emulator/ios/ios_simulator_providers.dart';
 import 'package:any_deck/core/harmony/hdc_service.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
@@ -73,7 +74,12 @@ class _DevEcoHdc extends _FakeHdcSerialService {
     List<String> args, {
     Duration timeout = const Duration(seconds: 15),
   }) {
-    expect(args, ['-t', '127.0.0.1:5555', 'shell', 'param get | grep hvd']);
+    expect(args, [
+      '-t',
+      '127.0.0.1:5555',
+      'shell',
+      HarmonyEmulatorIdentity.probeCommand,
+    ]);
     expect(timeout, const Duration(seconds: 3));
     final query = Completer<AdbResult>();
     queries.add(query);
@@ -250,8 +256,9 @@ void main() {
         'devices.tags': jsonEncode({address: ['测试机']}),
         'devices.overview.$address': jsonEncode({
           'serial': address,
-          'androidVersion': 'HarmonyOS 6 (API 23)',
+          'androidVersion': 'OpenHarmony-7.0 (API 26) (emulator 7.0.0.1)',
         }),
+        'devices.products': jsonEncode({address: 'HarmonyOS NEXT'}),
       });
       final discovery = StreamController<List<DiscoveredDevice>>.broadcast();
       addTearDown(discovery.close);
@@ -274,7 +281,7 @@ void main() {
       expect(registered().isEmulator, isFalse);
       hdc.queries.single.complete(const AdbResult(
         exitCode: 0,
-        stdout: 'ohos.qemu.hvd.name = Pura',
+        stdout: '  const.product.model = emulator\n',
         stderr: '',
       ));
       await pumpEventQueue();
@@ -312,6 +319,17 @@ void main() {
       await pumpEventQueue();
       expect(registered().isEmulator, isFalse);
       expect(registered().tags, ['测试机']);
+
+      // 即使旧概览仍有模拟器构建号，真机复用已清除的标记也不会在重启后恢复。
+      final restarted = ProviderContainer.test(
+        overrides: [
+          discoveredDevicesProvider.overrideWith((ref) => Stream.value([])),
+          hdcServiceProvider.overrideWithValue(hdc),
+        ],
+      );
+      restarted.listen(deviceRegistryProvider, (_, _) {});
+      await pumpEventQueue();
+      expect(restarted.read(deviceRegistryProvider).single.isEmulator, isFalse);
     });
 
     test('同一地址同时被 ADB 和 HDC 发现时保留 Android 路由', () async {

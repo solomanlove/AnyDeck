@@ -16,6 +16,7 @@ import '../../../core/scrcpy/app_mirror_task_monitor.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/apps/adb_package.dart';
 import '../../widget/app_toast.dart';
+import '../../widget/recording_saved_notifications.dart';
 import '../../../features/widgets/drag_drop_target_overlay.dart';
 import 'mirror_floating_toolbar.dart';
 import 'mirror_immersive_overlay.dart';
@@ -92,6 +93,7 @@ class MirrorWindowApp extends ConsumerWidget {
       theme: buildAppTheme(Brightness.light, themeColor: settings.themeColor),
       darkTheme: buildAppTheme(Brightness.dark, themeColor: settings.themeColor),
       themeMode: settings.themeMode,
+      builder: (_, child) => RecordingSavedNotifications(child: child!),
       home: WindowCloseShortcut(
         autofocus: false,
         child: MirrorShortcutScope(

@@ -86,7 +86,7 @@ class _DeviceScreenRecordButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(screenRecordProvider(deviceId));
-    listenScreenRecordingErrors(context, ref, deviceId);
+    listenScreenRecordingResult(context, ref, deviceId);
     final minutes = (state.durationSeconds ~/ 60).toString().padLeft(2, '0');
     final seconds = (state.durationSeconds % 60).toString().padLeft(2, '0');
     final label = state.isRecording
@@ -104,7 +104,7 @@ class _DeviceScreenRecordButton extends ConsumerWidget {
         label: Text(label),
         onPressed: state.isStopping
             ? null
-            : () => toggleMirrorScreenRecording(context, ref, deviceId),
+            : () => toggleDeviceScreenRecording(context, ref, deviceId),
       );
     }
     return OutlinedButton.icon(
@@ -112,7 +112,7 @@ class _DeviceScreenRecordButton extends ConsumerWidget {
           ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
           : const Icon(CupertinoIcons.recordingtape, size: 18),
       label: Text(label),
-      onPressed: state.isStarting ? null : () => toggleMirrorScreenRecording(context, ref, deviceId),
+      onPressed: state.isStarting ? null : () => toggleDeviceScreenRecording(context, ref, deviceId),
     );
   }
 }

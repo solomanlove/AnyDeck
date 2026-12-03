@@ -53,6 +53,15 @@ class CameraPreviewState {
 
   /// 当前是否正在推流（单摄或双摄任一纹理有效）
   bool get isStreaming => textureId != null || frontTextureId != null;
+
+  /// 只有对应镜头已收到首帧时，才允许使用该纹理拍照。
+  int? photoTextureId({required bool front}) {
+    if (mode == CameraPreviewMode.dual && front) {
+      return frontWidth > 0 && frontHeight > 0 ? frontTextureId : null;
+    }
+    if (mode != CameraPreviewMode.dual && front != this.front) return null;
+    return width > 0 && height > 0 ? textureId : null;
+  }
 }
 
 /// 手动预览的生命周期：停止、断线、切页和销毁均取消当前独立会话。

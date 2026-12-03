@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""编译并执行 Socket/Texture 原生单元测试，不构建或启动 AnyDeck 应用。"""
+"""编译并执行 Socket、Texture 和 USB 录屏原生单元测试。"""
 import glob
 import pathlib
 import platform
@@ -39,9 +39,15 @@ def main():
         run(["swiftc", "-target", platform.machine() + "-apple-macos13.0",
              "-F", framework_directory, "-framework", "FlutterMacOS",
              "-Xlinker", "-rpath", "-Xlinker", framework_directory,
-             "macos/Runner/RustTexturePlugin.swift", "test/native/texture_frame_gate_test.swift",
+             "macos/Runner/RustTexturePlugin.swift", "macos/Runner/CameraPhotoWriter.swift",
+             "macos/Runner/RecordingSavedNotice.swift",
+             "test/native/texture_frame_gate_test.swift",
              "-o", str(texture_tests)], repository)
         run([str(texture_tests)], repository)
+        usb_recording_tests = output / "usb_recording_tests"
+        run(["swiftc", "macos/Runner/IosUsbCapture.swift", "macos/Runner/IosUsbDeviceSelection.swift",
+             "test/native/ios_recording_saved_test.swift", "-o", str(usb_recording_tests)], repository)
+        run([str(usb_recording_tests)], repository)
 
 
 if __name__ == "__main__":

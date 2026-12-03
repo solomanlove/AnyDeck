@@ -55,7 +55,7 @@ void main() {
     final stopping = notifier.stop();
     expect(container.read(screenRecordProvider('test')).isStopping, isTrue);
     host.stopping!.complete();
-    expect(await stopping, 'local:$destination');
+    expect(await stopping, destination);
     expect(container.read(screenRecordProvider('test')).isRecording, isFalse);
   });
 

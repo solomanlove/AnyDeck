@@ -120,7 +120,7 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
     final foldableBusy = !widget.controller.isHarmony &&
         !widget.controller.isAppMirror &&
         ref.watch(foldableScreenProvider(widget.deviceId).select((state) => state.isBusy));
-    listenScreenRecordingErrors(context, ref, widget.deviceId);
+    listenScreenRecordingResult(context, ref, widget.deviceId);
 
     return _buildExpandedToolbar(
       context,
@@ -352,7 +352,7 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
                   );
                   return;
                 }
-                toggleMirrorScreenRecording(
+                toggleDeviceScreenRecording(
                   context,
                   ref,
                   widget.deviceId,

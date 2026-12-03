@@ -8,6 +8,7 @@ import 'l10n/app_localizations.dart';
 import 'router/app_router.dart';
 import 'settings/app_settings_controller.dart';
 import 'theme/app_theme.dart';
+import 'widget/recording_saved_notifications.dart';
 import 'window/desktop_window_title_service.dart';
 import 'window/widget/desktop_window_frame.dart';
 import '../features/splash/animated_splash_screen.dart';
@@ -45,7 +46,7 @@ class AnyDeckApp extends ConsumerWidget {
       builder: (context, child) => DesktopWindowFrame(
         title: context.l10n.t('appTitle'),
         child: AnimatedSplashScreen(
-          child: child ?? const SizedBox.shrink(),
+          child: RecordingSavedNotifications(child: child ?? const SizedBox.shrink()),
         ),
       ),
     );

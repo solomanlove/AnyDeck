@@ -167,7 +167,7 @@ void main() {
       expect(fixture.host.savedFor, isEmpty);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       await _rightClick(tester, deviceMenuAndroid.displayName);
-      expect(find.byType(PopupMenuItem<DeviceContextAction>), findsNWidgets(10));
+      expect(find.byWidgetPredicate((w) => w is PopupMenuEntry<DeviceContextAction>), findsNWidgets(11));
     });
   });
 

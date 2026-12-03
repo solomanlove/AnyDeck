@@ -40,10 +40,10 @@ class IosMirrorToolbar extends ConsumerStatefulWidget {
 
 class _IosMirrorToolbarState extends ConsumerState<IosMirrorToolbar> {
   bool _showingError = false;
-  bool _recording = false;
   bool _recordBusy = false;
-  int? _recordingAirplayHandle;
-  String? _recordingDeviceId;
+  Future<void> Function()? _finishRecording;
+  String? _requestedPath;
+  bool get _recording => _finishRecording != null;
   static const _airplayChannel = MethodChannel('anydeck/rust_texture');
 
   @override
@@ -58,16 +58,7 @@ class _IosMirrorToolbarState extends ConsumerState<IosMirrorToolbar> {
 
   @override
   void dispose() {
-    if (_recording && !_recordBusy) {
-      if (_recordingAirplayHandle case final handle?) {
-        _airplayChannel.invokeMethod<String>('stopRecording', {
-          'handle': handle,
-        }).ignore();
-      } else {
-        ref.read(iosDeviceServiceProvider).usbMirror
-            .stopRecording(_recordingDeviceId ?? widget.deviceId).ignore();
-      }
-    }
+    if (!_recordBusy) _finishRecording?.call().ignore();
     super.dispose();
   }
 
@@ -81,6 +72,7 @@ class _IosMirrorToolbarState extends ConsumerState<IosMirrorToolbar> {
     final deviceId = widget.deviceId;
     final airplayHandle = widget.isAirplay ? widget.airplayHandle : null;
     final usbMirror = ref.read(iosDeviceServiceProvider).usbMirror;
+    final notices = ref.read(savedRecordingsProvider.notifier);
     try {
       final settings = ref.read(appSettingsProvider);
       final path = ref.read(hostPlatformServiceProvider)
@@ -93,25 +85,34 @@ class _IosMirrorToolbarState extends ConsumerState<IosMirrorToolbar> {
           'handle': handle,
           'path': path,
         });
-        _recordingAirplayHandle = handle;
       } else {
         await usbMirror.startRecording(deviceId, path);
-        _recordingAirplayHandle = null;
       }
-      _recordingDeviceId = deviceId;
+
+      // 绑定本次采集源。工具栏被收起或切换源时，仍发布原生收尾返回的 MOV。
+      Future<void> finish() async {
+        final saved = airplayHandle == null
+            ? await usbMirror.stopRecording(deviceId)
+            : await _airplayChannel.invokeMethod<String>(
+                'stopRecording', {'handle': airplayHandle},
+              );
+        if (saved == null || saved.isEmpty) {
+          throw StateError('iosRecordingFileUnavailable');
+        }
+        notices.add(saved);
+      }
+
       if (mounted && widget.deviceId == deviceId &&
           widget.isAirplay == (airplayHandle != null) &&
           widget.airplayHandle == airplayHandle) {
-        setState(() => _recording = true);
-      } else if (airplayHandle != null) {
-        _airplayChannel.invokeMethod<String>('stopRecording', {
-          'handle': airplayHandle,
-        }).ignore();
-        _recordingAirplayHandle = null;
-        _recordingDeviceId = null;
+        if (!ref.read(savedRecordingsProvider).contains(path)) {
+          setState(() {
+            _requestedPath = path;
+            _finishRecording = finish;
+          });
+        }
       } else {
-        usbMirror.stopRecording(deviceId).ignore();
-        _recordingDeviceId = null;
+        await finish();
       }
     } catch (error) {
       if (mounted) {
@@ -125,23 +126,11 @@ class _IosMirrorToolbarState extends ConsumerState<IosMirrorToolbar> {
   }
 
   Future<void> _stopRecording() async {
-    if (_recordBusy || !_recording) return;
+    final finish = _finishRecording;
+    if (_recordBusy || finish == null) return;
     setState(() => _recordBusy = true);
     try {
-      final handle = _recordingAirplayHandle;
-      final path = handle != null
-          ? await _airplayChannel.invokeMethod<String>('stopRecording', {
-              'handle': handle,
-            })
-          : await ref.read(iosDeviceServiceProvider).usbMirror
-              .stopRecording(_recordingDeviceId ?? widget.deviceId);
-      if (path == null || path.isEmpty) {
-        throw StateError('iosRecordingFileUnavailable');
-      }
-      if (mounted) {
-        AppToast.show(context,
-            context.l10n.t('recordSuccess').replaceAll('{path}', path));
-      }
+      await finish();
     } catch (error) {
       if (mounted) {
         AppToast.show(context,
@@ -149,9 +138,9 @@ class _IosMirrorToolbarState extends ConsumerState<IosMirrorToolbar> {
             isError: true);
       }
     } finally {
-      _recordingAirplayHandle = null;
-      _recordingDeviceId = null;
-      if (mounted) setState(() { _recording = false; _recordBusy = false; });
+      _finishRecording = null;
+      _requestedPath = null;
+      if (mounted) setState(() => _recordBusy = false);
     }
   }
 
@@ -181,6 +170,16 @@ class _IosMirrorToolbarState extends ConsumerState<IosMirrorToolbar> {
 
   @override
   Widget build(BuildContext context) {
+    // 采集端自行交付 MOV 时还原对应工具栏，避免再次停止已经结束的录制。
+    ref.listen(savedRecordingsProvider, (_, paths) {
+      final path = _requestedPath;
+      if (path != null && !_recordBusy && paths.contains(path)) {
+        setState(() {
+          _requestedPath = null;
+          _finishRecording = null;
+        });
+      }
+    });
     final control = ref.watch(
       iosControlProvider(
         widget.deviceId,

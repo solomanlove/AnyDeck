@@ -18,7 +18,7 @@
 | `adb-custom-os-detection` | Android 厂商系统版本识别 | active | 多品牌 getprop 属性巡检、Oplus/OnePlus 与 OriginOS 兼容字段分流、显式 ROM 名称、刷机优先级、原生 Android 兜底及测试/真机验证边界 | `core/device_info/`, `app/l10n/`, `features/overview/` |
 | [adb-android-memory-page-size](adb-android-memory-page-size.md) | Android 内存页大小 | active | 分组 ADB 采集、4 KB / 16 KB 展示、旧缓存与异常回退、真机和模拟器验证 | `core/device_info/`, `features/overview/` |
 | `adb-macos-debug-destination` | macOS arm64e 构建兼容 | active | Debug generic destination、SDK 可恢复修复、Release 架构归一与打包脚本传参 | `macos/`, `script/` |
-| `adb-rust-host-recording` | Rust 电脑本地音视频录制 | active | 内置 server 4.0、H.264/AAC MP4、三个录制入口、收尾/取消、有界背压与无线突发修复、真机验证边界 | `rust/device_bridge/src/recording/`, `lib/core/scrcpy/`, `features/screenshot/` |
+| `adb-rust-host-recording` | Rust 电脑本地音视频录制 | active | 内置 server 4.0、H.264/AAC MP4、录制收尾与取消、各入口录屏文件的顶部提示与打开操作、有界背压与无线突发修复、真机验证边界 | `rust/device_bridge/src/recording/`, `lib/core/scrcpy/`, `features/screenshot/` |
 | [小米文件互传](adb-xiaomi-share-integration.md) | 小米系统分享与统一入口 | experimental | IPC 3 能力判断、本次运行的匿名设备标识、批次确认、历史与验收边界 | `nearby_share/`, `harmony_share/`, 私有 Share Core |
 | `adb-honor-share-poc` | 荣耀文件互传与统一入口 | experimental | Rust双协议/媒体预览、发送开始事件兼容、间歇回传诊断与有损/重复包完整性回归、实际UI视频与双架构边界 | `nearby_share/`, `harmony_share/`, 私有 `AnyDeck-Share-Core` |
 | `adb-macos-dual-architecture` | macOS 双架构构建发布 | active | 原生 arm64/x86_64 matrix、私有制品锁定、安装包与 helper 验证、发布合并、官网入口、首页新版提示、更新包断点续传与校验、原子替换及回滚 | `.github/workflows/`, `macos/`, `script/` |
@@ -36,7 +36,7 @@
 | `adb-local-diagnostic-logs` | 控制台与本地诊断日志 | active | 运行异常采集、关键日志筛选、跨窗口汇总、滚动文件、本地日志导出、工具栏图标交互统一与搜索自适应布局及验证边界 | `core/logging/`, `app/window/console/`, `features/developer/` |
 | `adb-github-feedback` | GitHub Issues 意见反馈 | active | 设置页标题与正文编辑、环境信息快照、分类草稿保留、长正文复制兜底、网页模板及验证边界 | `features/feedback/`, `core/process/`, `.github/ISSUE_TEMPLATE/` |
 | `adb-local-apk-inspector` | macOS Android 安装包分析与安装 | active | APK/APKS/AAB/XAPK 文件关联与离线分析、Protobuf 模块/分包清单、签名信息、APK 安装队列、临时目录回收与回归边界 | `core/apk/`, `features/apk/`, `app/window/apk/`, `rust/apk_inspector/` |
-| `adb-unified-app-detail-view` | 应用详情统一展示模型与 UI | active | 记录本地 APK 与已安装应用如何转换为统一 `AppDetailViewData`，并复用同一分栏、概要与 Tabs Widget | `app/widget/`, `features/apk/`, `features/apps/` |
+| `adb-unified-app-detail-view` | 应用详情统一展示模型与 UI | active | 记录本地 APK 与已安装应用如何转换为统一 `AppDetailViewData`，并复用分栏、概要底色、刷新图标、版本格式和系统版本文案 | `app/widget/`, `features/apk/`, `features/apps/` |
 | `adb-terminal-pty` | 终端 PTY 与 root 提示符 | active | 记录 Android 真实 shell 回显与 root 提示符、HarmonyOS 本地 `$` 输入提示符、流式换行处理与回归边界 | `core/terminal/`, `features/terminal/` |
 | `adb-remote-controller` | Android 与 HarmonyOS 共用遥控器 | active | 记录四方向扇区交互、中心 OK、ADB/HDC 键码路由及验证边界 | `features/widgets/`, `features/control/`, `core/device_actions/` |
 | `adb-app-permissions` | 应用权限分类与批量撤销 | active | 记录动态 / 静态 / 未知权限分类、当前用户隔离、批量撤销与回读结果、共享面板及回归验证 | `core/apps/`, `features/apps/` |
@@ -48,7 +48,7 @@
 | `adb-usage-companion` | 手机使用统计、位置记录与 ADB 历史同步 | active | 可见授权、系统统计口径、位置前台服务、手机离线库、分页游标与 SQLite 事务、内嵌地图底图、图标复用及验证边界 | `core/usage/`, `features/apps/`, `tool/usage_companion/` |
 | `adb-device-rust-sessions` | 屏幕投屏、摄像头、麦克风与手机剪贴板 Rust 底座 | active | 屏幕投屏、VideoToolbox 硬解、AudioQueue 自恢复、音频断流有限重试、无线积压降分辨率/码率、触控注入、摄像头、麦克风与剪贴板 Rust 底座 | `core/scrcpy/`, `features/apps/`, `rust/device_bridge/` |
 | `adb-device-rust-sessions-test` | Rust 设备会话回归验证 | active | 自动验证结果、平台门槛、生成视频帧解码与真机回归清单 | `test/`, `rust/device_bridge/` |
-| `adb-embedded-camera` | 内嵌摄像头预览 | active | scrcpy camera 参数、独立会话/端口、原生 Texture 复用、手动启停及销毁回收、macOS 限制与回归边界 | `core/scrcpy/`, `features/apps/`, `rust/device_bridge/` |
+| `adb-embedded-camera` | 内嵌摄像头预览与拍照 | active | scrcpy camera 参数、独立会话/端口、原生 Texture 复用、单摄与双摄按镜头方向旋转 90°、按预览方向保存 JPEG、手动启停及销毁回收、macOS 限制与回归边界 | `core/scrcpy/`, `features/apps/`, `macos/Runner/`, `rust/device_bridge/` |
 | `adb-virtual-camera` | macOS 系统摄像头 | experimental | Camera Extension source/sink、720p30、按需采集及预览互斥；扩展 ID 可配置，开发签名与系统激活已验证，会议连续真实画面仍待验收 | `core/virtual_camera/`, `macos/Runner/VirtualCamera/`, `macos/AnyDeckCameraExtension/` |
 | `adb-cert-management` | 证书管理机制 | active | 记录用户证书与系统证书（Root 权限，包含 Android 10+ 内存挂载与 Conscrypt APEX 挂载）的导入机制与 adb 命令设计 | `control/` (控制面板) |
 | `adb-emulator-management` | 模拟器启动诊断与配置详情 | active | 记录设备管理直接启动已确认的 Android AVD、三平台侧栏运行圆点与动态数量提示、进入页面时按运行实例选择平台、启动诊断、ADB 授权与离线状态、定向重连/关闭、冷启动与 SDK 环境、标题工具栏、复用系统版本平台 Tab 与选中白底、三平台搜索框与设备搜索框等高、Android 表格六列随窗口缩放、详情及中英文配置搜索、空态 IDE 探测与创建指引，以及独立 HarmonyOS Emulator CLI 的实例发现和启停 | `core/emulator/`, `core/providers/`, `features/devices/`, `features/overview/` |
@@ -60,7 +60,7 @@
 | `adb-lan-device-sharing` | 局域网 Android 单设备共享 | experimental | 固定 transport 的 ADB Bridge、历史重连与 UDP 定位、私有规则、30 分钟/1 小时/永久、指定 Wi-Fi 自动准备、断开隐藏、慢 OPEN/WRTE 隔离、概览去重复采集、视频输出预读聚合、投屏恢复、ABB 上传聚合、源端关闭分类与旧快照保护、Forward/Reverse 与真机边界 | `core/device_share/`, `core/device_info/`, `core/providers/`, `core/network/`, `core/scrcpy/`, `features/devices/` |
 | `hdc-wireless-debugging` | HarmonyOS HDC 无线调试增强 | active | 记录身份绑定历史、USB/TCP 双通道、在线 WLAN IP 低频刷新与缓存回写、USB 回读 IP、退避重连、Remote HDC Server 与开发板 UART 边界 | `core/harmony/wireless/`, `core/providers/`, `features/devices/` |
 | `hdc-harmony-overview-hardware-network` | 鸿蒙设备概览硬件与网络信息 | active | 记录 HDC 读取当前 SSID、精确型号处理器映射和内核版本解析及回退边界 | `core/harmony/`, `core/providers/`, `features/overview/` |
-| `devices_manager` | 设备唯一标识判断机制 | active | 记录设备发现/连接命名约定、DiscoveredDevice.id 命令路由、ADB transport 变化发布、共享离线通道隐藏、HDC 每 2 秒自动检测及查询互斥/销毁边界、在线状态过滤、ADB/HDC 同地址优先级、hardware serial 多连接合并、Android AVD 端口去重和连接历史、Android 与 HarmonyOS 模拟器标签，以及 iOS 列表型号/版本与离线缓存 | `dashboard/devices/` (设备控制行) |
+| `devices_manager` | 设备唯一标识判断机制 | active | 记录设备发现/连接命名约定、DiscoveredDevice.id 命令路由、ADB transport 变化发布、共享离线通道隐藏、HDC 每 2 秒自动检测及查询互斥/销毁边界、在线状态过滤、ADB/HDC 同地址优先级、hardware serial 多连接合并、Android AVD 端口去重和连接历史、Android 与 HarmonyOS 模拟器标签、鸿蒙模拟器离线标识恢复，以及 iOS 列表型号/版本与离线缓存 | `dashboard/devices/` (设备控制行) |
 | `adb-mirror-window-launcher-script` | 投屏子窗口启动文件生成脚本 | active | 记录 `script/generate_mirror_window_launcher.sh` 如何复用 `multi_window <windowId> <json>` 参数生成可执行启动文件 | `script/`, `app/window/mirror/` |
 | `adb-mirror-window-behavior` | 投屏独立窗口行为机制 | active | 记录投屏窗口设备名称优先级、比例适配、横竖屏无断流渲染、Android USB/TCP/TLS 断线恢复与事件驱动优选、当前投屏通道标签与重连提示样式、设备信息悬浮层与计时 Tooltip、手机剪贴板入口、单 App 工具栏规则，以及 HarmonyOS 主屏尺寸解析兼容与 HDC 控制映射 | `app/window/mirror/`, `core/scrcpy/`, `rust/device_bridge/`, `core/harmony/` |
 | `adb-foldable-screen-switching` | 折叠屏内外屏切换 | active | 运行时双向布局与权限探测、自动/手动图标和提示、设备侧请求所有权及心跳清理、录屏/息屏互斥、三星双向切屏与异常清理验证及兼容边界 | `core/foldable/`, `app/window/mirror/`, `tool/foldable_screen_helper/` |
@@ -79,7 +79,7 @@
 | `adb-flutter-ide-configuration` | Flutter IDE 配置修复 | active | Dart SDK library、主模块宏、主窗口与不含 Share Core 的 Debug 入口、依赖复用、私有组件清理、项目模型缓存与配置恢复回归 | `script/configure_flutter_ide.py`, `.idea/`, `test/script/` |
 | `adb-macos-icon-assets` | macOS 图标资源机制 | active | 记录 Dock 图标、Flutter App logo、菜单栏 template icon 的资源边界和生成命令 | `assets/brand/`, `macos/Runner/Assets.xcassets/` |
 | `adb-dashboard-device-identity` | Dashboard 设备身份入口 | active | 记录 App 万能控制台副文案与 Logo 居中、设备管理与模拟器列表同级入口、设备列表统计标签与自适应搜索筛选栏、操作列按钮圆角矩形水波纹、图标内边距及编辑图标主题色、设备行名称与 IP、品牌 Logo 圆角、左侧导航 App/设备身份切换、品牌优先与制造商兜底、Android 真机按硬件序列号共享品牌和商品名、概览缓存兼容、宽窄侧栏返回设备管理入口、设备与导航图标尺寸及 Material 绘制层级 | `features/overview/`, `features/devices/`, `core/device_info/` |
-| `adb-device-context-menu` | 设备列表常用操作右键菜单 | active | 菜单中性背景与行高亮、截图保存及剪贴板、投屏与工具 Route、三平台能力区分、离线/删除与重复操作拦截及验证边界 | `features/devices/`, `features/control/`, `test/` |
+| `adb-device-context-menu` | 设备列表常用操作右键菜单 | active | 菜单中性背景与行高亮、截图保存及剪贴板、Android/HarmonyOS 单设备录屏计时与自动保存、设备墙和列表录制标识、投屏与工具 Route、三平台能力及离线/重复操作拦截 | `features/devices/`, `features/control/`, `core/scrcpy/`, `test/` |
 | `adb-main-window-routing` | 主窗口层级路由 | active | 记录 Splash StartupGate、顶层 Route、设备工具 slug、应用详情嵌套路由、隐藏 Navigator 焦点隔离及 Route 与 Riverpod 的职责边界 | `app/router/`, `features/overview/`, `features/apps/`, `features/devices/` |
 | `adb-main-window-navigation` | 主窗口导航、帮助中心、底部控制台与系统版本 | active | AnyDeck 在线帮助入口与中英文文案、侧栏页面选中与服务运行标记分离、主题色状态圆点、侧边栏底部控制台、可调高度日志面板、系统版本 Route、三平台版本资料自适应分栏与换行、移除独立模拟器管理窗口和原生菜单入口、验证与人工边界 | `features/overview/`, `features/console/`, `app/window/`, `app/router/` |
 | `adb-device-root-status` | Dashboard 手机 Root 状态标识 | active | 记录主页 Root 标识、检测链路、未知状态与控制 Tab 按钮移除 | `features/overview/`, `features/control/`, `core/providers/` |

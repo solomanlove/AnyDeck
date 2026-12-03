@@ -18,7 +18,55 @@ class FakeAdbService extends AdbService {
   }
 }
 
+/// 用临时 cmdline 文件模拟 Android 的进程表，记录 SIGINT 的目标。
+class _RecordingShell extends AdbService {
+  _RecordingShell(this.proc) : super(executable: 'adb');
+  final Directory proc;
+
+  @override
+  Future<AdbResult> shell(
+    String deviceId,
+    String command, {
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
+    final script = [
+      r'kill() { echo "$@"; }',
+      command.replaceAll('/proc/[0-9]*', r'"$RECORD_TEST_PROC"/[0-9]*'),
+    ].join('\n');
+    final result = await Process.run(
+      'sh',
+      ['-c', script],
+      environment: {'RECORD_TEST_PROC': proc.path},
+    );
+    return AdbResult(
+      exitCode: result.exitCode,
+      stdout: '${result.stdout}',
+      stderr: '${result.stderr}',
+    );
+  }
+}
+
 void main() {
+  test('停止设备录屏只向输出路径完全匹配的进程发送 SIGINT', () async {
+    final proc = await Directory.systemTemp.createTemp('anydeck-record-proc-');
+    addTearDown(() => proc.delete(recursive: true));
+    const path = "/sdcard/phone's screen.mp4";
+    for (final (pid, name, file) in [
+      ('41', 'screenrecord', path),
+      ('42', 'screenrecord', '$path.other'),
+      ('43', 'cat', path),
+    ]) {
+      await Directory('${proc.path}/$pid').create();
+      await File('${proc.path}/$pid/comm').writeAsString('$name\n');
+      await File('${proc.path}/$pid/cmdline').writeAsString('$name\x00$file\x00');
+    }
+    final result = await _RecordingShell(proc).stopScreenRecord(
+      'device', remotePath: path,
+    );
+    expect(result.isSuccess, isTrue, reason: result.stderr);
+    expect(result.stdout.trim(), '-2 41');
+  }, skip: Platform.isWindows);
+
   test('失败日志在同一条错误中包含设备、完整命令与退出码', () async {
     final dir = await Directory.systemTemp.createTemp('anydeck_adb_log_');
     addTearDown(() => dir.delete(recursive: true));

@@ -24,7 +24,7 @@ lib/features/screenshot/
 │   └── screenshot_state.dart             # 统一状态模型与 ScreenRecordPhase 枚举
 ├── controller/
 │   ├── screenshot_controller.dart        # 核心 Riverpod Notifier（并发拉取、原子刷新与请求失效）
-│   ├── screenshot_record_runner.dart     # 跨平台（ADB/HDC/Scrcpy）录屏子进程执行器
+│   ├── screenshot_record_runner.dart     # 将当前页发起的设备录屏映射为工具栏的五个阶段
 │   └── screenshot_export_helper.dart     # 单图保存、剪贴板复制、PNG+XML 打包导出工具
 └── widgets/
     ├── screenshot_canvas.dart            # 共享交互式画布（平移、缩放、自适应居中与坐标映射）

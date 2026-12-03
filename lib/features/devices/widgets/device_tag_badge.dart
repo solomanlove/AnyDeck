@@ -1,28 +1,39 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/l10n/app_localizations.dart';
 import '../../../app/theme/app_theme.dart';
 
-/// 展示用户已有的设备分类标签，列表和设备墙共用原有淡底描边样式。
+/// 设备墙和列表共用的分类与录屏标签，放入 Wrap 可自动换行。
 ///
-/// [tag] 为用户输入内容，无点击或选择行为；过长时省略并通过 Tooltip 保留全文。
-/// 由宿主使用 Wrap 安排多标签，颜色跟随主题主色，不参与设备在线状态判断。
+/// 默认构造使用主题主色展示用户输入的 [tag]，过长时通过 Tooltip 保留全文。
+/// [DeviceTagBadge.recording] 使用本地化状态与红色主题色。
 class DeviceTagBadge extends StatelessWidget {
-  const DeviceTagBadge({super.key, required this.tag});
+  const DeviceTagBadge({super.key, required this.tag}) : _recording = false;
+
+  /// 设备录制时在名称旁展示本地化状态，使用当前主题的红色语义色。
+  DeviceTagBadge.recording(BuildContext context, {super.key})
+    : tag = context.l10n.t('deviceRecordingBadge'),
+      _recording = true;
 
   final String tag;
+  final bool _recording;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final color = _recording ? scheme.error : scheme.primary;
+    final background = _recording
+        ? scheme.errorContainer
+        : scheme.primaryContainer;
     return Tooltip(
       message: tag,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
         decoration: BoxDecoration(
-          color: scheme.primaryContainer.withValues(alpha: .5),
+          color: background.withValues(alpha: .5),
           borderRadius: AppThemeSizes.radiusSmall,
           border: Border.all(
-            color: scheme.primary.withValues(alpha: .2),
+            color: color.withValues(alpha: .2),
             width: AppThemeSizes.borderWidth,
           ),
         ),
@@ -33,7 +44,7 @@ class DeviceTagBadge extends StatelessWidget {
           style: TextStyle(
             fontSize: 10,
             height: 1.4,
-            color: scheme.primary,
+            color: color,
             fontWeight: FontWeight.w600,
           ),
         ),

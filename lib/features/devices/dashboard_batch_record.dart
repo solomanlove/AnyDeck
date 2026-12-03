@@ -11,213 +11,108 @@ class _BatchRecordDialog extends ConsumerStatefulWidget {
 }
 
 class _BatchRecordDialogState extends ConsumerState<_BatchRecordDialog> {
-  final Map<String, Process> _processes = {};
-  final Map<String, HostRecordingBackend> _hostRecordings = {};
-  final Set<String> _failedHostRecordings = {};
-  Future<void>? _starting;
-  bool _recording = false;
+  final _sessions = <String, ScreenRecordNotifier>{};
+  final _states = <String, ScreenRecordState>{};
+  final _errors = <String, String>{};
+  bool _launching = true;
+  bool _stopping = false;
   int _duration = 0;
   Timer? _timer;
-  bool _stopping = false;
-  final Map<String, String> _statuses = {};
-  final Map<String, bool> _isHostRecordingMap = {};
-  final Map<String, String> _localRecordPaths = {};
+
+  bool get _recording => _launching || _sessions.isNotEmpty;
 
   @override
   void initState() {
     super.initState();
-    _starting = _startAll();
+    // 等待弹窗挂载后启动，让设备墙和列表也能订阅同一个录制状态。
+    scheduleMicrotask(_startAll);
   }
 
   @override
   void dispose() {
     _timer?.cancel();
-    if (_recording) {
-      // 电脑录屏后端负责收尾并发布 MP4，关闭弹窗只释放仍在运行的会话。
-      for (final host in _hostRecordings.values) {
-        host.cancel();
-        unawaited(host.stop().catchError((Object _) {}));
+    final owned = _sessions.values.toList();
+    _sessions.clear();
+    // 关闭弹窗仍由设备会话完成转存，文件通知独立于弹窗的生命周期。
+    scheduleMicrotask(() {
+      for (final session in owned) {
+        if (!session.cancelStarting()) session.stop().ignore();
       }
-      // Emergency clean up of remaining recording processes
-      for (final device in widget.devices) {
-        if (_processes.containsKey(device.id) && _isHostRecordingMap[device.id] != true) {
-          ref.read(adbServiceProvider).stopScreenRecord(device.id);
-        }
-      }
-      for (final p in _processes.values) {
-        p.kill();
-      }
-    }
+    });
     super.dispose();
   }
 
   Future<void> _startAll() async {
-    setState(() {
-      _recording = true;
-      _duration = 0;
-    });
-
-    final settings = ref.read(appSettingsProvider);
-    final hostPlatform = ref.read(hostPlatformServiceProvider);
-
+    if (!mounted) return;
+    var hasDeviceTimeLimit = false;
     for (final device in widget.devices) {
       if (!mounted || _stopping) break;
-      try {
-        // Check if device supports screenrecord
-        final isSupported = await ref
-            .read(adbServiceProvider)
-            .isScreenRecordSupported(device.id);
-
-        if (!mounted || _stopping) break;
-        final useHostRecord = settings.forceHostRecording || !isSupported;
-        _isHostRecordingMap[device.id] = useHostRecord;
-
-        // 两种录屏后端共用本批次的设置，电脑录屏直接在目标卷收尾。
-        final localPath = hostPlatform.generateRecordPath(
-          settings.screenshotSavePath,
-          device.id,
-        );
-        await File(localPath).parent.create(recursive: true);
-        if (!mounted || _stopping) return;
-        _localRecordPaths[device.id] = localPath;
-
-        if (useHostRecord) {
-          final host = ref.read(hostRecordingFactoryProvider)(device.id, localPath);
-          _hostRecordings[device.id] = host;
-          await host.start();
-          if (!mounted) { await host.stop(); return; }
-          host.exited.then((error) {
-            if (!mounted || _stopping || error == null) return;
-            setState(() {
-              _failedHostRecordings.add(device.id);
-              _statuses[device.id] = context.l10n.t('recordFailed').replaceAll('{error}', error);
-            });
-            unawaited(host.stop().catchError((Object _) {}));
-          });
-        } else {
-          // Pre-clean up any leftover temporary recording file
-          try {
-            await ref
-                .read(fileManagerServiceProvider)
-                .delete(device.id, '/sdcard/adb_batch_record_temp.mp4');
-          } catch (_) {}
-
-          final process = await ref
-              .read(adbServiceProvider)
-              .startScreenRecord(device.id, '/sdcard/adb_batch_record_temp.mp4');
-          _processes[device.id] = process;
+      final id = device.id;
+      final provider = screenRecordProvider(id);
+      if (ref.read(provider).isActive) {
+        _errors[id] = context.l10n.t('deviceRecordingAlreadyActive');
+        continue;
+      }
+      final session = ref.read(provider.notifier);
+      _sessions[id] = session;
+      // 单台设备可以提前结束。只跟踪本批次发起的会话，随后即释放所有权。
+      ref.listenManual(provider, (previous, next) {
+        if (!_sessions.containsKey(id) ||
+            (previous?.isCapturing == true && next.isCapturing)) {
+          return;
         }
-        _statuses[device.id] = '正在录制...';
-      } catch (e) {
-        _failedHostRecordings.add(device.id);
-        _statuses[device.id] = '录制启动失败: $e';
+        setState(() {
+          _states[id] = next;
+          if (!next.isActive) _sessions.remove(id);
+          if (next.error case final error?) _errors[id] = error;
+        });
+        if (!_recording) _timer?.cancel();
+      });
+      try {
+        await session.start();
+        hasDeviceTimeLimit |= session.hasDeviceTimeLimit;
+      } catch (error) {
+        if (mounted) setState(() => _errors[id] = error.toString());
       }
     }
 
-    if (!mounted || _stopping) return;
+    if (!mounted) return;
+    setState(() => _launching = false);
+    if (!_recording || _stopping) return;
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      setState(() {
-        _duration++;
-      });
-      if (_processes.isNotEmpty && _duration >= 180) {
-        // 3-minute limit
-        _stopAll();
-      }
+      setState(() => _duration = timer.tick);
+      if (hasDeviceTimeLimit && _duration >= 180) unawaited(_stopAll());
     });
   }
 
   Future<void> _stopAll() async {
     if (_stopping) return;
     _timer?.cancel();
-    setState(() {
-      _stopping = true;
-    });
-
-    for (final host in _hostRecordings.values) { host.cancel(); }
-    await _starting;
-    // 各设备独立收尾，避免单个失败设备将批量等待时间放大。
-    await Future.wait(_hostRecordings.entries.map((entry) async {
+    setState(() => _stopping = true);
+    // 各设备独立收尾，成功文件可立即打开，无需等待同批的其他设备。
+    await Future.wait(_sessions.entries.toList().map((entry) async {
+      if (entry.value.cancelStarting()) return;
       try {
         await entry.value.stop();
       } catch (error) {
-        _failedHostRecordings.add(entry.key);
-        if (mounted) {
-          _statuses[entry.key] = context.l10n.t('recordFailed').replaceAll('{error}', '$error');
-        }
+        if (mounted) setState(() => _errors[entry.key] = error.toString());
       }
     }));
-    if (!mounted) return;
+  }
 
-    // 1. Send SIGINT (kill -2) to all devices to properly finish recording (if not host-recording)
-    for (final device in widget.devices) {
-      if (_processes.containsKey(device.id) && _isHostRecordingMap[device.id] != true) {
-        await ref.read(adbServiceProvider).stopScreenRecord(device.id);
-      }
+  String _status(String id) {
+    final l10n = context.l10n;
+    final state = _states[id];
+    if (_errors[id] case final error?) {
+      return l10n.t('recordFailed').replaceAll('{error}', error);
     }
-
-    // 2. Wait for host process wrapper exits
-    for (final entry in _processes.entries) {
-      try {
-        if (_isHostRecordingMap[entry.key] == true) {
-          entry.value.kill();
-          await entry.value.exitCode;
-        } else {
-          await entry.value.exitCode.timeout(
-            const Duration(seconds: 5),
-            onTimeout: () {
-              entry.value.kill();
-              return 0;
-            },
-          );
-        }
-      } catch (_) {}
+    if (state?.savedPath case final path?) {
+      return l10n.t('recordSuccess').replaceAll('{path}', path);
     }
-
-    // Let filesystem sync
-    await Future.delayed(const Duration(milliseconds: 500));
-
-    if (!mounted) return;
-
-    final files = ref.read(fileManagerServiceProvider);
-    final saved = context.l10n.t('recordSuccess');
-    for (final device in widget.devices) {
-      if (!mounted) return;
-      final localPath = _localRecordPaths[device.id];
-      if (localPath == null || _failedHostRecordings.contains(device.id)) {
-        continue;
-      }
-
-      setState(() {
-        _statuses[device.id] = '正在保存视频文件...';
-      });
-      try {
-        if (_isHostRecordingMap[device.id] == true) {
-          if (!await File(localPath).exists()) {
-            _statuses[device.id] = '本地视频文件丢失';
-            continue;
-          }
-        } else {
-          const remotePath = '/sdcard/adb_batch_record_temp.mp4';
-          final result = await files.pull(device.id, remotePath, localPath);
-          try {
-            await files.delete(device.id, remotePath);
-          } catch (_) {}
-          if (!result.isSuccess) {
-            _statuses[device.id] = '下载失败: ${result.stderr}';
-            continue;
-          }
-        }
-        _statuses[device.id] = saved.replaceAll('{path}', localPath);
-      } catch (e) {
-        _statuses[device.id] = '出错: $e';
-      }
-    }
-
-    if (!mounted) return;
-    setState(() {
-      _recording = false;
-      _stopping = false;
-    });
+    if (state?.isStarting == true) return l10n.t('deviceRecordingStarting');
+    if (state?.isStopping == true) return l10n.t('deviceRecordingSaving');
+    if (state?.isRecording == true) return l10n.t('batchRecordingActive');
+    return l10n.t(_stopping ? 'batchRecordingNotStarted' : 'batchRecordingWaiting');
   }
 
   @override
@@ -253,8 +148,8 @@ class _BatchRecordDialogState extends ConsumerState<_BatchRecordDialog> {
                 separatorBuilder: (context, index) => const Divider(height: 1),
                 itemBuilder: (context, index) {
                   final device = widget.devices[index];
-                  final status = _statuses[device.id] ?? '等待录制...';
-                  final isErr = status.contains('失败') || status.contains('出错');
+                  final status = _status(device.id);
+                  final isErr = _errors.containsKey(device.id);
 
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),

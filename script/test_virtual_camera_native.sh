@@ -5,6 +5,10 @@ cd "$(dirname "$0")/.."
 work_dir=$(mktemp -d "${TMPDIR:-/tmp}/anydeck-camera-tests.XXXXXX")
 trap 'rm -rf "$work_dir"' EXIT
 arch=$(uname -m)
+xcrun swiftc -target "${arch}-apple-macosx12.0" \
+  macos/Runner/CameraPhotoWriter.swift test/native/camera_photo_writer_test.swift \
+  -o "$work_dir/photo-tests"
+"$work_dir/photo-tests"
 xcrun swiftc -target "${arch}-apple-macosx13.0" \
   macos/CameraShared/VirtualCameraContract.swift \
   macos/Runner/VirtualCamera/VirtualCameraRustSession.swift \

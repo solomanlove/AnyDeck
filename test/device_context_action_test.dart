@@ -9,6 +9,7 @@ void main() {
     for (final device in [deviceMenuAndroid, deviceMenuHarmony]) {
       for (final action in [
         DeviceContextAction.screenshot,
+        DeviceContextAction.record,
         DeviceContextAction.preview,
         DeviceContextAction.mirror,
         DeviceContextAction.apps,
@@ -41,6 +42,7 @@ void main() {
 
   test('iOS 隐藏终端，USB 才能从列表新开普通投屏窗口', () {
     expect(DeviceContextAction.terminal.isVisibleFor(deviceMenuIos), isFalse);
+    expect(DeviceContextAction.record.isVisibleFor(deviceMenuIos), isFalse);
     expect(DeviceContextAction.screenshot.isEnabledFor(deviceMenuIos), isTrue);
     expect(DeviceContextAction.mirror.isEnabledFor(deviceMenuIos), isTrue);
     final wireless = deviceMenuIos.copyWith(
