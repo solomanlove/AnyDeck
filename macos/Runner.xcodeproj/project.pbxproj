@@ -24,6 +24,7 @@
 		E2D0B1000000000000000001 /* IosUsbDeviceSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2D0B1000000000000000002 /* IosUsbDeviceSelection.swift */; };
 		E1D0B1000000000000000001 /* IosUsbCapturePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1D0B1000000000000000002 /* IosUsbCapturePlugin.swift */; };
 		E0D0B1000000000000000001 /* IosUsbCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0D0B1000000000000000002 /* IosUsbCapture.swift */; };
+		CA3710000000000000000001 /* RecordingSavedNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA3710000000000000000002 /* RecordingSavedNotice.swift */; };
 		A1D0B1000000000000000001 /* RustTexturePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0B1000000000000000002 /* RustTexturePlugin.swift */; };
 		ACFA00000000000000000001 /* CameraPhotoWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACFA00000000000000000002 /* CameraPhotoWriter.swift */; };
 		B1D0B1000000000000000001 /* NotificationBridgeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D0B1000000000000000002 /* NotificationBridgeService.swift */; };
@@ -103,6 +104,7 @@
 		E2D0B1000000000000000002 /* IosUsbDeviceSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IosUsbDeviceSelection.swift; sourceTree = "<group>"; };
 		E1D0B1000000000000000002 /* IosUsbCapturePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IosUsbCapturePlugin.swift; sourceTree = "<group>"; };
 		E0D0B1000000000000000002 /* IosUsbCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IosUsbCapture.swift; sourceTree = "<group>"; };
+		CA3710000000000000000002 /* RecordingSavedNotice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingSavedNotice.swift; sourceTree = "<group>"; };
 		A1D0B1000000000000000002 /* RustTexturePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RustTexturePlugin.swift; sourceTree = "<group>"; };
 		ACFA00000000000000000002 /* CameraPhotoWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPhotoWriter.swift; sourceTree = "<group>"; };
 		B1D0B1000000000000000002 /* NotificationBridgeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationBridgeService.swift; sourceTree = "<group>"; };
@@ -264,6 +266,7 @@
 				ACFA00000000000000000002 /* CameraPhotoWriter.swift */,
 				E1D0B1000000000000000002 /* IosUsbCapturePlugin.swift */,
 				E0D0B1000000000000000002 /* IosUsbCapture.swift */,
+				CA3710000000000000000002 /* RecordingSavedNotice.swift */,
 				E2D0B1000000000000000002 /* IosUsbDeviceSelection.swift */,
 				B1D0B1000000000000000002 /* NotificationBridgeService.swift */,
 				C1D0B1000000000000000002 /* AutoStartBridgeService.swift */,
@@ -664,6 +667,7 @@
 				ACFA00000000000000000001 /* CameraPhotoWriter.swift in Sources */,
 				E1D0B1000000000000000001 /* IosUsbCapturePlugin.swift in Sources */,
 				E0D0B1000000000000000001 /* IosUsbCapture.swift in Sources */,
+				CA3710000000000000000001 /* RecordingSavedNotice.swift in Sources */,
 				E2D0B1000000000000000001 /* IosUsbDeviceSelection.swift in Sources */,
 				B1D0B1000000000000000001 /* NotificationBridgeService.swift in Sources */,
 				C1D0B1000000000000000001 /* AutoStartBridgeService.swift in Sources */,

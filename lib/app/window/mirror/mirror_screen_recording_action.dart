@@ -5,28 +5,20 @@ import '../../../core/scrcpy/screen_record_provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widget/app_toast.dart';
 
-/// 在当前设备的可见控件中监听后台结束事件，按实际保存结果提示一次。
+/// 在当前设备的可见控件中反馈后台录制错误。保存成功由窗口顶部统一展示。
 void listenScreenRecordingResult(
   BuildContext context,
   WidgetRef ref,
   String deviceId,
 ) {
   ref.listen(
-    screenRecordProvider(deviceId)
-        .select((state) => (state.error, state.autoSavedPath)),
-    (_, result) {
-      if (!context.mounted) return;
-      final (error, path) = result;
-      if (error != null) {
+    screenRecordProvider(deviceId).select((state) => state.error),
+    (_, error) {
+      if (context.mounted && error != null) {
         AppToast.show(
           context,
           context.l10n.t('recordFailed').replaceAll('{error}', error),
           isError: true,
-        );
-      } else if (path != null) {
-        AppToast.show(
-          context,
-          context.l10n.t('recordSuccess').replaceAll('{path}', path),
         );
       }
     },
@@ -45,13 +37,7 @@ Future<void> toggleDeviceScreenRecording(
   final notifier = ref.read(screenRecordProvider(deviceId).notifier);
   try {
     if (state.isRecording) {
-      final path = await notifier.stop();
-      if (context.mounted && path != null) {
-        AppToast.show(
-          context,
-          context.l10n.t('recordSuccess').replaceAll('{path}', path),
-        );
-      }
+      await notifier.stop();
     } else {
       await notifier.start(displayId: displayId);
     }

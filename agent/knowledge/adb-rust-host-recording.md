@@ -82,6 +82,16 @@ ffmpeg -v error -i /tmp/anydeck-recording.mp4 -f null -
 - 独立 `ffprobe`/FFmpeg 解码确认固定 MP4 具有 10 帧 H.264 和 48 帧 AAC、音轨偏移 20 ms；解码音频非静音（98,304 个声道采样值，RMS 约 0.0616）。FFmpeg 不属于 App 运行依赖。
 - 没有启动桌面 App，没有进行 Intel 原生运行、真实手机采集、长时间录制或实际拔线验收；不将构建/模拟协议测试当作这些验收的替代。
 
+## 录屏完成后的文件操作
+
+设备菜单、控制页、截图录屏页、批量录屏和投屏工具栏在本地文件完成写入后，将实际路径交给当前窗口的 `savedRecordingsProvider`。ADB 和 HDC 使用下载完成的本地路径，电脑录屏等待 MP4 收尾，iOS USB 与 AirPlay 使用原生返回的 MOV 路径。自然结束和手动停止都进入对应的保存流程。
+
+主窗口和投屏窗口在 Navigator 上方显示 `RecordingSavedNotifications`，最近保存的文件排在最上方。每个文件可单独关闭提示，切换页面或关闭设备菜单后仍可操作。「打开文件」调用 `HostPlatformService.openFile`，「打开文件夹」将该文件的父目录传给 `openDirectory`。批量录制复用每台设备的 `screenRecordProvider`，单台设备提前结束时立即发布其文件，其他设备继续录制。
+
+macOS 在 USB 采集自行结束或 AirPlay 纹理回收时，通过 `anydeck/recording_saved` 把已完成的 MOV 交给所属窗口。投屏窗口关闭后，主窗口的 Flutter Engine 接收原生收尾结果。截图录屏页释放时由 `screenRecordProvider` 继续保存本页已经启动的录屏。
+
+窗口交互测试见 `test/recording_saved_notifications_test.dart`，批量部分失败和提前结束见 `test/device_batch_capture_save_test.dart`。iOS 投屏回调见 `test/ios_recording_saved_notifications_test.dart`。原生验证脚本 `test/native/run_memory_performance_tests.py` 也会在 macOS 上运行 USB 录屏委托测试，区分正常保存、带可播放标识的系统结束和失败。
+
 ## 2026-11-10 无线录制启动失败修复
 
 在用户报告失败的 Android 11 小米 MI CC 9 美图版上，通过 Debug App 随包 Rust C ABI 独立复现 `Recording queue exceeded capacity or closed`。旧实现的 `try_send` 将无线 ADB 的瞬时突发等同于持续写盘过慢；队列只有 8 项，尚未稳定开始便可能误报。用户失败后的 partial MP4 已有 H.264/AAC 数据，不能据此归因为编码不支持。

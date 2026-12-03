@@ -8,6 +8,7 @@ import 'package:any_deck/app/settings/app_settings.dart';
 import 'package:any_deck/app/settings/app_settings_controller.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/app/widget/app_toast.dart';
+import 'package:any_deck/app/widget/recording_saved_notifications.dart';
 import 'package:any_deck/core/adb/adb_environment_service.dart';
 import 'package:any_deck/core/adb/discovered_device.dart';
 import 'package:any_deck/core/device_share/device_share_service.dart';
@@ -356,6 +357,7 @@ Future<void> withDeviceMenu(
         container: container,
         child: MaterialApp.router(
           routerConfig: router,
+          builder: (_, child) => RecordingSavedNotifications(child: child!),
           locale: Locale(language),
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: const [

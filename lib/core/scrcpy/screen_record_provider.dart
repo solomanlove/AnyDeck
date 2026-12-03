@@ -8,23 +8,25 @@ import '../../app/settings/app_settings_controller.dart';
 import '../providers/app_providers.dart';
 import 'host_recording_backend.dart';
 
-/// 单台设备的录屏状态。后台自行结束时保留保存路径或错误，供界面反馈。
+/// 单台设备的录屏状态，结束后保留本次文件或后台错误供批量进度展示。
 class ScreenRecordState {
   const ScreenRecordState({
     required this.isRecording,
     required this.durationSeconds,
     this.isStopping = false,
     this.isStarting = false,
+    this.isSaving = false,
+    this.savedPath,
     this.error,
-    this.autoSavedPath,
   });
 
   final bool isRecording;
   final int durationSeconds;
   final bool isStopping;
   final bool isStarting;
+  final bool isSaving;
+  final String? savedPath;
   final String? error;
-  final String? autoSavedPath;
 
   bool get isBusy => isStarting || isStopping;
   bool get isActive => isRecording || isBusy;
@@ -34,13 +36,15 @@ class ScreenRecordState {
     bool? isRecording,
     int? durationSeconds,
     bool? isStopping,
+    bool? isSaving,
   }) => ScreenRecordState(
     isRecording: isRecording ?? this.isRecording,
     durationSeconds: durationSeconds ?? this.durationSeconds,
     isStopping: isStopping ?? this.isStopping,
     isStarting: isStarting,
+    isSaving: isSaving ?? this.isSaving,
+    savedPath: savedPath,
     error: error,
-    autoSavedPath: autoSavedPath,
   );
 }
 
@@ -57,9 +61,24 @@ class ScreenRecordNotifier extends Notifier<ScreenRecordState> {
   Process? _process;
   HostRecordingBackend? _hostRecording;
   void Function()? _cancelSource;
+  bool _cancelStarting = false;
   late String _localPath;
   String? _harmonyFileName;
   String? _adbRemotePath;
+
+  bool get _mayStart => ref.mounted && !_cancelStarting;
+
+  /// 设备端录制有三分钟时限，批量录制沿用同一停止时间。
+  bool get hasDeviceTimeLimit => _process != null || _harmonyFileName != null;
+
+  /// 页面在启动中关闭时取消采集，直到原启动请求退出后才允许下一次录制。
+  bool cancelStarting() {
+    if (!ref.mounted || !state.isStarting) return false;
+    _cancelStarting = true;
+    _cancelSource?.call();
+    _cancelSource = null;
+    return true;
+  }
 
   @override
   ScreenRecordState build() {
@@ -86,7 +105,7 @@ class ScreenRecordNotifier extends Notifier<ScreenRecordState> {
           .read(hostPlatformServiceProvider)
           .generateRecordPath(settings.screenshotSavePath, deviceId);
       await File(_localPath).parent.create(recursive: true);
-      if (!ref.mounted) return;
+      if (!_mayStart) return;
 
       final timestamp = DateTime.now().microsecondsSinceEpoch;
       if (isHarmony) {
@@ -95,8 +114,8 @@ class ScreenRecordNotifier extends Notifier<ScreenRecordState> {
         final result = await hdc.startScreenRecord(deviceId, name);
         if (!result.isSuccess) throw Exception(result.message);
         void cancel() => hdc.stopScreenRecord(deviceId).ignore();
-        if (!ref.mounted) {
-          cancel();
+        if (!_mayStart) {
+          await hdc.stopScreenRecord(deviceId);
           return;
         }
         _harmonyFileName = name;
@@ -108,7 +127,7 @@ class ScreenRecordNotifier extends Notifier<ScreenRecordState> {
             displayId == null &&
             (settings.forceHostRecording ||
                 !await adb.isScreenRecordSupported(deviceId));
-        if (!ref.mounted) return;
+        if (!_mayStart) return;
         if (useHost) {
           final host = _hostRecording = ref.read(hostRecordingFactoryProvider)(
             deviceId,
@@ -119,7 +138,7 @@ class ScreenRecordNotifier extends Notifier<ScreenRecordState> {
             host.stop().ignore();
           };
           await host.start();
-          if (!ref.mounted) return;
+          if (!_mayStart) return;
           unawaited(
             host.exited.then((error) {
               if (!ref.mounted || _hostRecording != host || state.isStopping) {
@@ -148,7 +167,7 @@ class ScreenRecordNotifier extends Notifier<ScreenRecordState> {
             process.kill();
           }
 
-          if (!ref.mounted) {
+          if (!_mayStart) {
             cancel();
             return;
           }
@@ -156,7 +175,7 @@ class ScreenRecordNotifier extends Notifier<ScreenRecordState> {
           _process = process;
           _cancelSource = cancel;
           await _watchAdbStartup(process);
-          if (!ref.mounted) return;
+          if (!_mayStart) return;
         }
       }
 
@@ -168,11 +187,14 @@ class ScreenRecordNotifier extends Notifier<ScreenRecordState> {
         }
       });
     } catch (_) {
+      if (_cancelStarting) return;
       if (ref.mounted) {
         _cancelSource?.call();
         _reset();
       }
       rethrow;
+    } finally {
+      if (_cancelStarting && ref.mounted) _reset();
     }
   }
 
@@ -217,16 +239,19 @@ class ScreenRecordNotifier extends Notifier<ScreenRecordState> {
     _timer?.cancel();
     // 收尾已接管会话，窗口此时销毁也不应再次向设备发送停止指令。
     _cancelSource = null;
+    final notices = ref.read(savedRecordingsProvider.notifier);
     String? savedPath;
     String? error;
     try {
       final host = _hostRecording;
       if (host != null) {
+        _markSaving();
         await host.stop();
       } else {
         await _saveDeviceRecording(processExited: processExited);
       }
       savedPath = _localPath;
+      notices.add(savedPath);
       return savedPath;
     } catch (e) {
       if (!automatic) rethrow;
@@ -234,7 +259,7 @@ class ScreenRecordNotifier extends Notifier<ScreenRecordState> {
       return null;
     } finally {
       if (ref.mounted) {
-        _reset(autoSavedPath: automatic ? savedPath : null, error: error);
+        _reset(savedPath: savedPath, error: error);
       }
     }
   }
@@ -250,6 +275,7 @@ class ScreenRecordNotifier extends Notifier<ScreenRecordState> {
         final stopped = await hdc.stopScreenRecord(deviceId);
         if (!stopped.isSuccess) throw Exception(stopped.message);
         await Future<void>.delayed(const Duration(milliseconds: 500));
+        _markSaving();
         await hdc.receiveScreenRecord(deviceId, harmonyName, partial.path);
         await partial.rename(destination);
         return;
@@ -270,6 +296,7 @@ class ScreenRecordNotifier extends Notifier<ScreenRecordState> {
           rethrow;
         }
       }
+      _markSaving();
       final result = await files.pull(deviceId, remotePath, partial.path);
       if (!result.isSuccess) throw Exception('$remotePath: ${result.message}');
       await partial.rename(destination);
@@ -283,7 +310,12 @@ class ScreenRecordNotifier extends Notifier<ScreenRecordState> {
     }
   }
 
-  void _reset({String? autoSavedPath, String? error}) {
+  void _markSaving() {
+    if (ref.mounted) state = state.copyWith(isSaving: true);
+  }
+
+  void _reset({String? savedPath, String? error}) {
+    _cancelStarting = false;
     _timer?.cancel();
     _timer = null;
     _process = null;
@@ -294,7 +326,7 @@ class ScreenRecordNotifier extends Notifier<ScreenRecordState> {
     state = ScreenRecordState(
       isRecording: false,
       durationSeconds: 0,
-      autoSavedPath: autoSavedPath,
+      savedPath: savedPath,
       error: error,
     );
   }

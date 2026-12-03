@@ -225,6 +225,8 @@ void main() {
         expect(saved.path, endsWith('.mp4'));
         expect(saved.readAsStringSync(), 'recording ${target.id}');
         expect(find.textContaining(saved.path), findsOneWidget);
+        expect(find.text('打开文件'), findsOneWidget);
+        expect(find.text('打开文件夹'), findsOneWidget);
         expect(adb.stops.single, adb.starts.single);
         expect(adb.deletes, [adb.starts.single.$2]);
       },
@@ -272,6 +274,8 @@ void main() {
         expect(saved.path, endsWith('.mp4'));
         expect(saved.readAsStringSync(), 'HarmonyOS recording');
         expect(find.text('Record Screen'), findsOneWidget);
+        expect(find.text('Open file'), findsOneWidget);
+        expect(find.text('Open folder'), findsOneWidget);
       },
       devices: [deviceMenuHarmony],
       hdcService: hdc,
@@ -289,6 +293,8 @@ void main() {
       (fixture) async {
         await _start(tester, fixture, deviceMenuAndroid);
         await fixture.closeMenu(tester);
+        fixture.router.go('/devices/${deviceMenuAndroid.id}/apps');
+        await tester.pumpAndSettle();
         adb.processes[deviceMenuAndroid.id]!.finish();
         await _until(
           tester,
@@ -299,6 +305,7 @@ void main() {
         expect(adb.pulls, hasLength(1));
         expect(adb.stops, isEmpty);
         expect(find.text('录屏中'), findsNothing);
+        expect(find.text('打开文件'), findsOneWidget);
       },
       devices: [deviceMenuAndroid],
       adbService: adb,
@@ -322,6 +329,7 @@ void main() {
         await tester.tap(_button);
         await _until(tester, () => find.text('正在保存录屏…').evaluate().isNotEmpty);
         expect(find.textContaining('录屏已保存到'), findsNothing);
+        expect(find.text('打开文件'), findsNothing);
         host.stopping!.complete();
         await _until(
           tester,

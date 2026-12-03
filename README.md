@@ -26,6 +26,7 @@ AnyDeck is a lightweight desktop developer toolbox for Android debugging and scr
 
 *   **🔌 Device Discovery & Pairing**: Automatically scan and connect via USB or wireless methods (TCP/IP, QR code scanning, and pairing code).
 *   **Device screen recording** — Open an online Android or HarmonyOS device’s actions in the wall or list and select **Record Screen**. The menu shows a red timer and the device shows a **Recording** badge. Select the timer to stop. AnyDeck saves the MP4 to the directory set in **Settings → Storage & cache → File saving**, using Downloads by default.
+    After each recording is saved, its full path appears at the top of the window. Choose **Open file** to play the video or **Open folder** to visit its location. Batch recordings have a separate notice for each saved file.
 *   **📺 Native Screen Mirroring & Low-Latency Control**: Built-in pure Rust engine with Apple VideoToolbox hardware decoding, AudioQueue audio pass-through, and zero-latency touch/keyboard reverse control.
 *   **⚙️ Quick Control Center**: Send text input, emulate hardware key events (Home, Back, Power, volume), toggle Wi-Fi, rotate screen, and inspect current window focus.
 *   **Camera photos** — On macOS, open **Device → Control → Camera** for an Android 12 or newer device. Start the preview and select **Take photo** to save a JPEG at the video frame’s resolution and in the orientation shown. Dual-camera previews have a shutter for each lens. Photos go to the folder under **Settings → Storage & cache → File saving**.

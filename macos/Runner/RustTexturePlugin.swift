@@ -13,6 +13,7 @@ final class RustTexturePlugin: NSObject, FlutterPlugin {
   private var tracked = Set<UInt64>()
   private var textures: [Int64: RustPixelTexture] = [:]
   private var recorders: [UInt64: AirplayTextureRecorder] = [:]
+  private var closing = false
   private lazy var photoQueue = DispatchQueue(label: "com.github.anydeck.camera-photo", qos: .userInitiated)
   private var timer: Timer?
   private var frameCount: FrameCount?
@@ -119,7 +120,7 @@ final class RustTexturePlugin: NSObject, FlutterPlugin {
     } else if call.method == "untrack" {
       if let handle {
         tracked.remove(handle)
-        recorders.removeValue(forKey: handle)?.stop { _, _ in }
+        finishRecording(recorders.removeValue(forKey: handle))
         reconcileTimer()
       }
       result(nil)
@@ -145,10 +146,13 @@ final class RustTexturePlugin: NSObject, FlutterPlugin {
         return
       }
       reconcileTimer()
-      recorder.stop { path, error in
+      recorder.stop { [weak self] path, error in
         if let error {
           result(FlutterError(code: "airplayRecordingFailed", message: error.localizedDescription, details: nil))
-        } else { result(path) }
+        } else {
+          if self?.closing != false { RecordingSavedNotice.publish(path, from: nil) }
+          result(path)
+        }
       }
     } else if call.method == "register" {
       guard let handle else {
@@ -175,7 +179,7 @@ final class RustTexturePlugin: NSObject, FlutterPlugin {
         if let texture = textures.removeValue(forKey: id) {
           registry.unregisterTexture(id)
           if !textures.values.contains(where: { $0.handle == texture.handle }) {
-            recorders.removeValue(forKey: texture.handle)?.stop { _, _ in }
+            finishRecording(recorders.removeValue(forKey: texture.handle))
           }
         }
       }
@@ -250,12 +254,21 @@ final class RustTexturePlugin: NSObject, FlutterPlugin {
     if let window = registrar.view?.window, notification.object as? NSWindow === window { cleanup() }
   }
 
+  /// 纹理释放或窗口关闭也可能生成完整的 MOV，此时没有主动停止的 Dart 调用者。
+  private func finishRecording(_ recorder: AirplayTextureRecorder?) {
+    recorder?.stop { [weak self] path, error in
+      guard error == nil else { return }
+      RecordingSavedNotice.publish(path, from: self?.closing == false ? self?.registrar : nil)
+    }
+  }
+
   private func cleanup() {
+    closing = true
     timer?.invalidate()
     timer = nil
     timerInterval = nil
     frameGates.removeAll()
-    for recorder in recorders.values { recorder.stop { _, _ in } }
+    for recorder in recorders.values { finishRecording(recorder) }
     recorders.removeAll()
     for id in textures.keys { registry.unregisterTexture(id) }
     for handle in tracked { releaseSession?(handle) }

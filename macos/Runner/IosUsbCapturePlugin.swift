@@ -54,10 +54,13 @@ final class IosUsbCapturePlugin: NSObject, FlutterPlugin {
       guard let capture = captures[udid] else {
         result(FlutterError(code: "iosUsbRecordingUnavailable", message: nil, details: nil)); return
       }
-      capture.stopRecording { path, error in
+      capture.stopRecording { [weak self] path, error in
         if let error {
           result(FlutterError(code: "iosUsbRecordingFailed", message: error.localizedDescription, details: nil))
-        } else { result(path) }
+        } else {
+          if self?.closing != false { RecordingSavedNotice.publish(path, from: nil) }
+          result(path)
+        }
       }
     case "start":
       guard !closing else { result(FlutterError(code: "iosUsbCaptureStopped", message: nil, details: nil)); return }
@@ -70,6 +73,9 @@ final class IosUsbCapturePlugin: NSObject, FlutterPlugin {
         result(FlutterError(code: "iosUsbStarting", message: nil, details: nil)); return
       }
       let capture = IosUsbCapture()
+      capture.onRecordingSaved = { [weak self] path in
+        RecordingSavedNotice.publish(path, from: self?.closing == false ? self?.registrar : nil)
+      }
       captures[udid] = capture
       pending[udid] = result
       let begin = { [weak self, weak capture] in

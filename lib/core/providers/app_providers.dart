@@ -60,6 +60,7 @@ export 'modules/emulator_terminal_providers.dart';
 export 'modules/file_providers.dart';
 export 'modules/package_providers.dart';
 export 'modules/registered_device_model.dart';
+export 'modules/saved_recordings_provider.dart';
 export 'modules/screen_power_providers.dart';
 export 'modules/service_providers.dart';
 export 'modules/adb_wireless_connection_provider.dart';

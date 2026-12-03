@@ -30,6 +30,24 @@ void main() {
     TargetPlatform.windows,
     TargetPlatform.linux,
   ]) {
+    test('$platform 录屏通过系统默认应用打开，完整路径作为独立参数', () async {
+      final file = File('${temporary.path}/录屏 & 视频.mov')..createSync();
+      final host = HostPlatformService(
+        platform: platform,
+        processStarter: (executable, arguments, {workingDirectory}) async {
+          expect(executable, switch (platform) {
+            TargetPlatform.macOS => 'open',
+            TargetPlatform.windows => 'explorer',
+            _ => 'xdg-open',
+          });
+          expect(arguments, [file.path]);
+          return ControlledProcess()..finish();
+        },
+      );
+      expect(await host.openFile(file.path), isTrue);
+      expect(await host.openFile('${temporary.path}/missing.mp4'), isFalse);
+    });
+
     for (final terminal in [false, true]) {
       test('$platform ${terminal ? '终端' : '目录'}检查启动器退出码并保持路径独立传参', () async {
         var exitCode = 0;

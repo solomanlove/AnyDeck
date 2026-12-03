@@ -152,9 +152,18 @@ class HostPlatformService {
   /// 在宿主机系统文件管理器中打开指定目录。
   Future<bool> openDirectory(String dirPath) async {
     final directory = Directory(dirPath);
-    if (!directory.existsSync()) {
-      return false;
-    }
+    if (!await directory.exists()) return false;
+    return _openLocalPath(directory.path);
+  }
+
+  /// 使用系统默认应用打开文件，播放器持续运行时只等待启动确认。
+  Future<bool> openFile(String filePath) async {
+    final file = File(filePath);
+    if (!await file.exists()) return false;
+    return _openLocalPath(file.path);
+  }
+
+  Future<bool> _openLocalPath(String path) async {
     final executable = switch (_platform) {
       TargetPlatform.macOS => 'open',
       TargetPlatform.windows => 'explorer',
@@ -162,34 +171,8 @@ class HostPlatformService {
       _ => null,
     };
     if (executable == null) return false;
-    return _launchHostApplication(executable, [
-      directory.path,
-    ], acceptRunning: _platform != TargetPlatform.macOS);
-  }
-
-  /// 使用宿主机默认程序打开指定文件。
-  Future<bool> openFile(String filePath) async {
-    final file = File(filePath);
-    if (!file.existsSync()) {
-      return false;
-    }
-    try {
-      ProcessResult result;
-      if (Platform.isMacOS) {
-        result = await Process.run('open', [file.path]);
-      } else if (Platform.isWindows) {
-        // 避免通过 cmd /c 解释 Android 文件名中的 &, | 等 shell 字符。
-        result = await Process.run('explorer', [file.path]);
-      } else if (Platform.isLinux) {
-        result = await Process.run('xdg-open', [file.path]);
-      } else {
-        return false;
-      }
-      return result.exitCode == 0;
-    } catch (e) {
-      debugPrint('Failed to open file $filePath: $e');
-      return false;
-    }
+    return _launchHostApplication(executable, [path],
+        acceptRunning: _platform != TargetPlatform.macOS);
   }
 
   /// 在指定目录下打开宿主机系统的命令行终端。
@@ -314,6 +297,6 @@ class HostPlatformService {
     final timestamp = DateTime.now().millisecondsSinceEpoch;
     // 移除 deviceId 中不符合文件名规范的字符
     final safeDeviceId = deviceId.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-    return '$dir/screenrecord_${safeDeviceId}_$timestamp.mp4';
+    return File('$dir/screenrecord_${safeDeviceId}_$timestamp.mp4').absolute.path;
   }
 }
