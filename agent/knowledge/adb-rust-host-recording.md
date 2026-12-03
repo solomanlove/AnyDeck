@@ -86,7 +86,7 @@ ffmpeg -v error -i /tmp/anydeck-recording.mp4 -f null -
 
 设备菜单、控制页、截图录屏页、批量录屏和投屏工具栏在本地文件完成写入后，将实际路径交给当前窗口的 `savedRecordingsProvider`。ADB 和 HDC 使用下载完成的本地路径，电脑录屏等待 MP4 收尾，iOS USB 与 AirPlay 使用原生返回的 MOV 路径。自然结束和手动停止都进入对应的保存流程。
 
-主窗口和投屏窗口在 Navigator 上方显示 `RecordingSavedNotifications`，最近保存的文件排在最上方。每个文件可单独关闭提示，切换页面或关闭设备菜单后仍可操作。「打开文件」调用 `HostPlatformService.openFile`，「打开文件夹」将该文件的父目录传给 `openDirectory`。批量录制复用每台设备的 `screenRecordProvider`，单台设备提前结束时立即发布其文件，其他设备继续录制。
+主窗口和投屏窗口在 Navigator 上方显示 `RecordingSavedNotifications`，最近保存的文件排在最上方。卡片四边留白一致，标题与完整路径分行居中，两项文件操作等宽排列，窄窗或大字号下改为上下排列。每个文件可单独关闭提示，切换页面或关闭设备菜单后仍可操作。「打开文件」调用 `HostPlatformService.openFile`，「打开文件夹」将该文件的父目录传给 `openDirectory`。批量录制复用每台设备的 `screenRecordProvider`，单台设备提前结束时立即发布其文件，其他设备继续录制。
 
 macOS 在 USB 采集自行结束或 AirPlay 纹理回收时，通过 `anydeck/recording_saved` 把已完成的 MOV 交给所属窗口。投屏窗口关闭后，主窗口的 Flutter Engine 接收原生收尾结果。截图录屏页释放时由 `screenRecordProvider` 继续保存本页已经启动的录屏。
 

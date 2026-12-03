@@ -34,7 +34,7 @@ class _SavedFiles extends ConsumerWidget {
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            maxWidth: 600,
+            maxWidth: 480,
             maxHeight: MediaQuery.sizeOf(context).height * .45,
           ),
           child: ListView.separated(
@@ -101,60 +101,112 @@ class _SavedFileCardState extends ConsumerState<_SavedFileCard> {
         side: BorderSide(color: colors.outlineVariant),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 6, 4, 4),
+        padding: const EdgeInsets.all(12),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
+            // 两侧使用相同的操作区域，关闭按钮不会推偏标题。
             Row(
               children: [
-                Icon(
-                  Icons.check_circle_outline,
-                  size: 20,
-                  color: theme.appColors.success,
+                SizedBox.square(
+                  dimension: 32,
+                  child: Icon(
+                    Icons.check_circle_outline,
+                    size: 20,
+                    color: theme.appColors.success,
+                  ),
                 ),
-                const SizedBox(width: 8),
                 Expanded(
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      l10n.t('recordSuccess').replaceAll('{path}', widget.path),
+                  child: Text(
+                    l10n.t('recordingSavedTitle'),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ),
+                SizedBox.square(
+                  dimension: 32,
+                  child: IconButton(
+                    padding: EdgeInsets.zero,
+                    icon: Icon(
+                      Icons.close,
+                      size: 17,
+                      semanticLabel: l10n.t('close'),
                     ),
+                    onPressed: () => ref
+                        .read(savedRecordingsProvider.notifier)
+                        .dismiss(widget.path),
                   ),
-                ),
-                IconButton(
-                  icon: Icon(
-                    Icons.close,
-                    size: 17,
-                    semanticLabel: l10n.t('close'),
-                  ),
-                  onPressed: () => ref
-                      .read(savedRecordingsProvider.notifier)
-                      .dismiss(widget.path),
                 ),
               ],
             ),
-            Wrap(
-              children: [
-                TextButton.icon(
-                  onPressed: _opening ? null : () => _open(folder: false),
-                  icon: const Icon(Icons.play_arrow_outlined, size: 18),
-                  label: Text(l10n.t('recordingOpenFile')),
+            const SizedBox(height: 8),
+            Semantics(
+              liveRegion: true,
+              label: l10n.t('recordSuccess').replaceAll('{path}', widget.path),
+              excludeSemantics: true,
+              child: Text(
+                widget.path,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  height: 1.45,
                 ),
-                TextButton.icon(
-                  onPressed: _opening ? null : () => _open(folder: true),
-                  icon: const Icon(Icons.folder_open_outlined, size: 18),
-                  label: Text(l10n.t('recordingOpenFolder')),
-                ),
-              ],
+              ),
             ),
-            if (_failed)
+            const SizedBox(height: 8),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final file = _action(folder: false);
+                final folder = _action(folder: true);
+                // 窄窗或大字号下纵向排列，保留完整操作名称。
+                if (constraints.maxWidth <
+                    18 * MediaQuery.textScalerOf(context).scale(14)) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [file, const SizedBox(height: 8), folder],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: file),
+                    const SizedBox(width: 8),
+                    Expanded(child: folder),
+                  ],
+                );
+              },
+            ),
+            if (_failed) ...[
+              const SizedBox(height: 8),
               Text(
                 l10n.t('recordingOpenFailed'),
-                style: TextStyle(color: colors.error),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(color: colors.error),
               ),
+            ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _action({required bool folder}) {
+    final colors = Theme.of(context).colorScheme;
+    return TextButton.icon(
+      style: TextButton.styleFrom(
+        backgroundColor: colors.surfaceContainerLow,
+        foregroundColor: colors.onSurface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: AppThemeSizes.radiusMedium,
+        ),
+      ),
+      onPressed: _opening ? null : () => _open(folder: folder),
+      icon: Icon(
+        folder ? Icons.folder_open_outlined : Icons.play_arrow_outlined,
+        size: 18,
+      ),
+      label: Text(
+        context.l10n.t(folder ? 'recordingOpenFolder' : 'recordingOpenFile'),
       ),
     );
   }

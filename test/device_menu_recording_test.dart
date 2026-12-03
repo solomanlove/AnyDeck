@@ -216,7 +216,7 @@ void main() {
         adb.pullGate!.complete();
         await _until(
           tester,
-          () => find.textContaining('录屏已保存到').evaluate().isNotEmpty,
+          () => find.text('录屏已保存').evaluate().isNotEmpty,
         );
         final saved = fixture.host.directory
             .listSync()
@@ -262,7 +262,7 @@ void main() {
         await _until(
           tester,
           () => find
-              .textContaining('Screen record saved to')
+              .text('Recording saved')
               .evaluate()
               .isNotEmpty,
         );
@@ -298,7 +298,7 @@ void main() {
         adb.processes[deviceMenuAndroid.id]!.finish();
         await _until(
           tester,
-          () => find.textContaining('录屏已保存到').evaluate().isNotEmpty,
+          () => find.text('录屏已保存').evaluate().isNotEmpty,
         );
         final file = fixture.host.directory.listSync().whereType<File>().single;
         expect(file.readAsStringSync(), 'recording ${deviceMenuAndroid.id}');
@@ -328,7 +328,7 @@ void main() {
         host.stopping = Completer<void>();
         await tester.tap(_button);
         await _until(tester, () => find.text('正在保存录屏…').evaluate().isNotEmpty);
-        expect(find.textContaining('录屏已保存到'), findsNothing);
+        expect(find.text('录屏已保存'), findsNothing);
         expect(find.text('打开文件'), findsNothing);
         host.stopping!.complete();
         await _until(
@@ -357,7 +357,7 @@ void main() {
         await tester.tap(_button);
         await _until(
           tester,
-          () => find.textContaining('录屏已保存到').evaluate().isNotEmpty,
+          () => find.text('录屏已保存').evaluate().isNotEmpty,
         );
         final first = fixture.container.read(
           screenRecordProvider(deviceMenuAndroid.id),

@@ -80,6 +80,28 @@ void main() {
       of: find.byKey(ValueKey(file.path)),
       matching: find.text(label),
     );
+    final card = tester.getRect(find.byKey(ValueKey(second.path)));
+    final title = action(second, 'Recording saved');
+    final pathText = action(second, second.path);
+    expect(tester.getCenter(title).dx, card.center.dx);
+    expect(tester.widget<Text>(title).textAlign, TextAlign.center);
+    expect(tester.widget<Text>(pathText).textAlign, TextAlign.center);
+    final buttons = find.descendant(
+      of: find.byKey(ValueKey(second.path)),
+      matching: find.bySubtype<TextButton>(),
+    );
+    final left = tester.getRect(buttons.first);
+    final right = tester.getRect(buttons.last);
+    expect(left.size, right.size);
+    expect(left.top, right.top);
+    final inset = left.left - card.left;
+    final closeButton = find.descendant(
+      of: find.byKey(ValueKey(second.path)),
+      matching: find.byType(IconButton),
+    );
+    expect(card.right - right.right, inset);
+    expect(tester.getRect(closeButton).top - card.top, inset);
+    expect(card.bottom - left.bottom, inset);
     host.opening = Completer<bool>();
     await tester.tap(action(second, 'Open file'));
     await tester.pump();
@@ -93,13 +115,18 @@ void main() {
     expect(host.folders, [second.parent.path]);
     expect(find.textContaining('Unable to open'), findsNothing);
     host.opening = null;
-    await tester.tap(action(first, 'Open file'));
+    final openFirst = action(first, 'Open file');
+    await tester.ensureVisible(openFirst);
+    await tester.pumpAndSettle();
+    await tester.tap(openFirst);
     await tester.pumpAndSettle();
     expect(host.files, [second.path, first.path]);
     final closeFirst = find.descendant(
       of: find.byKey(ValueKey(first.path)),
       matching: find.byIcon(Icons.close),
     );
+    await tester.ensureVisible(closeFirst);
+    await tester.pumpAndSettle();
     await tester.tap(closeFirst);
     await tester.pumpAndSettle();
     expect(find.textContaining(first.path), findsNothing);
@@ -130,6 +157,12 @@ void main() {
     );
     expect(find.textContaining(path), findsOneWidget);
     final folder = find.text('Open folder');
+    final buttons = find.bySubtype<TextButton>();
+    final top = tester.getRect(buttons.first);
+    final bottom = tester.getRect(buttons.last);
+    expect(top.left, bottom.left);
+    expect(top.right, bottom.right);
+    expect(top.bottom, lessThan(bottom.top));
     await tester.ensureVisible(folder);
     await tester.pumpAndSettle();
     await tester.tap(folder);
