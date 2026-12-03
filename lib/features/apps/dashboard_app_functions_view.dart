@@ -42,10 +42,6 @@ class _AppFunctionsViewState extends ConsumerState<_AppFunctionsView> {
     );
     final fusionMode = ref.watch(deviceFusionModeProvider(deviceId)).asData?.value;
 
-    final Color cardBg = isDark
-        ? Colors.white.withValues(alpha: 0.04)
-        : Colors.white.withValues(alpha: 0.5);
-
     final titleColor = isDark
         ? const Color(0xffeceff1)
         : const Color(0xff202124);
@@ -103,7 +99,7 @@ class _AppFunctionsViewState extends ConsumerState<_AppFunctionsView> {
                 ),
               ),
               IconButton(
-                icon: const Icon(CupertinoIcons.arrow_2_circlepath),
+                icon: const Icon(AppDetailView.refreshIcon),
                 tooltip: context.l10n.t('refreshSingleApp'),
                 onPressed: isOnline
                     ? () async {
@@ -835,7 +831,6 @@ class _AppFunctionsViewState extends ConsumerState<_AppFunctionsView> {
                   return _InstalledAppDetailViewAdapter(
                     deviceId: deviceId,
                     package: package,
-                    summaryBackground: cardBg,
                     detail: detail,
                     tabs: tabData,
                     tabBody: tabBody,
@@ -854,7 +849,6 @@ class _InstalledAppDetailViewAdapter extends ConsumerStatefulWidget {
   const _InstalledAppDetailViewAdapter({
     required this.deviceId,
     required this.package,
-    required this.summaryBackground,
     required this.tabs,
     required this.tabBody,
     this.detail,
@@ -862,7 +856,6 @@ class _InstalledAppDetailViewAdapter extends ConsumerStatefulWidget {
 
   final String deviceId;
   final AdbPackage package;
-  final Color summaryBackground;
   final List<AppDetailTabData> tabs;
   final Widget tabBody;
   final AdbPackageDetail? detail;
@@ -1112,18 +1105,18 @@ class _InstalledAppDetailViewAdapterState
             copyable: true,
           ),
           AppDetailSummaryField(
-            label: '最低支持系统版本',
+            label: context.l10n.t('apkMinSdk'),
             value: AndroidVersionHelper.formatApiLevel(widget.package.minSdk),
           ),
           AppDetailSummaryField(
-            label: '目标系统版本',
+            label: context.l10n.t('apkTargetSdk'),
             value: AndroidVersionHelper.formatApiLevel(
               widget.package.targetSdk,
             ),
           ),
           if (widget.package.maxSdk != null)
             AppDetailSummaryField(
-              label: '最大支持系统版本',
+              label: context.l10n.t('apkMaxSdk'),
               value: AndroidVersionHelper.formatApiLevel(
                 widget.package.maxSdk,
               ),
@@ -1174,7 +1167,11 @@ class _InstalledAppDetailViewAdapterState
         ];
         final data = AppDetailViewData(
           name: widget.package.displayName,
-          version: widget.package.versionLabel,
+          version: formatAppDetailVersion(
+            widget.package.versionName,
+            widget.package.versionCode,
+            missing: '-',
+          ),
           logo: AppDetailLogoData(
             image: iconPath != null && File(iconPath).existsSync()
                 ? FileImage(File(iconPath))
@@ -1191,7 +1188,6 @@ class _InstalledAppDetailViewAdapterState
         );
         return AppDetailView(
           data: data,
-          summaryBackground: widget.summaryBackground,
           tabBody: widget.tabBody,
           copyTooltip: '复制',
           onCopied: (field) {

@@ -3,6 +3,7 @@ import '../../../app/l10n/app_localizations.dart';
 import '../../../app/theme/app_icon.dart';
 import '../../../app/widget/app_detail_layout.dart';
 import '../../../core/apk/local_apk_info.dart';
+import '../../../core/apps/app_detail_version.dart';
 import '../../../core/device_info/android_version_helper.dart';
 
 /// 将本地 APK 静态快照转换成统一的应用详情 presentation model。
@@ -13,10 +14,6 @@ AppDetailViewData buildLocalApkDetailViewData(
   required List<AppDetailTabData> tabs,
 }) {
   final missing = context.l10n.t('apkMissing');
-  final version = [
-    info.text('versionName'),
-    if (info.text('versionCode').isNotEmpty) '(${info.text('versionCode')})',
-  ].where((part) => part.isNotEmpty).join(' ');
   final abis = info.text('abis');
   final icon = info.icon;
   final badges = <AppDetailSummaryBadge>[
@@ -41,7 +38,11 @@ AppDetailViewData buildLocalApkDetailViewData(
 
   return AppDetailViewData(
     name: info.name,
-    version: valueOrMissing(version),
+    version: formatAppDetailVersion(
+      info.text('versionName'),
+      info.text('versionCode'),
+      missing: missing,
+    ),
     logo: AppDetailLogoData(
       image: icon == null ? null : MemoryImage(icon),
       fallbackImage: const AssetImage(AppIcons.androidDefaultAppIcon),
@@ -66,10 +67,11 @@ AppDetailViewData buildLocalApkDetailViewData(
         label: context.l10n.t('apkTargetSdk'),
         value: sdkValue('targetSdk'),
       ),
-      AppDetailSummaryField(
-        label: context.l10n.t('apkMaxSdk'),
-        value: sdkValue('maxSdk'),
-      ),
+      if (info.text('maxSdk').isNotEmpty)
+        AppDetailSummaryField(
+          label: context.l10n.t('apkMaxSdk'),
+          value: sdkValue('maxSdk'),
+        ),
       AppDetailSummaryField(
         label: context.l10n.t('apkSize'),
         value:

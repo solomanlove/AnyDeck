@@ -68,7 +68,7 @@ class ApkDetailsPage extends ConsumerWidget {
           IconButton(
             tooltip: context.l10n.t('apkRefresh'),
             onPressed: busy ? null : refresh,
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(AppDetailView.refreshIcon),
           ),
         ],
       ),
@@ -91,9 +91,6 @@ class ApkDetailsPage extends ConsumerWidget {
           ),
         ),
         data: (info) {
-          final summaryBackground = Theme.of(
-            context,
-          ).colorScheme.surfaceContainerLow;
           final detailTabs = {
             if (info.format == 'AAB') 'modules': 'apkModules',
             if (info.format == 'APKS' || info.format == 'XAPK')
@@ -127,7 +124,6 @@ class ApkDetailsPage extends ConsumerWidget {
               Expanded(
                 child: AppDetailView(
                   data: viewData,
-                  summaryBackground: summaryBackground,
                   copyTooltip: context.l10n.t('apkCopy'),
                   tabViews: [
                     ListView(

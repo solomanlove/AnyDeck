@@ -33,6 +33,8 @@ AdbPackage + AdbPackageDetail -- Installed Adapter -----------┘
 
 本地 APK 使用标准 `tabViews`；已安装应用在详情加载、失败时通过 `tabBody` 注入状态内容，成功后仍返回对应 `TabBarView`。Tab 标题和概要始终来自同一个 `AppDetailViewData`。
 
+Android 两个入口共用概要底色和双箭头刷新图标。版本行从各自的数据源读取版本名与版本码，显示为 `v6.2.0（91）`。缺少版本码时仅显示版本名。系统版本字段共用中英文文案，分别取 `minSdk` 和 `targetSdk`；仅在声明 `maxSdk` 时显示最大支持系统版本。
+
 ## 业务边界
 
 统一的是 presentation model 与 UI，不合并底层 source of truth：

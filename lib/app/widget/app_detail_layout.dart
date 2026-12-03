@@ -1,5 +1,8 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
+import '../theme/app_theme_colors.dart';
 
 /// 两类应用详情统一使用的 presentation data structure。
 class AppDetailViewData {
@@ -44,17 +47,22 @@ class AppDetailView extends StatelessWidget {
   const AppDetailView({
     super.key,
     required this.data,
-    required this.summaryBackground,
+    this.summaryBackground,
     this.tabViews = const [],
     this.tabBody,
     this.copyTooltip,
     this.onCopied,
   });
 
+  /// APK 子窗口和设备应用详情标题栏共用的刷新图标。
+  static const refreshIcon = CupertinoIcons.arrow_2_circlepath;
+
   final AppDetailViewData data;
   final List<Widget> tabViews;
   final Widget? tabBody;
-  final Color summaryBackground;
+
+  /// 默认沿用 Android 应用详情概要底色，平台专属详情可单独指定。
+  final Color? summaryBackground;
   final String? copyTooltip;
   final ValueChanged<AppDetailSummaryField>? onCopied;
 
@@ -67,7 +75,8 @@ class AppDetailView extends StatelessWidget {
     return DefaultTabController(
       length: data.tabs.length,
       child: AppDetailSplitView(
-        summaryBackground: summaryBackground,
+        summaryBackground:
+            summaryBackground ?? Theme.of(context).appDetailSummaryBackground,
         summary: AppDetailSummaryPanel(
           name: data.name,
           version: data.version,

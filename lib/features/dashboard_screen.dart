@@ -52,6 +52,7 @@ import '../core/notifications/notification_click_target.dart';
 import '../core/adb/adb_result.dart';
 import '../core/apps/adb_package.dart';
 import '../core/apps/adb_package_detail.dart';
+import '../core/apps/app_detail_version.dart';
 import '../core/apps/app_management_service.dart';
 import '../core/apps/harmony_app_detail.dart';
 import 'apps/widgets/app_permissions_panel.dart';
