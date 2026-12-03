@@ -23,12 +23,15 @@ Future<String> saveCameraPhoto({
       'textureId': textureId,
       'directory': directory,
       'front': front,
-      'quarterTurns': ScrcpyCameraOptions.previewQuarterTurns,
+      'quarterTurns': ScrcpyCameraOptions.previewQuarterTurns(front: front),
     });
     if (path == null || path.isEmpty) {
       throw const CameraPreviewException('cameraPhotoSaveFailed');
     }
     return path;
+  } on MissingPluginException {
+    // 热重载可更新快门按钮，而原生方法需要重新构建并启动 macOS 宿主。
+    throw const CameraPreviewException('cameraPhotoHostUpdateRequired');
   } on PlatformException catch (error) {
     if (error.code == 'cameraPhotoNoFrame') {
       throw const CameraPreviewException('cameraPhotoNoFrame');

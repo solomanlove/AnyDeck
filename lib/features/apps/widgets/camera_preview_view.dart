@@ -150,6 +150,7 @@ class CameraPreviewView extends ConsumerWidget {
     return ColoredBox(
       color: colors.surfaceContainerHighest,
       child: _buildPreviewFrame(
+        front: state.front,
         textureId: state.textureId,
         width: state.width,
         height: state.height,
@@ -160,6 +161,7 @@ class CameraPreviewView extends ConsumerWidget {
 
   /// 在布局时旋转纹理，让横向视频帧按旋转后的宽高完整地放入预览区。
   Widget _buildPreviewFrame({
+    required bool front,
     required int? textureId,
     required int width,
     required int height,
@@ -168,7 +170,7 @@ class CameraPreviewView extends ConsumerWidget {
     return Center(
       child: textureId != null && width > 0 && height > 0
           ? RotatedBox(
-              quarterTurns: ScrcpyCameraOptions.previewQuarterTurns,
+              quarterTurns: ScrcpyCameraOptions.previewQuarterTurns(front: front),
               child: AspectRatio(
                 aspectRatio: width / height,
                 child: Texture(textureId: textureId),
@@ -191,7 +193,7 @@ class CameraPreviewView extends ConsumerWidget {
           child: _buildCameraBox(
             context,
             colors,
-            label: context.l10n.t('cameraBack'),
+            front: false,
             textureId: state.textureId,
             width: state.width,
             height: state.height,
@@ -203,7 +205,7 @@ class CameraPreviewView extends ConsumerWidget {
           child: _buildCameraBox(
             context,
             colors,
-            label: context.l10n.t('cameraFront'),
+            front: true,
             textureId: state.frontTextureId,
             width: state.frontWidth,
             height: state.frontHeight,
@@ -218,7 +220,7 @@ class CameraPreviewView extends ConsumerWidget {
   Widget _buildCameraBox(
     BuildContext context,
     ColorScheme colors, {
-    required String label,
+    required bool front,
     required int? textureId,
     required int width,
     required int height,
@@ -234,6 +236,7 @@ class CameraPreviewView extends ConsumerWidget {
         children: [
           Positioned.fill(
             child: _buildPreviewFrame(
+              front: front,
               textureId: textureId,
               width: width,
               height: height,
@@ -252,7 +255,7 @@ class CameraPreviewView extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
-                label,
+                context.l10n.t(front ? 'cameraFront' : 'cameraBack'),
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),

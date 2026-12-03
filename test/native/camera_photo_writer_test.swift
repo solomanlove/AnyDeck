@@ -45,18 +45,18 @@ struct CameraPhotoWriterTest {
     defer { try? files.removeItem(at: directory) }
     let frame = makeFrame()
     for front in [false, true] {
-      let file = try CameraPhotoWriter.save(frame, directory: directory, front: front, quarterTurns: 1)
+      let file = try CameraPhotoWriter.save(frame, directory: directory, front: front, quarterTurns: front ? 3 : 1)
       precondition(file.lastPathComponent.hasPrefix(front ? "photo_front_" : "photo_back_"))
       let source = CGImageSourceCreateWithURL(file as CFURL, nil)!
       precondition((CGImageSourceGetType(source) as String?) == "public.jpeg")
       let image = CGImageSourceCreateImageAtIndex(source, 0, nil)!
       precondition(image.width == 64 && image.height == 96)
-      checkColor(image, x: 16, y: 24, rgb: [0, 0, 255])
-      checkColor(image, x: 48, y: 24, rgb: [255, 0, 0])
-      checkColor(image, x: 16, y: 72, rgb: [255, 255, 0])
-      checkColor(image, x: 48, y: 72, rgb: [0, 255, 0])
+      checkColor(image, x: 16, y: 24, rgb: front ? [0, 255, 0] : [0, 0, 255])
+      checkColor(image, x: 48, y: 24, rgb: front ? [255, 255, 0] : [255, 0, 0])
+      checkColor(image, x: 16, y: 72, rgb: front ? [255, 0, 0] : [255, 255, 0])
+      checkColor(image, x: 48, y: 72, rgb: front ? [0, 0, 255] : [0, 255, 0])
     }
-    _ = try CameraPhotoWriter.save(frame, directory: directory, front: true, quarterTurns: 1)
+    _ = try CameraPhotoWriter.save(frame, directory: directory, front: true, quarterTurns: 3)
     let photos = try files.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
     precondition(photos.count == 3, "连拍应生成独立文件")
     // 已有文件不可作为目录，保存失败也应保留之前拍摄的照片。

@@ -57,7 +57,11 @@ class PreviewBackendFake implements CameraBackend {
 }
 
 /// 用纹理的三个角验证实际显示方向，以及旋转后是否等比、完整地居中。
-void _expectClockwisePreview(WidgetTester tester, PreviewBackendFake camera) {
+void _expectOrientedPreview(
+  WidgetTester tester,
+  PreviewBackendFake camera, {
+  required bool front,
+}) {
   final texture = find.byWidgetPredicate(
     (widget) => widget is Texture && widget.textureId == camera.textureId,
   );
@@ -71,15 +75,15 @@ void _expectClockwisePreview(WidgetTester tester, PreviewBackendFake camera) {
 
   expect(
     box.localToGlobal(Offset.zero),
-    offsetMoreOrLessEquals(bounds.topRight),
+    offsetMoreOrLessEquals(front ? bounds.bottomLeft : bounds.topRight),
   );
   expect(
     box.localToGlobal(Offset(box.size.width, 0)),
-    offsetMoreOrLessEquals(bounds.bottomRight),
+    offsetMoreOrLessEquals(front ? bounds.topLeft : bounds.bottomRight),
   );
   expect(
     box.localToGlobal(Offset(0, box.size.height)),
-    offsetMoreOrLessEquals(bounds.topLeft),
+    offsetMoreOrLessEquals(front ? bounds.bottomRight : bounds.topLeft),
   );
 }
 
@@ -307,7 +311,7 @@ void main() {
         'textureId': front ? 78 : 77,
         'directory': Directory.systemTemp.path,
         'front': front,
-        'quarterTurns': 1,
+        'quarterTurns': front ? 3 : 1,
       });
       expect(find.text('照片已保存到 $path'), findsOneWidget);
       expect(find.byType(Texture), findsNWidgets(mode == '前后双摄' ? 2 : 1));
@@ -384,9 +388,22 @@ void main() {
     });
   }
 
+  testWidgets('旧 macOS 宿主缺少拍照方法时提示重新打开新版 AnyDeck', (tester) async {
+    mockPhotoSave((_) async => throw MissingPluginException());
+    await startPhotoPreview(tester, '后置镜头');
+    await tester.tap(find.text('拍照'));
+    await tester.pump();
+    expect(find.text('当前运行的 AnyDeck 缺少拍照组件，请完全退出并打开新版 AnyDeck。'), findsOneWidget);
+    expect(shutter(tester, '拍照').onPressed, isNotNull);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.tap(find.text('停止预览'));
+    await tester.pumpAndSettle();
+  });
+
   for (final front in [false, true]) {
     final lens = front ? '前置镜头' : '后置镜头';
-    testWidgets('$lens 单摄预览按原比例顺时针旋转 90°', (tester) async {
+    final turn = front ? '逆时针' : '顺时针';
+    testWidgets('$lens 单摄预览按原比例 $turn 旋转 90°', (tester) async {
       final backBackend = PreviewBackendFake();
       final frontBackend = PreviewBackendFake(textureId: 78, height: 960);
       await pumpPreview(tester, backBackend, frontBackend);
@@ -398,13 +415,13 @@ void main() {
       }
       await tester.tap(find.text('开始预览'));
       await tester.pumpAndSettle();
-      _expectClockwisePreview(tester, front ? frontBackend : backBackend);
+      _expectOrientedPreview(tester, front ? frontBackend : backBackend, front: front);
       await tester.tap(find.text('停止预览'));
       await tester.pumpAndSettle();
     });
   }
 
-  testWidgets('支持前后双摄时，两路预览分别按各自比例顺时针旋转 90°', (tester) async {
+  testWidgets('支持前后双摄时，两路预览分别按各自的方向和比例显示', (tester) async {
     final backBackend = PreviewBackendFake();
     final frontBackend = PreviewBackendFake(textureId: 78, height: 960);
     await pumpPreview(tester, backBackend, frontBackend);
@@ -422,8 +439,8 @@ void main() {
 
     final textures = tester.widgetList<Texture>(find.byType(Texture)).toList();
     expect(textures.length, 2);
-    _expectClockwisePreview(tester, backBackend);
-    _expectClockwisePreview(tester, frontBackend);
+    _expectOrientedPreview(tester, backBackend, front: false);
+    _expectOrientedPreview(tester, frontBackend, front: true);
 
     await tester.tap(find.text('停止预览'));
     await tester.pumpAndSettle();

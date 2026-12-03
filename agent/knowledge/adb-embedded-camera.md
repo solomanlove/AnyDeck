@@ -6,13 +6,15 @@
 - **门槛探测**：通过 `pm has-feature android.hardware.camera.concurrent` 与 Android 12+ (API 31+) 动态校验设备硬件与系统能力。若设备不支持并发流（例如大部分单 ISP 设备返回 `false`），则下拉菜单中**不展示“前后双摄”入口**，仅保留后置/前置单镜头。
 - **并发采集架构**：双摄模式下同时拉起后置（`kind: 0`）与前置（`kind: 3`）两个独立的 `scrcpy-server` 及 Rust VideoToolbox 会话，分配独立的 TCP 端口、scid 与 Flutter 外部纹理 ID。
 - **左右分栏布局**：双摄模式下，预览区由单画幅自适应切换为左右并排双视窗（左后置、右前置），分别显示对应的视频纹理与状态标签；单摄模式下自动恢复单中心视窗。
-- **预览方向**　前置、后置和双摄的每路画面共用 Flutter 纹理布局。每路 `AspectRatio` 使用自己的解码宽高，外层 `RotatedBox` 顺时针旋转 90°，使完整画面在可用空间内等比居中。镜头标签位于旋转区域外。
+- **预览方向**　前置镜头使用逆时针 90°，后置镜头使用顺时针 90°。单摄、双摄和 JPEG 共用 `ScrcpyCameraOptions.previewQuarterTurns(front:)`。每路 `AspectRatio` 使用自己的解码宽高，外层 `RotatedBox` 使完整画面在可用空间内等比居中。镜头标签位于旋转区域外。
 - **拍照**　收到镜头首帧后启用快门。双摄分别取各自的 Texture ID。点击时 macOS 保留该镜头当前的 `CVPixelBuffer`，在后台按预览共用的旋转参数编码 JPEG 并原子写入文件。按帧分辨率保存，画面中不含预览控件。目录沿用「文件保存」设置，保存成功后显示实际路径。
 - **生命周期保护**：单镜头与双镜头生命周期统一收口在 `CameraPreviewController`，任一通道断连、进程退出或用户停止时，原子化释放并清理两个后台进程、端口转发与显存纹理。
 
 完整实现与版本兼容说明见 [adb-device-rust-sessions.md](adb-device-rust-sessions.md)，验证见 [adb-device-rust-sessions-test.md](adb-device-rust-sessions-test.md)。
 
 拍照回归使用 `./script/flutter.sh test --no-pub test/camera_preview_test.dart` 验证镜头选择、首帧、防重入和失败反馈。`bash script/test_virtual_camera_native.sh` 从合成像素生成并读回 JPEG，核对实际方向、宽高和独立文件。
+
+本地调试新增 macOS 拍照方法后，需要重新构建 Debug 包并重新启动 AnyDeck。若旧宿主返回 `MissingPluginException`，界面会提示打开新版。文件写入失败会单独提示检查保存目录和空间。
 
 下文保留初版实现记录。原 `EmbeddedScrcpyService.start(camera: ...)` 参数分支仅保留内部兼容测试，当前摄像头页面不再使用该路径。
 
