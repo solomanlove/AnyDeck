@@ -41,7 +41,9 @@ class _BatchRecordDialogState extends ConsumerState<_BatchRecordDialog> {
       // Emergency clean up of remaining recording processes
       for (final device in widget.devices) {
         if (_processes.containsKey(device.id) && _isHostRecordingMap[device.id] != true) {
-          ref.read(adbServiceProvider).stopScreenRecord(device.id);
+          ref.read(adbServiceProvider).stopScreenRecord(
+            device.id, remotePath: '/sdcard/adb_batch_record_temp.mp4',
+          );
         }
       }
       for (final p in _processes.values) {
@@ -151,7 +153,9 @@ class _BatchRecordDialogState extends ConsumerState<_BatchRecordDialog> {
     // 1. Send SIGINT (kill -2) to all devices to properly finish recording (if not host-recording)
     for (final device in widget.devices) {
       if (_processes.containsKey(device.id) && _isHostRecordingMap[device.id] != true) {
-        await ref.read(adbServiceProvider).stopScreenRecord(device.id);
+        await ref.read(adbServiceProvider).stopScreenRecord(
+          device.id, remotePath: '/sdcard/adb_batch_record_temp.mp4',
+        );
       }
     }
 

@@ -420,7 +420,21 @@ class AdbService {
   }
 
   /// 停止录屏（通过发送 SIGINT 信号使 screenrecord 正常保存文件）。
-  Future<AdbResult> stopScreenRecord(String deviceId) {
+  Future<AdbResult> stopScreenRecord(String deviceId, {String? remotePath}) {
+    if (remotePath != null) {
+      // 按完整输出参数匹配本次进程，允许同一设备的其他窗口独立收尾。
+      final escaped = remotePath.replaceAll("'", "'\\''");
+      final quotedPath = "'$escaped'";
+      return shell(
+        deviceId,
+        r'for proc in /proc/[0-9]*; do '
+        r'read -r name 2>/dev/null < "$proc/comm" || continue; '
+        r'[ "$name" = screenrecord ] || continue; '
+        r'if tr "\000" "\n" < "$proc/cmdline" | '
+        'grep -Fxq -- $quotedPath; '
+        r'then kill -2 "${proc##*/}" || [ ! -d "$proc" ] || exit 1; fi; done',
+      );
+    }
     return shell(
       deviceId,
       'pkill -2 -f screenrecord || pkill -2 screenrecord || killall -2 screenrecord || (pid=\$(pidof screenrecord) && [ -n "\$pid" ] && kill -2 \$pid)',

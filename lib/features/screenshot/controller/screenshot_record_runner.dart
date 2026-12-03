@@ -10,6 +10,7 @@ import '../../../app/l10n/app_localizations.dart';
 import '../../../app/settings/app_settings_controller.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/scrcpy/host_recording_backend.dart';
+import '../../../core/scrcpy/screen_record_provider.dart';
 import '../model/screenshot_state.dart';
 
 /// 录屏执行器，专职负责录屏进程启动、时长计时、停止信号与文件拉取等五阶段生命周期管理。
@@ -59,7 +60,9 @@ class ScreenshotRecordRunner {
       unawaited(ref.read(hdcServiceProvider).stopScreenRecord(deviceId));
     } else if (_recordProcess != null) {
       if (!_isHostRecording) {
-        ref.read(adbServiceProvider).stopScreenRecord(deviceId);
+        ref.read(adbServiceProvider).stopScreenRecord(
+          deviceId, remotePath: '/sdcard/adb_screenrecord_temp.mp4',
+        );
       }
       _recordProcess?.kill();
     }
@@ -68,6 +71,12 @@ class ScreenshotRecordRunner {
   /// 启动录屏进程 (starting -> recording)
   Future<void> startRecording({required BuildContext context}) async {
     if (_disposed || _starting || _stopping || _hostRecording != null || _recordProcess != null) return;
+    if (ref.read(screenRecordProvider(deviceId)).isActive) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.t('deviceRecordingAlreadyActive'))),
+      );
+      return;
+    }
     _starting = true;
     onPhaseChanged(ScreenRecordPhase.starting);
     _duration = 0;
@@ -248,7 +257,9 @@ class ScreenshotRecordRunner {
           );
         }
       } else {
-        await ref.read(adbServiceProvider).stopScreenRecord(deviceId);
+        await ref.read(adbServiceProvider).stopScreenRecord(
+          deviceId, remotePath: '/sdcard/adb_screenrecord_temp.mp4',
+        );
 
         if (_recordProcess != null) {
           await _recordProcess!.exitCode.timeout(

@@ -34,7 +34,16 @@ extension _DeviceListContextMenu on _DeviceListPanelState {
         ),
         items: [
           for (final action in DeviceContextAction.values)
-            if (action.isVisibleFor(device))
+            if (action == DeviceContextAction.record && action.isVisibleFor(device))
+              _DeviceRecordingMenuEntry(
+                deviceId: device.id,
+                onToggle: () {
+                  if (mounted) {
+                    _runDeviceContextAction(this.context, action, device, null);
+                  }
+                },
+              )
+            else if (action.isVisibleFor(device))
               PopupMenuItem<DeviceContextAction>(
                 value: action,
                 enabled: action.isEnabledFor(
@@ -89,6 +98,7 @@ extension _DeviceListContextMenu on _DeviceListPanelState {
   IconData _deviceContextActionIcon(DeviceContextAction action) =>
       switch (action) {
         DeviceContextAction.screenshot => CupertinoIcons.camera,
+        DeviceContextAction.record => CupertinoIcons.recordingtape,
         DeviceContextAction.preview => CupertinoIcons.photo,
         DeviceContextAction.mirror => CupertinoIcons.tv,
         DeviceContextAction.overview => CupertinoIcons.info,
@@ -100,4 +110,90 @@ extension _DeviceListContextMenu on _DeviceListPanelState {
         DeviceContextAction.wireless => CupertinoIcons.link,
         DeviceContextAction.disconnect => CupertinoIcons.bolt_slash,
       };
+
+  /// 墙和列表只订阅录制标识的显隐，计时不会重建卡片或整行。
+  bool _watchDeviceRecording(
+    BuildContext context,
+    WidgetRef ref,
+    RegisteredDevice device,
+  ) {
+    if (!DeviceContextAction.record.isVisibleFor(device)) return false;
+    listenScreenRecordingResult(context, ref, device.id);
+    return ref.watch(
+      screenRecordProvider(device.id).select((state) => state.isCapturing),
+    );
+  }
+}
+
+/// 录屏项留在已展开的菜单内，可以看着计时再次点击停止。
+class _DeviceRecordingMenuEntry extends PopupMenuEntry<DeviceContextAction> {
+  const _DeviceRecordingMenuEntry({
+    required this.deviceId,
+    required this.onToggle,
+  });
+
+  final String deviceId;
+  final VoidCallback onToggle;
+
+  @override
+  double get height => 38;
+
+  @override
+  bool represents(DeviceContextAction? value) =>
+      value == DeviceContextAction.record;
+
+  @override
+  State<_DeviceRecordingMenuEntry> createState() =>
+      _DeviceRecordingMenuEntryState();
+}
+
+class _DeviceRecordingMenuEntryState extends State<_DeviceRecordingMenuEntry> {
+  @override
+  Widget build(BuildContext context) => Consumer(
+    builder: (context, ref, _) {
+      final state = ref.watch(screenRecordProvider(widget.deviceId));
+      final online = ref.watch(
+        deviceRegistryProvider.select((devices) => devices.any(
+          (d) => d.id == widget.deviceId && DeviceContextAction.record.isEnabledFor(d),
+        )),
+      );
+      final l10n = context.l10n;
+      final color = state.isCapturing ? Theme.of(context).colorScheme.error : null;
+      final label = switch (state) {
+        ScreenRecordState(isStarting: true) => l10n.t('deviceRecordingStarting'),
+        ScreenRecordState(isStopping: true) => l10n.t('deviceRecordingSaving'),
+        ScreenRecordState(isRecording: true, :final durationSeconds) =>
+          l10n.t('deviceRecordingElapsed').replaceAll('{time}', _formatDuration(durationSeconds)),
+        _ => l10n.t(DeviceContextAction.record.labelKey),
+      };
+      return Tooltip(
+        message: l10n.t(state.isRecording ? 'stopRecord' : 'startRecord'),
+        child: MenuItemButton(
+          key: const Key('deviceMenu-record'),
+          closeOnActivate: false,
+          overflowAxis: Axis.vertical,
+          onPressed: !state.isBusy && (online || state.isRecording)
+              ? widget.onToggle
+              : null,
+          style: MenuItemButton.styleFrom(
+            minimumSize: Size(0, widget.height),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                state.isRecording ? CupertinoIcons.stop_circle_fill : CupertinoIcons.recordingtape,
+                size: 16,
+                color: color,
+              ),
+              const SizedBox(width: 8),
+              Flexible(child: Text(label, style: TextStyle(color: color))),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }

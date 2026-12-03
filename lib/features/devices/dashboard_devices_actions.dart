@@ -128,6 +128,15 @@ extension _DeviceListPanelActions on _DeviceListPanelState {
           ref,
           device.toDiscoveredDevice,
         );
+      case DeviceContextAction.record:
+        // 菜单可一直展开；启动前重新核对目标，离线时仍允许已有会话收尾。
+        final recording = ref.read(screenRecordProvider(device.id));
+        final canStart = ref.read(deviceRegistryProvider).any(
+          (d) => d.id == device.id && action.isEnabledFor(d),
+        );
+        if (!recording.isBusy && (recording.isRecording || canStart)) {
+          await toggleDeviceScreenRecording(context, ref, device.id);
+        }
       case DeviceContextAction.mirror:
         if (airplaySession != null) {
           await openAirPlayMirrorWindow(

@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../providers/app_providers.dart';
+
 import '../../app/settings/app_settings_controller.dart';
+import '../providers/app_providers.dart';
 import 'host_recording_backend.dart';
 
+/// 单台设备的录屏状态。后台自行结束时保留保存路径或错误，供界面反馈。
 class ScreenRecordState {
   const ScreenRecordState({
     required this.isRecording,
@@ -13,6 +16,7 @@ class ScreenRecordState {
     this.isStopping = false,
     this.isStarting = false,
     this.error,
+    this.autoSavedPath,
   });
 
   final bool isRecording;
@@ -20,248 +24,279 @@ class ScreenRecordState {
   final bool isStopping;
   final bool isStarting;
   final String? error;
+  final String? autoSavedPath;
+
+  bool get isBusy => isStarting || isStopping;
+  bool get isActive => isRecording || isBusy;
+  bool get isCapturing => isRecording && !isStopping;
 
   ScreenRecordState copyWith({
     bool? isRecording,
     int? durationSeconds,
     bool? isStopping,
-  }) {
-    return ScreenRecordState(
-      isRecording: isRecording ?? this.isRecording,
-      durationSeconds: durationSeconds ?? this.durationSeconds,
-      isStopping: isStopping ?? this.isStopping,
-      isStarting: isStarting,
-      error: error,
-    );
-  }
+  }) => ScreenRecordState(
+    isRecording: isRecording ?? this.isRecording,
+    durationSeconds: durationSeconds ?? this.durationSeconds,
+    isStopping: isStopping ?? this.isStopping,
+    isStarting: isStarting,
+    error: error,
+    autoSavedPath: autoSavedPath,
+  );
 }
 
+/// 独立于设备卡片、菜单和页面的录屏会话，按设备 ID 管理启停与本地保存。
 class ScreenRecordNotifier extends Notifier<ScreenRecordState> {
   ScreenRecordNotifier(this.deviceId);
 
   final String deviceId;
+  static const _idle = ScreenRecordState(
+    isRecording: false,
+    durationSeconds: 0,
+  );
   Timer? _timer;
   Process? _process;
   HostRecordingBackend? _hostRecording;
-  bool _isHostRecording = false;
-  bool _isHarmonyRecording = false;
-  String? _localRecordPath;
-  String? _harmonyRecordFileName;
+  void Function()? _cancelSource;
+  late String _localPath;
+  String? _harmonyFileName;
+  String? _adbRemotePath;
 
   @override
   ScreenRecordState build() {
     ref.onDispose(() {
       _timer?.cancel();
-      final host = _hostRecording;
-      host?.cancel();
-      if (host != null) unawaited(host.stop().catchError((Object _) {}));
-      if (_isHarmonyRecording) {
-        unawaited(ref.read(hdcServiceProvider).stopScreenRecord(deviceId));
-      } else if (_process != null) {
-        if (!_isHostRecording) {
-          ref.read(adbServiceProvider).stopScreenRecord(deviceId);
-        }
-        _process?.kill();
-      }
+      _cancelSource?.call();
     });
-    return const ScreenRecordState(isRecording: false, durationSeconds: 0);
+    return _idle;
   }
 
   Future<void> start({int? displayId}) async {
-    if (state.isRecording || state.isStarting || state.isStopping) return;
-    state = const ScreenRecordState(isRecording: false, durationSeconds: 0, isStarting: true);
-
+    if (state.isActive) return;
+    state = const ScreenRecordState(
+      isRecording: false,
+      durationSeconds: 0,
+      isStarting: true,
+    );
     try {
       final settings = ref.read(appSettingsProvider);
-      // 0. Check if device supports screenrecord
       final isHarmony = ref
           .read(deviceRegistryProvider)
           .any((device) => device.id == deviceId && device.isHarmony);
+      _localPath = ref
+          .read(hostPlatformServiceProvider)
+          .generateRecordPath(settings.screenshotSavePath, deviceId);
+      await File(_localPath).parent.create(recursive: true);
+      if (!ref.mounted) return;
+
+      final timestamp = DateTime.now().microsecondsSinceEpoch;
       if (isHarmony) {
-        final timestamp = DateTime.now().millisecondsSinceEpoch;
-        _harmonyRecordFileName = 'anydeck_record_$timestamp.mp4';
-        final hostPlatform = ref.read(hostPlatformServiceProvider);
-        _localRecordPath = hostPlatform.generateRecordPath(
-          settings.screenshotSavePath,
-          deviceId,
-        );
-        await File(_localRecordPath!).parent.create(recursive: true);
-        final result = await ref
-            .read(hdcServiceProvider)
-            .startScreenRecord(deviceId, _harmonyRecordFileName!);
-        if (!result.isSuccess) {
-          throw Exception(result.message);
+        final hdc = ref.read(hdcServiceProvider);
+        final name = 'anydeck_record_$timestamp.mp4';
+        final result = await hdc.startScreenRecord(deviceId, name);
+        if (!result.isSuccess) throw Exception(result.message);
+        void cancel() => hdc.stopScreenRecord(deviceId).ignore();
+        if (!ref.mounted) {
+          cancel();
+          return;
         }
-        _isHarmonyRecording = true;
-        _isHostRecording = false;
-      } else if (displayId != null) {
-        // 应用投屏明确录制虚拟副屏，不回退到主屏或 Host scrcpy 录制。
-        _isHostRecording = false;
+        _harmonyFileName = name;
+        _cancelSource = cancel;
       } else {
-        final isSupported = await ref
-            .read(adbServiceProvider)
-            .isScreenRecordSupported(deviceId);
-        if (!ref.mounted) return;
-        _isHostRecording = settings.forceHostRecording || !isSupported;
-      }
-
-      if (!isHarmony && _isHostRecording) {
-        final hostPlatform = ref.read(hostPlatformServiceProvider);
-        _localRecordPath = hostPlatform.generateRecordPath(
-          settings.screenshotSavePath,
-          deviceId,
-        );
-        final file = File(_localRecordPath!);
-        await file.parent.create(recursive: true);
-        if (!ref.mounted) return;
-
-        final host = _hostRecording = ref.read(hostRecordingFactoryProvider)(
-          deviceId, _localRecordPath!,
-        );
-        await host.start();
-        if (!ref.mounted) { await host.stop(); return; }
-        host.exited.then((error) {
-          if (!ref.mounted || _hostRecording != host || state.isStopping) return;
-          _timer?.cancel();
-          _hostRecording = null;
-          unawaited(host.stop().catchError((Object _) {}));
-          state = ScreenRecordState(isRecording: false, durationSeconds: 0, error: error);
-        });
-      } else if (!isHarmony) {
-        // 1. Delete old recording file on device if it exists
-        try {
-          await ref
-              .read(fileManagerServiceProvider)
-              .delete(deviceId, '/sdcard/adb_screenrecord_temp.mp4');
-        } catch (_) {}
-
-        // 2. Start recording
         final adb = ref.read(adbServiceProvider);
-        _process = displayId == null
-            ? await adb.startScreenRecord(
-                deviceId,
-                '/sdcard/adb_screenrecord_temp.mp4',
-              )
-            : await adb.startDisplayScreenRecord(
-                deviceId,
-                '/sdcard/adb_screenrecord_temp.mp4',
-                displayId,
-              );
-      }
-
-      if (_process != null) {
-        final errorBuffer = StringBuffer();
-        _process!.stderr.transform(utf8.decoder).listen((data) {
-          errorBuffer.write(data);
-        });
-
-        bool exitedEarly = false;
-        int? exitCode;
-        _process!.exitCode.then((code) {
-          exitedEarly = true;
-          exitCode = code;
-          if (state.isRecording && !state.isStopping) {
-            _timer?.cancel();
-            _process = null;
-            state = const ScreenRecordState(
-              isRecording: false,
-              durationSeconds: 0,
-            );
-          }
-        });
-
-        // Wait a short time to verify it didn't crash immediately
-        await Future.delayed(const Duration(milliseconds: 600));
-        if (exitedEarly) {
-          _process = null;
-          final err = errorBuffer.toString().trim();
-          throw Exception(
-            err.isNotEmpty ? err : 'Process exited with code $exitCode',
+        // 虚拟副屏始终走设备端录制，避免录到主屏。
+        final useHost =
+            displayId == null &&
+            (settings.forceHostRecording ||
+                !await adb.isScreenRecordSupported(deviceId));
+        if (!ref.mounted) return;
+        if (useHost) {
+          final host = _hostRecording = ref.read(hostRecordingFactoryProvider)(
+            deviceId,
+            _localPath,
           );
+          _cancelSource = () {
+            host.cancel();
+            host.stop().ignore();
+          };
+          await host.start();
+          if (!ref.mounted) return;
+          unawaited(
+            host.exited.then((error) {
+              if (!ref.mounted || _hostRecording != host || state.isStopping) {
+                return;
+              }
+              if (error == null) {
+                unawaited(_finish(automatic: true));
+              } else {
+                host.stop().ignore();
+                _reset(error: error);
+              }
+            }),
+          );
+        } else {
+          // 每次录制使用自己的临时文件，拉取失败后仍可从设备取回原片。
+          final remotePath = '/sdcard/anydeck_screenrecord_$timestamp.mp4';
+          final process = displayId == null
+              ? await adb.startScreenRecord(deviceId, remotePath)
+              : await adb.startDisplayScreenRecord(
+                  deviceId,
+                  remotePath,
+                  displayId,
+                );
+          void cancel() {
+            adb.stopScreenRecord(deviceId, remotePath: remotePath).ignore();
+            process.kill();
+          }
+
+          if (!ref.mounted) {
+            cancel();
+            return;
+          }
+          _adbRemotePath = remotePath;
+          _process = process;
+          _cancelSource = cancel;
+          await _watchAdbStartup(process);
+          if (!ref.mounted) return;
         }
       }
 
       state = const ScreenRecordState(isRecording: true, durationSeconds: 0);
-
-      _timer?.cancel();
       _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        state = state.copyWith(durationSeconds: state.durationSeconds + 1);
-        if (!_isHostRecording && state.durationSeconds >= 180) {
-          // 3 min limit
-          stop(); // Force stop
+        state = state.copyWith(durationSeconds: timer.tick);
+        if (_hostRecording == null && timer.tick >= 180) {
+          unawaited(_finish(automatic: true));
         }
       });
-    } catch (e) {
-      final host = _hostRecording;
-      _hostRecording = null;
-      if (host != null) { try { await host.stop(); } catch (_) {} }
-      _process?.kill();
-      _process = null;
-      _isHarmonyRecording = false;
-      if (!ref.mounted) rethrow;
-      state = const ScreenRecordState(isRecording: false, durationSeconds: 0);
+    } catch (_) {
+      if (ref.mounted) {
+        _cancelSource?.call();
+        _reset();
+      }
       rethrow;
     }
   }
 
-  Future<String?> stop() async {
-    if (!state.isRecording || state.isStopping) return null;
+  /// Android 可能先于本地计时器到达系统时限，正常退出也要拉取视频。
+  Future<void> _watchAdbStartup(Process process) async {
+    unawaited(process.stdout.drain<void>());
+    var message = '';
+    process.stderr.transform(const Utf8Decoder(allowMalformed: true)).listen((
+      text,
+    ) {
+      final tail = message + text;
+      message = tail.length > 4096 ? tail.substring(tail.length - 4096) : tail;
+    });
+    int? exitCode;
+    String exitMessage(int code) => message.trim().isEmpty
+        ? 'screenrecord exited with code $code'
+        : message.trim();
+    unawaited(
+      process.exitCode.then((code) {
+        exitCode = code;
+        if (!ref.mounted || _process != process || !state.isCapturing) return;
+        if (code == 0) {
+          unawaited(_finish(automatic: true, processExited: true));
+        } else {
+          _reset(error: exitMessage(code));
+        }
+      }),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    if (exitCode case final code?) throw StateError(exitMessage(code));
+  }
 
+  /// 等待录屏收尾和文件转存，成功时返回电脑上实际可用的路径。
+  Future<String?> stop() => _finish();
+
+  Future<String?> _finish({
+    bool automatic = false,
+    bool processExited = false,
+  }) async {
+    if (!state.isCapturing) return null;
     state = state.copyWith(isStopping: true);
     _timer?.cancel();
-    _timer = null;
-
+    // 收尾已接管会话，窗口此时销毁也不应再次向设备发送停止指令。
+    _cancelSource = null;
+    String? savedPath;
+    String? error;
     try {
-      if (_isHarmonyRecording) {
-        final hdc = ref.read(hdcServiceProvider);
-        final stopResult = await hdc.stopScreenRecord(deviceId);
-        if (!stopResult.isSuccess) {
-          throw Exception(stopResult.message);
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 500));
-        await hdc.receiveScreenRecord(
-          deviceId,
-          _harmonyRecordFileName!,
-          _localRecordPath!,
-        );
-        return 'local:$_localRecordPath';
-      } else if (_isHostRecording) {
-        final host = _hostRecording;
-        if (host == null) throw StateError('Recording session missing');
+      final host = _hostRecording;
+      if (host != null) {
         await host.stop();
-        return 'local:$_localRecordPath';
       } else {
-        // 1. Send stop command (SIGINT)
-        await ref.read(adbServiceProvider).stopScreenRecord(deviceId);
-
-        // 2. Wait for process exit
-        if (_process != null) {
-          await _process!.exitCode.timeout(
-            const Duration(seconds: 5),
-            onTimeout: () {
-              _process?.kill();
-              return 0;
-            },
-          );
-        }
-        _process = null;
-        return '/sdcard/adb_screenrecord_temp.mp4';
+        await _saveDeviceRecording(processExited: processExited);
       }
+      savedPath = _localPath;
+      return savedPath;
     } catch (e) {
-      _process?.kill();
-      _process = null;
-      rethrow;
+      if (!automatic) rethrow;
+      error = e.toString();
+      return null;
     } finally {
-      _hostRecording = null;
-      _isHarmonyRecording = false;
       if (ref.mounted) {
-        state = const ScreenRecordState(
-          isRecording: false,
-          durationSeconds: 0,
-          isStopping: false,
-        );
+        _reset(autoSavedPath: automatic ? savedPath : null, error: error);
       }
     }
+  }
+
+  /// 先下载到同目录临时文件，成功后才公布 MP4 并删除 Android 设备上的原片。
+  Future<void> _saveDeviceRecording({required bool processExited}) async {
+    final partial = File('$_localPath.part');
+    final destination = _localPath;
+    try {
+      final harmonyName = _harmonyFileName;
+      if (harmonyName != null) {
+        final hdc = ref.read(hdcServiceProvider);
+        final stopped = await hdc.stopScreenRecord(deviceId);
+        if (!stopped.isSuccess) throw Exception(stopped.message);
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        await hdc.receiveScreenRecord(deviceId, harmonyName, partial.path);
+        await partial.rename(destination);
+        return;
+      }
+
+      final files = ref.read(fileManagerServiceProvider);
+      final remotePath = _adbRemotePath!;
+      final process = _process!;
+      if (!processExited) {
+        try {
+          final stopped = await ref
+              .read(adbServiceProvider)
+              .stopScreenRecord(deviceId, remotePath: remotePath);
+          if (!stopped.isSuccess) throw Exception(stopped.message);
+          await process.exitCode.timeout(const Duration(seconds: 5));
+        } catch (_) {
+          process.kill();
+          rethrow;
+        }
+      }
+      final result = await files.pull(deviceId, remotePath, partial.path);
+      if (!result.isSuccess) throw Exception('$remotePath: ${result.message}');
+      await partial.rename(destination);
+      // 文件已经保存；设备拔线导致的临时文件清理失败不影响本地结果。
+      try {
+        await files.delete(deviceId, remotePath);
+      } catch (_) {}
+    } catch (_) {
+      if (await partial.exists()) await partial.delete();
+      rethrow;
+    }
+  }
+
+  void _reset({String? autoSavedPath, String? error}) {
+    _timer?.cancel();
+    _timer = null;
+    _process = null;
+    _hostRecording = null;
+    _cancelSource = null;
+    _adbRemotePath = null;
+    _harmonyFileName = null;
+    state = ScreenRecordState(
+      isRecording: false,
+      durationSeconds: 0,
+      autoSavedPath: autoSavedPath,
+      error: error,
+    );
   }
 }
 

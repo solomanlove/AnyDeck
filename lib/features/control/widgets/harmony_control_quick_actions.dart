@@ -47,7 +47,7 @@ extension _HarmonyControlQuickActions on _HarmonyControlTabState {
         label: Text(context.l10n.t(isRecording ? 'stopRecord' : 'screenRecord')),
         onPressed: isStopping
             ? null
-            : () => toggleMirrorScreenRecording(context, ref, widget.device.id),
+            : () => toggleDeviceScreenRecording(context, ref, widget.device.id),
       ),
     ];
   }

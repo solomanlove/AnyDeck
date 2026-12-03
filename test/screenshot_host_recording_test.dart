@@ -5,6 +5,7 @@ import 'package:any_deck/app/settings/app_settings_controller.dart';
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/core/scrcpy/host_recording_backend.dart';
+import 'package:any_deck/core/scrcpy/screen_record_provider.dart';
 import 'package:any_deck/features/screenshot/controller/screenshot_record_runner.dart';
 import 'package:any_deck/features/screenshot/model/screenshot_state.dart';
 import 'package:flutter/material.dart';
@@ -87,6 +88,19 @@ void main() {
     );
     expect(host.stops, 1);
     expect(find.textContaining('screenrecord_fixture_'), findsOneWidget);
+  });
+
+  testWidgets('截图页提示已有设备录屏并保留原会话', (tester) async {
+    final context = await contextFor(tester);
+    final active = container.read(screenRecordProvider('fixture').notifier);
+    await tester.runAsync(active.start);
+    await container.read(runnerProvider).startRecording(context: context);
+    await tester.pump();
+    expect(find.textContaining('already in progress'), findsOneWidget);
+    expect(host.starts, 1);
+    expect(phases, isEmpty);
+    expect(container.read(screenRecordProvider('fixture')).isCapturing, isTrue);
+    await tester.runAsync(active.stop);
   });
 
   testWidgets('MP4 收尾失败提示错误，不显示成功路径', (tester) async {

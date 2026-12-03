@@ -57,7 +57,7 @@ class _RecordingAdb extends DeviceMenuAdb {
   }) async => process;
 
   @override
-  Future<AdbResult> stopScreenRecord(String deviceId) async {
+  Future<AdbResult> stopScreenRecord(String deviceId, {String? remotePath}) async {
     process.finish();
     return const AdbResult(exitCode: 0, stdout: '', stderr: '');
   }

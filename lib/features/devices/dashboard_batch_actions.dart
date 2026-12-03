@@ -92,10 +92,17 @@ extension _DeviceListPanelBatchActions on _DeviceListPanelState {
     BuildContext context,
     List<RegisteredDevice> devices,
   ) async {
+    final available = devices.where(
+      (device) => !ref.read(screenRecordProvider(device.id)).isActive,
+    ).toList();
+    if (available.isEmpty) {
+      _showSnack(context, context.l10n.t('deviceRecordingAlreadyActive'));
+      return;
+    }
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => _BatchRecordDialog(devices: devices),
+      builder: (ctx) => _BatchRecordDialog(devices: available),
     );
   }
 

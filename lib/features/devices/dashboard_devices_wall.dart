@@ -76,12 +76,14 @@ extension _DeviceWallPanel on _DeviceListPanelState {
               hasAirPlaySession: session != null,
             );
         final launch = _watchWorkspaceEmulatorLaunch(context, ref, device);
+        final isRecording = _watchDeviceRecording(context, ref, device);
         final (actionKey, actionIcon) = _workspaceActionAppearance(device, launch);
         return Builder(
           builder: (cardContext) => DeviceWallCard(
             key: ValueKey('device-wall-${device.id}'),
             name: name,
             tags: DeviceListPresentation.tags(device, context.l10n),
+            isRecording: isRecording,
             systemVersion: device.androidVersion ?? '-',
             statusLabel: _workspaceStatus(context, device, session),
             statusDescription: _workspaceStatus(

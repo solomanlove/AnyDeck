@@ -3,6 +3,7 @@ import '../../../core/providers/modules/registered_device_model.dart';
 /// 设备右键菜单动作与平台能力；不创建连接或执行设备命令。
 enum DeviceContextAction {
   screenshot('screenshot'),
+  record('screenRecord'),
   preview('deviceWorkspacePreview'),
   mirror('screenMirror'),
   overview('deviceInfo', toolSlug: 'overview'),
@@ -22,6 +23,7 @@ enum DeviceContextAction {
   /// 纯 AirPlay 行没有 go-ios UDID，只提供已有投屏窗口入口。
   bool isVisibleFor(RegisteredDevice device) {
     if (device.id.startsWith('airplay-')) return this == mirror;
+    if (this == record) return !device.isIos;
     if (this == share || this == wireless) {
       return !device.isIos &&
           !device.isHarmony &&

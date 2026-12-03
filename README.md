@@ -25,6 +25,7 @@ AnyDeck is a lightweight desktop developer toolbox for Android debugging and scr
 ## ✨ Features
 
 *   **🔌 Device Discovery & Pairing**: Automatically scan and connect via USB or wireless methods (TCP/IP, QR code scanning, and pairing code).
+*   **Device screen recording** — Open an online Android or HarmonyOS device’s actions in the wall or list and select **Record Screen**. The menu shows a red timer and the device shows a **Recording** badge. Select the timer to stop. AnyDeck saves the MP4 to the directory set in **Settings → Storage & cache → File saving**, using Downloads by default.
 *   **📺 Native Screen Mirroring & Low-Latency Control**: Built-in pure Rust engine with Apple VideoToolbox hardware decoding, AudioQueue audio pass-through, and zero-latency touch/keyboard reverse control.
 *   **⚙️ Quick Control Center**: Send text input, emulate hardware key events (Home, Back, Power, volume), toggle Wi-Fi, rotate screen, and inspect current window focus.
 *   **📦 Application Manager**: Drag-and-drop APK files to install. Support app searching (pinyin supported), clearing data, freezing/unfreezing, uninstalling, and exporting/backing up APKs.
