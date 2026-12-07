@@ -12,8 +12,8 @@ protocol VirtualCameraOutput: AnyObject {
 }
 
 final class VirtualCameraSink: VirtualCameraOutput {
-  private var device: CMIODeviceID = 0
-  private var source: CMIOStreamID = 0
+  private(set) var device: CMIODeviceID = 0
+  private(set) var source: CMIOStreamID = 0
   private var sink: CMIOStreamID = 0
   private var connection: VirtualCameraSinkQueue?
 
@@ -99,9 +99,15 @@ final class VirtualCameraSinkQueue {
       return status == noErr ? queue : nil
     }
     // nil 表示注销。有效回调才能取得队列，供帧节奏由协调器控制，回调无需操作帧或访问共享状态。
-    guard let queue = setCallback({ _, _, _ in }), start(device, stream) == noErr else {
+    guard let queue = setCallback({ _, _, _ in }) else {
       _ = setCallback(nil)
       throw VirtualCameraFailure("virtualCameraQueueFailed")
+    }
+    let status = start(device, stream)
+    guard status == noErr else {
+      _ = setCallback(nil)
+      // 本扩展拒绝生产者时 CMIO 返回 unimpErr，此时队列已经注册成功。
+      throw VirtualCameraFailure(status == unimpErr ? "virtualCameraStreamRejected" : "virtualCameraQueueFailed")
     }
     self.queue = queue
     stopStream = { _ = stop(device, stream) }

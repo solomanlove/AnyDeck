@@ -78,7 +78,7 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) for the pinned Flutter, Rust and CocoaPods 
 
 ### macOS permission prompts
 
-Permission handling is available next to each feature. If camera extension installation needs approval, use **Open System Settings** under **Device → Control → Camera → Use as a Mac camera**. For login item approval, use the same action next to **Settings → General → Launch at startup**. Return to AnyDeck to refresh the status. Camera extension activation still requires a build signed for that capability.
+On macOS, go to **Settings → Computer extensions** to install or update the phone camera extension. Select an Android phone and lens, enable **Share with Mac apps**, then choose **AnyDeck Camera** in Tencent Meeting or another video app. Sharing requires an AnyDeck build signed by the same team as the extension. Select **Open System Settings** if macOS requests approval. The same page lets you capture, monitor and mute the phone microphone locally. Leaving the page stops microphone capture. Login item approval is under **Settings → General → Launch at startup**.
 
 ### macOS 自动发布
 

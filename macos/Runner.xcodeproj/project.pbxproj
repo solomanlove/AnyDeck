@@ -734,7 +734,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.github.anydeck.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/adb_manage.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/adb_manage";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AnyDeck.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AnyDeck";
 			};
 			name = Debug;
 		};
@@ -749,7 +749,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.github.anydeck.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/adb_manage.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/adb_manage";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AnyDeck.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AnyDeck";
 			};
 			name = Release;
 		};
@@ -764,7 +764,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.github.anydeck.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/adb_manage.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/adb_manage";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AnyDeck.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AnyDeck";
 			};
 			name = Profile;
 		};
@@ -1020,7 +1020,7 @@
 				ANYDECK_CAMERA_ENTITLEMENTS_PREFIX = "";
 				CODE_SIGN_ENTITLEMENTS = "AnyDeckCameraExtension/$(ANYDECK_CAMERA_ENTITLEMENTS_PREFIX)Extension.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AnyDeckCameraExtension/Info.plist;
@@ -1045,7 +1045,7 @@
 				ANYDECK_CAMERA_ENTITLEMENTS_PREFIX = "";
 				CODE_SIGN_ENTITLEMENTS = "AnyDeckCameraExtension/$(ANYDECK_CAMERA_ENTITLEMENTS_PREFIX)Extension.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AnyDeckCameraExtension/Info.plist;
@@ -1070,7 +1070,7 @@
 				ANYDECK_CAMERA_ENTITLEMENTS_PREFIX = "";
 				CODE_SIGN_ENTITLEMENTS = "AnyDeckCameraExtension/$(ANYDECK_CAMERA_ENTITLEMENTS_PREFIX)Extension.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AnyDeckCameraExtension/Info.plist;

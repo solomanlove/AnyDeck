@@ -10,9 +10,7 @@ import '../controller/camera_preview_controller.dart';
 import '../../../core/scrcpy/device_capture_compatibility.dart';
 import '../../../core/scrcpy/scrcpy_camera_options.dart';
 import 'capture_compatibility_view.dart';
-import 'microphone_controls.dart';
 import '../../../core/virtual_camera/virtual_camera_controller.dart';
-import '../../control/widgets/virtual_camera_controls.dart';
 
 part 'camera_photo_button.dart';
 
@@ -122,10 +120,8 @@ class CameraPreviewView extends ConsumerWidget {
                   if (state.busy) const LinearProgressIndicator(),
                   if (state.messageKey != null)
                     Text(context.l10n.t(state.messageKey!)),
-                  MicrophoneControls(deviceId: deviceId),
                   if (virtualOwnsCamera)
                     Text(context.l10n.t('virtualCameraPreviewPaused')),
-                  VirtualCameraControls(deviceId: deviceId),
                 ],
               ),
             ),

@@ -49,6 +49,7 @@ final class VirtualCameraPlugin: NSObject, FlutterPlugin {
       DispatchQueue.main.async {
         var status = snapshot
         status["supported"] = true
+        status["hostCanShare"] = VirtualCameraActivation.hasTeamSignature
         let installed = snapshot["installed"] as? Bool == true
         status["activation"] = VirtualCameraActivation.resolvedState(Self.activation.state, installed: installed)
         if let error = Self.activation.error { status["error"] = error }
@@ -110,6 +111,9 @@ final class VirtualCameraPlugin: NSObject, FlutterPlugin {
       }
       var configuration: VirtualCameraCoordinator.Configuration?
       if enabled {
+        guard VirtualCameraActivation.hasTeamSignature else {
+          result(FlutterError(code: "virtualCameraHostSigningRequired", message: nil, details: nil)); return
+        }
         guard let adb = args["adbPath"] as? String, let device = args["deviceId"] as? String,
               let jar = args["jarPath"] as? String, let front = args["front"] as? Bool,
               !device.isEmpty, !device.hasPrefix("-"), !device.contains("\0"),

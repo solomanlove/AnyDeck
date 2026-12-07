@@ -117,6 +117,7 @@ import '../core/device_groups/device_groups_controller.dart';
 import 'overview/widget/mirror_quality_presets.dart';
 import 'overview/widget/keyboard_shortcut_settings.dart';
 import 'overview/settings/settings_workspace.dart';
+import 'overview/settings/desktop_extension_settings.dart';
 import 'overview/settings/settings_item.dart';
 import 'overview/settings/tool_path_settings_catalog.dart';
 import 'overview/settings/autostart_setting_control.dart';

@@ -2,6 +2,7 @@
 class VirtualCameraState {
   const VirtualCameraState({
     this.supported = false,
+    this.hostCanShare = true,
     this.installed = false,
     this.activation = 'notInstalled',
     this.enabled = false,
@@ -17,6 +18,7 @@ class VirtualCameraState {
   factory VirtualCameraState.fromMap(Map<Object?, Object?> map) =>
       VirtualCameraState(
         supported: map['supported'] == true,
+        hostCanShare: map['hostCanShare'] != false,
         installed: map['installed'] == true,
         activation: map['activation'] is String
             ? map['activation']! as String
@@ -33,6 +35,7 @@ class VirtualCameraState {
       );
 
   final bool supported;
+  final bool hostCanShare;
   final bool installed;
   final String activation;
   final bool enabled;
@@ -44,12 +47,15 @@ class VirtualCameraState {
   final String? error;
   final bool busy;
 
-  bool get ready => supported && installed && activation == 'ready';
+  bool get ready =>
+      supported && hostCanShare && installed && activation == 'ready';
+  bool get registeredWithoutDevice => !installed && activation == 'registered';
   bool ownsDevice(String id) => enabled && deviceId == id;
 
   VirtualCameraState withOperation({bool busy = false, String? error}) =>
       VirtualCameraState(
         supported: supported,
+        hostCanShare: hostCanShare,
         installed: installed,
         activation: activation,
         enabled: enabled,
@@ -75,6 +81,8 @@ class VirtualCameraState {
         'deviceDisconnected' ||
         'cameraDisconnected' => 'virtualCameraDisconnected',
         'virtualCameraQueueFailed' => 'virtualCameraQueueFailed',
+        'virtualCameraStreamRejected' => 'virtualCameraStreamRejected',
+        'virtualCameraHostSigningRequired' => 'virtualCameraHostSigningRequired',
         'unsupported' => 'virtualCameraUnsupported',
         'virtualCameraPreviewBlocked' => 'virtualCameraPreviewBlocked',
         'settings_open_failed' => 'virtualCameraOpenSettingsFailed',
@@ -84,7 +92,9 @@ class VirtualCameraState {
     if (!supported) return 'virtualCameraUnsupported';
     if (activation == 'needsApproval') return 'virtualCameraNeedsApproval';
     if (activation == 'needsReboot') return 'virtualCameraNeedsReboot';
+    if (registeredWithoutDevice) return 'virtualCameraWaitingForDevice';
     if (!installed) return 'virtualCameraNotInstalled';
+    if (!hostCanShare) return 'virtualCameraHostSigningRequired';
     if (streaming) return 'virtualCameraStreaming';
     if (enabled && clients > 0) return 'virtualCameraStarting';
     if (enabled) return 'virtualCameraWaiting';

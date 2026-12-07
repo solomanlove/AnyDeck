@@ -1,12 +1,17 @@
 import 'dart:async';
 
 import 'package:any_deck/app/l10n/app_localizations.dart';
+import 'package:any_deck/app/widget/app_dropdown.dart';
+import 'package:any_deck/core/adb/discovered_device.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/core/scrcpy/auxiliary_backend.dart';
 import 'package:any_deck/core/scrcpy/device_capture_compatibility.dart';
+import 'package:any_deck/core/virtual_camera/virtual_camera_controller.dart';
 import 'package:any_deck/features/apps/controller/device_auxiliary_controller.dart';
 import 'package:any_deck/features/apps/widgets/camera_preview_view.dart';
 import 'package:any_deck/features/apps/widgets/device_clipboard_view.dart';
+import 'package:any_deck/features/apps/widgets/microphone_controls.dart';
+import 'package:any_deck/features/overview/settings/desktop_extension_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -146,6 +151,68 @@ void main() {
     expect(fake.cancelled, true);
   });
 
+  testWidgets('电脑扩展切换设备或离开页面会释放麦克风，选择设备不会自动采集', (tester) async {
+    final phones = {'A': AuxiliaryFake(), 'B': AuxiliaryFake()};
+    addTearDown(() async {
+      for (final fake in phones.values) {
+        await fake.texts.close();
+      }
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          discoveredDevicesProvider.overrideWith(
+            (_) => Stream.value(const [
+              DiscoveredDevice(id: 'A', status: 'device'),
+              DiscoveredDevice(id: 'B', status: 'device'),
+            ]),
+          ),
+          virtualCameraHostProvider.overrideWithValue(false),
+          captureHostSupportedProvider.overrideWithValue(true),
+          for (final id in phones.keys) ...[
+            deviceOnlineProvider(id).overrideWith((_) => true),
+            captureSdkProvider(id).overrideWith((_) async => 31),
+          ],
+          auxiliaryBackendFactoryProvider.overrideWithValue(
+            (id, _) => phones[id]!,
+          ),
+        ],
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizationsDelegate(),
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: const Scaffold(
+            body: SingleChildScrollView(child: DesktopExtensionSettings()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final id in phones.keys) {
+      await tester.tap(find.byType(AppDropdownFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(id).last);
+      await tester.pumpAndSettle();
+      if (id == 'B') expect(phones['A']!.stops, 1);
+      expect(phones[id]!.starts, 0);
+      await tester.tap(find.text('开启麦克风'));
+      await tester.pumpAndSettle();
+      expect(phones[id]!.starts, 1);
+      await tester.tap(find.text('监听静音'));
+      await tester.pumpAndSettle();
+      expect(phones[id]!.muted, isTrue);
+      expect(phones[id]!.stops, 0);
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    expect(phones['B']!.stops, 1);
+  });
+
   for (final locale in ['zh', 'en']) {
     for (final brightness in Brightness.values) {
       for (final sdk in [29, 30, 31]) {
@@ -173,7 +240,12 @@ void main() {
                   body: SizedBox(
                     width: 620,
                     height: 400,
-                    child: CameraPreviewView(deviceId: 'phone'),
+                    child: Column(
+                      children: [
+                        Expanded(child: CameraPreviewView(deviceId: 'phone')),
+                        MicrophoneControls(deviceId: 'phone'),
+                      ],
+                    ),
                   ),
                 ),
               ),

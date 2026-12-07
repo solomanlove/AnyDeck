@@ -7,7 +7,7 @@ import '../../../core/scrcpy/device_capture_compatibility.dart';
 import '../controller/device_auxiliary_controller.dart';
 import 'capture_compatibility_view.dart';
 
-/// 摄像头页内的独立麦克风控制，不依赖摄像头是否正在预览。
+/// 电脑扩展设置中的手机麦克风采集与本机监听，可独立于摄像头使用。
 /// deviceId 为目标 ADB serial，移除组件后释放音频采集和电脑播放器。
 class MicrophoneControls extends ConsumerWidget {
   const MicrophoneControls({super.key, required this.deviceId});

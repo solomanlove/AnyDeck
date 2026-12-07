@@ -1,10 +1,14 @@
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/l10n/tables/app_l10n_virtual_camera.dart';
+import 'package:any_deck/app/widget/app_dropdown.dart';
+import 'package:any_deck/core/adb/discovered_device.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/core/scrcpy/device_capture_compatibility.dart';
 import 'package:any_deck/core/virtual_camera/virtual_camera_controller.dart';
 import 'package:any_deck/features/apps/widgets/camera_preview_view.dart';
+import 'package:any_deck/features/apps/widgets/microphone_controls.dart';
 import 'package:any_deck/features/control/widgets/virtual_camera_controls.dart';
+import 'package:any_deck/features/overview/settings/desktop_extension_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -23,9 +27,11 @@ void main() {
     String locale = 'zh',
     Brightness brightness = Brightness.light,
     int sdk = 36,
+    List<DiscoveredDevice> devices = const [],
   }) => ProviderScope(
     overrides: [
       virtualCameraHostProvider.overrideWithValue(true),
+      discoveredDevicesProvider.overrideWith((ref) => Stream.value(devices)),
       deviceOnlineProvider('phone').overrideWith((ref) => true),
       captureSdkProvider('phone').overrideWith((ref) async => sdk),
       captureHostSupportedProvider.overrideWithValue(true),
@@ -52,29 +58,143 @@ void main() {
     expect(virtualCameraEn.values.every((text) => text.isNotEmpty), true);
   });
 
-  for (final locale in ['zh', 'en']) {
-    testWidgets('送帧队列失败时显示重开共享的提示 $locale', (tester) async {
-      messenger.setMockMethodCallHandler(channel, (_) async => {
+  testWidgets('无手机时仍可在电脑扩展中安装摄像头，且不会开始采集', (tester) async {
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return {
         'supported': true,
-        'installed': true,
-        'activation': 'ready',
-        'enabled': true,
-        'deviceId': 'phone',
-        'error': 'virtualCameraQueueFailed',
-      });
+        'installed': false,
+        'activation': 'notInstalled',
+      };
+    });
+    await tester.pumpWidget(
+      app(const SingleChildScrollView(child: DesktopExtensionSettings())),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('请连接一台 Android 设备'), findsOneWidget);
+    expect(find.text('手机麦克风'), findsOneWidget);
+    expect(find.byType(MicrophoneControls), findsNothing);
+    await tester.tap(find.text('安装摄像头扩展'));
+    await tester.pumpAndSettle();
+    expect(calls.where((call) => call != 'status'), ['activate']);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('电脑扩展只列出在线 Android，选择后相机和麦克风绑定到同一台手机', (tester) async {
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return {'supported': true, 'installed': true, 'activation': 'ready'};
+    });
+    await tester.pumpWidget(
+      app(
+        const SingleChildScrollView(child: DesktopExtensionSettings()),
+        devices: const [
+          DiscoveredDevice(id: 'phone', status: 'device', model: 'Android A'),
+          DiscoveredDevice(id: 'other', status: 'device', model: 'Android B'),
+          DiscoveredDevice(id: 'off', status: 'offline'),
+          DiscoveredDevice(id: 'ios', status: 'device', isIos: true),
+          DiscoveredDevice(id: 'hdc', status: 'device', isHarmony: true),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<VirtualCameraControls>(find.byType(VirtualCameraControls))
+          .deviceId,
+      isNull,
+    );
+    await tester.tap(find.byType(AppDropdownFormField<String>));
+    await tester.pumpAndSettle();
+    expect(find.text('Android B · other'), findsWidgets);
+    for (final id in ['off', 'ios', 'hdc']) {
+      expect(find.text(id), findsNothing);
+    }
+    await tester.tap(find.text('Android A · phone').last);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<VirtualCameraControls>(find.byType(VirtualCameraControls))
+          .deviceId,
+      'phone',
+    );
+    expect(
+      tester
+          .widget<MicrophoneControls>(find.byType(MicrophoneControls))
+          .deviceId,
+      'phone',
+    );
+    expect(calls.where((call) => call != 'status'), isEmpty);
+    await tester.tap(find.text('更新摄像头扩展'));
+    await tester.pumpAndSettle();
+    expect(calls.where((call) => call != 'status'), ['activate']);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
+  for (final locale in ['zh', 'en']) {
+    testWidgets('无开发团队签名时先解释限制并禁用共享 $locale', (tester) async {
+      messenger.setMockMethodCallHandler(
+        channel,
+        (_) async => {
+          'supported': true,
+          'installed': true,
+          'activation': 'ready',
+          'hostCanShare': false,
+        },
+      );
       await tester.pumpWidget(
         app(const VirtualCameraControls(deviceId: 'phone'), locale: locale),
       );
       await tester.pumpAndSettle();
       final messages = locale == 'zh' ? virtualCameraZh : virtualCameraEn;
-      expect(find.text(messages['virtualCameraQueueFailed']!), findsOneWidget);
-      expect(find.text(messages['virtualCameraFailed']!), findsNothing);
-      final toggle = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
-      expect(toggle.value, isTrue);
-      expect(toggle.onChanged, isNotNull);
+      expect(
+        find.text(messages['virtualCameraHostSigningRequired']!),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
+        isNull,
+      );
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
     });
+
+    for (final error in [
+      'virtualCameraQueueFailed',
+      'virtualCameraStreamRejected',
+    ]) {
+      testWidgets('送帧失败时显示对应错误并允许停止 $error $locale', (tester) async {
+        messenger.setMockMethodCallHandler(
+          channel,
+          (_) async => {
+            'supported': true,
+            'installed': true,
+            'activation': 'ready',
+            'enabled': true,
+            'deviceId': 'phone',
+            'error': error,
+          },
+        );
+        await tester.pumpWidget(
+          app(const VirtualCameraControls(deviceId: 'phone'), locale: locale),
+        );
+        await tester.pumpAndSettle();
+        final messages = locale == 'zh' ? virtualCameraZh : virtualCameraEn;
+        expect(find.text(messages[error]!), findsOneWidget);
+        expect(find.text(messages['virtualCameraFailed']!), findsNothing);
+        final toggle = tester.widget<SwitchListTile>(
+          find.byType(SwitchListTile),
+        );
+        expect(toggle.value, isTrue);
+        expect(toggle.onChanged, isNotNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      });
+    }
 
     for (final brightness in Brightness.values) {
       testWidgets('扩展安装待批准在功能入口打开设置并等待真实状态 $locale $brightness', (
@@ -188,6 +308,33 @@ void main() {
     }
   }
 
+  testWidgets('扩展已登记但设备尚未发布时可卸载恢复', (tester) async {
+    final calls = <String>[];
+    var activation = 'registered';
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      if (call.method == 'deactivate') activation = 'notInstalled';
+      return {'supported': true, 'installed': false, 'activation': activation};
+    });
+    await tester.pumpWidget(app(const VirtualCameraControls(deviceId: null)));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(virtualCameraZh['virtualCameraWaitingForDevice']!),
+      findsOneWidget,
+    );
+    expect(find.text('安装摄像头扩展'), findsNothing);
+    expect(
+      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
+      isNull,
+    );
+    await tester.tap(find.text('卸载摄像头扩展'));
+    await tester.pumpAndSettle();
+    expect(calls.where((method) => method != 'status'), ['deactivate']);
+    expect(find.text('安装摄像头扩展'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('旧 Android 设备无法开启系统摄像头', (tester) async {
     messenger.setMockMethodCallHandler(
       channel,
@@ -269,6 +416,8 @@ void main() {
       find.widgetWithText(FilledButton, '开始预览'),
     );
     expect(button.onPressed, isNull);
+    expect(find.byType(VirtualCameraControls), findsNothing);
+    expect(find.byType(MicrophoneControls), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
     expect(calls, ['status']);

@@ -259,19 +259,21 @@ struct VirtualCameraHostTests {
       })
     }
 
-    func expectOpenFailure(_ expected: [String]) throws {
+    func expectOpenFailure(_ expected: [String], key: String = "virtualCameraQueueFailed") throws {
       events.removeAll()
       do {
         _ = try connect()
         preconditionFailure("队列或流启动失败时应向界面返回错误")
       } catch let failure as VirtualCameraFailure {
-        precondition(failure.key == "virtualCameraQueueFailed")
+        precondition(failure.key == key)
       }
       precondition(events == expected)
     }
     try expectOpenFailure(["register", "unregister"])
     suppliesQueue = true
     try expectOpenFailure(["register", "start", "unregister"])
+    startStatus = OSStatus(unimpErr)
+    try expectOpenFailure(["register", "start", "unregister"], key: "virtualCameraStreamRejected")
 
     startStatus = noErr
     let sample = try VirtualCameraFrameFormatter().sample(pixel(), time: .zero)

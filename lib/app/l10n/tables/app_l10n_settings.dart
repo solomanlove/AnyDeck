@@ -1,5 +1,10 @@
 /// settings 模块文案表。新增 key 时必须同时补齐 zh/en。
 const settingsZh = {
+  'settingsDesktopExtensions': '电脑扩展',
+  'desktopConnectAndroid': '请连接一台 Android 设备',
+  'desktopSharedCamera': '正在共享的摄像头来自 {device}。',
+  'desktopPhoneMicrophone': '手机麦克风',
+  'desktopMicrophoneLifetime': '在这台 Mac 上监听手机声音。切换设备或离开此页会停止采集。',
   'settingsCoreDependencies': '核心依赖',
   'toolPathKeywords': '核心 依赖 工具 可执行文件 自定义 替换 路径 目录 终端 SDK CLI go-ios core dependency tool executable custom replace path directory terminal',
   'toolPathAutomatic': '自动查找工具',
@@ -246,6 +251,11 @@ const settingsZh = {
 };
 
 const settingsEn = {
+  'settingsDesktopExtensions': 'Computer extensions',
+  'desktopConnectAndroid': 'Connect an Android device',
+  'desktopSharedCamera': 'Currently sharing the camera from {device}.',
+  'desktopPhoneMicrophone': 'Phone microphone',
+  'desktopMicrophoneLifetime': 'Listen to the phone on this Mac. Switching devices or leaving this page stops capture.',
   'settingsCoreDependencies': 'Core dependencies',
   'toolPathKeywords': 'core dependency tool executable custom replace path directory terminal SDK CLI go-ios',
   'toolPathAutomatic': 'Find tool automatically',
