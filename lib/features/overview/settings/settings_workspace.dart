@@ -3,26 +3,30 @@ import 'package:flutter/material.dart';
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/widget/app_dropdown.dart';
 import '../../../app/widget/app_navigation_item.dart';
+import '../../../app/widget/settings_group.dart';
 import '../../widgets/update_notice_dot.dart';
 import '../widget/settings_search_header.dart';
 import 'settings_item.dart';
 
+export '../../../app/widget/settings_group.dart'
+    show SettingsControlRow, SettingsSectionCard;
+
 /// 设置分类导航与全局搜索，不修改设置值。
 ///
-/// items 提供目录和原有控件；cardBuilder 复用现有 Card 外观。
+/// items 提供目录和原有控件；默认以标准设置卡片分组，可用 cardBuilder 替换分组外观。
 /// 可用宽度不足 900px 时改用分类下拉框，各分类保留独立滚动位置。
 class SettingsWorkspace extends StatefulWidget {
   const SettingsWorkspace({
     super.key,
     this.newVersion,
     required this.items,
-    required this.cardBuilder,
+    this.cardBuilder,
   });
 
   /// 有更新时在宽、窄布局的「关于」分类旁显示标记。
   final String? newVersion;
   final List<SettingsItem> items;
-  final Widget Function(String title, List<Widget> children) cardBuilder;
+  final Widget Function(String title, List<Widget> children)? cardBuilder;
 
   @override
   State<SettingsWorkspace> createState() => _SettingsWorkspaceState();
@@ -246,7 +250,11 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
           ))
             Column(children: section.value)
           else
-            widget.cardBuilder(section.key, section.value),
+            widget.cardBuilder?.call(section.key, section.value) ??
+                SettingsSectionCard(
+                  title: section.key,
+                  children: section.value,
+                ),
       ],
     );
     // 核心依赖共用一条生效说明，放在首张卡片上方的留白处。

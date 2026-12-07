@@ -1,8 +1,19 @@
-/// AnyDeck 系统摄像头安装、采集与会议使用状态。
+/// 电脑扩展的设备选择、手机麦克风与系统摄像头文案。
 const virtualCameraZh = {
+  'settingsDesktopExtensions': '电脑扩展',
+  'desktopConnectAndroid': '请连接一台 Android 设备',
+  'desktopSourceDevice': '来源设备',
+  'desktopMicMonitor': '本机监听',
+  'desktopCompatibility': '兼容性说明',
+  'desktopSharedCamera': '正在共享的摄像头来自 {device}。',
+  'desktopPhoneMicrophone': '手机麦克风',
+  'desktopMicrophoneLifetime': '在这台 Mac 上监听手机声音。切换设备或离开此页会停止采集。',
   'virtualCameraTitle': '手机摄像头扩展',
+  'virtualCameraLens': '使用镜头',
+  'virtualCameraExtension': '系统扩展',
+  'virtualCameraSdk': '共享手机镜头需要 Android 12（API 31）或以上。',
   'virtualCameraIntro':
-      '在腾讯会议、Zoom 或 FaceTime 中选择 AnyDeck Camera。会议声音使用该应用选择的麦克风。',
+      '开启后，在腾讯会议、Zoom 或 FaceTime 的视频设置中选择 AnyDeck Camera。',
   'virtualCameraInstall': '安装摄像头扩展',
   'virtualCameraUpdate': '更新摄像头扩展',
   'virtualCameraUninstall': '卸载摄像头扩展',
@@ -22,20 +33,32 @@ const virtualCameraZh = {
   'virtualCameraStreaming': '正在向 Mac 视频应用提供手机画面。',
   'virtualCameraApplicationsRequired': '请将 AnyDeck 放到“应用程序”文件夹后安装扩展。',
   'virtualCameraSigningRequired': '当前构建缺少摄像头扩展所需签名，请使用已签名版本。',
+  'virtualCameraActivationFailed': '系统未能完成扩展操作，请重试并查看 macOS 的批准提示。',
   'virtualCameraSourceFailed': '手机镜头启动失败，请检查连接、摄像头占用和手机权限。',
   'virtualCameraDisconnected': '手机已断开，请重新连接后开启。',
   'virtualCameraQueueFailed': '无法将画面发送到 AnyDeck Camera。请关闭「提供给 Mac 应用」后重新开启。',
   'virtualCameraStreamRejected': '摄像头扩展拒绝接收画面。请使用与扩展同团队签名的 AnyDeck，更新摄像头扩展后重新开启共享。',
-  'virtualCameraHostSigningRequired': '当前 AnyDeck 缺少开发团队签名。请打开与摄像头扩展同团队签名的版本来共享手机画面。',
+  'virtualCameraHostSigningRequired': '当前 AnyDeck 缺少开发团队签名。请打开「应用程序」中与扩展同团队签名的 AnyDeck，再开启共享。',
   'virtualCameraFailed': '系统摄像头暂不可用，请检查扩展批准状态后重试。',
   'virtualCameraPreviewPaused': '此手机正在共享镜头。要恢复本地预览，请在「设置 → 电脑扩展」中停止共享。',
   'virtualCameraPreviewBlocked': '此手机镜头正由其他窗口使用，请停止已有预览或摄像头共享后重试。',
 };
 
 const virtualCameraEn = {
+  'settingsDesktopExtensions': 'Computer extensions',
+  'desktopConnectAndroid': 'Connect an Android device',
+  'desktopSourceDevice': 'Source device',
+  'desktopMicMonitor': 'Listen on this Mac',
+  'desktopCompatibility': 'Compatibility',
+  'desktopSharedCamera': 'Currently sharing the camera from {device}.',
+  'desktopPhoneMicrophone': 'Phone microphone',
+  'desktopMicrophoneLifetime': 'Listen to the phone on this Mac. Switching devices or leaving this page stops capture.',
   'virtualCameraTitle': 'Phone camera extension',
+  'virtualCameraLens': 'Camera lens',
+  'virtualCameraExtension': 'System extension',
+  'virtualCameraSdk': 'Sharing a phone camera requires Android 12 (API 31) or later.',
   'virtualCameraIntro':
-      'Choose AnyDeck Camera in Tencent Meeting, Zoom or FaceTime. Meeting audio uses the microphone selected in that app.',
+      'Turn on sharing, then choose AnyDeck Camera in the video settings of Tencent Meeting, Zoom or FaceTime.',
   'virtualCameraInstall': 'Install camera extension',
   'virtualCameraUpdate': 'Update camera extension',
   'virtualCameraUninstall': 'Uninstall camera extension',
@@ -64,6 +87,8 @@ const virtualCameraEn = {
       'Move AnyDeck to Applications before installing the extension.',
   'virtualCameraSigningRequired':
       'This build lacks the required camera extension signature. Use a signed build.',
+  'virtualCameraActivationFailed':
+      'macOS could not complete the extension request. Try again and check for an approval prompt.',
   'virtualCameraSourceFailed':
       'Could not start the phone camera. Check the connection, camera use and phone permissions.',
   'virtualCameraDisconnected':
@@ -75,7 +100,7 @@ const virtualCameraEn = {
   'virtualCameraStreamRejected':
       'The camera extension declined the video stream. Use an AnyDeck build signed by the same team, update the camera extension, then turn sharing on again.',
   'virtualCameraHostSigningRequired':
-      'This AnyDeck build has no developer team signature. Open a build signed by the same team as the camera extension to share video.',
+      'This AnyDeck build has no developer team signature. Open the copy in Applications signed by the camera extension’s team, then turn on sharing.',
   'virtualCameraPreviewPaused':
       'This phone is sharing its camera. Stop sharing in Settings → Computer extensions to resume the local preview.',
   'virtualCameraPreviewBlocked':

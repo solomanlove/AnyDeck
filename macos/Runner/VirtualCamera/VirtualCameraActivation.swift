@@ -16,11 +16,8 @@ final class VirtualCameraActivation: NSObject, OSSystemExtensionRequestDelegate 
 
   func request(activate: Bool) {
     guard pendingActivation == nil else { return }
-    guard Bundle.main.bundleURL.deletingLastPathComponent().path == "/Applications" else {
-      state = "error"; error = "virtualCameraApplicationsRequired"; return
-    }
-    guard Self.hasInstallEntitlement else {
-      state = "error"; error = "virtualCameraSigningRequired"; return
+    if let blocker = Self.managementBlocker {
+      error = blocker; return
     }
     pendingActivation = activate; error = nil
     let request = activate
@@ -31,6 +28,14 @@ final class VirtualCameraActivation: NSObject, OSSystemExtensionRequestDelegate 
   }
   /// ad-hoc 构建没有开发团队，不能作为新版扩展的视频写入者。
   static let hasTeamSignature = (signingInfo?[kSecCodeInfoTeamIdentifier as String] as? String)?.isEmpty == false
+  /// 扩展管理要求带安装权限且位于应用程序目录，共享视频只需要匹配扩展的团队签名。
+  static var managementBlocker: String? {
+    guard hasTeamSignature, hasInstallEntitlement else { return "virtualCameraSigningRequired" }
+    guard Bundle.main.bundleURL.deletingLastPathComponent().path == "/Applications" else {
+      return "virtualCameraApplicationsRequired"
+    }
+    return nil
+  }
   private static var hasInstallEntitlement: Bool {
     let entitlements = signingInfo?[kSecCodeInfoEntitlementsDict as String] as? [String: Any]
     return entitlements?["com.apple.developer.system-extension.install"] as? Bool == true

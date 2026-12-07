@@ -52,7 +52,8 @@ final class VirtualCameraPlugin: NSObject, FlutterPlugin {
         status["hostCanShare"] = VirtualCameraActivation.hasTeamSignature
         let installed = snapshot["installed"] as? Bool == true
         status["activation"] = VirtualCameraActivation.resolvedState(Self.activation.state, installed: installed)
-        if let error = Self.activation.error { status["error"] = error }
+        status["managementBlocker"] = VirtualCameraActivation.managementBlocker
+        status["activationError"] = Self.activation.error
         Self.updateMenu(status)
         result(status)
       }
@@ -103,6 +104,7 @@ final class VirtualCameraPlugin: NSObject, FlutterPlugin {
       result(nil)
     case "activate": Self.activation.request(activate: true); respond(result)
     case "deactivate":
+      guard VirtualCameraActivation.managementBlocker == nil else { respond(result); return }
       coordinator.workQueue.async { self.coordinator.configure(nil, enabled: false) }
       Self.activation.request(activate: false); respond(result)
     case "configure":

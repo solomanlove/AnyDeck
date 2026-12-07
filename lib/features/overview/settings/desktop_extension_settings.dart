@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/widget/app_dropdown.dart';
+import '../../../app/widget/settings_group.dart';
 import '../../../core/adb/discovered_device.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/virtual_camera/virtual_camera_controller.dart';
@@ -18,12 +19,15 @@ SettingsItem desktopExtensionSettingsItem(BuildContext context) {
     category: SettingsCategory.desktopExtensions,
     section: l10n.t('settingsDesktopExtensions'),
     title: l10n.t('settingsDesktopExtensions'),
+    standalone: true,
     searchLabels: [
       for (final key in const [
         'virtualCameraTitle',
         'desktopPhoneMicrophone',
         'virtualCameraInstall',
         'virtualCameraEnable',
+        'cameraBack',
+        'cameraFront',
         'microphoneStart',
         'microphoneMute',
       ])
@@ -86,40 +90,70 @@ class _DesktopExtensionSettingsState
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 20,
       children: [
-        AppDropdownFormField<String>(
-          key: ValueKey('desktop-extension-device-${deviceId ?? ''}'),
-          initialValue: deviceId,
-          isExpanded: true,
-          decoration: InputDecoration(labelText: l10n.t('selectDevice')),
-          hint: Text(
-            l10n.t(choices.isEmpty ? 'desktopConnectAndroid' : 'selectDevice'),
-          ),
-          items: [
-            for (final entry in choices.entries)
-              DropdownMenuItem(
-                value: entry.key,
-                child: Text(entry.value, overflow: TextOverflow.ellipsis),
+        SettingsSectionCard(
+          title: l10n.t('desktopSourceDevice'),
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: AppDropdownFormField<String>(
+                key: ValueKey('desktop-extension-device-${deviceId ?? ''}'),
+                initialValue: deviceId,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.smartphone_outlined, size: 18),
+                  isDense: true,
+                ),
+                hint: Text(
+                  l10n.t(
+                    choices.isEmpty ? 'desktopConnectAndroid' : 'selectDevice',
+                  ),
+                ),
+                items: [
+                  for (final entry in choices.entries)
+                    DropdownMenuItem(
+                      value: entry.key,
+                      child: Text(entry.value, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: choices.isEmpty
+                    ? null
+                    : (value) => setState(() => _selection = value),
+              ),
+            ),
+            if (sharing != null && sharing != deviceId)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                child: Text(
+                  l10n
+                      .t('desktopSharedCamera')
+                      .replaceAll('{device}', choices[sharing] ?? sharing),
+                ),
               ),
           ],
-          onChanged: choices.isEmpty
-              ? null
-              : (value) => setState(() => _selection = value),
         ),
-        if (sharing != null && sharing != deviceId)
-          Text(
-            l10n
-                .t('desktopSharedCamera')
-                .replaceAll('{device}', choices[sharing] ?? sharing),
-          ),
         VirtualCameraControls(key: ValueKey(deviceId), deviceId: deviceId),
-        const Divider(),
-        Text(
-          l10n.t('desktopPhoneMicrophone'),
-          style: Theme.of(context).textTheme.titleSmall,
+        SettingsSectionCard(
+          title: l10n.t('desktopPhoneMicrophone'),
+          children: [
+            if (deviceId != null)
+              MicrophoneControls(deviceId: deviceId)
+            else
+              SettingsControlRow(
+                label: l10n.t('desktopMicMonitor'),
+                subtitle: l10n.t('desktopMicrophoneLifetime'),
+                child: FilledButton.tonalIcon(
+                  onPressed: null,
+                  icon: const Icon(Icons.mic_outlined),
+                  label: Text(l10n.t('microphoneStart')),
+                ),
+              ),
+          ],
         ),
-        Text(l10n.t('desktopMicrophoneLifetime')),
-        if (deviceId != null) MicrophoneControls(deviceId: deviceId),
       ],
     );
   }

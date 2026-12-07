@@ -16,8 +16,6 @@ class _SettingsTab extends ConsumerWidget {
         if (Platform.isMacOS) desktopExtensionSettingsItem(context),
         ...buildToolPathSettingsItems(context),
       ],
-      cardBuilder: (title, children) =>
-          _buildSectionCard(context, title: title, children: children),
     );
   }
 }

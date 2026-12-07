@@ -31,6 +31,9 @@ void main() {
   }) => ProviderScope(
     overrides: [
       virtualCameraHostProvider.overrideWithValue(true),
+      virtualCameraPathsProvider.overrideWith(
+        (_) async => {'adbPath': '/test/adb', 'jarPath': '/test/server.jar'},
+      ),
       discoveredDevicesProvider.overrideWith((ref) => Stream.value(devices)),
       deviceOnlineProvider('phone').overrideWith((ref) => true),
       captureSdkProvider('phone').overrideWith((ref) async => sdk),
@@ -84,9 +87,21 @@ void main() {
 
   testWidgets('电脑扩展只列出在线 Android，选择后相机和麦克风绑定到同一台手机', (tester) async {
     final calls = <String>[];
+    final lenses = <bool>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call.method);
-      return {'supported': true, 'installed': true, 'activation': 'ready'};
+      if (call.method == 'configure') {
+        expect(call.arguments['deviceId'], 'phone');
+        lenses.add(call.arguments['front'] as bool);
+      }
+      return {
+        'supported': true,
+        'installed': true,
+        'activation': 'ready',
+        'enabled': lenses.isNotEmpty,
+        'deviceId': 'phone',
+        'front': lenses.lastOrNull,
+      };
     });
     await tester.pumpWidget(
       app(
@@ -131,6 +146,19 @@ void main() {
     await tester.tap(find.text('更新摄像头扩展'));
     await tester.pumpAndSettle();
     expect(calls.where((call) => call != 'status'), ['activate']);
+    await tester.ensureVisible(find.text('前置镜头'));
+    await tester.tap(find.text('前置镜头'));
+    await tester.pumpAndSettle();
+    expect(lenses, isEmpty);
+    final toggle = find.byKey(const ValueKey('virtual-camera-enable'));
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(lenses, [true]);
+    await tester.ensureVisible(find.text('后置镜头'));
+    await tester.tap(find.text('后置镜头'));
+    await tester.pumpAndSettle();
+    expect(lenses, [true, false]);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });
@@ -144,6 +172,8 @@ void main() {
           'installed': true,
           'activation': 'ready',
           'hostCanShare': false,
+          'managementBlocker': 'virtualCameraSigningRequired',
+          'activationError': 'virtualCameraApplicationsRequired',
         },
       );
       await tester.pumpWidget(
@@ -151,6 +181,19 @@ void main() {
       );
       await tester.pumpAndSettle();
       final messages = locale == 'zh' ? virtualCameraZh : virtualCameraEn;
+      final text = AppLocalizations(Locale(locale));
+      expect(find.text(text.t('cameraBack')), findsOneWidget);
+      expect(find.text(text.t('cameraFront')), findsOneWidget);
+      expect(
+        find.text(messages['virtualCameraApplicationsRequired']!),
+        findsNothing,
+      );
+      expect(find.text(messages['virtualCameraUpdate']!), findsNothing);
+      expect(find.text(messages['virtualCameraUninstall']!), findsNothing);
+      final lens = find.byKey(const ValueKey('virtual-camera-lens'));
+      await tester.tap(find.text(text.t('cameraFront')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<SegmentedButton<bool>>(lens).selected, {true});
       expect(
         find.text(messages['virtualCameraHostSigningRequired']!),
         findsOneWidget,
@@ -227,6 +270,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         final text = AppLocalizations(Locale(locale));
+        await tester.ensureVisible(find.text(text.t('virtualCameraInstall')));
         await tester.tap(find.text(text.t('virtualCameraInstall')));
         await tester.pumpAndSettle();
         expect(find.text(text.t('virtualCameraInstall')), findsNothing);
