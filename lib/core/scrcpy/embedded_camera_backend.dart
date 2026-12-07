@@ -50,23 +50,38 @@ abstract class CameraBackend {
 }
 
 final cameraBackendFactoryProvider =
-    Provider<CameraBackend Function(String, bool)>((ref) {
-      final service = ref.watch(embeddedScrcpyServiceProvider);
-      final adb = ref.watch(adbServiceProvider);
-      return (deviceId, front) => RustCameraBackend(
-        RustDeviceSession(
-          adb: adb.executable,
-          deviceId: deviceId,
-          resolveJar: service.extractScrcpyServerJar,
-          kind: front ? 3 : 0,
-        ),
-      );
-    });
+    Provider<CameraBackend Function(String, bool)>(
+      (ref) => _cameraFactory(ref, systemFormat: false),
+    );
+
+/// 电脑扩展的私下预览使用同一采集后端，在原生层套用系统输出格式。
+final privateCameraBackendFactoryProvider =
+    Provider<CameraBackend Function(String, bool)>(
+      (ref) => _cameraFactory(ref, systemFormat: true),
+    );
+
+CameraBackend Function(String, bool) _cameraFactory(
+  Ref ref, {
+  required bool systemFormat,
+}) {
+  final service = ref.watch(embeddedScrcpyServiceProvider);
+  final adb = ref.watch(adbServiceProvider);
+  return (deviceId, front) => RustCameraBackend(
+    RustDeviceSession(
+      adb: adb.executable,
+      deviceId: deviceId,
+      resolveJar: service.extractScrcpyServerJar,
+      kind: front ? 3 : 0,
+    ),
+    systemFormat: systemFormat,
+  );
+}
 
 /// 摄像头控制/ADB/解码在 Rust，Swift 仅为 Flutter 注册 CVPixelBuffer Texture。
 class RustCameraBackend implements CameraBackend {
-  RustCameraBackend(this.session);
+  RustCameraBackend(this.session, {this.systemFormat = false});
   final RustDeviceSession session;
+  final bool systemFormat;
   static const _virtualCamera = MethodChannel('anydeck/virtual_camera');
   int? _texture;
   int? _previewLease;
@@ -85,9 +100,10 @@ class RustCameraBackend implements CameraBackend {
     if (_cancelled) throw const CameraPreviewException('cameraStopped');
     await session.start();
     if (_cancelled) throw const CameraPreviewException('cameraStopped');
-    final registering = _textures.invokeMethod<int>('register', {
-      'handle': session.handle,
-    });
+    final registering = _textures.invokeMethod<int>(
+      systemFormat ? 'registerCameraOutput' : 'register',
+      {'handle': session.handle},
+    );
     unawaited(
       registering
           .then((texture) async {
@@ -107,12 +123,18 @@ class RustCameraBackend implements CameraBackend {
   }
 
   @override
-  Future<Map<String, int>?> videoSize() async => session.videoSize();
+  Future<Map<String, int>?> videoSize() async {
+    if (!systemFormat) return session.videoSize();
+    return _textures.invokeMapMethod<String, int>('cameraOutputSize', {
+      'textureId': _texture,
+    });
+  }
 
   Future<void> _acquirePreview() async {
     var abandoned = false;
     final acquiring = _virtualCamera.invokeMethod<int>('acquirePreview', {
       'deviceId': session.deviceId,
+      if (systemFormat) 'exclusive': true,
     });
     unawaited(acquiring.then((token) async {
       if (abandoned && token != null) await _releasePreview(token);
@@ -125,6 +147,9 @@ class RustCameraBackend implements CameraBackend {
         });
     } on MissingPluginException {
       // 兼容尚未接入此原生插件的旧构建和假通道测试。
+      if (systemFormat) {
+        throw const CameraPreviewException('virtualCameraPreviewUnavailable');
+      }
     } on PlatformException {
       throw const CameraPreviewException('virtualCameraPreviewBlocked');
     }

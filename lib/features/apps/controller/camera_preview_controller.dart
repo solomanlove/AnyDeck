@@ -11,6 +11,12 @@ final cameraPreviewProvider = NotifierProvider.autoDispose
       CameraPreviewController.new,
     );
 
+/// 设置页独立持有私下取景的生命周期，关闭时只回收本页的手机镜头。
+final privateSettingsCameraProvider = NotifierProvider.autoDispose
+    .family<CameraPreviewController, CameraPreviewState, String>(
+      (deviceId) => CameraPreviewController(deviceId, systemFormat: true),
+    );
+
 /// 摄像头预览模式：后置、前置、前后双摄
 enum CameraPreviewMode {
   back,
@@ -66,11 +72,13 @@ class CameraPreviewState {
 
 /// 手动预览的生命周期：停止、断线、切页和销毁均取消当前独立会话。
 class CameraPreviewController extends Notifier<CameraPreviewState> {
-  CameraPreviewController(this.deviceId);
+  CameraPreviewController(this.deviceId, {this.systemFormat = false});
   final String deviceId;
+  final bool systemFormat;
   CameraBackend? _backend;
   CameraBackend? _frontBackend;
   Timer? _sizeTimer;
+  Future<void>? _stopping;
   int _revision = 0;
 
   @override
@@ -130,7 +138,10 @@ class CameraPreviewController extends Notifier<CameraPreviewState> {
   Future<void> _startSingle(int revision, CameraPreviewMode mode) async {
     final front = mode == CameraPreviewMode.front;
     try {
-      final backend = ref.read(cameraBackendFactoryProvider)(deviceId, front);
+      final factory = ref.read(
+        systemFormat ? privateCameraBackendFactoryProvider : cameraBackendFactoryProvider,
+      );
+      final backend = factory(deviceId, front);
       _backend = backend;
       final texture = await backend.start();
       if (!_current(revision)) {
@@ -163,6 +174,8 @@ class CameraPreviewController extends Notifier<CameraPreviewState> {
           final width = size?['width'] ?? 0;
           final height = size?['height'] ?? 0;
           if (width > 0 && height > 0) {
+            // 系统输出的画幅固定，私下预览拿到首帧后即可停止轮询尺寸。
+            if (systemFormat) _sizeTimer?.cancel();
             if (state.busy || width != state.width || height != state.height) {
               state = CameraPreviewState(
                 mode: mode,
@@ -315,8 +328,13 @@ class CameraPreviewController extends Notifier<CameraPreviewState> {
     }
   }
 
-  Future<void> stop([String message = 'cameraStopped']) async {
-    if (state.messageKey == 'cameraStopping') return;
+  /// 多个调用等待同一次释放，切镜头或开启共享时不会提前交出还在停止的设备。
+  Future<void> stop([String message = 'cameraStopped']) =>
+      _stopping ??= _stop(message).whenComplete(() {
+        _stopping = null;
+      });
+
+  Future<void> _stop(String message) async {
     final revision = ++_revision;
     _sizeTimer?.cancel();
     _sizeTimer = null;

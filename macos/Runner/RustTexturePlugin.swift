@@ -12,6 +12,7 @@ final class RustTexturePlugin: NSObject, FlutterPlugin {
   private let registrar: FlutterPluginRegistrar
   private var tracked = Set<UInt64>()
   private var textures: [Int64: RustPixelTexture] = [:]
+  private var privatePreviews: [Int64: VirtualCameraPrivateFrameRenderer] = [:]
   private var recorders: [UInt64: AirplayTextureRecorder] = [:]
   private var closing = false
   private lazy var photoQueue = DispatchQueue(label: "com.github.anydeck.camera-photo", qos: .userInitiated)
@@ -154,7 +155,7 @@ final class RustTexturePlugin: NSObject, FlutterPlugin {
           result(path)
         }
       }
-    } else if call.method == "register" {
+    } else if call.method == "register" || call.method == "registerCameraOutput" {
       guard let handle else {
         NSLog("[RustTexturePlugin] register called with missing/invalid handle: \(String(describing: arguments))")
         result(FlutterError(code: "INVALID_ARGUMENT", message: "Missing or invalid handle", details: nil))
@@ -166,17 +167,35 @@ final class RustTexturePlugin: NSObject, FlutterPlugin {
         return
       }
       let texture = RustPixelTexture(handle: handle, copy: copyPixel)
-      let id = registry.register(texture)
+      let id: Int64
+      if call.method == "registerCameraOutput" {
+        do {
+          let preview = try VirtualCameraPrivateFrameRenderer()
+          id = registry.register(preview.texture)
+          preview.texture.onFrame = { [weak self] in self?.registry.textureFrameAvailable(id) }
+          privatePreviews[id] = preview
+        } catch {
+          result(FlutterError(code: "virtualCameraPreviewUnavailable", message: nil, details: nil)); return
+        }
+      } else {
+        id = registry.register(texture)
+      }
       textures[id] = texture
       NSLog("[RustTexturePlugin] Registered texture id=\(id) for handle=\(handle)")
       // 注册后立即触发一帧通知，加速首帧渲染呈现
-      registry.textureFrameAvailable(id)
+      notifyFrame(id, texture)
       reconcileTimer()
       result(id)
+    } else if call.method == "cameraOutputSize" {
+      guard let id = textureId, let pixel = privatePreviews[id]?.texture.copyPixelBuffer()?.takeRetainedValue() else {
+        result(nil); return
+      }
+      result(["width": CVPixelBufferGetWidth(pixel), "height": CVPixelBufferGetHeight(pixel)])
     } else if call.method == "unregister" {
       if let id = textureId {
         frameGates.removeValue(forKey: id)
         if let texture = textures.removeValue(forKey: id) {
+          privatePreviews.removeValue(forKey: id)?.texture.close()
           registry.unregisterTexture(id)
           if !textures.values.contains(where: { $0.handle == texture.handle }) {
             finishRecording(recorders.removeValue(forKey: texture.handle))
@@ -220,6 +239,13 @@ final class RustTexturePlugin: NSObject, FlutterPlugin {
     return window.isVisible && !window.isMiniaturized && window.occlusionState.contains(.visible)
   }
 
+  /// 私下预览由格式化纹理在转换完成后通知 Flutter，其余纹理照常发布原帧。
+  private func notifyFrame(_ id: Int64, _ texture: RustPixelTexture) {
+    if let preview = privatePreviews[id] {
+      preview.submit(texture.copyPixelBuffer)
+    } else { registry.textureFrameAvailable(id) }
+  }
+
   /// 停帧只读帧计数，不通知 Raster；隐藏且没有录制时完全停止定时唤醒。
   private func reconcileTimer() {
     let visible = windowVisible
@@ -235,7 +261,7 @@ final class RustTexturePlugin: NSObject, FlutterPlugin {
       for (id, texture) in self.textures {
         let count = self.frameCount?(texture.handle)
         if self.frameGates[id, default: TextureFrameGate()].shouldNotify(count, visible: self.windowVisible) {
-          self.registry.textureFrameAvailable(id)
+          self.notifyFrame(id, texture)
         }
         // 录制单独按时间采样，静止画面也保留正确的视频时长。
         self.recorders[texture.handle]?.append(texture: texture)
@@ -270,6 +296,8 @@ final class RustTexturePlugin: NSObject, FlutterPlugin {
     frameGates.removeAll()
     for recorder in recorders.values { finishRecording(recorder) }
     recorders.removeAll()
+    for preview in privatePreviews.values { preview.texture.close() }
+    privatePreviews.removeAll()
     for id in textures.keys { registry.unregisterTexture(id) }
     for handle in tracked { releaseSession?(handle) }
     tracked.removeAll()

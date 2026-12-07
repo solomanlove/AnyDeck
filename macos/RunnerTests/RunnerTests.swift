@@ -5,6 +5,133 @@ import XCTest
 
 /// 使用明确指定的签名和视频来源验证系统扩展。真机用例仅在使用者单独启用后运行。
 final class RunnerTests: XCTestCase {
+  /// 在未打开系统读写端时检查私下纹理的完整画面、四角方向和留边。
+  func testPrivateSettingsPreviewFitsCompleteImage() throws {
+    for (width, height) in [(360, 640), (1280, 540), (1280, 720)] {
+      let input = try quadrantFrame(width, height)
+      let image = try privatePreview(input)
+      XCTAssertEqual(CVPixelBufferGetWidth(image), 1280)
+      XCTAssertEqual(CVPixelBufferGetHeight(image), 720)
+      XCTAssertNotNil(CVPixelBufferGetIOSurface(image))
+      let scale = min(1280.0 / Double(width), 720.0 / Double(height))
+      let w = Int(Double(width) * scale), h = Int(Double(height) * scale)
+      for (index, color) in quadrantColors.enumerated() {
+        let x = (1280 - w) / 2 + w * (index % 2 == 0 ? 1 : 3) / 4
+        let y = (720 - h) / 2 + h * (index < 2 ? 1 : 3) / 4
+        XCTAssertEqual(try pixel(image, x, y), color)
+      }
+      if w < 1280 {
+        XCTAssertEqual(try pixel(image, 0, 360), 0xff000000)
+        XCTAssertEqual(try pixel(image, 1279, 360), 0xff000000)
+      }
+      if h < 720 {
+        XCTAssertEqual(try pixel(image, 640, 0), 0xff000000)
+        XCTAssertEqual(try pixel(image, 640, 719), 0xff000000)
+      }
+    }
+  }
+
+  /// 只有系统摄像头空闲时才发送测试图。使用设置页的两个实际读端逐行比对全部像素。
+  func testSettingsPreviewMatchesSystemOutput() throws {
+    try XCTSkipUnless(ProcessInfo.processInfo.environment["ANYDECK_CAMERA_LIVE_TEST"] == "1",
+                      "需显式启用已安装扩展的专项测试")
+    let sink = VirtualCameraSink()
+    guard sink.discover() else { return XCTFail("未发现 AnyDeck Camera") }
+    try XCTSkipUnless(sink.demand() == 0, "摄像头正在被其他应用使用")
+    let inputs = try [quadrantFrame(360, 640), quadrantFrame(1280, 540)]
+    let expected = try inputs.map(privatePreview)
+    XCTAssertEqual(sink.demand(), 0, "私下取景不能启动系统读端")
+    let texture = VirtualCameraPreviewTexture(), token = UUID()
+    let secondTexture = VirtualCameraPreviewTexture(), secondToken = UUID()
+    let worker = VirtualCameraCoordinator.shared.workQueue
+    try worker.sync { try VirtualCameraPreviewSource.shared.subscribe(token, onFrame: texture.update) }
+    defer { worker.sync { VirtualCameraPreviewSource.shared.unsubscribe(token) }; texture.close() }
+    try worker.sync { try VirtualCameraPreviewSource.shared.subscribe(secondToken, onFrame: secondTexture.update) }
+    defer { worker.sync { VirtualCameraPreviewSource.shared.unsubscribe(secondToken) }; secondTexture.close() }
+
+    try sink.open()
+    defer { sink.close() }
+    let formatter = try VirtualCameraFrameFormatter()
+    for (index, input) in inputs.enumerated() {
+      let reference = expected[index]
+      let deadline = ProcessInfo.processInfo.systemUptime + 5
+      var matched = false
+      repeat {
+        _ = try sink.write(formatter.sample(input, time: CMClockGetTime(CMClockGetHostTimeClock())))
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 1.0 / 30))
+        if let frame = texture.copyPixelBuffer()?.takeRetainedValue() { matched = samePixels(reference, frame) }
+      } while !matched && ProcessInfo.processInfo.systemUptime < deadline
+      guard matched else { return XCTFail("私下取景与系统扩展逐像素比对失败") }
+      if index == 0 {
+        let second = try XCTUnwrap(worker.sync { secondTexture.copyPixelBuffer()?.takeRetainedValue() })
+        XCTAssertTrue(samePixels(reference, second))
+        // 一个窗口停止取景，另一个窗口仍应收到下一幅测试图和待机帧。
+        worker.sync { VirtualCameraPreviewSource.shared.unsubscribe(secondToken) }
+      }
+      print("AnyDeck settings preview: \(CVPixelBufferGetWidth(input))x\(CVPixelBufferGetHeight(input)) -> 1280x720, all pixels match")
+    }
+    // 写端停止后，设置预览也应同步显示系统的待机帧。
+    sink.close()
+    let deadline = ProcessInfo.processInfo.systemUptime + 4
+    var standby = false
+    repeat {
+      RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05))
+      if let frame = texture.copyPixelBuffer()?.takeRetainedValue() {
+        standby = try pixel(frame, 640, 360) == 0xff202020
+      }
+    } while !standby && ProcessInfo.processInfo.systemUptime < deadline
+    XCTAssertTrue(standby, "设置预览应收到系统待机画面")
+  }
+
+  private let quadrantColors: [UInt32] = [0xffff0000, 0xff00ff00, 0xff0000ff, 0xffffffff]
+
+  private func quadrantFrame(_ width: Int, _ height: Int) throws -> CVPixelBuffer {
+    var result: CVPixelBuffer?
+    XCTAssertEqual(CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA, nil, &result), kCVReturnSuccess)
+    let image = try XCTUnwrap(result)
+    CVPixelBufferLockBaseAddress(image, [])
+    defer { CVPixelBufferUnlockBaseAddress(image, []) }
+    let bytes = try XCTUnwrap(CVPixelBufferGetBaseAddress(image))
+    for y in 0..<height {
+      let row = bytes.advanced(by: CVPixelBufferGetBytesPerRow(image) * y).assumingMemoryBound(to: UInt32.self)
+      let offset = y < height / 2 ? 0 : 2
+      row.initialize(repeating: quadrantColors[offset], count: width / 2)
+      (row + width / 2).initialize(repeating: quadrantColors[offset + 1], count: width - width / 2)
+    }
+    return image
+  }
+
+  private func privatePreview(_ input: CVPixelBuffer) throws -> CVPixelBuffer {
+    let renderer = try VirtualCameraPrivateFrameRenderer()
+    let ready = expectation(description: "私下取景的首帧")
+    renderer.texture.onFrame = { ready.fulfill() }
+    renderer.submit { Unmanaged.passRetained(input) }
+    wait(for: [ready], timeout: 5)
+    defer { renderer.texture.close() }
+    return try XCTUnwrap(renderer.texture.copyPixelBuffer()?.takeRetainedValue())
+  }
+
+  private func pixel(_ image: CVPixelBuffer, _ x: Int, _ y: Int) throws -> UInt32 {
+    CVPixelBufferLockBaseAddress(image, .readOnly)
+    defer { CVPixelBufferUnlockBaseAddress(image, .readOnly) }
+    let bytes = try XCTUnwrap(CVPixelBufferGetBaseAddress(image))
+    return bytes.load(fromByteOffset: y * CVPixelBufferGetBytesPerRow(image) + x * 4, as: UInt32.self)
+  }
+
+  /// 比较可见像素，忽略 CoreVideo 为行对齐预留的字节。
+  private func samePixels(_ a: CVPixelBuffer, _ b: CVPixelBuffer) -> Bool {
+    let width = CVPixelBufferGetWidth(a), height = CVPixelBufferGetHeight(a)
+    guard width == CVPixelBufferGetWidth(b), height == CVPixelBufferGetHeight(b),
+          CVPixelBufferGetPixelFormatType(a) == kCVPixelFormatType_32BGRA,
+          CVPixelBufferGetPixelFormatType(b) == kCVPixelFormatType_32BGRA else { return false }
+    CVPixelBufferLockBaseAddress(a, .readOnly); CVPixelBufferLockBaseAddress(b, .readOnly)
+    defer { CVPixelBufferUnlockBaseAddress(b, .readOnly); CVPixelBufferUnlockBaseAddress(a, .readOnly) }
+    guard let aa = CVPixelBufferGetBaseAddress(a), let bb = CVPixelBufferGetBaseAddress(b) else { return false }
+    for y in 0..<height where memcmp(aa + y * CVPixelBufferGetBytesPerRow(a),
+                                    bb + y * CVPixelBufferGetBytesPerRow(b), width * 4) != 0 { return false }
+    return true
+  }
+
   func testInstalledCameraDeliversChangingFrames() throws {
     try XCTSkipUnless(ProcessInfo.processInfo.environment["ANYDECK_CAMERA_LIVE_TEST"] == "1",
                       "需显式启用已安装扩展的专项测试")

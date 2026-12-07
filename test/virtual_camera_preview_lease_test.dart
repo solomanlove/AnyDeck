@@ -94,6 +94,39 @@ void main() {
     expect(events, isNot(contains('rust.start')));
   });
 
+  test('私下预览独占本机采集，只在系统格式的首帧就绪后报告尺寸', () async {
+    final events = <String>[];
+    messenger.setMockMethodCallHandler(virtual, (call) async {
+      events.add(call.method);
+      if (call.method == 'acquirePreview') {
+        expect(call.arguments, {'deviceId': 'phone', 'exclusive': true});
+        return 42;
+      }
+      expect(call.method, 'releasePreview');
+      return null;
+    });
+    var ready = false;
+    messenger.setMockMethodCallHandler(texture, (call) async {
+      events.add(call.method);
+      if (call.method == 'registerCameraOutput') return 75;
+      expect(call.arguments, {'textureId': 75});
+      if (call.method == 'cameraOutputSize' && ready) {
+        return {'width': 1280, 'height': 720};
+      }
+      return null;
+    });
+    final backend = RustCameraBackend(_Session(events), systemFormat: true);
+    expect(await backend.start(), 75);
+    expect(await backend.videoSize(), isNull);
+    ready = true;
+    expect(await backend.videoSize(), {'width': 1280, 'height': 720});
+    await backend.stop();
+    expect(events, [
+      'acquirePreview', 'rust.start', 'registerCameraOutput', 'cameraOutputSize',
+      'cameraOutputSize', 'rust.cancel', 'unregister', 'rust.stop', 'releasePreview',
+    ]);
+  });
+
   test('取得租约前取消，迟到的租约会释放且不会启动镜头', () async {
     final events = <String>[];
     final acquired = Completer<int>();

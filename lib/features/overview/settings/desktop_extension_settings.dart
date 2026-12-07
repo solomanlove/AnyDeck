@@ -26,6 +26,7 @@ SettingsItem desktopExtensionSettingsItem(BuildContext context) {
         'desktopPhoneMicrophone',
         'virtualCameraInstall',
         'virtualCameraEnable',
+        'virtualCameraPreviewTitle',
         'cameraBack',
         'cameraFront',
         'microphoneStart',

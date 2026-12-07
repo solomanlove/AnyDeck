@@ -7,7 +7,7 @@
 - 宿主门槛：macOS 13+；设备门槛：Android 12 / API 31+，沿用已授权的 ADB 连接。
 - 输出名称：`AnyDeck Camera`。首版格式固定为 1280×720、BGRA、30 fps。
 - 只提供视频；会议软件继续使用其选择的 Mac、耳机或外接麦克风。
-- 当前同一手机的本地摄像头预览与系统摄像头**互斥，没有共享采集会话**。启用共享前停止当前预览；跨 Flutter Engine 的原生租约拦截其它窗口的占用。
+- 独立的手机镜头采集由跨 Flutter Engine 的原生租约管理。设置页的私下预览独占所选手机；开启共享会先释放它，再从系统输出读取画面。多个视频应用可以同时读取已共享的输出。
 - 此功能不依赖屏幕投屏窗口，不会把手机屏幕画面送入会议。
 
 ## 用户入口与生命周期
@@ -15,9 +15,9 @@
 从「应用程序」打开带摄像头扩展安装权限的 AnyDeck，再进入「设置 → 电脑扩展 → 手机摄像头扩展」。系统扩展可在没有连接手机时安装和更新。macOS 在「相机扩展」中列出提交登记的应用名称，其下显示设备名 AnyDeck Camera。
 
 1. 点击安装摄像头扩展，按 macOS 提示批准；等待批准时在当前控件点击「打开系统设置」，不重复提交安装。只有系统实际发现 AnyDeck Camera 后才视为可用，安装请求完成和系统设备就绪分别判断。授权跳转与状态回读见 [macOS 功能入口授权](adb-macos-feature-authorization.md)。
-2. 在「来源设备」选择在线 Android 手机。「使用镜头」并列展示后置和前置。共享关闭时先选镜头，打开「提供给 Mac 应用」后才响应视频应用的请求。共享期间切换镜头会重新配置当前会话。
-3. Zoom、FaceTime 等应用选中 AnyDeck Camera 后，Extension source 的需求属性触发主程序采集。没有消费者时保留已启用状态，停止占用手机镜头。
-4. 离开电脑扩展设置会停止本页的麦克风采集和监听，已启用的系统摄像头继续由原生单例管理。菜单栏提供镜头切换与停止入口。本地预览与拍照位于「设备 → 控制 → 摄像头」。
+2. 在「来源设备」选择在线 Android 手机和前置或后置镜头。共享关闭时点击「开始取景」可私下查看画面，此时只在本机格式化手机帧，不打开系统写端，且无需安装扩展。取景中切换镜头会先归还上一个镜头。
+3. 打开「提供给 Mac 应用」后，已展开的预览切换到 AnyDeck Camera 的实际 source。设置预览和会议应用都能触发手机采集。两者均关闭时，已启用的共享等待下一个读端。会议应用可自行对收到的画面添加镜像或特效。
+4. 关闭取景或离开设置会释放本页的私下采集或系统读端。离开设置也会停止麦克风采集和监听。已启用的共享继续由原生服务管理，菜单栏提供镜头切换与停止入口。设备预览与拍照位于「设备 → 控制 → 摄像头」。
 5. 关闭共享、卸载扩展、退出 AnyDeck、设备或视频流异常时回收会话。最后一个消费者停止后有 2 秒宽限，避免摄像头选择器造成频繁重启。
 
 UI 每秒查询一次原生状态，单次超时 5 秒；查询不执行 ADB 命令。页面销毁会取消查询计时器与等待，但不会发送共享停止命令。迟到查询通过 revision 隔离，不能覆盖用户更新的状态。
@@ -36,13 +36,15 @@ Android scrcpy-server 4.0 摄像头 H.264
 
 | 模块 | 职责 |
 | --- | --- |
-| `lib/core/virtual_camera/` | MethodChannel 状态、启用配置及可取消轮询 |
+| `lib/core/virtual_camera/` | MethodChannel 状态、启用配置、可取消轮询与系统预览纹理租约 |
 | `lib/features/control/widgets/virtual_camera_controls.dart` | 安装、停用、镜头选择与共享开关 |
+| `settings_camera_preview.dart` | 手动打开或关闭取景、模式交接、按原始宽高比显示整帧 |
 | `lib/core/scrcpy/embedded_camera_backend.dart` | 本地预览的 acquire/release 原生租约，阻止跨窗口镜头抢占 |
 | `macos/Runner/VirtualCamera/VirtualCameraPlugin.swift` | 所有 Flutter Engine 的统一入口与退出清理 |
 | `VirtualCameraCoordinator.swift` | 用户启用与下游需求状态机、有限重试、旧会话退出等待 |
 | `VirtualCameraRustSession.swift` | 复用 Rust C ABI 采集、状态、帧数与像素接口 |
 | `VirtualCameraFrameFormatter.swift` | 固定格式转换、等比留黑边、host clock 时间戳 |
+| `VirtualCameraPreviewSource.swift` / `VirtualCameraPreviewTextures.swift` | 同进程共享一个 CMIO 读端，各窗口显示最新系统帧；私下取景复用写端的像素格式化器 |
 | `VirtualCameraSink.swift` | 按设备 UUID 与固定 stream 名称发现 source/sink，读取需求，向有界队列供帧 |
 | `VirtualCameraActivation.swift` / `VirtualCameraMenu.swift` | 系统激活回调与菜单栏操作 |
 | `macos/AnyDeckCameraExtension/` | Provider、Device、source/sink、帧校验和过期帧清理 |
@@ -126,12 +128,15 @@ xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner \
 
 开发签名的 `1.0/3` 扩展通过两轮系统读端测试，每轮依次收到两种指定颜色。2026-12-07 在未入会的腾讯会议视频设置中选择 AnyDeck Camera，已签名的 AnyDeck 宿主从实体手机后置镜头送帧。15 秒内系统读端收到 449 帧，使用者在腾讯会议窗口确认看到了手机实景。测试结束后关闭共享。前置镜头和其他会议应用的实景需独立核验。
 
+设置取景的专项测试使用四角颜色不同的合成图。签名测试宿主将 360×640 和 1280×540 两种输入分别送入私下预览和已安装的系统扩展；两种输入的 1280×720 输出均逐行比较了所有可见像素。关闭写端后，设置读端收到系统待机帧。单独检查了横竖方向、左右镜像、黑边和原尺寸输入。这组验证不使用手机摄像头。
+
 同日将签名版安装到 `/Applications/AnyDeck.app`。系统对旧开发包的同版本更新保留原登记来源。通过系统扩展 API 注销旧登记、从标准位置重新激活后，启用项的来源与所属应用均为标准 AnyDeck。页面分别显示系统登记与视频共享状态。ad-hoc 宿主会提示打开签名版，并隐藏无法执行的管理操作。
 
 初版 Flutter 回归共通过 23 项用例，包含原预览 9 项、系统摄像头状态 4 项、UI/本地化 7 项、跨窗口租约 3 项。覆盖显式启用、交接失败不启动、重复点击、迟到状态隔离、关闭弹窗持续共享、Android 版本门控、中英/明暗/小窗口、租约拒绝及启动取消。定向静态分析无问题。
 
 ```bash
 flutter test --no-pub test/virtual_camera_test.dart \
+  test/settings_camera_preview_test.dart \
   test/virtual_camera_widget_test.dart \
   test/virtual_camera_preview_lease_test.dart test/camera_preview_test.dart
 bash script/test_virtual_camera_native.sh

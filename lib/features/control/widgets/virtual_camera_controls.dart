@@ -9,6 +9,7 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/scrcpy/device_capture_compatibility.dart';
 import '../../../core/virtual_camera/virtual_camera_controller.dart';
 import '../../apps/controller/camera_preview_controller.dart';
+import 'settings_camera_preview.dart';
 
 /// 设置中的系统摄像头入口。deviceId 指定要共享的 Android 设备，未连接时仍可管理扩展。
 /// 用户开启共享后，离开设置页会保留原生服务。
@@ -47,7 +48,13 @@ class _VirtualCameraControlsState extends ConsumerState<VirtualCameraControls> {
         front: facing,
         stopPreview: () async {
           final preview = cameraPreviewProvider(deviceId);
-          if (ref.read(preview.exists)) await ref.read(preview.notifier).stop();
+          final local = privateSettingsCameraProvider(deviceId);
+          await Future.wait([
+            if (ref.read(preview.exists)) ref.read(preview.notifier).stop(),
+            if (ref.read(local.exists) &&
+                (ref.read(local).busy || ref.read(local).textureId != null))
+              ref.read(local.notifier).stop(),
+          ]);
         },
         labels: {
           'title': 'AnyDeck Camera',
@@ -148,7 +155,7 @@ class _VirtualCameraControlsState extends ConsumerState<VirtualCameraControls> {
               ButtonSegment(value: true, label: Text(l10n.t('cameraFront'))),
             ],
             selected: {front},
-            // 未共享时只记住选择，用户开启共享后才会启动对应镜头。
+            // 已打开的私下预览会跟随镜头选择，共享期间直接切换当前系统摄像头。
             onSelectionChanged:
                 online && !state.busy && (!ownsDevice || canEnable)
                 ? (selected) {
@@ -158,6 +165,14 @@ class _VirtualCameraControlsState extends ConsumerState<VirtualCameraControls> {
                   }
                 : null,
           ),
+        ),
+        SettingsCameraPreview(
+          key: ValueKey(deviceId),
+          deviceId: deviceId,
+          front: front,
+          shared: ownsDevice,
+          canStartPrivate: online && (sdk ?? 0) >= 31,
+          sharingBusy: state.busy,
         ),
         SettingsControlRow(
           label: l10n.t('virtualCameraExtension'),

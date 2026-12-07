@@ -48,6 +48,8 @@
 		ACCA00000000000000000204 /* VirtualCameraFrameFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000104 /* VirtualCameraFrameFormatter.swift */; };
 		ACCA00000000000000000205 /* VirtualCameraActivation.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000105 /* VirtualCameraActivation.swift */; };
 		ACCA00000000000000000206 /* VirtualCameraMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000106 /* VirtualCameraMenu.swift */; };
+		ACCA00000000000000000231 /* VirtualCameraPreviewTextures.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000131 /* VirtualCameraPreviewTextures.swift */; };
+		ACCA00000000000000000230 /* VirtualCameraPreviewSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000130 /* VirtualCameraPreviewSource.swift */; };
 		ACCA00000000000000000207 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000107 /* main.swift */; };
 		ACCA00000000000000000208 /* CameraProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000108 /* CameraProvider.swift */; };
 		ACCA00000000000000000209 /* CameraDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000109 /* CameraDevice.swift */; };
@@ -146,6 +148,8 @@
 		ACCA00000000000000000104 /* VirtualCameraFrameFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualCameraFrameFormatter.swift; sourceTree = "<group>"; };
 		ACCA00000000000000000105 /* VirtualCameraActivation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualCameraActivation.swift; sourceTree = "<group>"; };
 		ACCA00000000000000000106 /* VirtualCameraMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualCameraMenu.swift; sourceTree = "<group>"; };
+		ACCA00000000000000000131 /* VirtualCameraPreviewTextures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualCameraPreviewTextures.swift; sourceTree = "<group>"; };
+		ACCA00000000000000000130 /* VirtualCameraPreviewSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualCameraPreviewSource.swift; sourceTree = "<group>"; };
 		ACCA00000000000000000107 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		ACCA00000000000000000108 /* CameraProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraProvider.swift; sourceTree = "<group>"; };
 		ACCA00000000000000000109 /* CameraDevice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraDevice.swift; sourceTree = "<group>"; };
@@ -316,6 +320,8 @@
 				ACCA00000000000000000104,
 				ACCA00000000000000000105,
 				ACCA00000000000000000106,
+				ACCA00000000000000000131,
+				ACCA00000000000000000130,
 			);
 			path = VirtualCamera;
 			sourceTree = "<group>";
@@ -662,6 +668,8 @@
 				ACCA00000000000000000204 /* VirtualCameraFrameFormatter.swift in Sources */,
 				ACCA00000000000000000205 /* VirtualCameraActivation.swift in Sources */,
 				ACCA00000000000000000206 /* VirtualCameraMenu.swift in Sources */,
+				ACCA00000000000000000231 /* VirtualCameraPreviewTextures.swift in Sources */,
+				ACCA00000000000000000230 /* VirtualCameraPreviewSource.swift in Sources */,
 				ACCA0000000000000000020B /* VirtualCameraContract.swift in Sources */,
 				A1D0B1000000000000000001 /* RustTexturePlugin.swift in Sources */,
 				ACFA00000000000000000001 /* CameraPhotoWriter.swift in Sources */,

@@ -60,6 +60,9 @@ final class VirtualCameraCoordinator {
                             jar: configuration.jar, front: front), enabled: enabled)
   }
 
+  /// 所有调用都在 workQueue 上，用于逐帧确认该设置窗口仍在预览所选设备。
+  func isSharing(_ device: String) -> Bool { enabled && configuration?.device == device }
+
   /// 独立 tick 便于测试需求抖动、启动中取消、切镜头与迟到帧，不启动系统摄像头。
   func tick(now: TimeInterval) {
     defer {

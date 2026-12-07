@@ -21,11 +21,12 @@ final class VirtualCameraFrameFormatter {
     }
   }
 
-  func sample(_ input: CVPixelBuffer, time: CMTime) throws -> CMSampleBuffer {
+  /// 私下预览和系统写端使用完全相同的尺寸、色彩转换和等比留边。
+  func image(_ input: CVPixelBuffer) throws -> CVPixelBuffer {
     var pixel = input
     if CVPixelBufferGetWidth(input) != AnyDeckCameraContract.width ||
         CVPixelBufferGetHeight(input) != AnyDeckCameraContract.height ||
-        CVPixelBufferGetPixelFormatType(input) != kCVPixelFormatType_32BGRA {
+        CVPixelBufferGetPixelFormatType(input) != kCVPixelFormatType_32BGRA || CVPixelBufferGetIOSurface(input) == nil {
       var output: CVPixelBuffer?
       let limit = [kCVPixelBufferPoolAllocationThresholdKey as String: 6] as CFDictionary
       guard let pool, CVPixelBufferPoolCreatePixelBufferWithAuxAttributes(nil, pool, limit, &output) == 0,
@@ -42,6 +43,11 @@ final class VirtualCameraFrameFormatter {
                      colorSpace: CGColorSpaceCreateDeviceRGB())
       pixel = output
     }
+    return pixel
+  }
+
+  func sample(_ input: CVPixelBuffer, time: CMTime) throws -> CMSampleBuffer {
+    let pixel = try image(input)
     if format == nil {
       guard CMVideoFormatDescriptionCreateForImageBuffer(allocator: nil, imageBuffer: pixel,
                                                          formatDescriptionOut: &format) == noErr else {

@@ -8,13 +8,16 @@ final class VirtualCameraPlugin: NSObject, FlutterPlugin {
   private static var labels: [String: String] = [:]
   private static var termination: NSObjectProtocol?
   private let coordinator = VirtualCameraCoordinator.shared
+  private let previews: VirtualCameraPreviewTextures
   // lease 与 Engine 关联：不同窗口也无法同时抢占同一台手机的镜头。
-  private static var previewLeases: [Int: String] = [:]
+  private static var previewLeases: [Int: (device: String, exclusive: Bool)] = [:]
   private static var nextLease = 1
   private var leases = Set<Int>()
 
+  private init(_ registrar: FlutterPluginRegistrar) { previews = VirtualCameraPreviewTextures(registrar) }
+
   static func register(with registrar: FlutterPluginRegistrar) {
-    let instance = VirtualCameraPlugin()
+    let instance = VirtualCameraPlugin(registrar)
     let channel = FlutterMethodChannel(name: "anydeck/virtual_camera", binaryMessenger: registrar.messenger)
     registrar.addMethodCallDelegate(instance, channel: channel)
     if termination == nil {
@@ -68,13 +71,15 @@ final class VirtualCameraPlugin: NSObject, FlutterPlugin {
       guard let args = call.arguments as? [String: Any], let device = args["deviceId"] as? String else {
         result(FlutterError(code: "invalid_argument", message: nil, details: nil)); return
       }
+      let exclusive = args["exclusive"] as? Bool == true
       coordinator.workQueue.async {
         let state = self.coordinator.snapshot()
-        if state["enabled"] as? Bool == true && state["deviceId"] as? String == device {
+        let occupied = Self.previewLeases.values.contains { $0.device == device && ($0.exclusive || exclusive) }
+        if occupied || (state["enabled"] as? Bool == true && state["deviceId"] as? String == device) {
           DispatchQueue.main.async { result(FlutterError(code: "virtualCameraPreviewBlocked", message: nil, details: nil)) }
         } else {
           let token = Self.nextLease; Self.nextLease += 1
-          Self.previewLeases[token] = device; self.leases.insert(token)
+          Self.previewLeases[token] = (device, exclusive); self.leases.insert(token)
           DispatchQueue.main.async { result(token) }
         }
       }
@@ -94,6 +99,15 @@ final class VirtualCameraPlugin: NSObject, FlutterPlugin {
     }
     switch call.method {
     case "status": respond(result)
+    case "openOutputPreview":
+      guard let args = call.arguments as? [String: Any], let client = args["client"] as? Int,
+            let device = args["deviceId"] as? String, !device.isEmpty else {
+        result(FlutterError(code: "invalid_argument", message: nil, details: nil)); return
+      }
+      previews.open(client: client, device: device, result: result)
+    case "closeOutputPreview":
+      if let client = (call.arguments as? [String: Any])?["client"] as? Int { previews.close(client) }
+      result(nil)
     case "openSettings":
       let pane: String
       if #available(macOS 15.0, *) { pane = "com.apple.LoginItems-Settings.extension" }
@@ -128,7 +142,7 @@ final class VirtualCameraPlugin: NSObject, FlutterPlugin {
       if let labels = args["labels"] as? [String: String] { Self.labels = labels }
       let selected = configuration
       coordinator.workQueue.async {
-        if enabled, let selected, Self.previewLeases.values.contains(selected.device) {
+        if enabled, let selected, Self.previewLeases.values.contains(where: { $0.device == selected.device }) {
           DispatchQueue.main.async { result(FlutterError(code: "virtualCameraPreviewBlocked", message: nil, details: nil)) }
           return
         }
