@@ -15,8 +15,7 @@ final class VirtualCameraSink: VirtualCameraOutput {
   private var device: CMIODeviceID = 0
   private var source: CMIOStreamID = 0
   private var sink: CMIOStreamID = 0
-  private var queue: CMSimpleQueue?
-  private var fullSince: TimeInterval?
+  private var connection: VirtualCameraSinkQueue?
 
   private func address(_ selector: UInt32) -> CMIOObjectPropertyAddress {
     CMIOObjectPropertyAddress(mSelector: selector, mScope: UInt32(kCMIOObjectPropertyScopeGlobal),
@@ -42,7 +41,7 @@ final class VirtualCameraSink: VirtualCameraOutput {
   }
   func discover() -> Bool {
     // 已打开时保持 queue 与 ID 成对；失效由 write/demand 错误触发关闭并重新发现。
-    if queue != nil { return true }
+    if connection != nil { return true }
     device = 0; source = 0; sink = 0
     for candidate in ids(CMIOObjectID(kCMIOObjectSystemObject), UInt32(kCMIOHardwarePropertyDevices)) {
       guard string(candidate, UInt32(kCMIODevicePropertyDeviceUID)) == AnyDeckCameraContract.deviceUID else { continue }
@@ -64,20 +63,52 @@ final class VirtualCameraSink: VirtualCameraOutput {
     return max(0, count)
   }
   func open() throws {
-    guard queue == nil else { return }
+    guard connection == nil else { return }
     guard discover() else { throw VirtualCameraFailure("virtualCameraUnavailable") }
-    var retained: Unmanaged<CMSimpleQueue>?
-    guard CMIOStreamCopyBufferQueue(sink, nil, nil, &retained) == noErr, let retained else {
-      throw VirtualCameraFailure("virtualCameraQueueFailed")
-    }
-    queue = retained.takeRetainedValue()
-    guard CMIODeviceStartStream(device, sink) == noErr else {
-      queue = nil
-      throw VirtualCameraFailure("virtualCameraQueueFailed")
-    }
+    connection = try VirtualCameraSinkQueue(device: device, stream: sink)
   }
   func write(_ sample: CMSampleBuffer) throws -> Bool {
-    guard let queue else { throw VirtualCameraFailure("virtualCameraQueueFailed") }
+    guard let connection else { throw VirtualCameraFailure("virtualCameraQueueFailed") }
+    return try connection.write(sample)
+  }
+  func close() {
+    connection = nil
+    device = 0; source = 0; sink = 0
+  }
+  deinit { close() }
+}
+
+/// 将写入队列、已启动的 sink 和 CMIO 回调的生命周期绑定在同一次共享上。
+final class VirtualCameraSinkQueue {
+  typealias CopyBufferQueue = (CMIOStreamID, CMIODeviceStreamQueueAlteredProc?, UnsafeMutableRawPointer?,
+                               UnsafeMutablePointer<Unmanaged<CMSimpleQueue>?>) -> OSStatus
+  typealias StreamOperation = (CMIODeviceID, CMIOStreamID) -> OSStatus
+  private let queue: CMSimpleQueue
+  private let stopStream: () -> Void
+  private let unregisterCallback: () -> Void
+  private var fullSince: TimeInterval?
+
+  init(device: CMIODeviceID, stream: CMIOStreamID,
+       copyBufferQueue: @escaping CopyBufferQueue = CMIOStreamCopyBufferQueue,
+       start: StreamOperation = CMIODeviceStartStream,
+       stop: @escaping StreamOperation = CMIODeviceStopStream) throws {
+    func setCallback(_ callback: CMIODeviceStreamQueueAlteredProc?) -> CMSimpleQueue? {
+      var retained: Unmanaged<CMSimpleQueue>?
+      let status = copyBufferQueue(stream, callback, nil, &retained)
+      let queue = retained?.takeRetainedValue()
+      return status == noErr ? queue : nil
+    }
+    // nil 表示注销。有效回调才能取得队列，供帧节奏由协调器控制，回调无需操作帧或访问共享状态。
+    guard let queue = setCallback({ _, _, _ in }), start(device, stream) == noErr else {
+      _ = setCallback(nil)
+      throw VirtualCameraFailure("virtualCameraQueueFailed")
+    }
+    self.queue = queue
+    stopStream = { _ = stop(device, stream) }
+    unregisterCallback = { _ = setCallback(nil) }
+  }
+
+  func write(_ sample: CMSampleBuffer) throws -> Bool {
     if CMSimpleQueueGetCount(queue) >= CMSimpleQueueGetCapacity(queue) {
       // 保留最新帧在 Rust，满队列直接丢弃本帧，持续堵塞才重建连接。
       let now = ProcessInfo.processInfo.systemUptime
@@ -95,16 +126,13 @@ final class VirtualCameraSink: VirtualCameraOutput {
     // CMIO 消费队列后释放这份 retain；CMSimpleQueue 自身不管理元素引用。
     return true
   }
-  func close() {
-    if queue != nil { CMIODeviceStopStream(device, sink) }
-    // StopStream 返回后不再消费 host queue；清理尚未转交 CMIO 的 retain。
-    if let queue {
-      while let pointer = CMSimpleQueueDequeue(queue) {
-        Unmanaged<CMSampleBuffer>.fromOpaque(pointer).release()
-      }
+
+  deinit {
+    stopStream()
+    // 停流后释放还在队列中的帧，再解除这条流上的回调注册。
+    while let pointer = CMSimpleQueueDequeue(queue) {
+      Unmanaged<CMSampleBuffer>.fromOpaque(pointer).release()
     }
-    queue = nil; fullSince = nil
-    device = 0; source = 0; sink = 0
+    unregisterCallback()
   }
-  deinit { close() }
 }

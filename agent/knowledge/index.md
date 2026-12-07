@@ -49,7 +49,7 @@
 | `adb-device-rust-sessions` | 屏幕投屏、摄像头、麦克风与手机剪贴板 Rust 底座 | active | 屏幕投屏、VideoToolbox 硬解、AudioQueue 自恢复、音频断流有限重试、无线积压降分辨率/码率、触控注入、摄像头、麦克风与剪贴板 Rust 底座 | `core/scrcpy/`, `features/apps/`, `rust/device_bridge/` |
 | `adb-device-rust-sessions-test` | Rust 设备会话回归验证 | active | 自动验证结果、平台门槛、生成视频帧解码与真机回归清单 | `test/`, `rust/device_bridge/` |
 | `adb-embedded-camera` | 内嵌摄像头预览与拍照 | active | scrcpy camera 参数、独立会话/端口、原生 Texture 复用、单摄与双摄按镜头方向旋转 90°、按预览方向保存 JPEG、手动启停及销毁回收、macOS 限制与回归边界 | `core/scrcpy/`, `features/apps/`, `macos/Runner/`, `rust/device_bridge/` |
-| `adb-virtual-camera` | macOS 系统摄像头 | experimental | Camera Extension source/sink、720p30、按需采集及预览互斥；扩展 ID 可配置，开发签名与系统激活已验证，会议连续真实画面仍待验收 | `core/virtual_camera/`, `macos/Runner/VirtualCamera/`, `macos/AnyDeckCameraExtension/` |
+| `adb-virtual-camera` | macOS 系统摄像头 | experimental | Camera Extension source/sink、720p30、按需采集及预览互斥。扩展 ID 可配置，已验证开发签名、系统激活、CMIO 写入队列注册与合成首帧读回，会议连续真实画面仍待验收 | `core/virtual_camera/`, `macos/Runner/VirtualCamera/`, `macos/AnyDeckCameraExtension/` |
 | `adb-cert-management` | 证书管理机制 | active | 记录用户证书与系统证书（Root 权限，包含 Android 10+ 内存挂载与 Conscrypt APEX 挂载）的导入机制与 adb 命令设计 | `control/` (控制面板) |
 | `adb-emulator-management` | 模拟器启动诊断与配置详情 | active | 记录设备管理直接启动已确认的 Android AVD、三平台侧栏运行圆点与动态数量提示、进入页面时按运行实例选择平台、启动诊断、ADB 授权与离线状态、定向重连/关闭、冷启动与 SDK 环境、标题工具栏、复用系统版本平台 Tab 与选中白底、三平台搜索框与设备搜索框等高、Android 表格六列随窗口缩放、详情及中英文配置搜索、空态 IDE 探测与创建指引，以及独立 HarmonyOS Emulator CLI 的实例发现和启停 | `core/emulator/`, `core/providers/`, `features/devices/`, `features/overview/` |
 | `adb-desktop-platform-chrome` | 跨平台桌面窗口与工作区 UI | active | macOS 原生按钮避让、Windows 主窗口标题栏、Linux 原生装饰、子窗口标题同步、主窗口导航实色分区与独立分隔线、公共主题表面与宿主验证边界 | `app/window/`, `features/overview/`, `linux/runner/` |

@@ -50,7 +50,9 @@ Android scrcpy-server 4.0 摄像头 H.264
 
 主程序先确认用户启用，再读取 source stream 自定义属性 `4cc_dmnd_glob_0000`；当前通过 NSString `"0"` / `"1"` 表示是否存在下游需求，不把 sink 写入者计为会议消费者。设备、source、sink UUID 保持稳定，升级不能随意更换。
 
-帧数未变化时不重复转换；尺寸和像素格式已经匹配时直接包装现有像素，否则通过 CoreImage 等比缩放到720p并留黑边。转换池限制最多 6 个缓冲，sink 队列深度为 2，满队列丢帧，避免积压扩大延迟。Extension 只保留最近一帧，格式不匹配或无 IOSurface 的帧不接受，超过 1 秒没有新帧改用占位画面。
+Host 通过 `CMIOStreamCopyBufferQueue` 注册队列回调后启动 sink。传入空回调会注销注册，系统可能返回 `noErr` 和空队列。启动失败会撤销注册，正常关闭时先停止流、释放队列中的剩余帧，再注销回调。面板收到 `virtualCameraQueueFailed` 后会提示关闭并重新开启「提供给 Mac 应用」。
+
+帧数未变化时不重复转换；尺寸和像素格式已经匹配时直接包装现有像素，否则通过 CoreImage 等比缩放到720p并留黑边。转换池限制最多 6 个缓冲。Extension 声明的 sink 队列深度为 2，Host 按 CMIO 返回的实际容量判断满队列并丢帧。Extension 只保留最近一帧，格式不匹配或无 IOSurface 的帧不接受，超过 1 秒没有新帧改用占位画面。
 
 采集/供帧状态由原生串行队列独占访问。需求探测间隔 0.5 秒，采集时调度 30 fps；启动首帧等待最多 75 秒，运行后超过 3 秒无新帧视为失败。失败后间隔 3 秒有限重试，最多 3 次；切换镜头或重启共享重置重试计数。先停止旧 Rust 会话，等待其清理完成或达到 65 秒上限后释放，防止切换过程中两路竞争摄像头。
 
@@ -114,7 +116,9 @@ xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner \
 
 ## 自动验证与实际验收
 
-已执行的 Flutter 聚焦用例共 23 项通过：原预览 9 项、系统摄像头状态 4 项、UI/本地化 7 项、跨窗口租约 3 项。覆盖显式启用、交接失败不启动、重复点击、迟到状态隔离、关闭弹窗持续共享、Android 版本门控、中英/明暗/小窗口、租约拒绝及启动取消。定向静态分析无问题。
+2026-12-07 的黑屏修复通过 25 项 Flutter 专项测试和 9 项原生 Host 检查。在本机已激活的扩展上，旧调用返回成功码和空队列。修复后连续两轮注册、写入并读回合成首帧、注销，队列容量均为 10，像素和时间戳均匹配。探针使用真实 CMIO 队列并模拟视频流启停。腾讯会议从手机镜头取流的连续画面仍待实测。
+
+初版 Flutter 回归共通过 23 项用例，包含原预览 9 项、系统摄像头状态 4 项、UI/本地化 7 项、跨窗口租约 3 项。覆盖显式启用、交接失败不启动、重复点击、迟到状态隔离、关闭弹窗持续共享、Android 版本门控、中英/明暗/小窗口、租约拒绝及启动取消。定向静态分析无问题。
 
 ```bash
 flutter test --no-pub test/virtual_camera_test.dart \
@@ -124,7 +128,7 @@ bash script/test_virtual_camera_native.sh
 python3 -m unittest discover -s test/script -p test_camera_extension_signing.py -v
 ```
 
-原生脚本以合成像素和假会话验证格式、帧过期、消费者生命周期及资源释放：8 项 Host 检查和 Extension 校验通过。完整 Runner Debug 使用 `CODE_SIGNING_ALLOWED=NO` 构建通过。上述检查不启动 AnyDeck、不安装扩展、不访问真实镜头。
+初版原生回归使用合成像素和假会话验证格式、帧过期、消费者生命周期及资源释放，8 项 Host 检查和 Extension 校验通过。完整 Runner Debug 使用 `CODE_SIGNING_ALLOWED=NO` 构建通过。上述检查不启动 AnyDeck、不安装扩展、不访问真实镜头。
 
 签名回归 3 项测试通过：通过 Xcode 解析 Debug / Release / Profile 的主应用与 Extension 配置，校验默认权限不含 App Group / 安装权限，Camera 模式保留完整权限；另在临时目录以默认 ad-hoc 签名单独构建 Extension，并使用 `codesign --verify --strict` 验证，防止只做全局禁签构建而遗漏本次错误。现有 macOS App policy 与 Rust 构建范围回归各 1 项通过，Xcode 工程和 entitlements 的 `plutil -lint` 通过。未启动 AnyDeck，也未重新验证完整 Runner 构建或真实摄像头激活。
 

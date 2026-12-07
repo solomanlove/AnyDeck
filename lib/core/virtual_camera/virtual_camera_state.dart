@@ -74,6 +74,7 @@ class VirtualCameraState {
         'cameraStartFailed' => 'virtualCameraSourceFailed',
         'deviceDisconnected' ||
         'cameraDisconnected' => 'virtualCameraDisconnected',
+        'virtualCameraQueueFailed' => 'virtualCameraQueueFailed',
         'unsupported' => 'virtualCameraUnsupported',
         'virtualCameraPreviewBlocked' => 'virtualCameraPreviewBlocked',
         'settings_open_failed' => 'virtualCameraOpenSettingsFailed',

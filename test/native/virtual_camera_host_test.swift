@@ -229,6 +229,67 @@ struct VirtualCameraHostTests {
     _ = try formatter.sample(input, time: CMTime(value: 7, timescale: 30))
   }
 
+  /// 模拟 CMIO 的注册语义，核对正常停流和两种启动失败后的回调与帧回收。
+  static func sinkQueueLifecycle() throws {
+    var buffers: CMSimpleQueue?
+    precondition(CMSimpleQueueCreate(allocator: nil, capacity: 2, queueOut: &buffers) == noErr)
+    let queue = buffers!
+    var events: [String] = []
+    var suppliesQueue = false
+    var startStatus: OSStatus = -1
+    func connect() throws -> VirtualCameraSinkQueue {
+      try VirtualCameraSinkQueue(device: 5, stream: 8, copyBufferQueue: { stream, callback, _, out in
+        precondition(stream == 8)
+        if callback == nil {
+          events.append("unregister")
+          out.pointee = nil
+        } else {
+          events.append("register")
+          out.pointee = suppliesQueue ? Unmanaged.passRetained(queue) : nil
+        }
+        return noErr
+      }, start: { device, stream in
+        precondition(device == 5 && stream == 8)
+        events.append("start")
+        return startStatus
+      }, stop: { device, stream in
+        precondition(device == 5 && stream == 8)
+        events.append("stop")
+        return noErr
+      })
+    }
+
+    func expectOpenFailure(_ expected: [String]) throws {
+      events.removeAll()
+      do {
+        _ = try connect()
+        preconditionFailure("队列或流启动失败时应向界面返回错误")
+      } catch let failure as VirtualCameraFailure {
+        precondition(failure.key == "virtualCameraQueueFailed")
+      }
+      precondition(events == expected)
+    }
+    try expectOpenFailure(["register", "unregister"])
+    suppliesQueue = true
+    try expectOpenFailure(["register", "start", "unregister"])
+
+    startStatus = noErr
+    let sample = try VirtualCameraFrameFormatter().sample(pixel(), time: .zero)
+    for _ in 0..<2 {
+      events.removeAll()
+      var connection: VirtualCameraSinkQueue? = try connect()
+      precondition(events == ["register", "start"])
+      let first = try connection!.write(sample)
+      precondition(first && CMSimpleQueueGetCount(queue) == 1)
+      let received = Unmanaged<CMSampleBuffer>.fromOpaque(CMSimpleQueueDequeue(queue)!).takeRetainedValue()
+      precondition(received === sample, "消费者应能读到写入的首帧")
+      _ = try connection!.write(sample)
+      connection = nil
+      precondition(events == ["register", "start", "stop", "unregister"])
+      precondition(CMSimpleQueueGetCount(queue) == 0, "再次开启共享时不得残留旧帧")
+    }
+  }
+
   static func main() throws {
     demandLifecycle()
     cancelAndSwitch()
@@ -238,6 +299,7 @@ struct VirtualCameraHostTests {
     missingPixelsCannotRefreshHeartbeat()
     try formatter()
     try boundedPixelPool()
-    print("Virtual camera host: 8 lifecycle / real pixel-buffer tests passed")
+    try sinkQueueLifecycle()
+    print("Virtual camera host: 9 lifecycle / real pixel-buffer tests passed")
   }
 }

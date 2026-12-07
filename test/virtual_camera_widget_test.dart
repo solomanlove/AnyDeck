@@ -53,6 +53,29 @@ void main() {
   });
 
   for (final locale in ['zh', 'en']) {
+    testWidgets('送帧队列失败时显示重开共享的提示 $locale', (tester) async {
+      messenger.setMockMethodCallHandler(channel, (_) async => {
+        'supported': true,
+        'installed': true,
+        'activation': 'ready',
+        'enabled': true,
+        'deviceId': 'phone',
+        'error': 'virtualCameraQueueFailed',
+      });
+      await tester.pumpWidget(
+        app(const VirtualCameraControls(deviceId: 'phone'), locale: locale),
+      );
+      await tester.pumpAndSettle();
+      final messages = locale == 'zh' ? virtualCameraZh : virtualCameraEn;
+      expect(find.text(messages['virtualCameraQueueFailed']!), findsOneWidget);
+      expect(find.text(messages['virtualCameraFailed']!), findsNothing);
+      final toggle = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
+      expect(toggle.value, isTrue);
+      expect(toggle.onChanged, isNotNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    });
+
     for (final brightness in Brightness.values) {
       testWidgets('扩展安装待批准在功能入口打开设置并等待真实状态 $locale $brightness', (
         tester,

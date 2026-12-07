@@ -22,6 +22,7 @@ const virtualCameraZh = {
   'virtualCameraSigningRequired': '当前构建缺少摄像头扩展所需签名，请使用已签名版本。',
   'virtualCameraSourceFailed': '手机镜头启动失败，请检查连接、摄像头占用和手机权限。',
   'virtualCameraDisconnected': '手机已断开，请重新连接后开启。',
+  'virtualCameraQueueFailed': '无法将画面发送到 AnyDeck Camera。请关闭「提供给 Mac 应用」后重新开启。',
   'virtualCameraFailed': '系统摄像头暂不可用，请检查扩展批准状态后重试。',
   'virtualCameraPreviewPaused': '此手机正在提供系统摄像头，本地预览已暂停。',
   'virtualCameraPreviewBlocked': '此手机镜头正由其他窗口使用，请停止已有预览或摄像头共享后重试。',
@@ -60,6 +61,8 @@ const virtualCameraEn = {
       'Could not start the phone camera. Check the connection, camera use and phone permissions.',
   'virtualCameraDisconnected':
       'Phone disconnected. Reconnect and enable sharing again.',
+  'virtualCameraQueueFailed':
+      'Could not send video to AnyDeck Camera. Turn “Share with Mac apps” off and back on.',
   'virtualCameraFailed':
       'System camera unavailable. Check extension approval and try again.',
   'virtualCameraPreviewPaused':
