@@ -2,6 +2,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app/l10n/app_localizations.dart';
+import '../../../app/theme/app_theme_sizes.dart';
 import '../../../core/process/tool_path_settings.dart';
 import 'tool_path_availability_badge.dart';
 
@@ -110,6 +111,8 @@ class _ToolPathSettingFieldState extends State<ToolPathSettingField> {
   Widget _buildEditor(BuildContext context, bool? available, Widget badge) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final secondary = colors.onSurfaceVariant;
     return Padding(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -149,82 +152,147 @@ class _ToolPathSettingFieldState extends State<ToolPathSettingField> {
             ],
           ),
           const SizedBox(height: 6),
-          SelectableText(
-            l10n.t('toolPathCurrent').replaceAll('{path}', widget.resolvedPath),
-            key: ValueKey('tool-current-${widget.toolName}'),
-            style: theme.textTheme.bodySmall,
+          // 目录操作始终指向已生效的路径，与下方可编辑草稿分组展示。
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerLow,
+              borderRadius: AppThemeSizes.radiusMedium,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: SelectableText(
+                    l10n
+                        .t('toolPathCurrent')
+                        .replaceAll('{path}', widget.resolvedPath),
+                    key: ValueKey('tool-current-${widget.toolName}'),
+                    style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                _directoryAction(context, available, terminal: false),
+                _directoryAction(context, available, terminal: true),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
             key: ValueKey('tool-path-${widget.toolName}'),
             controller: _controller,
             enabled: !_busy,
+            style: theme.textTheme.bodyMedium,
             autocorrect: false,
             enableSuggestions: false,
             onSubmitted: _save,
             decoration: InputDecoration(
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 14,
+              ),
+              labelStyle: theme.textTheme.bodyMedium?.copyWith(
+                color: secondary,
+              ),
               labelText: l10n.t('toolPathExecutable'),
               hintText: l10n.t('toolPathPlaceholder'),
               errorText: _errorKey == null ? null : l10n.t(_errorKey!),
               errorMaxLines: 3,
-              border: const OutlineInputBorder(),
+              border: const OutlineInputBorder(
+                borderRadius: AppThemeSizes.radiusMedium,
+              ),
             ),
           ),
           const SizedBox(height: 12),
-          Wrap(
+          OverflowBar(
+            alignment: MainAxisAlignment.spaceBetween,
+            overflowAlignment: OverflowBarAlignment.end,
+            overflowSpacing: 6,
             spacing: 8,
-            runSpacing: 8,
             children: [
               OutlinedButton.icon(
                 key: ValueKey('tool-choose-${widget.toolName}'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: colors.onSurface,
+                ),
                 onPressed: _busy ? null : _choose,
                 icon: const Icon(Icons.folder_open_outlined, size: 18),
                 label: Text(l10n.t('toolPathChoose')),
               ),
-              FilledButton(
-                key: ValueKey('tool-save-${widget.toolName}'),
-                onPressed: _busy ? null : () => _save(_controller.text),
-                child: Text(l10n.t('save')),
-              ),
-              TextButton(
-                key: ValueKey('tool-reset-${widget.toolName}'),
-                onPressed: _busy || widget.value.isEmpty
-                    ? null
-                    : () => _save(''),
-                child: Text(l10n.t('toolPathReset')),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
+                children: [
+                  TextButton(
+                    key: ValueKey('tool-reset-${widget.toolName}'),
+                    style: TextButton.styleFrom(foregroundColor: secondary),
+                    onPressed: _busy || widget.value.isEmpty
+                        ? null
+                        : () => _save(''),
+                    child: Text(l10n.t('toolPathReset')),
+                  ),
+                  FilledButton(
+                    key: ValueKey('tool-save-${widget.toolName}'),
+                    onPressed: _busy ? null : () => _save(_controller.text),
+                    child: Text(l10n.t('save')),
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          Divider(height: 28, color: colors.outlineVariant),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextButton.icon(
-                key: ValueKey('tool-open-directory-${widget.toolName}'),
-                onPressed: _busy || available != true
-                    ? null
-                    : () => _perform(() => widget.onOpen(false)),
-                icon: const Icon(Icons.folder_outlined, size: 18),
-                label: Text(l10n.t('toolPathOpenDirectory')),
-              ),
-              TextButton.icon(
-                key: ValueKey('tool-open-terminal-${widget.toolName}'),
-                onPressed: _busy || available != true
-                    ? null
-                    : () => _perform(() => widget.onOpen(true)),
-                icon: const Icon(Icons.terminal_outlined, size: 18),
-                label: Text(l10n.t('toolPathOpenTerminal')),
+              Icon(Icons.info_outline, size: 16, color: secondary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n.t('toolPathImpact-${widget.toolName}'),
+                  key: ValueKey('tool-impact-${widget.toolName}'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: secondary,
+                    height: 1.5,
+                  ),
+                ),
               ),
             ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            l10n.t('toolPathImpact-${widget.toolName}'),
-            key: ValueKey('tool-impact-${widget.toolName}'),
-            style: theme.textTheme.bodySmall,
           ),
         ],
+      ),
+    );
+  }
+
+  /// 用本地化提示标明图标用途，检测完成前禁用目录操作。
+  Widget _directoryAction(
+    BuildContext context,
+    bool? available, {
+    required bool terminal,
+  }) {
+    final action = terminal ? 'terminal' : 'directory';
+    final label = context.l10n.t(
+      terminal ? 'toolPathOpenTerminal' : 'toolPathOpenDirectory',
+    );
+    return Tooltip(
+      message: label,
+      child: TextButton(
+        key: ValueKey('tool-open-$action-${widget.toolName}'),
+        style: TextButton.styleFrom(
+          foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+          minimumSize: const Size.square(36),
+          padding: EdgeInsets.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          shape: const RoundedRectangleBorder(
+            borderRadius: AppThemeSizes.radiusMedium,
+          ),
+        ),
+        onPressed: _busy || available != true
+            ? null
+            : () => _perform(() => widget.onOpen(terminal)),
+        child: Icon(
+          terminal ? Icons.terminal_outlined : Icons.folder_outlined,
+          size: 18,
+        ),
       ),
     );
   }
