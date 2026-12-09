@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/router/app_router.dart';
 import 'package:any_deck/app/router/dashboard_route.dart';
@@ -146,6 +148,9 @@ class _TestWebView extends PlatformInAppWebViewWidget {
 }
 
 void main() {
+  final settingsCategories = SettingsCategory.values.where(
+    (category) => Platform.isMacOS || category != SettingsCategory.desktopExtensions,
+  ).toSet();
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() {
     InAppWebViewPlatform.instance = _TestWebViewPlatform();
@@ -275,7 +280,7 @@ void main() {
     );
     expect(
       workspace.items.map((item) => item.category).toSet(),
-      SettingsCategory.values.toSet(),
+      settingsCategories,
     );
     expect(
       workspace.items.map((item) => item.id).toSet().length,
@@ -441,7 +446,7 @@ void main() {
     expect(
       tester.widget<SettingsWorkspace>(find.byType(SettingsWorkspace))
           .items.map((item) => item.category).toSet(),
-      SettingsCategory.values.toSet(),
+      settingsCategories,
     );
     await tester.enterText(settingsSearch, 'macOS 权限');
     await tester.pumpAndSettle();

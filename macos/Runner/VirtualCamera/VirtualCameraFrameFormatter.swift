@@ -1,6 +1,7 @@
 import CoreMedia
 import CoreVideo
 import CoreImage
+import ImageIO
 
 /// 统一固定视频格式；等比留边，保证切换不同手机/镜头时会议应用不必重新选择设备。
 final class VirtualCameraFrameFormatter {
@@ -21,27 +22,33 @@ final class VirtualCameraFrameFormatter {
     }
   }
 
-  func sample(_ input: CVPixelBuffer, time: CMTime) throws -> CMSampleBuffer {
+  /// 先旋转原始像素再等比留边，使预览和会议均获得同一张正向的 16:9 图像。
+  func image(_ input: CVPixelBuffer, orientation: CGImagePropertyOrientation = .up) throws -> CVPixelBuffer {
     var pixel = input
-    if CVPixelBufferGetWidth(input) != AnyDeckCameraContract.width ||
+    if orientation != .up || CVPixelBufferGetWidth(input) != AnyDeckCameraContract.width ||
         CVPixelBufferGetHeight(input) != AnyDeckCameraContract.height ||
-        CVPixelBufferGetPixelFormatType(input) != kCVPixelFormatType_32BGRA {
+        CVPixelBufferGetPixelFormatType(input) != kCVPixelFormatType_32BGRA || CVPixelBufferGetIOSurface(input) == nil {
       var output: CVPixelBuffer?
       let limit = [kCVPixelBufferPoolAllocationThresholdKey as String: 6] as CFDictionary
       guard let pool, CVPixelBufferPoolCreatePixelBufferWithAuxAttributes(nil, pool, limit, &output) == 0,
             let output else { throw VirtualCameraFailure("virtualCameraFrameFailed") }
-      let image = CIImage(cvPixelBuffer: input)
+      let image = CIImage(cvPixelBuffer: input).oriented(orientation)
       let width = CGFloat(AnyDeckCameraContract.width), height = CGFloat(AnyDeckCameraContract.height)
       let scale = min(width / image.extent.width, height / image.extent.height)
       let scaled = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-        .transformed(by: CGAffineTransform(translationX: (width - image.extent.width * scale) / 2,
-                                          y: (height - image.extent.height * scale) / 2))
+      let centered = scaled.transformed(by: CGAffineTransform(translationX: width / 2 - scaled.extent.midX,
+                                                              y: height / 2 - scaled.extent.midY))
       let bounds = CGRect(x: 0, y: 0, width: width, height: height)
       let background = CIImage(color: .black).cropped(to: bounds)
-      context.render(scaled.composited(over: background), to: output, bounds: bounds,
+      context.render(centered.composited(over: background), to: output, bounds: bounds,
                      colorSpace: CGColorSpaceCreateDeviceRGB())
       pixel = output
     }
+    return pixel
+  }
+
+  func sample(_ input: CVPixelBuffer, time: CMTime, orientation: CGImagePropertyOrientation = .up) throws -> CMSampleBuffer {
+    let pixel = try image(input, orientation: orientation)
     if format == nil {
       guard CMVideoFormatDescriptionCreateForImageBuffer(allocator: nil, imageBuffer: pixel,
                                                          formatDescriptionOut: &format) == noErr else {

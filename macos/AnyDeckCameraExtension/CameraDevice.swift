@@ -1,6 +1,8 @@
 import CoreMediaIO
 import CoreVideo
 import Foundation
+import OSLog
+import Security
 
 /// 单一串行队列持有最新一帧，隔离 CMIO 回调和定时供帧并释放断流图像。
 final class AnyDeckCameraDevice: NSObject, CMIOExtensionDeviceSource {
@@ -69,7 +71,12 @@ final class AnyDeckCameraDevice: NSObject, CMIOExtensionDeviceSource {
   }
 
   func authorize(_ client: CMIOExtensionClient) -> Bool {
-    guard client.signingID == AnyDeckCameraContract.hostSigningID else { return false }
+    // CMIO 的 signingID 可为空；根据系统给出的进程验证 AnyDeck 标识、Apple 签名和本扩展所属团队。
+    let status = AnyDeckCameraProducerIdentity.check(client.pid)
+    guard status == errSecSuccess else {
+      AnyDeckCameraProducerIdentity.log.error("Sink authorization failed: status=\(status, privacy: .public) pid=\(client.pid, privacy: .public)")
+      return false
+    }
     lock.lock(); defer { lock.unlock() }
     guard producer == nil || producer?.clientID == client.clientID else { return false }
     producer = client
@@ -168,5 +175,37 @@ final class AnyDeckCameraDevice: NSObject, CMIOExtensionDeviceSource {
     CVPixelBufferUnlockBaseAddress(image, [])
     placeholder = image
     return image
+  }
+}
+
+/// 只有与本扩展同团队签名的 AnyDeck 才能写入会议画面。系统读端仍由 CMIO 独立授权。
+private enum AnyDeckCameraProducerIdentity {
+  static let log = Logger(subsystem: "com.github.anydeck.camera", category: "authorization")
+  private static let hostRequirement: SecRequirement? = {
+    var current: SecCode?
+    var code: SecStaticCode?
+    var information: CFDictionary?
+    guard SecCodeCopySelf([], &current) == errSecSuccess, let current,
+          SecCodeCopyStaticCode(current, [], &code) == errSecSuccess, let code,
+          SecCodeCopySigningInformation(code, SecCSFlags(rawValue: kSecCSSigningInformation), &information) == errSecSuccess,
+          let team = (information as? [String: Any])?[kSecCodeInfoTeamIdentifier as String] as? String,
+          !team.isEmpty, team.utf8.allSatisfy({ (48...57).contains($0) || (65...90).contains($0) }) else { return nil }
+    let rule = "anchor apple generic and identifier \"\(AnyDeckCameraContract.hostSigningID)\" and certificate leaf[subject.OU] = \"\(team)\""
+    var requirement: SecRequirement?
+    guard SecRequirementCreateWithString(rule as CFString, [], &requirement) == errSecSuccess else { return nil }
+    return requirement
+  }()
+
+  static func check(_ pid: pid_t) -> OSStatus {
+    guard pid > 0, let hostRequirement else { return errSecParam }
+    // 扩展没有读取宿主应用文件的权限，由系统检查运行中进程的代码签名。
+    let attributes: [String: Any] = [
+      kSecGuestAttributePid as String: NSNumber(value: pid),
+      kSecGuestAttributeDynamicCode as String: true
+    ]
+    var guest: SecCode?
+    let status = SecCodeCopyGuestWithAttributes(nil, attributes as CFDictionary, [], &guest)
+    guard status == errSecSuccess, let guest else { return status == errSecSuccess ? errSecCSNoSuchCode : status }
+    return SecCodeCheckValidity(guest, [], hostRequirement)
   }
 }

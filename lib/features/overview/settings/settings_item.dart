@@ -5,6 +5,7 @@ enum SettingsCategory {
   general('settingsGeneral', Icons.tune),
   mirroring('settingsMirroringRecording', Icons.screen_share_outlined),
   receivers('settingsReceiving', Icons.cast),
+  desktopExtensions('settingsDesktopExtensions', Icons.extension_outlined),
   dependencies('settingsCoreDependencies', Icons.build_outlined),
   shortcuts('keyboardShortcuts', Icons.keyboard_outlined),
   notifications('settingsNotifications', Icons.notifications_outlined),

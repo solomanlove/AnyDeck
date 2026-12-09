@@ -46,8 +46,11 @@
 		ACCA00000000000000000202 /* VirtualCameraRustSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000102 /* VirtualCameraRustSession.swift */; };
 		ACCA00000000000000000203 /* VirtualCameraSink.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000103 /* VirtualCameraSink.swift */; };
 		ACCA00000000000000000204 /* VirtualCameraFrameFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000104 /* VirtualCameraFrameFormatter.swift */; };
+		ACCA00000000000000000232 /* VirtualCameraRotations.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000132 /* VirtualCameraRotations.swift */; };
 		ACCA00000000000000000205 /* VirtualCameraActivation.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000105 /* VirtualCameraActivation.swift */; };
 		ACCA00000000000000000206 /* VirtualCameraMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000106 /* VirtualCameraMenu.swift */; };
+		ACCA00000000000000000231 /* VirtualCameraPreviewTextures.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000131 /* VirtualCameraPreviewTextures.swift */; };
+		ACCA00000000000000000230 /* VirtualCameraPreviewSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000130 /* VirtualCameraPreviewSource.swift */; };
 		ACCA00000000000000000207 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000107 /* main.swift */; };
 		ACCA00000000000000000208 /* CameraProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000108 /* CameraProvider.swift */; };
 		ACCA00000000000000000209 /* CameraDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000109 /* CameraDevice.swift */; };
@@ -163,8 +166,11 @@
 		ACCA00000000000000000102 /* VirtualCameraRustSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualCameraRustSession.swift; sourceTree = "<group>"; };
 		ACCA00000000000000000103 /* VirtualCameraSink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualCameraSink.swift; sourceTree = "<group>"; };
 		ACCA00000000000000000104 /* VirtualCameraFrameFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualCameraFrameFormatter.swift; sourceTree = "<group>"; };
+		ACCA00000000000000000132 /* VirtualCameraRotations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualCameraRotations.swift; sourceTree = "<group>"; };
 		ACCA00000000000000000105 /* VirtualCameraActivation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualCameraActivation.swift; sourceTree = "<group>"; };
 		ACCA00000000000000000106 /* VirtualCameraMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualCameraMenu.swift; sourceTree = "<group>"; };
+		ACCA00000000000000000131 /* VirtualCameraPreviewTextures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualCameraPreviewTextures.swift; sourceTree = "<group>"; };
+		ACCA00000000000000000130 /* VirtualCameraPreviewSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualCameraPreviewSource.swift; sourceTree = "<group>"; };
 		ACCA00000000000000000107 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		ACCA00000000000000000108 /* CameraProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraProvider.swift; sourceTree = "<group>"; };
 		ACCA00000000000000000109 /* CameraDevice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraDevice.swift; sourceTree = "<group>"; };
@@ -346,8 +352,11 @@
 				ACCA00000000000000000102,
 				ACCA00000000000000000103,
 				ACCA00000000000000000104,
+				ACCA00000000000000000132,
 				ACCA00000000000000000105,
 				ACCA00000000000000000106,
+				ACCA00000000000000000131,
+				ACCA00000000000000000130,
 			);
 			path = VirtualCamera;
 			sourceTree = "<group>";
@@ -746,8 +755,11 @@
 				ACCA00000000000000000202 /* VirtualCameraRustSession.swift in Sources */,
 				ACCA00000000000000000203 /* VirtualCameraSink.swift in Sources */,
 				ACCA00000000000000000204 /* VirtualCameraFrameFormatter.swift in Sources */,
+				ACCA00000000000000000232 /* VirtualCameraRotations.swift in Sources */,
 				ACCA00000000000000000205 /* VirtualCameraActivation.swift in Sources */,
 				ACCA00000000000000000206 /* VirtualCameraMenu.swift in Sources */,
+				ACCA00000000000000000231 /* VirtualCameraPreviewTextures.swift in Sources */,
+				ACCA00000000000000000230 /* VirtualCameraPreviewSource.swift in Sources */,
 				ACCA0000000000000000020B /* VirtualCameraContract.swift in Sources */,
 				A1D0B1000000000000000001 /* RustTexturePlugin.swift in Sources */,
 				ACFA00000000000000000001 /* CameraPhotoWriter.swift in Sources */,
@@ -833,7 +845,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.github.anydeck.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/adb_manage.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/adb_manage";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AnyDeck.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AnyDeck";
 			};
 			name = Debug;
 		};
@@ -848,7 +860,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.github.anydeck.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/adb_manage.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/adb_manage";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AnyDeck.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AnyDeck";
 			};
 			name = Release;
 		};
@@ -863,7 +875,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.github.anydeck.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/adb_manage.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/adb_manage";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AnyDeck.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AnyDeck";
 			};
 			name = Profile;
 		};
@@ -872,7 +884,6 @@
 			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ANYDECK_CAMERA_EXTENSION_BUNDLE_ID = "com.github.anydeck.camera-extension";
 				ARCHS = "$(ANYDECK_ARCH_$(NATIVE_ARCH_64_BIT))";
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -896,7 +907,6 @@
 				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
 				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
 				CLANG_WARN_SUSPICIOUS_MOVE = YES;
-				CODE_SIGN_IDENTITY = "-";
 				COPY_PHASE_STRIP = NO;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
@@ -924,7 +934,6 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
-				ANYDECK_CAMERA_ENTITLEMENTS_PREFIX = "";
 				CODE_SIGN_ENTITLEMENTS = "Runner/$(ANYDECK_CAMERA_ENTITLEMENTS_PREFIX)DebugProfile.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -951,7 +960,6 @@
 			baseConfigurationReference = 9740EEB21CF90195004384FC /* Debug.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ANYDECK_CAMERA_EXTENSION_BUNDLE_ID = "com.github.anydeck.camera-extension";
 				ARCHS = "$(ANYDECK_ARCH_$(NATIVE_ARCH_64_BIT))";
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -975,7 +983,6 @@
 				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
 				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
 				CLANG_WARN_SUSPICIOUS_MOVE = YES;
-				CODE_SIGN_IDENTITY = "-";
 				COPY_PHASE_STRIP = NO;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
@@ -1009,7 +1016,6 @@
 			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ANYDECK_CAMERA_EXTENSION_BUNDLE_ID = "com.github.anydeck.camera-extension";
 				ARCHS = "$(ANYDECK_ARCH_$(NATIVE_ARCH_64_BIT))";
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -1033,7 +1039,6 @@
 				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
 				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
 				CLANG_WARN_SUSPICIOUS_MOVE = YES;
-				CODE_SIGN_IDENTITY = "-";
 				COPY_PHASE_STRIP = NO;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
@@ -1061,7 +1066,6 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
-				ANYDECK_CAMERA_ENTITLEMENTS_PREFIX = "";
 				CODE_SIGN_ENTITLEMENTS = "Runner/$(ANYDECK_CAMERA_ENTITLEMENTS_PREFIX)DebugProfile.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -1082,7 +1086,6 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
-				ANYDECK_CAMERA_ENTITLEMENTS_PREFIX = "";
 				CODE_SIGN_ENTITLEMENTS = "Runner/$(ANYDECK_CAMERA_ENTITLEMENTS_PREFIX)Release.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -1116,10 +1119,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				ANYDECK_CAMERA_ENTITLEMENTS_PREFIX = "";
 				CODE_SIGN_ENTITLEMENTS = "AnyDeckCameraExtension/$(ANYDECK_CAMERA_ENTITLEMENTS_PREFIX)Extension.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AnyDeckCameraExtension/Info.plist;
@@ -1141,10 +1143,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				ANYDECK_CAMERA_ENTITLEMENTS_PREFIX = "";
 				CODE_SIGN_ENTITLEMENTS = "AnyDeckCameraExtension/$(ANYDECK_CAMERA_ENTITLEMENTS_PREFIX)Extension.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AnyDeckCameraExtension/Info.plist;
@@ -1166,10 +1167,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				ANYDECK_CAMERA_ENTITLEMENTS_PREFIX = "";
 				CODE_SIGN_ENTITLEMENTS = "AnyDeckCameraExtension/$(ANYDECK_CAMERA_ENTITLEMENTS_PREFIX)Extension.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AnyDeckCameraExtension/Info.plist;

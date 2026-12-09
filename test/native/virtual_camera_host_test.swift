@@ -229,6 +229,87 @@ struct VirtualCameraHostTests {
     _ = try formatter.sample(input, time: CMTime(value: 7, timescale: 30))
   }
 
+  /// 各设备和镜头独立保存方向，回到原位及重新创建偏好对象都应读到正确结果。
+  static func lensRotations() {
+    let suite = "anydeck.test.rotation." + UUID().uuidString
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let rotations = VirtualCameraRotations(defaults: defaults)
+    let other = VirtualCameraRotations.Lens(device: "other", front: true)
+    rotations.rotate(front.lens, clockwise: false)
+    rotations.rotate(back.lens, clockwise: true)
+    let restored = VirtualCameraRotations(defaults: defaults)
+    precondition(restored.orientation(for: front.lens) == .left)
+    precondition(restored.orientation(for: back.lens) == .right)
+    precondition(restored.orientation(for: other) == .up)
+    for direction in [true, true, false] { restored.rotate(front.lens, clockwise: direction) }
+    precondition(VirtualCameraRotations(defaults: defaults).orientation(for: front.lens) == .up)
+    precondition(restored.orientation(for: back.lens) == .right)
+  }
+
+  /// 模拟 CMIO 的注册语义，核对正常停流和两种启动失败后的回调与帧回收。
+  static func sinkQueueLifecycle() throws {
+    var buffers: CMSimpleQueue?
+    precondition(CMSimpleQueueCreate(allocator: nil, capacity: 2, queueOut: &buffers) == noErr)
+    let queue = buffers!
+    var events: [String] = []
+    var suppliesQueue = false
+    var startStatus: OSStatus = -1
+    func connect() throws -> VirtualCameraSinkQueue {
+      try VirtualCameraSinkQueue(device: 5, stream: 8, copyBufferQueue: { stream, callback, _, out in
+        precondition(stream == 8)
+        if callback == nil {
+          events.append("unregister")
+          out.pointee = nil
+        } else {
+          events.append("register")
+          out.pointee = suppliesQueue ? Unmanaged.passRetained(queue) : nil
+        }
+        return noErr
+      }, start: { device, stream in
+        precondition(device == 5 && stream == 8)
+        events.append("start")
+        return startStatus
+      }, stop: { device, stream in
+        precondition(device == 5 && stream == 8)
+        events.append("stop")
+        return noErr
+      })
+    }
+
+    func expectOpenFailure(_ expected: [String], key: String = "virtualCameraQueueFailed") throws {
+      events.removeAll()
+      do {
+        _ = try connect()
+        preconditionFailure("队列或流启动失败时应向界面返回错误")
+      } catch let failure as VirtualCameraFailure {
+        precondition(failure.key == key)
+      }
+      precondition(events == expected)
+    }
+    try expectOpenFailure(["register", "unregister"])
+    suppliesQueue = true
+    try expectOpenFailure(["register", "start", "unregister"])
+    startStatus = OSStatus(unimpErr)
+    try expectOpenFailure(["register", "start", "unregister"], key: "virtualCameraStreamRejected")
+
+    startStatus = noErr
+    let sample = try VirtualCameraFrameFormatter().sample(pixel(), time: .zero)
+    for _ in 0..<2 {
+      events.removeAll()
+      var connection: VirtualCameraSinkQueue? = try connect()
+      precondition(events == ["register", "start"])
+      let first = try connection!.write(sample)
+      precondition(first && CMSimpleQueueGetCount(queue) == 1)
+      let received = Unmanaged<CMSampleBuffer>.fromOpaque(CMSimpleQueueDequeue(queue)!).takeRetainedValue()
+      precondition(received === sample, "消费者应能读到写入的首帧")
+      _ = try connection!.write(sample)
+      connection = nil
+      precondition(events == ["register", "start", "stop", "unregister"])
+      precondition(CMSimpleQueueGetCount(queue) == 0, "再次开启共享时不得残留旧帧")
+    }
+  }
+
   static func main() throws {
     demandLifecycle()
     cancelAndSwitch()
@@ -238,6 +319,8 @@ struct VirtualCameraHostTests {
     missingPixelsCannotRefreshHeartbeat()
     try formatter()
     try boundedPixelPool()
-    print("Virtual camera host: 8 lifecycle / real pixel-buffer tests passed")
+    lensRotations()
+    try sinkQueueLifecycle()
+    print("Virtual camera host: 10 lifecycle / pixel-buffer / lens rotation tests passed")
   }
 }

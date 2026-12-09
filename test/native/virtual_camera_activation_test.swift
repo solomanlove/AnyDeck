@@ -25,6 +25,9 @@ struct VirtualCameraActivationTests {
     }
     precondition(VirtualCameraActivation.resolvedState("notInstalled", installed: true) == "ready")
     precondition(VirtualCameraActivation.resolvedState("notInstalled", installed: false) == "notInstalled")
+    precondition(VirtualCameraActivation.resolvedState("registered", installed: false) == "registered",
+      "已登记但尚无 CMIO 设备时，应允许用户恢复安装")
+    precondition(VirtualCameraActivation.resolvedState("registered", installed: true) == "ready")
     precondition(VirtualCameraActivation.resolvedState("error", installed: false) == "error")
     print("Virtual camera activation priority: passed")
   }

@@ -276,7 +276,7 @@ void main() {
     )) {
       expect(settingsEn[key], isNotNull, reason: key);
     }
-    expect(SettingsCategory.values, hasLength(8));
+    expect(SettingsCategory.values, contains(SettingsCategory.desktopExtensions));
     final aboutKey = SettingsCategory.about.labelKey;
     expect(settingsZh[aboutKey], '关于');
     expect(settingsEn[aboutKey], 'About');

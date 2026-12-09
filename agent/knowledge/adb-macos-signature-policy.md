@@ -35,7 +35,9 @@ xattr -lr $FLUTTER_ROOT/bin/cache/artifacts/engine/darwin-x64/FlutterMacOS.xcfra
 ./script/fix_macos_app_policy.sh build/macos/Build/Products/Debug/AnyDeck.app
 ```
 
-脚本行为：
+对已有 TeamIdentifier 的 App，脚本执行 `codesign --verify --deep --strict`，成功后保留原签名，失败时停止打包。摄像头扩展借此在复制前后与主应用保持同一团队身份。配置方式见[系统摄像头日常构建](adb-virtual-camera.md#日常构建同一个-anydeckapp)。
+
+普通 ad-hoc 产物按以下步骤处理。
 
 1. 清理 `.app` 内部的 `com.apple.provenance`。
 2. 清理 `.app` 内部的 `com.apple.quarantine`。
@@ -54,10 +56,10 @@ codesign --force --deep --sign - "$APP_PATH"
 ./script/run_macos_debug.sh
 ```
 
-该脚本会先执行 `flutter build macos --debug`，再清理 `AnyDeck.app` 的 system policy 属性，最后通过 `flutter run -d macos --debug --no-build` 启动已修复的构建产物。
+该脚本先执行 `flutter build macos --debug`，按签名类型处理 `AnyDeck.app`，再通过 `flutter run -d macos --debug --no-build` 启动构建产物。
 
 ## 边界
 
-- 该脚本只处理本地调试和本地分发的 adhoc 签名产物，不替代正式 Developer ID 签名、公证或 App Store 签名。
+- 本地重签用于 ad-hoc 调试和分发产物。团队包走验签分支，正式分发按相应渠道完成签名与公证。
 - Xcode target build phase 不足以兜底该问题；在部分环境中，最终 `.app` 会在 build phase 后再次获得 `com.apple.provenance`。
 - 如果 Flutter SDK cache 中的 `FlutterMacOS.xcframework` 本身验签失败，需要先清理 SDK cache 的 provenance/quarantine，并对本地 cache 重新 adhoc 签名，或重新执行 Flutter engine precache。

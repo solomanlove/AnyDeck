@@ -29,7 +29,7 @@
 | `adb-mirror-whiteboard` | 投屏白板本地标注 | active | 画笔入口、颜色/撤销/清空、Texture 透明画布、设备输入阻断、窗口生命周期及回归边界 | `app/window/mirror/`, `features/control/` |
 | `adb-settings-manual-removal` | 设置页说明书入口移除 | active | 记录设置页“软件说明书”入口、弹框和专用文案的移除范围及回归验证 | `features/overview/`, `features/widgets/`, `app/l10n/` |
 | `adb-settings-organization` | 设置分类导航与全局搜索 | active | 设置分类、标题栏右侧直接跨分类搜索、多词/按键定位、公共导航样式与搜索框圆角、快捷键外置分组标题与右对齐、下拉菜单边缘对齐与按钮水波纹圆角、窄窗口与设置保存回归边界 | `features/overview/settings/`, `features/overview/`, `app/l10n/` |
-| `adb-macos-feature-authorization` | macOS 功能入口授权 | active | 摄像头扩展在摄像头入口安装与批准、登录项在开机自启行处理、回焦状态刷新、独立权限页移除及验证边界 | `core/virtual_camera/`, `app/settings/`, `features/overview/settings/`, `macos/Runner/` |
+| `adb-macos-feature-authorization` | macOS 功能入口授权 | active | 电脑扩展页管理摄像头安装、更新与批准，登录项在开机自启行处理。包含回焦状态刷新与授权验证边界 | `core/virtual_camera/`, `app/settings/`, `features/overview/settings/`, `macos/Runner/` |
 | `adb-svg-assets` | SVG 与位图资源加载 | active | 本地 SVG/PNG 公共组件、平台 Logo 的尺寸/明暗适配、服务菜单/诊断/无线连接/版本详情复用、品牌图片与错误回退 | `app/widget/`, `features/developer/`, `features/devices/`, `features/overview/` |
 | `adb-ui-theme-system` | UI Theme 统一机制 | active | 统一品牌色、Light/Dark 语义色、边框、搜索框与 Tab 共用圆角及顶部轻提示，记录概览电量与 Root 灰色标记、投屏快捷操作图标回退及静态提示清理、轻提示 Overlay 清理与回归，并明确固定业务色和 Painter 注入边界 | `app/theme/`, `app/widget/`, `app/window/`, `features/` |
 | `adb-theme-color-settings` | 全局主题色设置与交互高亮 | active | 六种主色选择、默认绿色兼容、持久化、跨窗口同步、各页面按钮/开关/选中态、画质预设与 Chip 配色、MCP 平台接入/安全/Tools 开关样式统一与筛选、投屏接收开关、侧栏服务圆点与 MCP 运行徽章、全页面操作/收藏/版本选中/投屏控制配色巡检、运行徽章对比度、Painter 选区注入、语义色回退、中英文搜索与动态换色回归边界 | `app/theme/`, `app/settings/`, `app/window/`, `features/` |
@@ -49,7 +49,7 @@
 | `adb-device-rust-sessions` | 屏幕投屏、摄像头、麦克风与手机剪贴板 Rust 底座 | active | 屏幕投屏、VideoToolbox 硬解、AudioQueue 自恢复、音频断流有限重试、无线积压降分辨率/码率、触控注入、摄像头、麦克风与剪贴板 Rust 底座 | `core/scrcpy/`, `features/apps/`, `rust/device_bridge/` |
 | `adb-device-rust-sessions-test` | Rust 设备会话回归验证 | active | 自动验证结果、平台门槛、生成视频帧解码与真机回归清单 | `test/`, `rust/device_bridge/` |
 | `adb-embedded-camera` | 内嵌摄像头预览与拍照 | active | scrcpy camera 参数、独立会话/端口、原生 Texture 复用、单摄与双摄按镜头方向旋转 90°、按预览方向保存 JPEG、手动启停及销毁回收、macOS 限制与回归边界 | `core/scrcpy/`, `features/apps/`, `macos/Runner/`, `rust/device_bridge/` |
-| `adb-virtual-camera` | macOS 系统摄像头 | experimental | Camera Extension source/sink、720p30、按需采集及预览互斥；扩展 ID 可配置，开发签名与系统激活已验证，会议连续真实画面仍待验收 | `core/virtual_camera/`, `macos/Runner/VirtualCamera/`, `macos/AnyDeckCameraExtension/` |
+| `adb-virtual-camera` | macOS 系统摄像头 | experimental | 单个 AnyDeck.app 的签名与安装。菜单栏可开关共享、查看和切换手机及镜头。私下取景与会议共享按镜头记忆旋转，系统扩展四种方向逐像素验证，腾讯会议曾确认实体手机后置实景 | `core/virtual_camera/`, `app/window/virtual_camera_tray_menu.dart`, `macos/Runner/VirtualCamera/`, `macos/AnyDeckCameraExtension/` |
 | `adb-cert-management` | 证书管理机制 | active | 记录用户证书与系统证书（Root 权限，包含 Android 10+ 内存挂载与 Conscrypt APEX 挂载）的导入机制与 adb 命令设计 | `control/` (控制面板) |
 | `adb-emulator-management` | 模拟器启动诊断与配置详情 | active | 记录设备管理直接启动已确认的 Android AVD、三平台侧栏运行圆点与动态数量提示、进入页面时按运行实例选择平台、启动诊断、ADB 授权与离线状态、定向重连/关闭、冷启动与 SDK 环境、标题工具栏、复用系统版本平台 Tab 与选中白底、三平台搜索框与设备搜索框等高、Android 表格六列随窗口缩放、详情及中英文配置搜索、空态 IDE 探测与创建指引，以及独立 HarmonyOS Emulator CLI 的实例发现和启停 | `core/emulator/`, `core/providers/`, `features/devices/`, `features/overview/` |
 | `adb-desktop-platform-chrome` | 跨平台桌面窗口与工作区 UI | active | macOS 原生按钮避让、Windows 主窗口标题栏、Linux 原生装饰、子窗口标题同步、主窗口导航实色分区与独立分隔线、公共主题表面与宿主验证边界 | `app/window/`, `features/overview/`, `linux/runner/` |

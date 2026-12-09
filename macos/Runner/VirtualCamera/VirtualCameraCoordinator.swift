@@ -8,11 +8,13 @@ final class VirtualCameraCoordinator {
     let device: String
     let jar: String
     let front: Bool
+    var lens: VirtualCameraRotations.Lens { .init(device: device, front: front) }
   }
   typealias Factory = (Configuration) throws -> VirtualCameraSession
   static let shared = VirtualCameraCoordinator()
   let workQueue = DispatchQueue(label: "anydeck.virtual-camera", qos: .userInitiated)
   private let output: VirtualCameraOutput
+  private let rotations: VirtualCameraRotations
   private let factory: Factory
   private var formatter: VirtualCameraFrameFormatter?
   private var timer: DispatchSourceTimer?
@@ -34,9 +36,10 @@ final class VirtualCameraCoordinator {
   private var failures = 0
   private var error: String?
 
-  init(output: VirtualCameraOutput = VirtualCameraSink(), automaticTimer: Bool = true, factory: @escaping Factory = {
+  init(output: VirtualCameraOutput = VirtualCameraSink(), automaticTimer: Bool = true,
+       rotations: VirtualCameraRotations = .shared, factory: @escaping Factory = {
     try VirtualCameraRustSession(adb: $0.adb, device: $0.device, jar: $0.jar, front: $0.front)
-  }) { self.output = output; self.factory = factory; self.automaticTimer = automaticTimer }
+  }) { self.output = output; self.factory = factory; self.automaticTimer = automaticTimer; self.rotations = rotations }
 
   func configure(_ value: Configuration?, enabled: Bool) {
     let now = ProcessInfo.processInfo.systemUptime
@@ -59,6 +62,9 @@ final class VirtualCameraCoordinator {
     configure(Configuration(adb: configuration.adb, device: configuration.device,
                             jar: configuration.jar, front: front), enabled: enabled)
   }
+
+  /// 所有调用都在 workQueue 上，用于逐帧确认该设置窗口仍在预览所选设备。
+  func isSharing(_ device: String) -> Bool { enabled && configuration?.device == device }
 
   /// 独立 tick 便于测试需求抖动、启动中取消、切镜头与迟到帧，不启动系统摄像头。
   func tick(now: TimeInterval) {
@@ -114,7 +120,8 @@ final class VirtualCameraCoordinator {
     }
     lastFrame = count; lastFrameAt = now
     do {
-      let sample = try formatter.sample(pixel, time: CMClockGetTime(CMClockGetHostTimeClock()))
+      let sample = try formatter.sample(pixel, time: CMClockGetTime(CMClockGetHostTimeClock()),
+                                        orientation: rotations.orientation(for: configuration.lens))
       if try output.write(sample) { sent += 1 }
     } catch { fail(error, now: now) }
   }

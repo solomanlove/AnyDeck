@@ -2,150 +2,18 @@ part of '../dashboard_screen.dart';
 
 /// 设置页通用组件扩展，包含分组卡片、设置行、下拉胶囊选择器与动作链接。
 extension _SettingsTabWidgets on _SettingsTab {
-  /// 构建分组设置卡片，包含卡片外部标题与带圆角边框及分割线的卡片容器。
-  ///
-  /// [title]: 分组标题文案（如“常规”、“存储”、“通知”）。
-  /// [children]: 分组内的各项设置行控件，将自动在各行之间插入微细分割线。
   Widget _buildSectionCard(
     BuildContext context, {
     required String title,
     required List<Widget> children,
-  }) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+  }) => SettingsSectionCard(title: title, children: children);
 
-    // 过滤掉不可见的空控件，避免渲染多余的分割线
-    final visibleChildren = children.where((child) {
-      if (child is SizedBox &&
-          (child.width == null || child.width == 0) &&
-          (child.height == null || child.height == 0) &&
-          child.child == null) {
-        return false;
-      }
-      return true;
-    }).toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 8),
-          child: Text(
-            title,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white60 : const Color(0xFF64748B),
-            ),
-          ),
-        ),
-        Container(
-          decoration: BoxDecoration(
-            color: isDark
-                ? const Color(0xFF1E293B).withValues(alpha: 0.6)
-                : Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : const Color(0xFFE2E8F0),
-              width: 1,
-            ),
-            boxShadow: isDark
-                ? null
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.02),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Material(
-            type: MaterialType.transparency,
-            child: Column(
-              children: [
-                for (var i = 0; i < visibleChildren.length; i++) ...[
-                  if (i > 0)
-                    Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.06)
-                          : const Color(0xFFF1F5F9),
-                    ),
-                  visibleChildren[i],
-                ],
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// 构建标准设置行组件，左侧为标题与副标题，右侧为交互控件。
-  ///
-  /// [label]: 设置项主标题。
-  /// [subtitle]: 设置项副标题，可选。若为空则不渲染副标题。
-  /// [child]: 右侧交互控件（如开关、下拉胶囊或文本按钮组）。
   Widget _buildSettingRow(
     BuildContext context, {
     required String label,
     String? subtitle,
     required Widget child,
-  }) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    final textColumn = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: isDark ? Colors.white : const Color(0xFF1E293B),
-          ),
-        ),
-        if (subtitle != null && subtitle.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: TextStyle(
-              fontSize: 12.5,
-              color: isDark ? Colors.white54 : const Color(0xFF94A3B8),
-            ),
-          ),
-        ],
-      ],
-    );
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // 窄内容区改为上下排列，接收端名称和操作按钮不挤压说明。
-          if (constraints.maxWidth < 480) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [textColumn, const SizedBox(height: 12), child],
-            );
-          }
-          return Row(
-            children: [
-              Expanded(child: textColumn),
-              const SizedBox(width: 16),
-              child,
-            ],
-          );
-        },
-      ),
-    );
-  }
+  }) => SettingsControlRow(label: label, subtitle: subtitle, child: child);
 
   /// 构建现代 macOS / iOS 胶囊型下拉选择器。
   ///

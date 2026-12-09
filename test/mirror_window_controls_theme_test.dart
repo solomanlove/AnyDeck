@@ -1,6 +1,5 @@
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
-import 'package:any_deck/app/widget/app_dropdown.dart';
 import 'package:any_deck/app/window/mirror/widget/mirror_window_title_bar.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/core/scrcpy/device_capture_compatibility.dart';
@@ -179,9 +178,9 @@ void main() {
         expect(paint, paints..rrect(color: selected.color));
         expect(
           tester
-              .widget<AppDropdownButton<bool>>(find.byType(AppDropdownButton<bool>))
-              .value,
-          isTrue,
+              .widget<SegmentedButton<bool>>(find.byType(SegmentedButton<bool>))
+              .selected,
+          {true},
         );
         expect(tester.state(find.byType(VirtualCameraControls)), same(state));
         expect(camera.stops, 0);

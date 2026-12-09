@@ -37,6 +37,24 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(_channel, null));
 
+  test('管理扩展的安装位置限制与视频写入状态分别反馈', () {
+    final state = VirtualCameraState.fromMap({
+      ..._ready,
+      'managementBlocker': 'virtualCameraApplicationsRequired',
+      'enabled': true,
+      'error': 'virtualCameraQueueFailed',
+      'activationError': 'virtualCameraApplicationsRequired',
+    });
+    expect(state.canManage, isFalse);
+    expect(state.ready, isTrue);
+    expect(state.extensionMessageKey, 'virtualCameraReady');
+    expect(state.messageKey, 'virtualCameraQueueFailed');
+    expect(
+      state.withOperation(busy: true).managementBlocker,
+      state.managementBlocker,
+    );
+  });
+
   test('启用先停止本地预览，关闭页面保留会议摄像头，重开读取原生状态', () async {
     final calls = <String>[];
     var native = {..._ready};
