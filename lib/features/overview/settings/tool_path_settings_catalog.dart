@@ -24,6 +24,7 @@ List<SettingsItem> buildToolPathSettingsItems(BuildContext context) => [
         context.l10n.t('toolPathOpenDirectory'),
         context.l10n.t('toolPathOpenTerminal'),
       ],
+      standalone: true,
       child: _ToolPathSetting(toolName: tool),
     ),
 ];

@@ -3,19 +3,24 @@ import 'package:flutter/material.dart';
 import '../theme/settings_group_theme.dart';
 
 /// 设置页的标准分组卡片，外部显示 [title]，卡片内自动为 [children] 添加行间分隔线。
+/// [titleActions] 放在标题右侧，宽度不足时整组换行靠右。
 /// 将每一项设置作为一个子控件传入，行内容可用 [SettingsControlRow]。
 class SettingsSectionCard extends StatelessWidget {
   const SettingsSectionCard({
     super.key,
     required this.title,
+    this.titleActions,
     required this.children,
   });
   final String title;
+  final Widget? titleActions;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
+    final heading = Text(title, style: theme.settingsGroupTitle);
 
     // 过滤掉不可见的空控件，避免渲染多余的分割线
     final visibleChildren = children.where((child) {
@@ -33,7 +38,14 @@ class SettingsSectionCard extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 8),
-          child: Text(title, style: theme.settingsGroupTitle),
+          child: titleActions == null
+              ? heading
+              : OverflowBar(
+                  alignment: MainAxisAlignment.spaceBetween,
+                  overflowAlignment: OverflowBarAlignment.end,
+                  spacing: 8,
+                  children: [heading, titleActions!],
+                ),
         ),
         Container(
           decoration: theme.settingsCardDecoration,

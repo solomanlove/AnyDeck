@@ -232,7 +232,12 @@ void main() {
     }
     final retry = _control('ios', 'recheck');
     final input = _control('ios', 'path');
-    expect(tester.getTopRight(retry).dx, tester.getTopRight(input).dx);
+    final title = find.text('iOS · go-ios');
+    expect(tester.getCenter(title).dy, tester.getCenter(retry).dy);
+    expect(
+      tester.getTopRight(title).dx,
+      lessThan(tester.getTopLeft(_warning('ios')).dx),
+    );
     expect(tester.getCenter(retry).dy, tester.getCenter(_warning('ios')).dy);
     final draft = '${temporary.path}/输入草稿';
     await tester.enterText(input, draft);
@@ -399,7 +404,7 @@ void main() {
         );
         expect(
           tester.getTopRight(_control('hdc', 'recheck')).dx,
-          tester.getTopRight(_control('hdc', 'path')).dx,
+          tester.getTopRight(find.byType(ToolPathSettingField)).dx,
         );
         expect(
           tester.widget<OutlinedButton>(_control('hdc', 'choose')).onPressed,

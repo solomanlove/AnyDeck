@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/theme/app_theme_sizes.dart';
+import '../../../app/widget/settings_group.dart';
 import '../../../core/process/tool_path_settings.dart';
 import 'tool_path_availability_badge.dart';
 
@@ -113,45 +114,28 @@ class _ToolPathSettingFieldState extends State<ToolPathSettingField> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final secondary = colors.onSurfaceVariant;
-    return Padding(
+    final title = l10n.t('toolPathTitle-${widget.toolName}');
+    final actions = available == false
+        ? Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              badge,
+              TextButton.icon(
+                key: ValueKey('tool-recheck-${widget.toolName}'),
+                onPressed: _busy ? null : () => _perform(widget.onRecheck),
+                icon: const Icon(Icons.refresh, size: 18),
+                label: Text(l10n.t('adbRecheck')),
+              ),
+            ],
+          )
+        : null;
+    final editor = Padding(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          OverflowBar(
-            alignment: MainAxisAlignment.spaceBetween,
-            overflowAlignment: OverflowBarAlignment.end,
-            spacing: 8,
-            overflowSpacing: 6,
-            children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    l10n.t(
-                      widget.value.isEmpty
-                          ? 'toolPathAutomatic'
-                          : 'toolPathCustom',
-                    ),
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  badge,
-                ],
-              ),
-              if (available == false)
-                TextButton.icon(
-                  key: ValueKey('tool-recheck-${widget.toolName}'),
-                  onPressed: _busy ? null : () => _perform(widget.onRecheck),
-                  icon: const Icon(Icons.refresh, size: 18),
-                  label: Text(l10n.t('adbRecheck')),
-                ),
-            ],
-          ),
-          const SizedBox(height: 6),
           // 目录操作始终指向已生效的路径，与下方可编辑草稿分组展示。
           Container(
             padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
@@ -260,6 +244,11 @@ class _ToolPathSettingFieldState extends State<ToolPathSettingField> {
           ),
         ],
       ),
+    );
+    return SettingsSectionCard(
+      title: title,
+      titleActions: actions,
+      children: [editor],
     );
   }
 

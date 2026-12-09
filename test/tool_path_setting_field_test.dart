@@ -56,8 +56,6 @@ Widget _pathWorkspace() => SizedBox(
         ),
         ...buildToolPathSettingsItems(context),
       ],
-      cardBuilder: (title, children) =>
-          Card(child: Column(children: [Text(title), ...children])),
     ),
   ),
 );
@@ -118,8 +116,17 @@ void main() {
         final content = find.byKey(
           const ValueKey('settings-content-dependencies'),
         );
-        final title = find.text(l10n.t('toolPathTitle-adb'));
-        final card = find.ancestor(of: title, matching: find.byType(Card));
+        final title = find.text('Android · ADB');
+        expect(title, findsOneWidget);
+        expect(find.text('HarmonyOS · HDC'), findsOneWidget);
+        expect(
+          find.text(language == 'zh' ? '自动查找工具' : 'Find tool automatically'),
+          findsNothing,
+        );
+        final card = find.ancestor(
+          of: title,
+          matching: find.byType(SettingsSectionCard),
+        );
         expect(bounds.top - tester.getRect(content).top, width < 900 ? 16 : 24);
         expect(bounds.left, tester.getRect(card).left);
         expect(tester.getRect(card).top - bounds.bottom, 16);
