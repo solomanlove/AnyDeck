@@ -7,28 +7,52 @@ import XCTest
 final class RunnerTests: XCTestCase {
   /// 在未打开系统读写端时检查私下纹理的完整画面、四角方向和留边。
   func testPrivateSettingsPreviewFitsCompleteImage() throws {
+    let rotations = try isolatedRotations()
+    let lens = VirtualCameraRotations.Lens(device: "pattern", front: true)
+    let renderer = try VirtualCameraPrivateFrameRenderer(lens: lens, rotations: rotations)
+    defer { renderer.texture.close() }
+    // 数组顺序对应输出的左上、右上、左下、右下，独立于 Core Image 的坐标系。
+    let corners = [[0, 1, 2, 3], [2, 0, 3, 1], [3, 2, 1, 0], [1, 3, 0, 2]]
     for (width, height) in [(360, 640), (1280, 540), (1280, 720)] {
       let input = try quadrantFrame(width, height)
-      let image = try privatePreview(input)
-      XCTAssertEqual(CVPixelBufferGetWidth(image), 1280)
-      XCTAssertEqual(CVPixelBufferGetHeight(image), 720)
-      XCTAssertNotNil(CVPixelBufferGetIOSurface(image))
-      let scale = min(1280.0 / Double(width), 720.0 / Double(height))
-      let w = Int(Double(width) * scale), h = Int(Double(height) * scale)
-      for (index, color) in quadrantColors.enumerated() {
-        let x = (1280 - w) / 2 + w * (index % 2 == 0 ? 1 : 3) / 4
-        let y = (720 - h) / 2 + h * (index < 2 ? 1 : 3) / 4
-        XCTAssertEqual(try pixel(image, x, y), color)
-      }
-      if w < 1280 {
-        XCTAssertEqual(try pixel(image, 0, 360), 0xff000000)
-        XCTAssertEqual(try pixel(image, 1279, 360), 0xff000000)
-      }
-      if h < 720 {
-        XCTAssertEqual(try pixel(image, 640, 0), 0xff000000)
-        XCTAssertEqual(try pixel(image, 640, 719), 0xff000000)
+      for (turn, indices) in corners.enumerated() {
+        let image = try privatePreview(input, renderer: renderer)
+        let (w, h) = turn.isMultiple(of: 2) ? (width, height) : (height, width)
+        try assertFitted(image, width: w, height: h, corners: indices)
+        rotations.rotate(lens, clockwise: true)
       }
     }
+  }
+
+  private func assertFitted(_ image: CVPixelBuffer, width: Int, height: Int, corners: [Int]) throws {
+    XCTAssertEqual(CVPixelBufferGetWidth(image), 1280)
+    XCTAssertEqual(CVPixelBufferGetHeight(image), 720)
+    XCTAssertNotNil(CVPixelBufferGetIOSurface(image))
+    let scale = min(1280.0 / Double(width), 720.0 / Double(height))
+    let w = Int(Double(width) * scale), h = Int(Double(height) * scale)
+    for (index, corner) in corners.enumerated() {
+      let x = (1280 - w) / 2 + w * (index % 2 == 0 ? 1 : 3) / 4
+      let y = (720 - h) / 2 + h * (index < 2 ? 1 : 3) / 4
+      XCTAssertEqual(try pixel(image, x, y), quadrantColors[corner])
+    }
+    if w < 1280 {
+      XCTAssertEqual(try pixel(image, 0, 360), 0xff000000)
+      XCTAssertEqual(try pixel(image, 1279, 360), 0xff000000)
+    }
+    if h < 720 {
+      XCTAssertEqual(try pixel(image, 640, 0), 0xff000000)
+      XCTAssertEqual(try pixel(image, 640, 719), 0xff000000)
+    }
+  }
+
+  /// 通过真实共享协调器向扩展提供可预测的图案，避免测试使用手机传感器。
+  private final class PatternSession: VirtualCameraSession {
+    var status: UInt8 = 1
+    var frames: UInt64 = 0
+    var image: CVPixelBuffer?
+    func copyFrame() -> CVPixelBuffer? { image }
+    func stop() { status = 2 }
+    func release() {}
   }
 
   /// 只有系统摄像头空闲时才发送测试图。使用设置页的两个实际读端逐行比对全部像素。
@@ -39,7 +63,13 @@ final class RunnerTests: XCTestCase {
     guard sink.discover() else { return XCTFail("未发现 AnyDeck Camera") }
     try XCTSkipUnless(sink.demand() == 0, "摄像头正在被其他应用使用")
     let inputs = try [quadrantFrame(360, 640), quadrantFrame(1280, 540)]
-    let expected = try inputs.map(privatePreview)
+    let rotations = try isolatedRotations()
+    let config = VirtualCameraCoordinator.Configuration(adb: "", device: "pattern", jar: "", front: true)
+    let renderer = try VirtualCameraPrivateFrameRenderer(lens: config.lens, rotations: rotations)
+    defer { renderer.texture.close() }
+    // 模拟先在私下预览中左转，随后以这个方向开启共享。
+    rotations.rotate(config.lens, clockwise: false)
+    let first = try privatePreview(inputs[0], renderer: renderer)
     XCTAssertEqual(sink.demand(), 0, "私下取景不能启动系统读端")
     let texture = VirtualCameraPreviewTexture(), token = UUID()
     let secondTexture = VirtualCameraPreviewTexture(), secondToken = UUID()
@@ -49,15 +79,24 @@ final class RunnerTests: XCTestCase {
     try worker.sync { try VirtualCameraPreviewSource.shared.subscribe(secondToken, onFrame: secondTexture.update) }
     defer { worker.sync { VirtualCameraPreviewSource.shared.unsubscribe(secondToken) }; secondTexture.close() }
 
-    try sink.open()
-    defer { sink.close() }
-    let formatter = try VirtualCameraFrameFormatter()
-    for (index, input) in inputs.enumerated() {
-      let reference = expected[index]
+    let session = PatternSession()
+    var starts = 0
+    let service = VirtualCameraCoordinator(output: sink, automaticTimer: false, rotations: rotations) { _ in
+      starts += 1
+      return session
+    }
+    service.configure(config, enabled: true)
+    defer { service.shutdown() }
+    for index in 0..<8 {
+      let input = inputs[index / 4]
+      if index > 0 { rotations.rotate(config.lens, clockwise: true) }
+      let reference = index == 0 ? first : try privatePreview(input, renderer: renderer)
+      session.image = input
       let deadline = ProcessInfo.processInfo.systemUptime + 5
       var matched = false
       repeat {
-        _ = try sink.write(formatter.sample(input, time: CMClockGetTime(CMClockGetHostTimeClock())))
+        session.frames += 1
+        service.tick(now: ProcessInfo.processInfo.systemUptime)
         RunLoop.current.run(until: Date(timeIntervalSinceNow: 1.0 / 30))
         if let frame = texture.copyPixelBuffer()?.takeRetainedValue() { matched = samePixels(reference, frame) }
       } while !matched && ProcessInfo.processInfo.systemUptime < deadline
@@ -68,10 +107,11 @@ final class RunnerTests: XCTestCase {
         // 一个窗口停止取景，另一个窗口仍应收到下一幅测试图和待机帧。
         worker.sync { VirtualCameraPreviewSource.shared.unsubscribe(secondToken) }
       }
-      print("AnyDeck settings preview: \(CVPixelBufferGetWidth(input))x\(CVPixelBufferGetHeight(input)) -> 1280x720, all pixels match")
+      print("AnyDeck settings preview: \(CVPixelBufferGetWidth(input))x\(CVPixelBufferGetHeight(input)), \(((index + 3) % 4) * 90)°, all pixels match")
     }
+    XCTAssertEqual(starts, 1, "连续旋转不得重启镜头或重新连接会议")
     // 写端停止后，设置预览也应同步显示系统的待机帧。
-    sink.close()
+    service.configure(nil, enabled: false)
     let deadline = ProcessInfo.processInfo.systemUptime + 4
     var standby = false
     repeat {
@@ -101,13 +141,18 @@ final class RunnerTests: XCTestCase {
     return image
   }
 
-  private func privatePreview(_ input: CVPixelBuffer) throws -> CVPixelBuffer {
-    let renderer = try VirtualCameraPrivateFrameRenderer()
+  private func isolatedRotations() throws -> VirtualCameraRotations {
+    let suite = "anydeck.test.rotation." + UUID().uuidString
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
+    return VirtualCameraRotations(defaults: defaults)
+  }
+
+  private func privatePreview(_ input: CVPixelBuffer, renderer: VirtualCameraPrivateFrameRenderer) throws -> CVPixelBuffer {
     let ready = expectation(description: "私下取景的首帧")
     renderer.texture.onFrame = { ready.fulfill() }
     renderer.submit { Unmanaged.passRetained(input) }
     wait(for: [ready], timeout: 5)
-    defer { renderer.texture.close() }
     return try XCTUnwrap(renderer.texture.copyPixelBuffer()?.takeRetainedValue())
   }
 

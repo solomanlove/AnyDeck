@@ -129,6 +129,20 @@ class VirtualCameraController extends Notifier<VirtualCameraState> {
   Future<void> disable() =>
       _operation(() => _call('configure', {'enabled': false}));
 
+  /// 相对旋转由原生层按镜头串行保存，可连续点击，不会重新打开采集或系统读端。
+  Future<void> rotateOutput({
+    required String deviceId,
+    required bool front,
+    required bool clockwise,
+  }) => _awaitCall(
+    'rotateOutput',
+    ref.read(virtualCameraChannelProvider).invokeMethod<void>('rotateOutput', {
+      'deviceId': deviceId,
+      'front': front,
+      'clockwise': clockwise,
+    }),
+  );
+
   /// 系统批准在功能入口完成；打开设置本身不代表扩展已就绪。
   Future<void> openSettings() => _operation(() async {
     await _awaitCall(

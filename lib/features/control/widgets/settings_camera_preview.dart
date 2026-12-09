@@ -5,7 +5,9 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/l10n/app_localizations.dart';
+import '../../../app/widget/app_toast.dart';
 import '../../../app/widget/settings_group.dart';
+import '../../../core/virtual_camera/virtual_camera_controller.dart';
 import '../../../core/virtual_camera/virtual_camera_output_preview.dart';
 import '../../apps/controller/camera_preview_controller.dart';
 
@@ -96,6 +98,28 @@ class _SettingsCameraPreviewState extends ConsumerState<SettingsCameraPreview> {
     if (!widget.shared) unawaited(_startPrivate(revision));
   }
 
+  Future<void> _rotate(bool clockwise) async {
+    final id = widget.deviceId;
+    if (id == null) return;
+    try {
+      await ref
+          .read(virtualCameraProvider.notifier)
+          .rotateOutput(
+            deviceId: id,
+            front: widget.front,
+            clockwise: clockwise,
+          );
+    } catch (_) {
+      if (mounted && _open && widget.deviceId == id) {
+        AppToast.show(
+          context,
+          context.l10n.t('virtualCameraRotationFailed'),
+          isError: true,
+        );
+      }
+    }
+  }
+
   @override
   void dispose() {
     _revision++;
@@ -166,9 +190,9 @@ class _SettingsCameraPreviewState extends ConsumerState<SettingsCameraPreview> {
             ),
           ),
         ),
-        if (_open)
+        if (_open) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 560),
@@ -193,6 +217,31 @@ class _SettingsCameraPreviewState extends ConsumerState<SettingsCameraPreview> {
               ),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                TextButton.icon(
+                  onPressed: frame != null && !widget.sharingBusy
+                      ? () => _rotate(false)
+                      : null,
+                  icon: const Icon(Icons.rotate_left),
+                  label: Text(l10n.t('virtualCameraRotateLeft')),
+                ),
+                TextButton.icon(
+                  onPressed: frame != null && !widget.sharingBusy
+                      ? () => _rotate(true)
+                      : null,
+                  icon: const Icon(Icons.rotate_right),
+                  label: Text(l10n.t('virtualCameraRotateRight')),
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }

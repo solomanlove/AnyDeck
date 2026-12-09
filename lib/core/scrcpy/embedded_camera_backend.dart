@@ -11,6 +11,7 @@ import 'embedded_scrcpy_service.dart';
 import 'scrcpy_camera_options.dart';
 
 const _textures = MethodChannel('anydeck/rust_texture');
+const _frontCameraKind = 3;
 
 /// 按下快门时从指定预览纹理取一帧，返回原生层完成 JPEG 写入后的路径。
 Future<String> saveCameraPhoto({
@@ -71,7 +72,7 @@ CameraBackend Function(String, bool) _cameraFactory(
       adb: adb.executable,
       deviceId: deviceId,
       resolveJar: service.extractScrcpyServerJar,
-      kind: front ? 3 : 0,
+      kind: front ? _frontCameraKind : 0,
     ),
     systemFormat: systemFormat,
   );
@@ -102,7 +103,11 @@ class RustCameraBackend implements CameraBackend {
     if (_cancelled) throw const CameraPreviewException('cameraStopped');
     final registering = _textures.invokeMethod<int>(
       systemFormat ? 'registerCameraOutput' : 'register',
-      {'handle': session.handle},
+      {
+        'handle': session.handle,
+        if (systemFormat) 'deviceId': session.deviceId,
+        if (systemFormat) 'front': session.kind == _frontCameraKind,
+      },
     );
     unawaited(
       registering

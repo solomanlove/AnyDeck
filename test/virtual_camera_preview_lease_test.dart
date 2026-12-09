@@ -7,12 +7,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Session extends RustDeviceSession {
-  _Session(this.events)
+  _Session(this.events, {super.kind = 0})
     : super(
         adb: 'adb',
         deviceId: 'phone',
         resolveJar: () async => 'jar',
-        kind: 0,
       );
   final List<String> events;
   @override
@@ -108,14 +107,17 @@ void main() {
     var ready = false;
     messenger.setMockMethodCallHandler(texture, (call) async {
       events.add(call.method);
-      if (call.method == 'registerCameraOutput') return 75;
+      if (call.method == 'registerCameraOutput') {
+        expect(call.arguments, {'handle': 10, 'deviceId': 'phone', 'front': true});
+        return 75;
+      }
       expect(call.arguments, {'textureId': 75});
       if (call.method == 'cameraOutputSize' && ready) {
         return {'width': 1280, 'height': 720};
       }
       return null;
     });
-    final backend = RustCameraBackend(_Session(events), systemFormat: true);
+    final backend = RustCameraBackend(_Session(events, kind: 3), systemFormat: true);
     expect(await backend.start(), 75);
     expect(await backend.videoSize(), isNull);
     ready = true;

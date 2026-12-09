@@ -124,10 +124,16 @@ final class VirtualCameraPreviewTexture: NSObject, FlutterTexture {
 final class VirtualCameraPrivateFrameRenderer {
   let texture = VirtualCameraPreviewTexture()
   private let formatter: VirtualCameraFrameFormatter
+  private let lens: VirtualCameraRotations.Lens
+  private let rotations: VirtualCameraRotations
   private let worker = DispatchQueue(label: "anydeck.camera.private-preview", qos: .userInitiated)
   private let available = DispatchSemaphore(value: 1)
 
-  init() throws { formatter = try VirtualCameraFrameFormatter() }
+  init(lens: VirtualCameraRotations.Lens, rotations: VirtualCameraRotations = .shared) throws {
+    self.lens = lens
+    self.rotations = rotations
+    formatter = try VirtualCameraFrameFormatter()
+  }
 
   /// 保留原始帧后才异步转换，设备句柄可安全释放；忙时丢弃这一帧，不积压缓冲。
   func submit(_ copy: () -> Unmanaged<CVPixelBuffer>?) {
@@ -135,7 +141,7 @@ final class VirtualCameraPrivateFrameRenderer {
     guard let raw = copy()?.takeRetainedValue() else { available.signal(); return }
     worker.async { [self] in
       defer { available.signal() }
-      if let output = try? formatter.image(raw) { texture.update(output) }
+      if let output = try? formatter.image(raw, orientation: rotations.orientation(for: lens)) { texture.update(output) }
     }
   }
 }

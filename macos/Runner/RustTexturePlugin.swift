@@ -169,8 +169,12 @@ final class RustTexturePlugin: NSObject, FlutterPlugin {
       let texture = RustPixelTexture(handle: handle, copy: copyPixel)
       let id: Int64
       if call.method == "registerCameraOutput" {
+        guard let device = arguments?["deviceId"] as? String, !device.isEmpty,
+              let front = arguments?["front"] as? Bool else {
+          result(FlutterError(code: "invalid_argument", message: nil, details: nil)); return
+        }
         do {
-          let preview = try VirtualCameraPrivateFrameRenderer()
+          let preview = try VirtualCameraPrivateFrameRenderer(lens: .init(device: device, front: front))
           id = registry.register(preview.texture)
           preview.texture.onFrame = { [weak self] in self?.registry.textureFrameAvailable(id) }
           privatePreviews[id] = preview

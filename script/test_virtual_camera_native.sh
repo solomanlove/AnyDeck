@@ -13,6 +13,7 @@ xcrun swiftc -target "${arch}-apple-macosx13.0" \
   macos/CameraShared/VirtualCameraContract.swift \
   macos/Runner/VirtualCamera/VirtualCameraRustSession.swift \
   macos/Runner/VirtualCamera/VirtualCameraFrameFormatter.swift \
+  macos/Runner/VirtualCamera/VirtualCameraRotations.swift \
   macos/Runner/VirtualCamera/VirtualCameraSink.swift \
   macos/Runner/VirtualCamera/VirtualCameraCoordinator.swift \
   test/native/virtual_camera_host_test.swift \

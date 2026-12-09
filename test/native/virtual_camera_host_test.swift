@@ -229,6 +229,24 @@ struct VirtualCameraHostTests {
     _ = try formatter.sample(input, time: CMTime(value: 7, timescale: 30))
   }
 
+  /// 各设备和镜头独立保存方向，回到原位及重新创建偏好对象都应读到正确结果。
+  static func lensRotations() {
+    let suite = "anydeck.test.rotation." + UUID().uuidString
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let rotations = VirtualCameraRotations(defaults: defaults)
+    let other = VirtualCameraRotations.Lens(device: "other", front: true)
+    rotations.rotate(front.lens, clockwise: false)
+    rotations.rotate(back.lens, clockwise: true)
+    let restored = VirtualCameraRotations(defaults: defaults)
+    precondition(restored.orientation(for: front.lens) == .left)
+    precondition(restored.orientation(for: back.lens) == .right)
+    precondition(restored.orientation(for: other) == .up)
+    for direction in [true, true, false] { restored.rotate(front.lens, clockwise: direction) }
+    precondition(VirtualCameraRotations(defaults: defaults).orientation(for: front.lens) == .up)
+    precondition(restored.orientation(for: back.lens) == .right)
+  }
+
   /// 模拟 CMIO 的注册语义，核对正常停流和两种启动失败后的回调与帧回收。
   static func sinkQueueLifecycle() throws {
     var buffers: CMSimpleQueue?
@@ -301,7 +319,8 @@ struct VirtualCameraHostTests {
     missingPixelsCannotRefreshHeartbeat()
     try formatter()
     try boundedPixelPool()
+    lensRotations()
     try sinkQueueLifecycle()
-    print("Virtual camera host: 9 lifecycle / real pixel-buffer tests passed")
+    print("Virtual camera host: 10 lifecycle / pixel-buffer / lens rotation tests passed")
   }
 }

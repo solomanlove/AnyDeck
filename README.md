@@ -78,7 +78,7 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) for the pinned Flutter, Rust and CocoaPods 
 
 ### macOS permission prompts
 
-On macOS, go to **Settings → Computer extensions**, select an Android phone and its front or rear lens, then choose **Start preview** to see the picture privately in AnyDeck. Enable **Share with Mac apps** to see the camera extension’s actual output in the same preview. Select **AnyDeck Camera** in Tencent Meeting or another video app. Closing the preview or leaving Settings keeps sharing available to other apps.
+On macOS, go to **Settings → Computer extensions**, select an Android phone and its front or rear lens, then choose **Start preview** to see the picture privately. Use **Rotate left 90°** or **Rotate right 90°** below the picture to make it upright. Enable **Share with Mac apps** and select **AnyDeck Camera** in Tencent Meeting or another video app to use that orientation. You can also rotate while sharing. AnyDeck remembers the direction for each lens. Closing the preview or leaving Settings keeps sharing available to other apps.
 
 You can install or update the camera extension on this page. Sharing requires an AnyDeck build signed by the same team as the extension. Select **Open System Settings** if macOS requests approval. The same page lets you capture, monitor and mute the phone microphone locally. Leaving the page stops microphone capture. Login item approval is under **Settings → General → Launch at startup**.
 

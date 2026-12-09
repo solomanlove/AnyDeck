@@ -93,6 +93,15 @@ final class VirtualCameraPlugin: NSObject, FlutterPlugin {
       }
       return
     }
+    // 私下取景也可使用旋转，此操作只更新宿主的镜头偏好。
+    if call.method == "rotateOutput" {
+      guard let args = call.arguments as? [String: Any], let device = args["deviceId"] as? String,
+            !device.isEmpty, let front = args["front"] as? Bool, let clockwise = args["clockwise"] as? Bool else {
+        result(FlutterError(code: "invalid_argument", message: nil, details: nil)); return
+      }
+      VirtualCameraRotations.shared.rotate(.init(device: device, front: front), clockwise: clockwise)
+      result(nil); return
+    }
     guard #available(macOS 13.0, *) else {
       result(["supported": false, "installed": false, "enabled": false, "activation": "notInstalled"])
       return

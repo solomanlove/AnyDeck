@@ -61,6 +61,7 @@ void main() {
     pending = null;
     messenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call);
+      if (call.method == 'rotateOutput') return null;
       if (call.method == 'openOutputPreview') {
         return pending == null ? output : pending!.future;
       }
@@ -163,6 +164,45 @@ void main() {
     await leave(tester);
     expect(cameras.last.stopped, true);
     expect(calls.where((call) => call.method != 'status'), isEmpty);
+  });
+
+  testWidgets('私下旋转当前前置镜头，保持同一纹理且不打开系统摄像头', (tester) async {
+    signed = false;
+    await mount(tester);
+    final left = find.text('左转 90°');
+    expect(left, findsNothing);
+    await tap(tester, find.text('前置镜头'));
+    await tap(tester, preview);
+    await tap(tester, left);
+    await tap(tester, left);
+    expect(named('rotateOutput').map((call) => call.arguments), [
+      {'deviceId': 'phone', 'front': true, 'clockwise': false},
+      {'deviceId': 'phone', 'front': true, 'clockwise': false},
+    ]);
+    expect(lenses, [true]);
+    expect(cameras.single.stopped, false);
+    expectFrame(tester, 70);
+    expect(named('configure'), isEmpty);
+    expect(named('openOutputPreview'), isEmpty);
+    await leave(tester);
+  });
+
+  testWidgets('共享时旋转后置画面，继续读取同一个系统输出', (tester) async {
+    sharing = true;
+    await mount(tester);
+    await tap(tester, preview);
+    await tap(tester, find.text('右转 90°'));
+    expect(named('rotateOutput').single.arguments, {
+      'deviceId': 'phone',
+      'front': false,
+      'clockwise': true,
+    });
+    expectFrame(tester, 95);
+    expect(named('openOutputPreview'), hasLength(1));
+    expect(named('closeOutputPreview'), isEmpty);
+    expect(named('configure'), isEmpty);
+    expect(cameras, isEmpty);
+    await leave(tester);
   });
 
   testWidgets('已共享时只打开系统读端，退出设置后继续共享', (tester) async {
