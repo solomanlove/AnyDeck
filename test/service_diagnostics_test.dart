@@ -356,6 +356,19 @@ void main() {
             find.byKey(const ValueKey('services-diagnostics-panel')),
             findsOneWidget,
           );
+          // 弹框应使用统一的 Dialog 底色，避免设置页的主题主色染色。
+          final surface = find.descendant(
+            of: find.byType(Dialog),
+            matching: find.byWidgetPredicate(
+              (widget) => widget is Material && widget.type == MaterialType.card,
+            ),
+          );
+          expect(
+            tester.widget<Material>(surface).color,
+            buildDeviceWorkspaceTheme(
+              buildAppTheme(brightness),
+            ).dialogTheme.backgroundColor,
+          );
           if (width == 1024 && scale == 1) {
             final panel = find.byKey(
               const ValueKey('services-diagnostics-panel'),

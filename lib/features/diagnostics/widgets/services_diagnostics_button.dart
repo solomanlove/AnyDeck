@@ -91,7 +91,6 @@ Future<void> showServicesDiagnostics(BuildContext context) {
       return Dialog(
         alignment: Alignment.bottomRight,
         insetPadding: const EdgeInsets.fromLTRB(16, 16, 16, 42),
-        backgroundColor: Theme.of(dialogContext).colorScheme.surface,
         shape: RoundedRectangleBorder(
           borderRadius: AppThemeSizes.radiusLarge,
           side: BorderSide(
