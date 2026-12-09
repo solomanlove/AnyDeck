@@ -123,8 +123,17 @@ void main() {
         expect(bounds.top - tester.getRect(content).top, width < 900 ? 16 : 24);
         expect(bounds.left, tester.getRect(card).left);
         expect(tester.getRect(card).top - bounds.bottom, 16);
-        expect(tester.getRect(hint).left - bounds.left, 12);
-        expect(tester.getRect(hint).top - bounds.top, 10);
+        final icon = find.descendant(
+          of: banner,
+          matching: find.byIcon(Icons.info_outline),
+        );
+        final iconBounds = tester.getRect(icon);
+        final textBounds = tester.getRect(hint);
+        expect(iconBounds.left - bounds.left, 12);
+        expect(textBounds.left - iconBounds.right, 8);
+        expect(iconBounds.center.dy, textBounds.center.dy);
+        expect(textBounds.center.dy, bounds.center.dy);
+        expect(iconBounds.expandToInclude(textBounds).top - bounds.top, 10);
         expect(hint.hitTestable(), findsOneWidget);
         if (width == 360) {
           expect(

@@ -277,11 +277,23 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
                         color: theme.environmentWarningBackground,
                         borderRadius: AppThemeSizes.radiusMedium,
                       ),
-                      child: Text(
-                        context.l10n.t('toolPathEffect'),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.environmentWarningForeground,
-                        ),
+                      child: Row(
+                        spacing: 8,
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            size: 18,
+                            color: theme.environmentWarningForeground,
+                          ),
+                          Expanded(
+                            child: Text(
+                              context.l10n.t('toolPathEffect'),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.environmentWarningForeground,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     cards,
