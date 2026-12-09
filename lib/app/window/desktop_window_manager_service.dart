@@ -9,9 +9,11 @@ import 'package:window_manager/window_manager.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:any_deck/app/l10n/app_localized_values.dart';
+import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/window/multi_window_compat.dart';
 import 'package:any_deck/app/theme/app_icon.dart';
 import 'model/desktop_chrome_policy.dart';
+import 'virtual_camera_tray_menu.dart';
 import 'package:any_deck/features/mcp/controller/mcp_server_controller.dart';
 
 /// 桌面端窗口与系统托盘管理服务。
@@ -22,6 +24,7 @@ class DesktopWindowManagerService {
   static final _windowListener = _AppWindowListener();
 
   static ProviderContainer? _providerContainer;
+  static List<MenuItem> _cameraItems = const [];
   static bool _isMcpRunning = false;
   static String _currentLangCode = 'zh';
 
@@ -89,6 +92,27 @@ class DesktopWindowManagerService {
     await windowManager.focus();
   }
 
+  /// 左右键展开时再读取摄像头，避免后台轮询或在子菜单展开期间替换菜单项。
+  static Future<void> _popUpTrayMenu() async {
+    final container = _providerContainer;
+    if (Platform.isMacOS && container != null) {
+      final l10n = AppLocalizations(Locale(_currentLangCode));
+      try {
+        _cameraItems = await VirtualCameraTrayMenu(container, l10n)
+            .items()
+            .timeout(const Duration(seconds: 1));
+      } catch (error) {
+        // 原生通道超时也要保留显示窗口、退出等其他操作，不能继续使用旧的开关。
+        _cameraItems = [
+          MenuItem(label: l10n.t('virtualCameraFailed'), disabled: true),
+        ];
+        debugPrint('Tray camera status unavailable: $error');
+      }
+      await updateTrayMenu(_currentLangCode);
+    }
+    await trayManager.popUpContextMenu();
+  }
+
   /// 动态更新托盘菜单语言与 MCP 运行状态。
   static Future<void> updateTrayMenu(String langCode, {bool? isMcpRunning}) async {
     if (kIsWeb || Platform.isAndroid || Platform.isIOS) return;
@@ -115,6 +139,10 @@ class DesktopWindowManagerService {
         MenuItem(key: 'show_window', label: showLabel),
         MenuItem(key: 'open_console', label: consoleLabel),
         MenuItem.separator(),
+        if (_cameraItems.isNotEmpty) ...[
+          ..._cameraItems,
+          MenuItem.separator(),
+        ],
         MenuItem(key: 'toggle_mcp', label: mcpToggleLabel),
         MenuItem.separator(),
         MenuItem(key: 'exit_app', label: exitLabel),
@@ -138,7 +166,7 @@ class _AppTrayListener extends TrayListener {
   void onTrayIconMouseDown() async {
     if (Platform.isMacOS) {
       // macOS 状态栏规范：单击与右击均弹出托盘菜单
-      await trayManager.popUpContextMenu();
+      await DesktopWindowManagerService._popUpTrayMenu();
     } else {
       // Windows/Linux 点击托盘图标显示并聚焦窗口
       await windowManager.show();
@@ -149,7 +177,7 @@ class _AppTrayListener extends TrayListener {
   @override
   void onTrayIconRightMouseDown() async {
     // 右键托盘图标弹出上下文菜单
-    await trayManager.popUpContextMenu();
+    await DesktopWindowManagerService._popUpTrayMenu();
   }
 
   @override

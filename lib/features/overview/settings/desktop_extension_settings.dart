@@ -4,10 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/widget/app_dropdown.dart';
 import '../../../app/widget/settings_group.dart';
-import '../../../core/adb/discovered_device.dart';
-import '../../../core/providers/app_providers.dart';
 import '../../../core/virtual_camera/virtual_camera_controller.dart';
 import '../../apps/widgets/microphone_controls.dart';
+import '../../control/controller/virtual_camera_source.dart';
 import '../../control/widgets/virtual_camera_controls.dart';
 import 'settings_item.dart';
 
@@ -41,39 +40,23 @@ SettingsItem desktopExtensionSettingsItem(BuildContext context) {
 
 /// 设置中的手机摄像头与本机麦克风监听，共用设备选择器。
 /// 直接嵌入设置卡片即可，选择设备只决定操作对象，采集由用户手动开启。
-class DesktopExtensionSettings extends ConsumerStatefulWidget {
+class DesktopExtensionSettings extends ConsumerWidget {
   const DesktopExtensionSettings({super.key});
 
   @override
-  ConsumerState<DesktopExtensionSettings> createState() =>
-      _DesktopExtensionSettingsState();
-}
-
-class _DesktopExtensionSettingsState
-    extends ConsumerState<DesktopExtensionSettings> {
-  String? _selection;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final devices = ref.watch(discoveredDevicesProvider).value ?? const [];
+    final phones = ref.watch(cameraPhonesProvider);
     final sharing = ref.watch(
       virtualCameraProvider.select(
         (state) => state.enabled ? state.deviceId : null,
       ),
     );
-    final current = ref.watch(
-      selectedDeviceProvider.select((device) => device?.id),
-    );
     final choices = {
-      for (final device in devices)
-        if (device.isOnline &&
-            !device.isIos &&
-            !device.isHarmony &&
-            DiscoveredDevice.hasUsableId(device.id))
-          device.id: device.displayName == device.id
-              ? device.id
-              : '${device.displayName} · ${device.id}',
+      for (final device in phones.values)
+        device.id: device.displayName == device.id
+            ? device.id
+            : '${device.displayName} · ${device.id}',
     };
     // 已共享的手机即使掉线也保留在列表中，仍可关闭原生共享。
     if (sharing != null && sharing.isNotEmpty) {
@@ -82,12 +65,7 @@ class _DesktopExtensionSettingsState
         () => '$sharing · ${l10n.t('deviceOffline')}',
       );
     }
-    final deviceId = [
-      _selection,
-      sharing,
-      current,
-      choices.keys.singleOrNull,
-    ].whereType<String>().where(choices.containsKey).firstOrNull;
+    final deviceId = ref.watch(settingsCameraDeviceProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -120,7 +98,13 @@ class _DesktopExtensionSettingsState
                 ],
                 onChanged: choices.isEmpty
                     ? null
-                    : (value) => setState(() => _selection = value),
+                    : (value) {
+                        if (value == null) return;
+                        ref.read(virtualCameraSourceProvider.notifier).select((
+                          deviceId: value,
+                          front: ref.read(cameraFrontProvider(value)),
+                        ));
+                      },
               ),
             ),
             if (sharing != null && sharing != deviceId)
@@ -137,7 +121,13 @@ class _DesktopExtensionSettingsState
               ),
           ],
         ),
-        VirtualCameraControls(key: ValueKey(deviceId), deviceId: deviceId),
+        VirtualCameraControls(
+          key: ValueKey(deviceId),
+          deviceId: deviceId,
+          deviceName: deviceId == null
+              ? null
+              : cameraPhoneName(phones, deviceId),
+        ),
         SettingsSectionCard(
           title: l10n.t('desktopPhoneMicrophone'),
           children: [

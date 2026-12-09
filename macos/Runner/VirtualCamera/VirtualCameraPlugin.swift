@@ -148,7 +148,7 @@ final class VirtualCameraPlugin: NSObject, FlutterPlugin {
         }
         configuration = .init(adb: adb, device: device, jar: jar, front: front)
       }
-      if let labels = args["labels"] as? [String: String] { Self.labels = labels }
+      let labels = args["labels"] as? [String: String]
       let selected = configuration
       coordinator.workQueue.async {
         if enabled, let selected, Self.previewLeases.values.contains(where: { $0.device == selected.device }) {
@@ -156,6 +156,8 @@ final class VirtualCameraPlugin: NSObject, FlutterPlugin {
           return
         }
         self.coordinator.configure(selected, enabled: enabled)
+        // 仅在成功交接后更新设备名，其他窗口持有预览时仍显示原来的共享来源。
+        if let labels { DispatchQueue.main.async { Self.labels = labels } }
         self.respond(result)
       }
     default: result(FlutterMethodNotImplemented)

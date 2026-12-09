@@ -33,7 +33,7 @@ final virtualCameraProvider =
 /// 可见页面每秒回读原生单例；销毁只停止轮询，不停掉会议摄像头。
 class VirtualCameraController extends Notifier<VirtualCameraState> {
   Timer? _poll;
-  bool _reading = false;
+  Future<void>? _refreshing;
   int _revision = 0;
   final _cancelCalls = <void Function()>{};
 
@@ -99,14 +99,15 @@ class VirtualCameraController extends Notifier<VirtualCameraState> {
     return VirtualCameraState.fromMap(value ?? const {});
   }
 
-  Future<void> refresh() async {
-    if (!ref.mounted ||
-        _reading ||
-        state.busy ||
-        !ref.read(virtualCameraHostProvider)) {
+  /// 菜单打开与设置轮询同时发生时，等待同一份原生快照。
+  Future<void> refresh() => _refreshing ??= _refresh().whenComplete(() {
+    _refreshing = null;
+  });
+
+  Future<void> _refresh() async {
+    if (!ref.mounted || state.busy || !ref.read(virtualCameraHostProvider)) {
       return;
     }
-    _reading = true;
     final revision = _revision;
     try {
       final next = await _call('status');
@@ -119,8 +120,6 @@ class VirtualCameraController extends Notifier<VirtualCameraState> {
       if (ref.mounted && revision == _revision) {
         state = state.withOperation(error: 'statusFailed');
       }
-    } finally {
-      _reading = false;
     }
   }
 

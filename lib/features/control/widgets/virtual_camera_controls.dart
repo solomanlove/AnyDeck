@@ -8,60 +8,43 @@ import '../../../app/widget/settings_group.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/scrcpy/device_capture_compatibility.dart';
 import '../../../core/virtual_camera/virtual_camera_controller.dart';
-import '../../apps/controller/camera_preview_controller.dart';
+import '../controller/virtual_camera_source.dart';
 import 'settings_camera_preview.dart';
 
-/// 设置中的系统摄像头入口。deviceId 指定要共享的 Android 设备，未连接时仍可管理扩展。
+/// 设置中的系统摄像头入口。[deviceId] 指定要共享的 Android 设备，[deviceName] 供菜单栏显示。
 /// 用户开启共享后，离开设置页会保留原生服务。
-class VirtualCameraControls extends ConsumerStatefulWidget {
-  const VirtualCameraControls({super.key, required this.deviceId});
+class VirtualCameraControls extends ConsumerWidget {
+  const VirtualCameraControls({
+    super.key,
+    required this.deviceId,
+    this.deviceName,
+  });
   final String? deviceId;
+  final String? deviceName;
 
   @override
-  ConsumerState<VirtualCameraControls> createState() =>
-      _VirtualCameraControlsState();
-}
-
-class _VirtualCameraControlsState extends ConsumerState<VirtualCameraControls> {
-  bool _front = false;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(virtualCameraHostProvider)) return const SizedBox.shrink();
     final state = ref.watch(virtualCameraProvider);
     final controller = ref.read(virtualCameraProvider.notifier);
-    final deviceId = widget.deviceId;
+    final source = ref.read(virtualCameraSourceProvider.notifier);
+    final deviceId = this.deviceId;
     final online =
         deviceId != null && ref.watch(deviceOnlineProvider(deviceId));
     final sdk = deviceId == null
         ? null
         : ref.watch(captureSdkProvider(deviceId)).value;
     final ownsDevice = deviceId != null && state.ownsDevice(deviceId);
-    final front = ownsDevice ? state.front : _front;
+    final front = deviceId != null && ref.watch(cameraFrontProvider(deviceId));
     final canEnable = state.ready && online && (sdk ?? 0) >= 31 && !state.busy;
     final l10n = context.l10n;
 
     Future<void> enable(bool facing) async {
       if (deviceId == null) return;
-      await controller.enable(
-        deviceId: deviceId,
-        front: facing,
-        stopPreview: () async {
-          final preview = cameraPreviewProvider(deviceId);
-          final local = privateSettingsCameraProvider(deviceId);
-          await Future.wait([
-            if (ref.read(preview.exists)) ref.read(preview.notifier).stop(),
-            if (ref.read(local.exists) &&
-                (ref.read(local).busy || ref.read(local).textureId != null))
-              ref.read(local.notifier).stop(),
-          ]);
-        },
-        labels: {
-          'title': 'AnyDeck Camera',
-          'front': l10n.t('cameraFront'),
-          'back': l10n.t('cameraBack'),
-          'stop': l10n.t('virtualCameraStop'),
-        },
+      await source.share(
+        (deviceId: deviceId, front: facing),
+        deviceName ?? deviceId,
+        l10n,
       );
     }
 
@@ -160,8 +143,11 @@ class _VirtualCameraControlsState extends ConsumerState<VirtualCameraControls> {
                 online && !state.busy && (!ownsDevice || canEnable)
                 ? (selected) {
                     final facing = selected.single;
-                    setState(() => _front = facing);
-                    if (ownsDevice) enable(facing);
+                    if (ownsDevice) {
+                      enable(facing);
+                    } else {
+                      source.select((deviceId: deviceId, front: facing));
+                    }
                   }
                 : null,
           ),

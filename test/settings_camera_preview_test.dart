@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:any_deck/app/l10n/app_localizations.dart';
+import 'package:any_deck/app/window/virtual_camera_tray_menu.dart';
+import 'package:any_deck/core/adb/discovered_device.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/core/scrcpy/device_capture_compatibility.dart';
 import 'package:any_deck/core/scrcpy/embedded_camera_backend.dart';
 import 'package:any_deck/core/virtual_camera/virtual_camera_controller.dart';
+import 'package:any_deck/features/control/controller/virtual_camera_source.dart';
 import 'package:any_deck/features/control/widgets/virtual_camera_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -88,6 +91,17 @@ void main() {
       ProviderScope(
         overrides: [
           virtualCameraHostProvider.overrideWithValue(true),
+          cameraPhonesProvider.overrideWith(
+            (_) => {
+              if (online)
+                'phone': const DiscoveredDevice(
+                  id: 'phone',
+                  status: 'device',
+                  model: 'Pixel',
+                ),
+            },
+          ),
+          deviceSdkVersionProvider('phone').overrideWith((_) => 36),
           deviceOnlineProvider('phone').overrideWith((_) => online),
           captureSdkProvider('phone').overrideWith((_) async => 36),
           virtualCameraPathsProvider.overrideWith(
@@ -240,6 +254,37 @@ void main() {
     await tap(tester, share);
     expect(named('closeOutputPreview'), hasLength(1));
     expect(find.byType(Texture), findsNothing);
+    expect(cameras, hasLength(1));
+    await leave(tester);
+  });
+
+  testWidgets('菜单沿用设置选中的前置镜头，等私下取景释放后共享，关闭时同步设置', (tester) async {
+    await mount(tester);
+    await tap(tester, find.text('前置镜头'));
+    await tap(tester, preview);
+    final camera = cameras.single;
+    camera.release = Completer<void>();
+    final context = tester.element(share);
+    final menu = VirtualCameraTrayMenu(
+      ProviderScope.containerOf(context),
+      context.l10n,
+    );
+    final items = await menu.items();
+    expect(items.last.label, 'Pixel · 前置镜头');
+    items.first.onClick!(items.first);
+    await tester.pump();
+    expect(named('configure'), isEmpty);
+    camera.release!.complete();
+    await tester.pumpAndSettle();
+    expect(camera.stopped, isTrue);
+    expect(named('configure').single.arguments['front'], isTrue);
+    expect(tester.widget<SwitchListTile>(share).value, isTrue);
+    expectFrame(tester, 95);
+    final stop = (await menu.items()).first;
+    stop.onClick!(stop);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(share).value, isFalse);
+    expect(named('closeOutputPreview'), hasLength(1));
     expect(cameras, hasLength(1));
     await leave(tester);
   });

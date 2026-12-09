@@ -17,8 +17,12 @@
 1. 点击安装摄像头扩展，按 macOS 提示批准；等待批准时在当前控件点击「打开系统设置」，不重复提交安装。只有系统实际发现 AnyDeck Camera 后才视为可用，安装请求完成和系统设备就绪分别判断。授权跳转与状态回读见 [macOS 功能入口授权](adb-macos-feature-authorization.md)。
 2. 在「来源设备」选择在线 Android 手机和前置或后置镜头。共享关闭时点击「开始取景」可私下查看画面，此时只在本机格式化手机帧，不打开系统写端，且无需安装扩展。取景中切换镜头会先归还上一个镜头。
 3. 打开「提供给 Mac 应用」后，已展开的预览切换到 AnyDeck Camera 的实际 source。设置预览和会议应用都能触发手机采集。两者均关闭时，已启用的共享等待下一个读端。会议应用可自行对收到的画面添加镜像或特效。
-4. 关闭取景或离开设置会释放本页的私下采集或系统读端。离开设置也会停止麦克风采集和监听。已启用的共享继续由原生服务管理，菜单栏提供镜头切换与停止入口。设备预览与拍照位于「设备 → 控制 → 摄像头」。
+4. 关闭取景或离开设置会释放本页的私下采集或系统读端。离开设置也会停止麦克风采集和监听。已启用的共享继续由原生服务管理。设备预览与拍照位于「设备 → 控制 → 摄像头」。
 5. 关闭共享、卸载扩展、退出 AnyDeck、设备或视频流异常时回收会话。最后一个消费者停止后有 2 秒宽限，避免摄像头选择器造成频繁重启。
+
+从 macOS 菜单栏左击或右击 AnyDeck 图标可开启或关闭共享。开关下方显示「手机型号 · 前置镜头 / 后置镜头」，同型号手机追加连接标识以便区分。展开来源子菜单可选择在线 Android 手机和镜头。共享关闭时只更新当前进程内的选择，点击开启才交接私下预览。共享期间选择新来源会直接切换，专用摄像头图标的提示和菜单首行也显示当前来源。
+
+菜单展开和执行操作时回读原生状态，复用设置页进行中的查询。设置页查看另一台手机时，菜单仍控制当前共享的手机。点击前重新核对连接和共享状态，原手机掉线后仍可关闭共享。菜单关闭后由页面订阅决定是否继续轮询。
 
 私下取景和共享取景的画面下方都有「左转 90°」和「右转 90°」。方向按设备连接标识、前后镜头分别保存在本机，初始为 0°。用户可以先调正再共享，也可以在会议取流期间继续调整。关闭预览、切回同一镜头或重启应用后会沿用已保存的方向。
 
@@ -40,6 +44,8 @@ Android scrcpy-server 4.0 摄像头 H.264
 | --- | --- |
 | `lib/core/virtual_camera/` | MethodChannel 状态、启用配置、可取消轮询与系统预览纹理租约 |
 | `lib/features/control/widgets/virtual_camera_controls.dart` | 安装、停用、镜头选择与共享开关 |
+| `lib/features/control/controller/virtual_camera_source.dart` | 共享设置和菜单栏的设备选择、镜头朝向与预览交接 |
+| `lib/app/window/virtual_camera_tray_menu.dart` | 主托盘的摄像头开关、来源子菜单及操作前复核 |
 | `settings_camera_preview.dart` | 手动打开或关闭取景、模式交接、按原始宽高比显示整帧 |
 | `lib/core/scrcpy/embedded_camera_backend.dart` | 本地预览的 acquire/release 原生租约，阻止跨窗口镜头抢占 |
 | `macos/Runner/VirtualCamera/VirtualCameraPlugin.swift` | 所有 Flutter Engine 的统一入口与退出清理 |
@@ -141,6 +147,8 @@ xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner \
 
 ## 自动验证与实际验收
 
+2026-12-09 菜单栏回归覆盖左右键展开、按菜单 ID 分发开关和镜头选择、重名手机、断线及私下取景交接。Flutter 通过模拟原生通道验证，另用 AppKit 菜单核对前后镜头的标题、提示、勾选和操作。安装的签名版在「电脑扩展」中识别到两台在线 Android 手机，选中 SM F9710 后置镜头，系统扩展已就绪，共享关闭。
+
 2026-12-07 的首轮排查验证了旧代码注册队列时会拿到空值。修正回调后，连续两轮从测试写入队列读回首帧，像素和时间戳均匹配。随后在腾讯会议运行时定位到真实写端启动返回 `-4`，同团队签名的测试宿主也在旧扩展上复现了拒绝。
 
 电脑扩展迁移通过 96 项 Flutter 专项测试和 8 项签名配置检查。原生回归覆盖队列注册与拒绝后的释放、帧时效、前后镜头 JPEG 和激活状态。可在已安装并批准扩展、摄像头空闲时，显式设置 `TEST_RUNNER_ANYDECK_CAMERA_LIVE_TEST=1`，用同团队签名的 Xcode RunnerTests 运行 `testInstalledCameraDeliversChangingFrames`。该用例通过真实 CMIO 写端发送两种不同颜色，并在系统读端逐次比对像素。
@@ -159,6 +167,7 @@ xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner \
 
 ```bash
 flutter test --no-pub test/virtual_camera_test.dart \
+  test/virtual_camera_tray_menu_test.dart test/window_shortcut_settings_test.dart \
   test/settings_camera_preview_test.dart \
   test/virtual_camera_widget_test.dart \
   test/virtual_camera_preview_lease_test.dart test/camera_preview_test.dart

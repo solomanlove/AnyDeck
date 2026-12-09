@@ -12,8 +12,16 @@ final class VirtualCameraMenu: NSObject {
     }
     if item == nil { item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength) }
     item?.button?.image = NSImage(systemSymbolName: "video.fill", accessibilityDescription: labels["title"])
-    item?.button?.toolTip = labels["title"] ?? "AnyDeck Camera"
+    let source = [labels["device"], labels[front ? "front" : "back"]]
+      .compactMap { $0 }.joined(separator: " · ")
+    item?.button?.toolTip = source.isEmpty ? labels["title"] : source
     let menu = NSMenu()
+    if !source.isEmpty {
+      let heading = NSMenuItem(title: source, action: nil, keyEquivalent: "")
+      heading.isEnabled = false
+      menu.addItem(heading)
+      menu.addItem(.separator())
+    }
     for (key, value) in [("back", false), ("front", true)] {
       let choice = NSMenuItem(title: labels[key] ?? key, action: #selector(lens(_:)), keyEquivalent: "")
       choice.target = self; choice.tag = value ? 1 : 0; choice.state = front == value ? .on : .off
