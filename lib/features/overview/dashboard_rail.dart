@@ -176,7 +176,7 @@ class PrimaryRail extends ConsumerWidget {
         ),
       ];
     } else if (isHarmony) {
-      // 3. 鸿蒙设备专属 Tab 列表（支持主页、控制、应用、进程、文件、日志、终端、网页调试、截图、网络端口转发）
+      // 3. 鸿蒙设备专属 Tab 列表（支持主页、控制、应用、进程、文件、日志、截图录屏、网页调试、终端调试、网络端口转发）
       tools = [
         _RailToolItem(
           tabIndex: 0,
@@ -209,9 +209,9 @@ class PrimaryRail extends ConsumerWidget {
           label: context.l10n.t('logcat'),
         ),
         _RailToolItem(
-          tabIndex: 5,
-          icon: AppNavigationIcons.terminal,
-          label: context.l10n.t('terminal'),
+          tabIndex: 9,
+          icon: AppNavigationIcons.capture,
+          label: context.l10n.t('screenshotRecord'),
         ),
         _RailToolItem(
           tabIndex: 7,
@@ -219,9 +219,9 @@ class PrimaryRail extends ConsumerWidget {
           label: context.l10n.t('webpages'),
         ),
         _RailToolItem(
-          tabIndex: 9,
-          icon: AppNavigationIcons.capture,
-          label: context.l10n.t('screenshotRecord'),
+          tabIndex: 5,
+          icon: AppNavigationIcons.terminal,
+          label: context.l10n.t('terminal'),
         ),
         _RailToolItem(
           tabIndex: 10,
@@ -268,9 +268,9 @@ class PrimaryRail extends ConsumerWidget {
           label: context.l10n.t('logcat'),
         ),
         _RailToolItem(
-          tabIndex: 5,
-          icon: AppNavigationIcons.terminal,
-          label: context.l10n.t('terminal'),
+          tabIndex: 9,
+          icon: AppNavigationIcons.capture,
+          label: context.l10n.t('screenshotRecord'),
         ),
         _RailToolItem(
           tabIndex: 7,
@@ -278,9 +278,9 @@ class PrimaryRail extends ConsumerWidget {
           label: context.l10n.t('webpages'),
         ),
         _RailToolItem(
-          tabIndex: 9,
-          icon: AppNavigationIcons.capture,
-          label: context.l10n.t('screenshotRecord'),
+          tabIndex: 5,
+          icon: AppNavigationIcons.terminal,
+          label: context.l10n.t('terminal'),
         ),
         _RailToolItem(
           tabIndex: 10,

@@ -5,7 +5,8 @@
 
 ### 设备侧栏图标
 
-- Android、HarmonyOS、iOS 设备侧栏的概览、控制、应用、进程、文件、日志、终端、Web、截图、性能和网络入口统一使用 `AppNavigationIcons` 中的 Lucide 线框图标；应用页网格视图按钮复用应用图标。
+- Android、HarmonyOS、iOS 设备侧栏的概览、控制、应用、进程、文件、日志、截图、Web、终端、性能和网络入口统一使用 `AppNavigationIcons` 中的 Lucide 线框图标；应用页网格视图按钮复用应用图标。
+- Android 和 HarmonyOS 的侧栏依次显示截图录屏（Tab 9）、网页调试（Tab 7）、终端调试（Tab 5）。调整显示顺序时保留各自的 Tab 编号。iOS 没有终端入口，顺序不变。
 - 截图参考中的“布局分析”图标映射为 `AppNavigationIcons.layout`。当前布局分析与截图录屏共用 Tab 9，没有独立的侧栏入口。
 - 选中入口的图标及文字使用主题主色，底色使用主题主色的透明层，以兼容 Light/Dark。图标包为 `lucide_icons_flutter`，新增入口时在集中映射中选择同系列图形。
 

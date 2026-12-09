@@ -81,6 +81,15 @@ void main() {
     );
     expect(_railIcon(AppNavigationIcons.processes), findsOneWidget);
     expect(_railIcon(AppNavigationIcons.web), findsOneWidget);
+    final webY = tester.getCenter(_railIcon(AppNavigationIcons.web)).dy;
+    expect(
+      tester.getCenter(_railIcon(AppNavigationIcons.capture)).dy,
+      lessThan(webY),
+    );
+    expect(
+      tester.getCenter(_railIcon(AppNavigationIcons.terminal)).dy,
+      greaterThan(webY),
+    );
     expect(_railIcon(CupertinoIcons.ellipsis), findsNothing);
   });
 
