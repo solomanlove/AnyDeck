@@ -59,7 +59,7 @@ class HostNetworkFooter extends ConsumerWidget {
                 ),
                 padding: const WidgetStatePropertyAll(EdgeInsets.zero),
                 backgroundColor: WidgetStatePropertyAll(
-                  theme.colorScheme.surface,
+                  theme.dialogTheme.backgroundColor,
                 ),
                 shape: const WidgetStatePropertyAll(
                   RoundedRectangleBorder(

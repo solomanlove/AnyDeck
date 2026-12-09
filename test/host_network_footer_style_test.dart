@@ -52,7 +52,7 @@ void main() {
   for (final brightness in Brightness.values) {
     for (final workspace in [false, true]) {
       for (final width in [320.0, 1200.0]) {
-        testWidgets('底栏前景色统一 ${brightness.name} $workspace $width', (
+        testWidgets('底栏前景色与网络详情背景色统一 ${brightness.name} $workspace $width', (
           tester,
         ) async {
           tester.view.physicalSize = Size(width, 500);
@@ -144,6 +144,17 @@ void main() {
           expect(
             _paintedTextColor(tester, find.byIcon(Icons.copy_outlined)),
             isNot(foreground),
+          );
+          // 对照全局弹框底色，检查两种页面主题下实际展开的菜单。
+          await tester.tap(find.byKey(const Key('hostNetworkDetails')));
+          await tester.pumpAndSettle();
+          final panel = find.ancestor(
+            of: find.text(l10n.t('hostNetworkComputer')),
+            matching: find.byType(Material),
+          ).first;
+          expect(
+            tester.widget<Material>(panel).color,
+            base.dialogTheme.backgroundColor,
           );
           expect(tester.takeException(), isNull);
         });
