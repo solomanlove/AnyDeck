@@ -126,33 +126,16 @@ class _ToolPathSettingFieldState extends State<ToolPathSettingField> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final title = l10n.t('toolPathTitle-${widget.toolName}');
-    final actions = available == false
-        ? Wrap(
-            alignment: WrapAlignment.end,
-            spacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              badge,
-              TextButton.icon(
-                key: ValueKey('tool-recheck-${widget.toolName}'),
-                onPressed: _busy ? null : () => _perform(widget.onRecheck),
-                icon: const Icon(Icons.refresh, size: 18),
-                label: Text(l10n.t('adbRecheck')),
-              ),
-            ],
-          )
-        : null;
     return SettingsSectionCard(
       title: title,
       titleHelp: l10n.t('toolPathImpact-${widget.toolName}'),
-      titleActions: actions,
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _pathSummary(context, available),
+              _pathSummary(context, available, badge),
               if (_editing) ...[
                 Divider(height: 20, color: colors.outlineVariant),
                 Padding(
@@ -168,11 +151,36 @@ class _ToolPathSettingFieldState extends State<ToolPathSettingField> {
     );
   }
 
-  /// 常态只展示可复制的生效路径。窄窗将操作移到下一行，为长路径保留宽度。
-  Widget _pathSummary(BuildContext context, bool? available) {
+  /// 缺失时在路径原位展示警告和重检，避免把未解析的命令名当成路径。
+  Widget _missingPath(BuildContext context, Widget badge) {
+    final theme = Theme.of(context);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        badge,
+        TextButton.icon(
+          key: ValueKey('tool-recheck-${widget.toolName}'),
+          onPressed: _busy ? null : () => _perform(widget.onRecheck),
+          style: TextButton.styleFrom(
+            minimumSize: const Size(0, 36),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            textStyle: theme.textTheme.labelLarge,
+          ),
+          icon: const Icon(Icons.refresh_rounded, size: 16),
+          label: Text(context.l10n.t('adbRecheck')),
+        ),
+      ],
+    );
+  }
+
+  /// 检测通过后才标记路径可用。
+  Widget _resolvedPath(BuildContext context, bool? available) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final path = Row(
+    return Row(
       children: [
         Icon(
           available == true
@@ -194,6 +202,15 @@ class _ToolPathSettingFieldState extends State<ToolPathSettingField> {
         ),
       ],
     );
+  }
+
+  /// 窄窗下状态区保持左对齐，目录和编辑操作移到下一行。
+  Widget _pathSummary(BuildContext context, bool? available, Widget badge) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final path = available == false
+        ? _missingPath(context, badge)
+        : _resolvedPath(context, available);
     final controls = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -225,7 +242,11 @@ class _ToolPathSettingFieldState extends State<ToolPathSettingField> {
         if (constraints.maxWidth < 440) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.end,
-            children: [path, const SizedBox(height: 6), controls],
+            children: [
+              Align(alignment: Alignment.centerLeft, child: path),
+              const SizedBox(height: 6),
+              controls,
+            ],
           );
         }
         return Row(

@@ -130,7 +130,7 @@ void main() {
         );
         for (final tool in configurableToolNames) {
           await _waitForAvailability(tester, tool, available: available);
-          final l10n = tester.element(_control(tool, 'current')).l10n;
+          final l10n = tester.element(_control(tool, 'edit')).l10n;
           final message = l10n.t('toolPathImpact-$tool');
           expect(message, contains(features[tool]!));
           expect(find.text(message), findsNothing);
@@ -141,7 +141,7 @@ void main() {
         }
         // 在首张卡片模拟真实鼠标移入和移出，确认提示按需出现和消失。
         final message = tester
-            .element(_control('adb', 'current'))
+            .element(_control('adb', 'edit'))
             .l10n
             .t('toolPathImpact-adb');
         final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -188,6 +188,7 @@ void main() {
       _expectOpenActions(tester, tool, false);
       await _waitForAvailability(tester, tool, available: false);
       expect(_control(tool, 'recheck'), findsOneWidget);
+      expect(_control(tool, 'current'), findsNothing);
       await tester.tap(_control(tool, 'open-directory'));
       await tester.tap(_control(tool, 'open-terminal'));
       expect(opened, isEmpty);
@@ -197,6 +198,7 @@ void main() {
       _expectOpenActions(tester, tool, false);
       await _waitForAvailability(tester, tool, available: true);
       expect(_control(tool, 'recheck'), findsNothing);
+      expect(_control(tool, 'current'), findsOneWidget);
       _expectOpenActions(tester, tool, true);
       await tester.tap(_control(tool, 'open-directory'));
       await _waitForAvailability(tester, tool, available: true);
@@ -248,10 +250,12 @@ void main() {
     final retry = _control('ios', 'recheck');
     final input = _control('ios', 'path');
     final title = find.text('iOS · go-ios');
-    expect(tester.getCenter(title).dy, tester.getCenter(retry).dy);
+    final warning = tester.getRect(_warning('ios'));
+    expect(warning.top, greaterThan(tester.getBottomLeft(title).dy));
+    expect(tester.getTopLeft(retry).dx - warning.right, 8);
     expect(
-      tester.getTopRight(title).dx,
-      lessThan(tester.getTopLeft(_warning('ios')).dx),
+      tester.getCenter(retry).dy,
+      tester.getCenter(_control('ios', 'edit')).dy,
     );
     expect(tester.getCenter(retry).dy, tester.getCenter(_warning('ios')).dy);
     final draft = '${temporary.path}/输入草稿';
@@ -423,9 +427,19 @@ void main() {
           find.text(language == 'zh' ? '重新检测' : 'Re-check').hitTestable(),
           findsOneWidget,
         );
+        final warning = tester.getRect(_warning('hdc'));
+        final retry = tester.getRect(_control('hdc', 'recheck'));
+        // 英文或放大字号下允许重检换行，换行后仍与警告左边缘对齐。
+        if (retry.top >= warning.bottom) {
+          expect(retry.left, warning.left);
+          expect(retry.top - warning.bottom, 4);
+        } else {
+          expect(retry.left - warning.right, 8);
+          expect(retry.center.dy, warning.center.dy);
+        }
         expect(
-          tester.getTopRight(_control('hdc', 'recheck')).dx,
-          tester.getTopRight(find.byType(ToolPathSettingField)).dx,
+          retry.bottom,
+          lessThan(tester.getTopLeft(_control('hdc', 'edit')).dy),
         );
         await tester.tap(_control('hdc', 'edit'));
         await tester.pumpAndSettle();
