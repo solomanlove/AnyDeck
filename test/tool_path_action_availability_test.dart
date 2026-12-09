@@ -9,6 +9,7 @@ import 'package:any_deck/core/process/tool_path_resolver.dart';
 import 'package:any_deck/core/process/tool_path_settings.dart';
 import 'package:any_deck/features/overview/settings/tool_path_settings_catalog.dart';
 import 'package:any_deck/features/overview/widget/tool_path_setting_field.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -91,7 +92,7 @@ void main() {
   tearDown(() => temporary.deleteSync(recursive: true));
 
   for (final language in ['zh', 'en']) {
-    testWidgets('每个核心依赖在可用和缺失时都显示对应的缺失影响 $language', (tester) async {
+    testWidgets('每个核心依赖在可用和缺失时均可悬停查看用途 $language', (tester) async {
       tester.view.physicalSize = const Size(360, 850);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -129,17 +130,31 @@ void main() {
         );
         for (final tool in configurableToolNames) {
           await _waitForAvailability(tester, tool, available: available);
-          final impact = _control(tool, 'impact');
-          final message = tester.widget<Text>(impact).data!;
-          expect(message, startsWith(zh ? '缺少' : 'Without '));
+          final l10n = tester.element(_control(tool, 'path')).l10n;
+          final message = l10n.t('toolPathImpact-$tool');
           expect(message, contains(features[tool]!));
-          expect(
-            tester.getTopLeft(impact).dy,
-            greaterThan(
-              tester.getBottomLeft(_control(tool, 'open-terminal')).dy,
-            ),
-          );
+          expect(find.text(message), findsNothing);
+          final help = find.byTooltip(message);
+          final title = find.text(l10n.t('toolPathTitle-$tool'));
+          expect(tester.getCenter(help).dy, tester.getCenter(title).dy);
+          expect(tester.getTopLeft(help).dx - tester.getTopRight(title).dx, 4);
         }
+        // 在首张卡片模拟真实鼠标移入和移出，确认提示按需出现和消失。
+        final message = tester
+            .element(_control('adb', 'path'))
+            .l10n
+            .t('toolPathImpact-adb');
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        await mouse.moveTo(tester.getCenter(find.byTooltip(message)));
+        await tester.pump(const Duration(milliseconds: 350));
+        await tester.pumpAndSettle();
+        expect(find.text(message), findsOneWidget);
+        await mouse.moveTo(Offset.zero);
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
+        expect(find.text(message), findsNothing);
+        await mouse.removePointer();
         expect(tester.takeException(), isNull);
       }
     });

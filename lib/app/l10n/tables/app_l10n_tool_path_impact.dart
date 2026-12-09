@@ -1,24 +1,27 @@
-/// 核心依赖卡片底部的功能说明，按配置工具名与实际调用范围对应。
+/// 核心依赖标题旁的悬停说明，按工具名介绍实际用途。
 const toolPathImpactZh = {
-  'toolPathImpact-adb': '缺少 ADB 时，无法发现或无线配对 Android 设备，也无法启动投屏、执行 Shell 命令、安装 APK、传输文件或查看 Logcat 日志。',
+  'toolPathImpact-adb':
+      'ADB 用于发现和无线配对 Android 设备、启动投屏、执行 Shell 命令、安装 APK、传输文件和查看 Logcat 日志。',
   'toolPathImpact-hdc':
-      '缺少 HDC 时，无法发现或连接 HarmonyOS 调试设备，也无法执行 Shell 命令、安装 HAP、传输文件或查看 HiLog 日志。',
-  'toolPathImpact-ios': '缺少 go-ios 时，无法发现 iOS 真机、安装或卸载应用、传输应用文件、查看进程和系统日志，或启用 WebDriverAgent（WDA）控制。',
+      'HDC 用于发现和连接 HarmonyOS 调试设备、执行 Shell 命令、安装 HAP、传输文件和查看 HiLog 日志。',
+  'toolPathImpact-ios':
+      'go-ios 用于发现 iOS 真机、安装和卸载应用、传输应用文件、查看进程和系统日志，以及启用 WebDriverAgent（WDA）控制。',
   'toolPathImpact-scrcpy':
-      '缺少 scrcpy 时，无法通过外部 scrcpy 窗口投屏。macOS 上的内置投屏使用 AnyDeck 自带的组件。',
+      'scrcpy 用于在外部窗口投屏 Android 设备。macOS 上的内置投屏使用 AnyDeck 自带的组件。',
   'toolPathImpact-emulator':
-      '缺少 Android Emulator 时，「模拟器管理」无法列出本机 Android 虚拟设备（AVD），也无法启动或冷启动这些设备。',
-  'toolPathImpact-avdmanager': '缺少 avdmanager 时，无法通过 Android SDK 删除虚拟设备（AVD）。AnyDeck 会尝试直接删除该 AVD 的本地文件。',
+      'Android Emulator 用于列出、启动或冷启动本机的 Android 虚拟设备（AVD）。',
+  'toolPathImpact-avdmanager':
+      'avdmanager 通过 Android SDK 删除虚拟设备（AVD）。工具缺失时，AnyDeck 会尝试直接删除该设备的本地文件。',
   'toolPathImpact-iproxy':
-      '缺少 iproxy 时，无法通过 USB 连接 WebDriverAgent（WDA），也无法在 iOS 投屏窗口中点击、滑动或输入文字。',
+      'iproxy 通过 USB 连接 WebDriverAgent（WDA），让你在 iOS 投屏窗口中点击、滑动和输入文字。',
 };
 
 const toolPathImpactEn = {
-  'toolPathImpact-adb': 'Without ADB, AnyDeck cannot discover or wirelessly pair Android devices, start screen mirroring, run shell commands, install APKs, transfer files, or stream Logcat logs.',
-  'toolPathImpact-hdc': 'Without HDC, AnyDeck cannot discover or connect to HarmonyOS devices for debugging, run shell commands, install HAP packages, transfer files, or stream HiLog messages.',
-  'toolPathImpact-ios': 'Without go-ios, AnyDeck cannot discover physical iOS devices, install or remove apps, transfer app files, view processes or system logs, or start WebDriverAgent (WDA) control.',
-  'toolPathImpact-scrcpy': 'Without scrcpy, you cannot mirror an Android screen in an external scrcpy window. On macOS, AnyDeck uses its own components for built-in mirroring.',
-  'toolPathImpact-emulator': 'Without Android Emulator, the Emulators page cannot list, launch, or cold boot local Android virtual devices (AVDs).',
-  'toolPathImpact-avdmanager': 'Without avdmanager, AnyDeck cannot use the Android SDK to delete an AVD. It tries to delete the local files for that virtual device directly.',
-  'toolPathImpact-iproxy': 'Without iproxy, AnyDeck cannot connect to WebDriverAgent (WDA) over USB. Taps, swipes, and text input in the iOS mirror window are unavailable.',
+  'toolPathImpact-adb': 'ADB discovers and wirelessly pairs Android devices, starts screen mirroring, runs shell commands, installs APKs, transfers files, and streams Logcat logs.',
+  'toolPathImpact-hdc': 'HDC discovers and connects to HarmonyOS devices for debugging, runs shell commands, installs HAP packages, transfers files, and streams HiLog messages.',
+  'toolPathImpact-ios': 'go-ios discovers physical iOS devices, installs and removes apps, transfers app files, shows processes and system logs, and enables WebDriverAgent (WDA) control.',
+  'toolPathImpact-scrcpy': 'scrcpy mirrors Android devices in an external window. On macOS, AnyDeck uses its own components for built-in mirroring.',
+  'toolPathImpact-emulator': 'Android Emulator lists local Android virtual devices (AVDs) and lets you start them or perform a cold boot.',
+  'toolPathImpact-avdmanager': 'avdmanager deletes virtual devices through the Android SDK. If unavailable, AnyDeck tries to delete the local files for that device directly.',
+  'toolPathImpact-iproxy': 'iproxy connects to WebDriverAgent (WDA) over USB to enable taps, swipes, and text input in the iOS mirror window.',
 };

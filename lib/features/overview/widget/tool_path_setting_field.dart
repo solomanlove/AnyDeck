@@ -224,29 +224,12 @@ class _ToolPathSettingFieldState extends State<ToolPathSettingField> {
               ),
             ],
           ),
-          Divider(height: 28, color: colors.outlineVariant),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.info_outline, size: 16, color: secondary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  l10n.t('toolPathImpact-${widget.toolName}'),
-                  key: ValueKey('tool-impact-${widget.toolName}'),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: secondary,
-                    height: 1.5,
-                  ),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
     return SettingsSectionCard(
       title: title,
+      titleHelp: l10n.t('toolPathImpact-${widget.toolName}'),
       titleActions: actions,
       children: [editor],
     );
