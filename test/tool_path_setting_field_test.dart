@@ -107,18 +107,39 @@ void main() {
         tester.view.physicalSize = Size(width, 900);
         await tester.pumpAndSettle();
         expect(hint, findsOneWidget);
-        final bounds = tester.getRect(hint);
+        final banner = find.byKey(const ValueKey('tool-path-effect-banner'));
+        final bounds = tester.getRect(banner);
+        final theme = Theme.of(tester.element(hint));
+        final decoration = tester.widget<Container>(banner).decoration;
+        expect(
+          (decoration as BoxDecoration).color,
+          theme.environmentWarningBackground,
+        );
         final content = find.byKey(
           const ValueKey('settings-content-dependencies'),
         );
         final title = find.text(l10n.t('toolPathTitle-adb'));
         final card = find.ancestor(of: title, matching: find.byType(Card));
-        expect(bounds.top, tester.getRect(content).top);
+        expect(bounds.top - tester.getRect(content).top, width < 900 ? 16 : 24);
         expect(bounds.left, tester.getRect(card).left);
-        expect(bounds.bottom, lessThanOrEqualTo(tester.getRect(card).top));
+        expect(tester.getRect(card).top - bounds.bottom, 16);
+        final icon = find.descendant(
+          of: banner,
+          matching: find.byIcon(Icons.info_outline),
+        );
+        final iconBounds = tester.getRect(icon);
+        final textBounds = tester.getRect(hint);
+        expect(iconBounds.left - bounds.left, 12);
+        expect(textBounds.left - iconBounds.right, 8);
+        expect(iconBounds.center.dy, textBounds.center.dy);
+        expect(textBounds.center.dy, bounds.center.dy);
+        expect(iconBounds.expandToInclude(textBounds).top - bounds.top, 10);
         expect(hint.hitTestable(), findsOneWidget);
         if (width == 360) {
-          expect(bounds.height, greaterThan(tester.getSize(title).height));
+          expect(
+            tester.getSize(hint).height,
+            greaterThan(tester.getSize(title).height),
+          );
         }
       }
 

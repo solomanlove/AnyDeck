@@ -35,7 +35,7 @@
 | `adb-theme-color-settings` | 全局主题色设置与交互高亮 | active | 六种主色选择、默认绿色兼容、持久化、跨窗口同步、各页面按钮/开关/选中态、画质预设与 Chip 配色、MCP 平台接入/安全/Tools 开关样式统一与筛选、投屏接收开关、侧栏服务圆点与 MCP 运行徽章、全页面操作/收藏/版本选中/投屏控制配色巡检、运行徽章对比度、Painter 选区注入、语义色回退、中英文搜索与动态换色回归边界 | `app/theme/`, `app/settings/`, `app/window/`, `features/` |
 | `adb-local-diagnostic-logs` | 控制台与本地诊断日志 | active | 运行异常采集、关键日志筛选、跨窗口汇总、滚动文件、本地日志导出、工具栏图标交互统一与搜索自适应布局及验证边界 | `core/logging/`, `app/window/console/`, `features/developer/` |
 | `adb-github-feedback` | GitHub Issues 意见反馈 | active | 设置页标题与正文编辑、环境信息快照、分类草稿保留、长正文复制兜底、网页模板及验证边界 | `features/feedback/`, `core/process/`, `.github/ISSUE_TEMPLATE/` |
-| `adb-local-apk-inspector` | macOS Android 安装包分析与安装 | active | APK/APKS/AAB/XAPK 文件关联与离线分析、Protobuf 模块/分包清单、签名信息、APK 安装队列、临时目录回收与回归边界 | `core/apk/`, `features/apk/`, `app/window/apk/`, `rust/apk_inspector/` |
+| `adb-local-apk-inspector` | macOS Android 安装包分析与安装 | active | Finder 空格预览 APK、APK/APKS/AAB/XAPK 文件关联与离线分析、Protobuf 模块/分包清单、签名信息、APK 安装队列、临时目录回收与回归边界 | `core/apk/`, `features/apk/`, `app/window/apk/`, `rust/apk_inspector/` |
 | `adb-unified-app-detail-view` | 应用详情统一展示模型与 UI | active | 记录本地 APK 与已安装应用如何转换为统一 `AppDetailViewData`，并复用分栏、概要底色、刷新图标、版本格式和系统版本文案 | `app/widget/`, `features/apk/`, `features/apps/` |
 | `adb-terminal-pty` | 终端 PTY 与 root 提示符 | active | 记录 Android 真实 shell 回显与 root 提示符、HarmonyOS 本地 `$` 输入提示符、流式换行处理与回归边界 | `core/terminal/`, `features/terminal/` |
 | `adb-remote-controller` | Android 与 HarmonyOS 共用遥控器 | active | 记录四方向扇区交互、中心 OK、ADB/HDC 键码路由及验证边界 | `features/widgets/`, `features/control/`, `core/device_actions/` |
@@ -54,7 +54,7 @@
 | `adb-emulator-management` | 模拟器启动诊断与配置详情 | active | 记录设备管理直接启动已确认的 Android AVD、三平台侧栏运行圆点与动态数量提示、进入页面时按运行实例选择平台、启动诊断、ADB 授权与离线状态、定向重连/关闭、冷启动与 SDK 环境、标题工具栏、复用系统版本平台 Tab 与选中白底、三平台搜索框与设备搜索框等高、Android 表格六列随窗口缩放、详情及中英文配置搜索、空态 IDE 探测与创建指引，以及独立 HarmonyOS Emulator CLI 的实例发现和启停 | `core/emulator/`, `core/providers/`, `features/devices/`, `features/overview/` |
 | `adb-desktop-platform-chrome` | 跨平台桌面窗口与工作区 UI | active | macOS 原生按钮避让、Windows 主窗口标题栏、Linux 原生装饰、子窗口标题同步、主窗口导航实色分区与独立分隔线、公共主题表面与宿主验证边界 | `app/window/`, `features/overview/`, `linux/runner/` |
 | `adb-desktop-window-shortcuts` | 桌面窗口与软件快捷键 | active | 统一按键录入、自由修饰键、跨组冲突与旧键释放、持久化广播、子窗口转发、隐藏路由焦点隔离、失焦响应、退出确认与 macOS 菜单边界 | `app/shortcuts/`, `app/settings/`, `app/window/`, `app/router/`, `features/overview/` |
-| `adb-tabs-features-principles` | 各 Tab 功能与实现原理指南 | active | 梳理概览的平台字段分流、Samsung One UI 属性解析与未知系统兜底、产品名称与型号独立展示、折叠机内外屏分辨率、电量/充电状态、内存占用与容量卡布局，以及 Android 控制页的操作分组、宽窄窗口排版与投屏共用的前台窗口组件名、鸿蒙应用右键清除缓存、鸿蒙文件页单一路径导航、日志紧凑视图时间配色、终端、三平台应用与进程列表边距、鸿蒙进程 CPU/内存采样及进程操作、网页调试、布局分析、性能监控、网络/端口转发等 Tab 的功能设计与底层原理 | `dashboard/` (主面板各 Tab) |
+| `adb-tabs-features-principles` | 各 Tab 功能与实现原理指南 | active | 记录设备侧栏 Tab 顺序、概览的平台字段分流、Samsung One UI 属性解析与未知系统兜底、产品名称与型号独立展示、折叠机内外屏分辨率、电量/充电状态、内存占用与容量卡布局，以及 Android 控制页的操作分组、宽窄窗口排版与投屏共用的前台窗口组件名、鸿蒙应用右键清除缓存、鸿蒙文件页单一路径导航、日志紧凑视图时间配色、终端、三平台应用与进程列表边距、鸿蒙进程 CPU/内存采样及进程操作、网页调试、布局分析、性能监控、网络/端口转发等 Tab 的功能设计与底层原理 | `dashboard/` (主面板各 Tab) |
 | `adb-forward-port-mapping` | Android/HarmonyOS 正向端口转发 | active | 记录网络页正向规则的用途、ADB/HDC 命令、列表过滤、端口校验及验证边界 | `core/network/`, `core/providers/`, `features/network/` |
 | `adb-wifi-connection-principles` | ADB 无线调试连接与断开原理 | active | 记录 USB 自动准备监听、2 秒等待与就绪检测、实时 Wi-Fi IP、列表与概览 IP 同源展示、在线 TCP 地址优先与旧缓存修复、网段提示与主机网络快照同步、TCP 优先和目标 mDNS 回退、TLS 切换恢复、双语状态及手动连接指南 | `core/adb/wireless/`, `core/providers/`, `features/devices/` |
 | `adb-lan-device-sharing` | 局域网 Android 单设备共享 | experimental | 固定 transport 的 ADB Bridge、历史重连与 UDP 定位、私有规则、30 分钟/1 小时/永久、指定 Wi-Fi 自动准备、断开隐藏、慢 OPEN/WRTE 隔离、概览去重复采集、视频输出预读聚合、投屏恢复、ABB 上传聚合、源端关闭分类与旧快照保护、Forward/Reverse 与真机边界 | `core/device_share/`, `core/device_info/`, `core/providers/`, `core/network/`, `core/scrcpy/`, `features/devices/` |
@@ -93,7 +93,7 @@
 | `hdc-harmony-feature-parity` | HarmonyOS 功能对齐与真机边界 | experimental | 性能 Tab、控制快捷操作的 HDC 实测，以及音频、摄像头、麦克风与跨应用消息的设备侧权限和工具链边界 | `core/harmony/`, `features/control/`, `features/performance/` |
 | `huawei-share-core-integration` | Huawei Share 私有核心接入 | experimental | 启动默认关闭文件互传、华为分享长期身份与限制可见模式真机验证、Debug/Release 自动打包与六成员严格制品校验、原子增量安装、发现端口共享与启动失败提示、真实就绪状态、私有制品固定版本与 SHA-256、默认 LAN 协商/有界回退、P2P入口收起与底层实现保留、2 秒来件确认兜底与真实 LAN 收件、DFile末块填充与短写边界修复、两台AnyDeck电脑LAN互传协商与双向回归、设置持久化/跨窗及 busy 门控、BLE 认证后切手机 WLAN/TCP 数据通道、匿名 stdin 凭据、Wi-Fi 恢复/定位与 Keychain 边界、恢复期 flock 互斥与精确 sibling helper 保留、1 GiB限制放开与数值溢出保护、固定高度发现舞台/紧凑头像/同机跨协议合并/品牌头像与电脑平板手机角标/无协议标签与名称换行/批次状态与扫描波纹、手机版本要求、连续批次队列与真实进度、记录/通知/目录设置及离线与真机验收边界 | `lib/core/nearby_share/`, `script/`, `macos/Runner.xcodeproj/` |
 | `adb-workspace-prototype` | 小米 17 工作台交互原型 | experimental | 14 张本地原生截图、12 个工作台入口、应用详情十类标签、原型结构、模拟边界与验证记录 | `prototype/interactive/` |
-| `adb-core-tool-path-settings` | 核心依赖路径与目录操作设置 | active | ADB/HDC/go-ios 等 CLI 路径持久化、分类顶部的路径生效提示、实际执行、macOS 原生目录终端与其他平台终端绑定、启动快照与跨窗口同步、权限校验、环境缺失黄色标识、单工具重新检测、各工具缺失的功能影响与目录操作禁用及回归边界 | `core/process/`, `app/settings/`, `features/overview/settings/` |
+| `adb-core-tool-path-settings` | 核心依赖路径与目录操作设置 | active | ADB/HDC/go-ios 等 CLI 路径持久化、分类顶部的黄色路径生效提示条、实际执行、macOS 原生目录终端与其他平台终端绑定、启动快照与跨窗口同步、权限校验、环境缺失黄色标识、单工具重新检测、各工具缺失的功能影响与目录操作禁用及回归边界 | `core/process/`, `app/settings/`, `features/overview/settings/` |
 
 ## 新增知识库规则
 

@@ -54,6 +54,12 @@ class MacOSReleaseTests(unittest.TestCase):
             'CFBundleIdentifier': 'com.github.anydeck.release-test',
             'CFBundleExecutable': 'AnyDeck', 'CFBundlePackageType': 'APPL',
             'CFBundleShortVersionString': self.version, 'CFBundleVersion': build_number}))
+        preview_info = plistlib.loads((ROOT / 'macos/AnyDeckAPKPreview/Info.plist').read_bytes())
+        preview_info.update(CFBundleIdentifier='com.github.anydeck.release-test.apk-preview',
+                            CFBundleExecutable='AnyDeckAPKPreview', CFBundleName='AnyDeckAPKPreview',
+                            CFBundleShortVersionString=self.version, CFBundleVersion=build_number)
+        self.preview_plist = self.app / VERIFIER.APK_PREVIEW / 'Info.plist'
+        self.preview_plist.write_bytes(plistlib.dumps(preview_info))
         (self.app / 'Contents/Resources/fixture-link').symlink_to('ShareCore/manifest.json')
         self.sign()
 
@@ -75,6 +81,14 @@ class MacOSReleaseTests(unittest.TestCase):
     def test_rejects_missing_component(self):
         (self.app / 'Contents/Helpers/anydeck-apk-inspector').unlink()
         with self.assertRaisesRegex(ValueError, '缺少分发组件'):
+            VERIFIER.verify(self.app)
+
+    def test_rejects_preview_without_apk_registration(self):
+        preview = plistlib.loads(self.preview_plist.read_bytes())
+        preview['NSExtension']['NSExtensionAttributes']['QLSupportedContentTypes'] = ['public.zip-archive']
+        self.preview_plist.write_bytes(plistlib.dumps(preview))
+        self.sign()
+        with self.assertRaisesRegex(ValueError, 'APK Quick Look'):
             VERIFIER.verify(self.app)
 
     def test_rejects_mislabeled_architecture_before_packaging(self):

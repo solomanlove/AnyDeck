@@ -1,185 +1,12 @@
-//! 隔离的只读 APK 检查器；stdout 为单个 JSON，所有资源在进程退出时释放。
-mod archive;
+//! 安装包详情窗口使用的离线 CLI，stdout 为一个 JSON 对象。
 mod bundle;
 #[cfg(test)]
 mod container_tests;
 mod containers;
-mod manifest;
 mod proto;
-mod signatures;
-use apk_info::{AXML, Apk};
-use base64::{Engine, engine::general_purpose::STANDARD};
+use anydeck_apk_inspector::{archive, inspect_apk, manifest, signatures};
 use serde_json::{Value, json};
-use std::{fs::File, io::Read, path::Path};
-
-/// 提取指定资源或路径的位图数据并进行 Base64 编码，适配 Adaptive XML 位图回退。
-fn extract_icon_base64(
-    apk: &Apk,
-    zip: &mut zip::ZipArchive<File>,
-    icon_ref_or_path: &str,
-    max_size: u64,
-) -> Option<String> {
-    let path = if icon_ref_or_path.starts_with('@') {
-        apk.get_resource_value(icon_ref_or_path)?
-    } else {
-        icon_ref_or_path.to_string()
-    };
-    let mut candidates = vec![path.clone()];
-    let stem = Path::new(&path)
-        .file_stem()
-        .and_then(|v| v.to_str())
-        .unwrap_or("");
-    if !stem.is_empty() {
-        candidates.extend(
-            apk.namelist()
-                .filter(|name| {
-                    Path::new(name).file_stem().and_then(|v| v.to_str()) == Some(stem)
-                        && [".png", ".webp", ".jpg"]
-                            .iter()
-                            .any(|ext| name.ends_with(ext))
-                })
-                .map(str::to_owned),
-        );
-    }
-    for candidate in candidates {
-        if ![".png", ".webp", ".jpg"]
-            .iter()
-            .any(|ext| candidate.ends_with(ext))
-        {
-            continue;
-        }
-        if let Ok(entry) = zip.by_name(&candidate) {
-            if entry.size() > max_size {
-                continue;
-            }
-            let mut bytes = vec![];
-            if entry.take(max_size + 1).read_to_end(&mut bytes).is_ok()
-                && bytes.len() <= max_size as usize
-            {
-                return Some(STANDARD.encode(bytes));
-            }
-        }
-    }
-    None
-}
-
-fn inspect_apk(path: &Path) -> Result<Value, Box<dyn std::error::Error>> {
-    // 限制输入及被实际展开的条目，DEX/SO 只读目录索引，不展开内容。
-    if path
-        .extension()
-        .and_then(|v| v.to_str())
-        .unwrap_or("")
-        .to_lowercase()
-        != "apk"
-    {
-        return Err("apkInvalidFile".into());
-    }
-    if path.metadata()?.len() > 1024 * 1024 * 1024 {
-        return Err("apkInputLimit".into());
-    }
-    let mut zip = zip::ZipArchive::new(File::open(path)?)?;
-    if zip.len() > 100_000 {
-        return Err("apkInputLimit".into());
-    }
-    let mut libs = vec![];
-    let mut dex = vec![];
-    let mut abis = std::collections::BTreeSet::new();
-    for i in 0..zip.len() {
-        let entry = zip.by_index_raw(i)?;
-        let name = entry.name();
-        let limit = if name == "resources.arsc" {
-            Some(128 * 1024 * 1024)
-        } else if name == "AndroidManifest.xml" || name.starts_with("META-INF/") {
-            Some(16 * 1024 * 1024)
-        } else {
-            None
-        };
-        if limit.is_some_and(|max| entry.size() > max) {
-            return Err("apkInputLimit".into());
-        }
-        if name.starts_with("lib/") && name.ends_with(".so") {
-            abis.insert(name.split('/').nth(1).unwrap_or("").to_string());
-            libs.push(json!({"name": name, "size": entry.size()}));
-        }
-        if !name.contains('/') && name.ends_with(".dex") {
-            dex.push(json!({"name": name, "size": entry.size()}));
-        }
-    }
-    let mut warnings = vec![];
-    let apk = match Apk::new(path) {
-        Ok(value) => Some(value),
-        Err(error) => {
-            warnings.push(format!("apkResourceWarning: {error}"));
-            None
-        }
-    };
-    // ARSC 损坏时仍尝试读取 Manifest 和 ZIP 清单，保留可用信息。
-    let xml = if let Some(apk) = &apk {
-        apk.get_xml_string()
-    } else {
-        let mut data = vec![];
-        zip.by_name("AndroidManifest.xml")?
-            .take(16 * 1024 * 1024 + 1)
-            .read_to_end(&mut data)?;
-        AXML::new(&mut &data[..], None)?.get_xml_string()
-    };
-    let mut result = manifest::parse(&xml)?;
-    if let Some(apk) = &apk {
-        if let Some(label) = apk.get_application_label() {
-            result["label"] = json!(label);
-        }
-        if let Some(icon_path) = apk.get_application_icon() {
-            if let Some(base64_icon) =
-                extract_icon_base64(apk, &mut zip, &icon_path, 4 * 1024 * 1024)
-            {
-                result["icon"] = json!(base64_icon);
-            }
-        }
-        for comp_key in ["activities", "services", "receivers", "providers"] {
-            if let Some(components) = result.get_mut(comp_key).and_then(Value::as_array_mut) {
-                for comp in components {
-                    if let Some(label_val) =
-                        comp.get("label").and_then(Value::as_str).map(str::to_owned)
-                    {
-                        if label_val.starts_with('@') {
-                            comp["rawLabel"] = json!(label_val);
-                            if let Some(resolved) = apk.get_resource_value(&label_val) {
-                                comp["label"] = json!(resolved);
-                            }
-                        }
-                    }
-                    if comp_key == "activities" {
-                        if let Some(icon_val) =
-                            comp.get("icon").and_then(Value::as_str).map(str::to_owned)
-                        {
-                            if icon_val.starts_with('@') {
-                                comp["rawIcon"] = json!(icon_val);
-                                if let Some(base64_icon) =
-                                    extract_icon_base64(apk, &mut zip, &icon_val, 1024 * 1024)
-                                {
-                                    comp["icon"] = json!(base64_icon);
-                                } else {
-                                    comp.as_object_mut().unwrap().remove("icon");
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        match apk.get_signatures() {
-            Ok(signatures) => {
-                result["signatures"] = json!(signatures::rows(signatures, None));
-            }
-            Err(error) => warnings.push(format!("apkSignatureWarning: {error}")),
-        }
-    }
-    result["libs"] = json!(libs);
-    result["dex"] = json!(dex);
-    result["abis"] = json!(abis.into_iter().collect::<Vec<_>>().join(", "));
-    result["warnings"] = json!(warnings);
-    Ok(result)
-}
+use std::path::Path;
 
 /// 扩展名只决定容器解码器，包名及应用信息始终从真实 Manifest 读取。
 fn inspect(path: &Path) -> archive::Result<Value> {
@@ -226,6 +53,8 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use apk_info::Apk;
+    use std::fs::File;
     #[test]
     fn real_companion_apk() {
         let path =

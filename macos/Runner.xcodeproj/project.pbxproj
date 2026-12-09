@@ -61,6 +61,13 @@
 		ACCA00000000000000000220 /* CameraFrameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000120; };
 		ACCA00000000000000000320 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000310; };
 		ACCA00000000000000000420 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = ACCA00000000000000000410; };
+		A9F00000000000000000000A /* AnyDeckAPKPreview.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = A9F000000000000000000001 /* AnyDeckAPKPreview.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A9F00000000000000000000C /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A9F00000000000000000000B /* Localizable.strings */; };
+		A9F000000000000000000030 /* PreviewDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9F000000000000000000020 /* PreviewDocument.swift */; };
+		A9F000000000000000000031 /* PreviewReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9F000000000000000000021 /* PreviewReader.swift */; };
+		A9F000000000000000000032 /* PreviewViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9F000000000000000000022 /* PreviewViewController.swift */; };
+		A9F000000000000000000033 /* APKPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9F000000000000000000023 /* APKPreviewView.swift */; };
+		A9F000000000000000000037 /* android_default_app_icon.png in Resources */ = {isa = PBXBuildFile; fileRef = A9F000000000000000000029 /* android_default_app_icon.png */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -79,6 +86,7 @@
 			remoteInfo = FLX;
 		};
 		ACCA00000000000000000020 /* Camera Extension Proxy */ = {isa = PBXContainerItemProxy; containerPortal = 33CC10E52044A3C60003C045; proxyType = 1; remoteGlobalIDString = ACCA0000000000000000001E; remoteInfo = AnyDeckCameraExtension; };
+		A9F000000000000000000005 /* APK Preview Proxy */ = {isa = PBXContainerItemProxy; containerPortal = 33CC10E52044A3C60003C045; proxyType = 1; remoteGlobalIDString = A9F000000000000000000002; remoteInfo = AnyDeckAPKPreview; };
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -99,6 +107,17 @@
 			dstSubfolderSpec = 16;
 			files = (ACCA00000000000000000004, );
 			name = "Embed System Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A9F000000000000000000006 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A9F00000000000000000000A /* AnyDeckAPKPreview.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -171,6 +190,17 @@
 
 		ACCA00000000000000000500 /* CameraDebugProfile.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CameraDebugProfile.entitlements; sourceTree = "<group>"; };
 		ACCA00000000000000000501 /* CameraRelease.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CameraRelease.entitlements; sourceTree = "<group>"; };
+		A9F000000000000000000001 /* AnyDeckAPKPreview.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AnyDeckAPKPreview.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A9F000000000000000000020 /* PreviewDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PreviewDocument.swift"; sourceTree = "<group>"; };
+		A9F000000000000000000021 /* PreviewReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PreviewReader.swift"; sourceTree = "<group>"; };
+		A9F000000000000000000022 /* PreviewViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PreviewViewController.swift"; sourceTree = "<group>"; };
+		A9F000000000000000000023 /* APKPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "APKPreviewView.swift"; sourceTree = "<group>"; };
+		A9F000000000000000000024 /* PreviewBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "PreviewBridge.h"; sourceTree = "<group>"; };
+		A9F000000000000000000025 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>"; };
+		A9F000000000000000000026 /* Preview.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Preview.xcconfig"; sourceTree = "<group>"; };
+		A9F000000000000000000027 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en"; path = "en.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		A9F000000000000000000028 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		A9F000000000000000000029 /* android_default_app_icon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "android_default_app_icon.png"; path = "../../assets/brand/android_default_app_icon.png"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -217,6 +247,7 @@
 		33CC10E42044A3C60003C045 = {
 			isa = PBXGroup;
 			children = (
+				A9F000000000000000000003 /* AnyDeckAPKPreview */,
 				ACCA0000000000000000000B /* AnyDeckCameraExtension */,
 				ACCA0000000000000000000C /* CameraShared */,
 				33FAB671232836740065AC1E /* Runner */,
@@ -231,6 +262,7 @@
 		33CC10EE2044A3C60003C045 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				A9F000000000000000000001 /* AnyDeckAPKPreview.appex */,
 				ACCA00000000000000000001 /* AnyDeck Camera.systemextension */,
 				33CC10ED2044A3C60003C045 /* adb_manage.app */,
 				331C80D5294CF71000263BE5 /* RunnerTests.xctest */,
@@ -352,6 +384,22 @@
 			path = CameraShared;
 			sourceTree = "<group>";
 		};
+		A9F000000000000000000003 /* AnyDeckAPKPreview */ = {
+			isa = PBXGroup;
+			children = (
+				A9F000000000000000000020 /* PreviewDocument.swift */,
+				A9F000000000000000000021 /* PreviewReader.swift */,
+				A9F000000000000000000022 /* PreviewViewController.swift */,
+				A9F000000000000000000023 /* APKPreviewView.swift */,
+				A9F000000000000000000024 /* PreviewBridge.h */,
+				A9F000000000000000000025 /* Info.plist */,
+				A9F000000000000000000026 /* Preview.xcconfig */,
+				A9F000000000000000000029 /* android_default_app_icon.png */,
+				A9F00000000000000000000B /* Localizable.strings */,
+			);
+			path = AnyDeckAPKPreview;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -383,6 +431,7 @@
 				33CC10EA2044A3C60003C045 /* Frameworks */,
 				33CC10EB2044A3C60003C045 /* Resources */,
 				33CC110E2044A8840003C045 /* Bundle Framework */,
+				A9F000000000000000000006 /* Embed App Extensions */,
 				ACCA00000000000000000014 /* Embed System Extensions */,
 				3399D490228B24CF009A79C7 /* ShellScript */,
 				78C0A91B2D00000000000001 /* Embed Native Dylibs */,
@@ -395,6 +444,7 @@
 			);
 			dependencies = (
 				33CC11202044C79F0003C045 /* PBXTargetDependency */,
+				A9F000000000000000000004 /* APK Preview Dependency */,
 				ACCA00000000000000000021 /* Camera Extension Dependency */,
 			);
 			name = Runner;
@@ -415,6 +465,21 @@
 			productName = "com.github.anydeck.camera-extension";
 			productReference = ACCA00000000000000000001;
 			productType = "com.apple.product-type.system-extension";
+		};
+		A9F000000000000000000002 /* AnyDeckAPKPreview */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A9F00000000000000000000D /* Build configuration list for PBXNativeTarget "AnyDeckAPKPreview" */;
+			buildPhases = (
+				A9F000000000000000000009 /* Build APK Preview Library */,
+				A9F000000000000000000007 /* Sources */,
+				A9F000000000000000000008 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = AnyDeckAPKPreview;
+			productName = AnyDeckAPKPreview;
+			productReference = A9F000000000000000000001 /* AnyDeckAPKPreview.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -464,6 +529,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				A9F000000000000000000002 /* AnyDeckAPKPreview */,
 				ACCA0000000000000000001E /* AnyDeckCameraExtension */,
 				33CC10EC2044A3C60003C045 /* Runner */,
 				331C80D4294CF70F00263BE5 /* RunnerTests */,
@@ -491,6 +557,15 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		ACCA00000000000000000430 /* Extension Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (ACCA00000000000000000420, ); runOnlyForDeploymentPostprocessing = 0; };
+		A9F000000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A9F00000000000000000000C /* Localizable.strings in Resources */,
+				A9F000000000000000000037 /* android_default_app_icon.png in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
@@ -648,6 +723,17 @@
 			shellPath = /bin/sh;
 			shellScript = "\"$PROJECT_DIR/../script/build_macos_updater.sh\"\n";
 		};
+		A9F000000000000000000009 /* Build APK Preview Library */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			name = "Build APK Preview Library";
+			outputPaths = ("$(DERIVED_FILE_DIR)/libanydeck_apk_inspector.a", );
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "\"$SRCROOT/../script/build_apk_inspector.sh\" --preview-library";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -704,6 +790,17 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A9F000000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A9F000000000000000000030 /* PreviewDocument.swift in Sources */,
+				A9F000000000000000000031 /* PreviewReader.swift in Sources */,
+				A9F000000000000000000032 /* PreviewViewController.swift in Sources */,
+				A9F000000000000000000033 /* APKPreviewView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -718,6 +815,7 @@
 			targetProxy = 33CC111F2044C79F0003C045 /* PBXContainerItemProxy */;
 		};
 		ACCA00000000000000000021 /* Camera Extension Dependency */ = {isa = PBXTargetDependency; target = ACCA0000000000000000001E; targetProxy = ACCA00000000000000000020; };
+		A9F000000000000000000004 /* APK Preview Dependency */ = {isa = PBXTargetDependency; target = A9F000000000000000000002 /* AnyDeckAPKPreview */; targetProxy = A9F000000000000000000005 /* APK Preview Proxy */; };
 /* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
@@ -732,6 +830,7 @@
 		};
 		ACCA00000000000000000310 /* InfoPlist.strings */ = {isa = PBXVariantGroup; children = (ACCA00000000000000000300, ACCA00000000000000000301, ); name = InfoPlist.strings; path = Runner; sourceTree = "<group>"; };
 		ACCA00000000000000000410 /* InfoPlist.strings */ = {isa = PBXVariantGroup; children = (ACCA00000000000000000400, ACCA00000000000000000401, ); name = InfoPlist.strings;  sourceTree = "<group>"; };
+		A9F00000000000000000000B /* Localizable.strings */ = {isa = PBXVariantGroup; children = (A9F000000000000000000027 /* en */, A9F000000000000000000028 /* zh-Hans */, ); name = Localizable.strings; sourceTree = "<group>"; };
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
@@ -1088,6 +1187,24 @@
 			};
 			name = Profile;
 		};
+		A9F000000000000000000040 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A9F000000000000000000026 /* Preview.xcconfig */;
+			buildSettings = {};
+			name = Debug;
+		};
+		A9F000000000000000000041 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A9F000000000000000000026 /* Preview.xcconfig */;
+			buildSettings = {};
+			name = Release;
+		};
+		A9F000000000000000000042 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A9F000000000000000000026 /* Preview.xcconfig */;
+			buildSettings = {};
+			name = Profile;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1132,6 +1249,16 @@
 			defaultConfigurationName = Release;
 		};
 		ACCA0000000000000000001F /* Extension configurations */ = {isa = XCConfigurationList; buildConfigurations = (ACCA00000000000000000028, ACCA00000000000000000029, ACCA0000000000000000002A, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A9F00000000000000000000D /* Build configuration list for PBXNativeTarget "AnyDeckAPKPreview" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A9F000000000000000000040 /* Debug */,
+				A9F000000000000000000041 /* Release */,
+				A9F000000000000000000042 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */

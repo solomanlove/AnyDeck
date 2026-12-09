@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/l10n/app_localizations.dart';
+import '../../../app/theme/app_theme_colors.dart';
+import '../../../app/theme/app_theme_sizes.dart';
 import '../../../app/widget/app_dropdown.dart';
 import '../../../app/widget/app_navigation_item.dart';
 import '../../../app/widget/settings_group.dart';
@@ -257,13 +259,13 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
                 ),
       ],
     );
-    // 核心依赖共用一条生效说明，放在首张卡片上方的留白处。
+    // 核心依赖共用一条生效说明，提示条与下方卡片对齐。
     final showPathHint = _category == SettingsCategory.dependencies;
     final theme = Theme.of(context);
     return SingleChildScrollView(
       key: ValueKey('settings-content-${_category.name}'),
       controller: _scroll,
-      padding: showPathHint ? padding.copyWith(top: 0) : padding,
+      padding: padding,
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -271,12 +273,35 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
           child: showPathHint
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 8,
+                  spacing: 16,
                   children: [
-                    Text(
-                      context.l10n.t('toolPathEffect'),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                    Container(
+                      key: const ValueKey('tool-path-effect-banner'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: theme.environmentWarningBackground,
+                        borderRadius: AppThemeSizes.radiusMedium,
+                      ),
+                      child: Row(
+                        spacing: 8,
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            size: 18,
+                            color: theme.environmentWarningForeground,
+                          ),
+                          Expanded(
+                            child: Text(
+                              context.l10n.t('toolPathEffect'),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.environmentWarningForeground,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     cards,

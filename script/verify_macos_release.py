@@ -11,10 +11,12 @@ import sys
 
 MACHO_MAGIC = {b'\xcf\xfa\xed\xfe', b'\xce\xfa\xed\xfe', b'\xfe\xed\xfa\xcf',
                b'\xca\xfe\xba\xbe', b'\xbe\xba\xfe\xca', b'\xca\xfe\xba\xbf', b'\xbf\xba\xfe\xca'}
+APK_PREVIEW = 'Contents/PlugIns/AnyDeckAPKPreview.appex/Contents'
 REQUIRED = (
     'Contents/MacOS/AnyDeck',
     'Contents/Frameworks/libanydeck_device_bridge.dylib',
     'Contents/Helpers/anydeck-apk-inspector',
+    APK_PREVIEW + '/MacOS/AnyDeckAPKPreview',
     'Contents/Helpers/anydeck-updater',
     'Contents/Resources/ShareCore/manifest.json',
     *('Contents/MacOS/ShareCore/' + name for name in (
@@ -33,6 +35,16 @@ def verify(app, architecture=None):
         if not (app / name).is_file():
             raise ValueError(f'缺少分发组件: {name}')
     metadata = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
+    # Finder 依据嵌入扩展的注册信息匹配 APK，打包时同步校验版本与类型。
+    preview = plistlib.loads((app / APK_PREVIEW / 'Info.plist').read_bytes())
+    extension = preview.get('NSExtension', {})
+    types = extension.get('NSExtensionAttributes', {}).get('QLSupportedContentTypes', [])
+    if (extension.get('NSExtensionPointIdentifier') != 'com.apple.quicklook.preview'
+            or 'com.android.package-archive' not in types
+            or not preview.get('CFBundleIdentifier', '').startswith(metadata['CFBundleIdentifier'] + '.')
+            or any(preview.get(key) != metadata.get(key)
+                   for key in ('CFBundleShortVersionString', 'CFBundleVersion'))):
+        raise ValueError('APK Quick Look 扩展注册信息或版本不匹配')
     manifest = json.loads((app / 'Contents/Resources/ShareCore/manifest.json').read_text())
     if manifest.get('architecture') != architecture:
         raise ValueError('Share Core manifest 与发布架构不一致')

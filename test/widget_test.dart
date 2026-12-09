@@ -81,6 +81,15 @@ void main() {
     );
     expect(_railIcon(AppNavigationIcons.processes), findsOneWidget);
     expect(_railIcon(AppNavigationIcons.web), findsOneWidget);
+    final webY = tester.getCenter(_railIcon(AppNavigationIcons.web)).dy;
+    expect(
+      tester.getCenter(_railIcon(AppNavigationIcons.capture)).dy,
+      lessThan(webY),
+    );
+    expect(
+      tester.getCenter(_railIcon(AppNavigationIcons.terminal)).dy,
+      greaterThan(webY),
+    );
     expect(_railIcon(CupertinoIcons.ellipsis), findsNothing);
   });
 
@@ -131,6 +140,71 @@ void main() {
     expect(find.byIcon(AppNavigationIcons.processes), findsWidgets);
     expect(find.byIcon(AppNavigationIcons.web), findsWidgets);
   });
+
+  // 宽栏显示图文，窄栏仅显示图标，两种菜单都应保留设备侧栏顺序。
+  for (final platform in ['Android', 'HarmonyOS']) {
+    for (final width in [700.0, 1200.0]) {
+      testWidgets('$platform 更多菜单按截图、网页、终端排列（宽度 $width）', (
+        tester,
+      ) async {
+        tester.view.physicalSize = Size(width, 500);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        SharedPreferences.setMockInitialValues({});
+        final device = DiscoveredDevice(
+          id: _mockDevice.id,
+          status: 'device',
+          isHarmony: platform == 'HarmonyOS',
+        );
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              ...dashboardTestPlatformOverrides(),
+              deviceOverviewProvider(device.id).overrideWith(
+                (ref) => Stream.value(_mockOverview),
+              ),
+              discoveredDevicesProvider.overrideWith(
+                (ref) => Stream.value([device]),
+              ),
+              deviceRegistryProvider.overrideWith(
+                _FixedDeviceRegistryNotifier.new,
+              ),
+              selectedToolTabProvider.overrideWith(
+                () => _FixedToolTabNotifier(0),
+              ),
+            ],
+            child: _localizedPage(
+              Align(
+                alignment: Alignment.centerLeft,
+                child: PrimaryRail(selectedDevice: device),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(_railIcon(CupertinoIcons.ellipsis));
+        await tester.pumpAndSettle();
+
+        final items = tester.widgetList<PopupMenuItem<int>>(
+          find.byType(PopupMenuItem<int>),
+        );
+        expect(
+          items.map((item) => item.value),
+          containsAllInOrder([9, 7, 5]),
+        );
+        final webY = tester.getCenter(find.byIcon(AppNavigationIcons.web)).dy;
+        expect(
+          tester.getCenter(find.byIcon(AppNavigationIcons.capture)).dy,
+          lessThan(webY),
+        );
+        expect(
+          tester.getCenter(find.byIcon(AppNavigationIcons.terminal)).dy,
+          greaterThan(webY),
+        );
+      });
+    }
+  }
 
   testWidgets('rail keeps collapsing tools gradually at lower heights', (
     WidgetTester tester,

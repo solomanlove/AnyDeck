@@ -1,4 +1,4 @@
-# macOS Android 安装包分析与 APK 安装
+# macOS Android 安装包分析、Finder 预览与 APK 安装
 
 ## 用户路径与能力边界
 
@@ -11,6 +11,25 @@
 - 签名页为证书读取，**没有执行 APK 完整性验签**；覆盖安装最终由设备 PackageManager 校验。
 - 优先读取 PNG/WebP/JPEG 图标，adaptive XML 会尝试同名位图变体，无法渲染时显示统一 Android 占位图。
 - 原有主窗口及投屏窗口的拖拽安装流程不变。
+
+## Finder 空格预览 APK
+
+在 Finder 选中单个 `.apk`，按空格即可查看详情。扩展随 AnyDeck 放在 `Contents/PlugIns/AnyDeckAPKPreview.appex`，通过已注册的 `com.android.package-archive` 匹配文件。Quick Look 独立运行，使用 macOS 当前语言和明暗外观。
+
+- 左栏显示图标、应用名、版本、ABI、包名、Android SDK、大小和文件路径。右栏按详情窗口的顺序展示安装说明、原生库、服务、活动、广播接收器、内容提供者、声明权限、Metadata、DEX 和签名。每个列表按实际条目计数，支持搜索，窄窗口会上下排列。
+- 点击底部「安装 / 覆盖安装…」后，扩展将该文件交给包含它的 AnyDeck。用户在已有详情窗口中选择在线设备并确认安装。分包 APK 提示需要配套文件。浏览包内容不启动 ADB 或 Flutter。
+- `macos/AnyDeckAPKPreview/` 使用 `QLPreviewingController` 与 SwiftUI。`script/build_apk_inspector.sh --preview-library` 为当前构建架构生成静态库。C 接口以文件系统路径接收请求，返回 JSON 并提供配对的释放函数。CLI 和预览共用 `rust/apk_inspector/src/lib.rs` 的解析实现。
+- 后台队列串行读取，文件授权覆盖实际读取区间。切换或关闭预览会取消旧请求，解析在条目和资源阶段检查取消与 30 秒时限；主线程仅显示最新快照。读取前后比较文件时间与大小。预览提取应用图标并按显示尺寸解码；逐个 Activity 的位图留给完整详情窗口。
+
+### 验证入口
+
+```bash
+script/test_apk_quicklook.sh
+script/dev_exec.sh cargo test --locked --manifest-path rust/apk_inspector/Cargo.toml
+python3 -m unittest discover -s test/script -p test_macos_release.py
+```
+
+端到端验收可在 Finder 按空格，或运行 `qlmanage -p "/路径/应用.apk"` 打开系统预览。核对概要与组件数量，切换到声明权限并搜索，连续切换两个 APK 后确认最后一个文件的内容。用分包验证安装入口状态。点击可独立安装的 APK 的安装按钮后，在 AnyDeck 内核对实际文件和设备。打包校验会检查嵌入的可执行文件、Quick Look 类型注册、宿主版本、架构与嵌套签名。
 
 ## APKS / AAB / XAPK 分析（2026-11-07）
 
@@ -83,7 +102,7 @@ JSON 包含 `packageName`、`label`、版本和 SDK、`split`、`debuggable`、`
 - SO/DEX 只读 ZIP 清单及大小，不反编译或整体解压。ARSC 失败时尝试只读 AXML，保留组件等可用信息。
 - 每次刷新重新读取文件；解析前后比较大小与修改时间，安装前再次检查，发现替换要求先刷新。
 - 输入最大 1 GiB、ZIP 最多 100000 条目、ARSC 最大 128 MiB、Manifest/证书条目最大 16 MiB、图标最大 4 MiB；解析结果最大 16 MiB，stderr 最大 64 KiB。
-- 解析 30 秒超时，完成、超时、输出过量或 Provider 释放时终止进程。`apk-info` 会读取 APK 字节，超大 APK 仍有明显内存成本；窗口独立，关闭窗口释放对应进程和快照。
+- 解析 30 秒超时，完成、超时、输出过量或 Provider 释放时终止进程。单 APK 按需读取 Manifest、资源表、位图、ZIP 目录与证书块，关闭详情窗口会释放对应进程和快照。
 - 名称资源、drawable 或证书无法完整读取时保留可用信息，提示解析警告。证书页支持 v1/v2/v3/v3.1 主体和 MD5/SHA-1/SHA-256，不把渠道块、Source Stamp 当应用签名。
 
 ### 安装与主窗口导航

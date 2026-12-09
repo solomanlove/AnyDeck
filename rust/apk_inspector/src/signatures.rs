@@ -24,6 +24,14 @@ pub fn rows(signatures: Vec<Signature>, source: Option<&str>) -> Vec<Value> {
     rows
 }
 
+/// 通过可寻址的文件读取 APK 证书块，避免保存整个安装包。
+pub fn apk(path: &Path) -> Result<Vec<Value>> {
+    let zip = ZipEntry::from_reader(File::open(path)?)?;
+    let mut certificates: Vec<_> = zip.get_signature_v1().ok().into_iter().collect();
+    certificates.extend(zip.get_signatures_other()?);
+    Ok(rows(certificates, None))
+}
+
 pub fn bundle(path: &Path) -> Result<Vec<Value>> {
     let zip = ZipEntry::from_reader(File::open(path)?)?;
     let has_cert = zip.namelist().any(|name| {
