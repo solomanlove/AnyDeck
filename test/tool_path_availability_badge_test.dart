@@ -134,6 +134,8 @@ void main() {
         expect(contrast, greaterThanOrEqualTo(4.5));
         expect(tester.takeException(), isNull);
 
+        await tester.tap(find.byKey(const ValueKey('tool-edit-hdc')));
+        await tester.pumpAndSettle();
         await tester.enterText(
           find.byKey(const ValueKey('tool-path-hdc')),
           '${temporary.path}/new hdc',
@@ -169,6 +171,8 @@ void main() {
     await _completeProbe(tester);
     expect(_badge('hdc'), findsOneWidget);
 
+    await tester.tap(find.byKey(const ValueKey('tool-edit-hdc')));
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('tool-path-hdc')),
       executable.path,
@@ -183,6 +187,8 @@ void main() {
     expect(applied, executable.path);
     expect(_badge('hdc'), findsNothing);
 
+    await tester.tap(find.byKey(const ValueKey('tool-edit-hdc')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('tool-reset-hdc')));
     await tester.pump();
     await _completeProbe(tester);

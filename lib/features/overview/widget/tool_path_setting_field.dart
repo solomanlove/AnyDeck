@@ -40,6 +40,7 @@ class ToolPathSettingField extends StatefulWidget {
 class _ToolPathSettingFieldState extends State<ToolPathSettingField> {
   late final TextEditingController _controller;
   bool _busy = false;
+  bool _editing = false;
   int _availabilityRevision = 0;
   String? _errorKey;
 
@@ -90,8 +91,19 @@ class _ToolPathSettingFieldState extends State<ToolPathSettingField> {
   Future<void> _save(String value) => _perform(() async {
     final path = value.trim();
     await widget.onChanged(path);
-    if (mounted) _controller.text = path;
+    if (!mounted) return;
+    _controller.text = path;
+    _editing = false; // 仅成功时收起，失败时保留输入与校验提示。
   });
+
+  /// 每次打开或取消都以已保存值为准，未提交的文件选择只属于本次编辑。
+  void _toggleEditing() {
+    setState(() {
+      _controller.text = widget.value;
+      _errorKey = null;
+      _editing = !_editing;
+    });
+  }
 
   Future<void> _choose() => _perform(() async {
     final path = widget.pickFile != null
@@ -113,7 +125,6 @@ class _ToolPathSettingFieldState extends State<ToolPathSettingField> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final secondary = colors.onSurfaceVariant;
     final title = l10n.t('toolPathTitle-${widget.toolName}');
     final actions = available == false
         ? Wrap(
@@ -131,107 +142,176 @@ class _ToolPathSettingFieldState extends State<ToolPathSettingField> {
             ],
           )
         : null;
-    final editor = Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // 目录操作始终指向已生效的路径，与下方可编辑草稿分组展示。
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-            decoration: BoxDecoration(
-              color: colors.surfaceContainerLow,
-              borderRadius: AppThemeSizes.radiusMedium,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: SelectableText(
-                    l10n
-                        .t('toolPathCurrent')
-                        .replaceAll('{path}', widget.resolvedPath),
-                    key: ValueKey('tool-current-${widget.toolName}'),
-                    style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                _directoryAction(context, available, terminal: false),
-                _directoryAction(context, available, terminal: true),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: ValueKey('tool-path-${widget.toolName}'),
-            controller: _controller,
-            enabled: !_busy,
-            style: theme.textTheme.bodyMedium,
-            autocorrect: false,
-            enableSuggestions: false,
-            onSubmitted: _save,
-            decoration: InputDecoration(
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 14,
-              ),
-              labelStyle: theme.textTheme.bodyMedium?.copyWith(
-                color: secondary,
-              ),
-              labelText: l10n.t('toolPathExecutable'),
-              hintText: l10n.t('toolPathPlaceholder'),
-              errorText: _errorKey == null ? null : l10n.t(_errorKey!),
-              errorMaxLines: 3,
-              border: const OutlineInputBorder(
-                borderRadius: AppThemeSizes.radiusMedium,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          OverflowBar(
-            alignment: MainAxisAlignment.spaceBetween,
-            overflowAlignment: OverflowBarAlignment.end,
-            overflowSpacing: 6,
-            spacing: 8,
-            children: [
-              OutlinedButton.icon(
-                key: ValueKey('tool-choose-${widget.toolName}'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: colors.onSurface,
-                ),
-                onPressed: _busy ? null : _choose,
-                icon: const Icon(Icons.folder_open_outlined, size: 18),
-                label: Text(l10n.t('toolPathChoose')),
-              ),
-              Wrap(
-                alignment: WrapAlignment.end,
-                spacing: 8,
-                children: [
-                  TextButton(
-                    key: ValueKey('tool-reset-${widget.toolName}'),
-                    style: TextButton.styleFrom(foregroundColor: secondary),
-                    onPressed: _busy || widget.value.isEmpty
-                        ? null
-                        : () => _save(''),
-                    child: Text(l10n.t('toolPathReset')),
-                  ),
-                  FilledButton(
-                    key: ValueKey('tool-save-${widget.toolName}'),
-                    onPressed: _busy ? null : () => _save(_controller.text),
-                    child: Text(l10n.t('save')),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
     return SettingsSectionCard(
       title: title,
       titleHelp: l10n.t('toolPathImpact-${widget.toolName}'),
       titleActions: actions,
-      children: [editor],
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _pathSummary(context, available),
+              if (_editing) ...[
+                Divider(height: 20, color: colors.outlineVariant),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 4, 4, 4),
+                  child: _editForm(context),
+                ),
+              ] else if (_errorKey != null)
+                Text(l10n.t(_errorKey!), style: TextStyle(color: colors.error)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 常态只展示可复制的生效路径。窄窗将操作移到下一行，为长路径保留宽度。
+  Widget _pathSummary(BuildContext context, bool? available) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final path = Row(
+      children: [
+        Icon(
+          available == true
+              ? Icons.check_circle_outline_rounded
+              : Icons.insert_drive_file_outlined,
+          size: 18,
+          color: available == true ? colors.primary : colors.onSurfaceVariant,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: SelectableText(
+            widget.resolvedPath,
+            key: ValueKey('tool-current-${widget.toolName}'),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontSize: 13,
+              height: 1.45,
+            ),
+          ),
+        ),
+      ],
+    );
+    final controls = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _directoryAction(context, available, terminal: false),
+        _directoryAction(context, available, terminal: true),
+        SizedBox(
+          height: 16,
+          child: VerticalDivider(width: 20, color: colors.outlineVariant),
+        ),
+        Flexible(
+          child: TextButton.icon(
+            key: ValueKey('tool-edit-${widget.toolName}'),
+            onPressed: _busy ? null : _toggleEditing,
+            style: TextButton.styleFrom(
+              foregroundColor: colors.onSurface,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              minimumSize: const Size(0, 36),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              textStyle: theme.textTheme.labelLarge,
+            ),
+            icon: Icon(_editing ? Icons.close : Icons.edit_outlined, size: 16),
+            label: Text(context.l10n.t(_editing ? 'cancel' : 'toolPathEdit')),
+          ),
+        ),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 440) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [path, const SizedBox(height: 6), controls],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: path),
+            const SizedBox(width: 12),
+            controls,
+          ],
+        );
+      },
+    );
+  }
+
+  /// 仅在用户编辑时创建输入框和提交操作。
+  Widget _editForm(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final secondary = colors.onSurfaceVariant;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          key: ValueKey('tool-path-${widget.toolName}'),
+          controller: _controller,
+          autofocus: true,
+          enabled: !_busy,
+          style: theme.textTheme.bodyMedium,
+          autocorrect: false,
+          enableSuggestions: false,
+          onSubmitted: _save,
+          decoration: InputDecoration(
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 14,
+            ),
+            labelStyle: theme.textTheme.bodyMedium?.copyWith(color: secondary),
+            labelText: l10n.t('toolPathExecutable'),
+            hintText: l10n.t('toolPathPlaceholder'),
+            errorText: _errorKey == null ? null : l10n.t(_errorKey!),
+            errorMaxLines: 3,
+            border: const OutlineInputBorder(
+              borderRadius: AppThemeSizes.radiusMedium,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        OverflowBar(
+          alignment: MainAxisAlignment.spaceBetween,
+          overflowAlignment: OverflowBarAlignment.end,
+          overflowSpacing: 6,
+          spacing: 8,
+          children: [
+            OutlinedButton.icon(
+              key: ValueKey('tool-choose-${widget.toolName}'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: colors.onSurface,
+                side: BorderSide(color: colors.outlineVariant),
+              ),
+              onPressed: _busy ? null : _choose,
+              icon: const Icon(Icons.folder_open_outlined, size: 18),
+              label: Text(l10n.t('toolPathChoose')),
+            ),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              children: [
+                TextButton(
+                  key: ValueKey('tool-reset-${widget.toolName}'),
+                  style: TextButton.styleFrom(foregroundColor: secondary),
+                  onPressed: _busy || widget.value.isEmpty
+                      ? null
+                      : () => _save(''),
+                  child: Text(l10n.t('toolPathReset')),
+                ),
+                FilledButton(
+                  key: ValueKey('tool-save-${widget.toolName}'),
+                  onPressed: _busy ? null : () => _save(_controller.text),
+                  child: Text(l10n.t('save')),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
     );
   }
 

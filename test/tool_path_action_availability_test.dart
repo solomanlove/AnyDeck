@@ -130,7 +130,7 @@ void main() {
         );
         for (final tool in configurableToolNames) {
           await _waitForAvailability(tester, tool, available: available);
-          final l10n = tester.element(_control(tool, 'path')).l10n;
+          final l10n = tester.element(_control(tool, 'current')).l10n;
           final message = l10n.t('toolPathImpact-$tool');
           expect(message, contains(features[tool]!));
           expect(find.text(message), findsNothing);
@@ -141,7 +141,7 @@ void main() {
         }
         // 在首张卡片模拟真实鼠标移入和移出，确认提示按需出现和消失。
         final message = tester
-            .element(_control('adb', 'path'))
+            .element(_control('adb', 'current'))
             .l10n
             .t('toolPathImpact-adb');
         final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -255,6 +255,8 @@ void main() {
     );
     expect(tester.getCenter(retry).dy, tester.getCenter(_warning('ios')).dy);
     final draft = '${temporary.path}/输入草稿';
+    await tester.tap(_control('ios', 'edit'));
+    await tester.pumpAndSettle();
     await tester.enterText(input, draft);
     await tester.tap(retry);
     await _waitForAvailability(tester, 'ios', available: false);
@@ -310,6 +312,8 @@ void main() {
       ),
     );
     await _waitForAvailability(tester, 'hdc', available: false);
+    await tester.tap(_control('hdc', 'edit'));
+    await tester.pumpAndSettle();
     expect(
       tester.widget<OutlinedButton>(_control('hdc', 'choose')).onPressed,
       isNotNull,
@@ -329,6 +333,8 @@ void main() {
     await _waitForAvailability(tester, 'hdc', available: true);
     expect(saved, [executable.path]);
     _expectOpenActions(tester, 'hdc', true);
+    await tester.tap(_control('hdc', 'edit'));
+    await tester.pumpAndSettle();
     await tester.tap(_control('hdc', 'reset'));
     await _waitForAvailability(tester, 'hdc', available: false);
     expect(saved, [executable.path, '']);
@@ -421,6 +427,8 @@ void main() {
           tester.getTopRight(_control('hdc', 'recheck')).dx,
           tester.getTopRight(find.byType(ToolPathSettingField)).dx,
         );
+        await tester.tap(_control('hdc', 'edit'));
+        await tester.pumpAndSettle();
         expect(
           tester.widget<OutlinedButton>(_control('hdc', 'choose')).onPressed,
           isNotNull,

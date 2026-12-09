@@ -60,6 +60,13 @@ Widget _pathWorkspace() => SizedBox(
   ),
 );
 
+/// 从路径摘要进入编辑，检查收起时没有重复的输入框。
+Future<void> _edit(WidgetTester tester, {String tool = 'adb'}) async {
+  expect(find.byKey(ValueKey('tool-path-$tool')), findsNothing);
+  await tester.tap(find.byKey(ValueKey('tool-edit-$tool')));
+  await tester.pumpAndSettle();
+}
+
 /// 等待真实文件检查完成，避免在恢复按钮前点击异步检测中的操作。
 Future<void> _waitForOpenActions(WidgetTester tester, bool enabled) async {
   await tester.runAsync(() async {
@@ -223,7 +230,10 @@ void main() {
       await tester.pump();
       await tester.runAsync(() async {
         for (var attempt = 0; attempt < 200; attempt++) {
-          if (tester.widget<TextField>(input).enabled == true) return;
+          if (input.evaluate().isEmpty ||
+              tester.widget<TextField>(input).enabled == true) {
+            return;
+          }
           await Future<void>.delayed(const Duration(milliseconds: 1));
           await tester.pump();
         }
@@ -232,6 +242,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    await _edit(tester, tool: 'ios');
     expect(input.hitTestable(), findsOneWidget);
     await tester.enterText(input, executable);
     await apply(save);
@@ -241,6 +252,7 @@ void main() {
     final preferences = await SharedPreferences.getInstance();
     expect(preferences.getString(toolPathPreferenceKey('ios')), executable);
 
+    await _edit(tester, tool: 'ios');
     await tester.enterText(input, '${temporary.path}/missing');
     await apply(save);
     expect(find.text('文件不存在，请选择工具的可执行文件。'), findsOneWidget);
@@ -255,7 +267,7 @@ void main() {
     );
     expect(preferences.containsKey(toolPathPreferenceKey('ios')), isFalse);
     expect(resolveToolPath('ios'), defaultPath);
-    expect(tester.widget<TextField>(input).controller!.text, isEmpty);
+    expect(input, findsNothing);
     expect(tester.takeException(), isNull);
   });
   for (final language in ['zh', 'en']) {
@@ -304,6 +316,7 @@ void main() {
           tester.widget<TextButton>(_key('open-terminal')).onPressed,
           isNull,
         );
+        await _edit(tester);
         await tester.enterText(_key('path'), '  $executable  ');
         await tester.tap(_key('save'));
         await tester.pump();
@@ -317,14 +330,12 @@ void main() {
         await tester.tap(_key('open-terminal'));
         await tester.pump();
         expect(opened, [false, true]);
+        await _edit(tester);
         await tester.tap(_key('reset'));
         await tester.pump();
         await _waitForOpenActions(tester, false);
         expect(current, isEmpty);
-        expect(
-          tester.widget<TextField>(_key('path')).controller!.text,
-          isEmpty,
-        );
+        expect(_key('path'), findsNothing);
         expect(tester.takeException(), isNull);
       });
     }
@@ -343,6 +354,7 @@ void main() {
         ),
       ),
     );
+    await _edit(tester);
     await tester.enterText(_key('path'), '/missing/adb');
     await tester.tap(_key('save'));
     await tester.pump();
@@ -355,6 +367,11 @@ void main() {
       tester.widget<SelectableText>(_key('current')).data,
       contains('/old/adb'),
     );
+    await tester.tap(_key('edit'));
+    await tester.pumpAndSettle();
+    expect(find.text('文件不存在，请选择工具的可执行文件。'), findsNothing);
+    await _edit(tester);
+    expect(tester.widget<TextField>(_key('path')).controller!.text, '/old/adb');
     expect(tester.takeException(), isNull);
   });
 
@@ -377,6 +394,7 @@ void main() {
         ),
       ),
     );
+    await _edit(tester);
     await tester.tap(_key('choose'));
     await tester.pump();
     expect(saved, isEmpty);
@@ -399,7 +417,7 @@ void main() {
     expect(tester.widget<TextButton>(_key('open-directory')).onPressed, isNull);
     completion.complete();
     await tester.pump();
-    expect(tester.widget<TextField>(_key('path')).enabled, isTrue);
+    expect(_key('path'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
