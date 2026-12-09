@@ -34,7 +34,8 @@ class _WechatStyleShell extends ConsumerWidget {
   ) {
     final theme = Theme.of(context);
 
-    return Row(
+    final navigation = Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         // 侧栏沿用原应用主题，设备页中性底色只用于右侧工作区。
         Theme(
@@ -51,35 +52,98 @@ class _WechatStyleShell extends ConsumerWidget {
           thickness: AppThemeSizes.borderWidth,
           color: theme.colorScheme.outlineVariant,
         ),
-        Expanded(
-          child: DesktopWorkspaceSurface(
-            key: const Key('dashboardWorkspaceSurface'),
-            child: Column(
+      ],
+    );
+    final workspace = DesktopWorkspaceSurface(
+      key: const Key('dashboardWorkspaceSurface'),
+      child: Column(
+        children: [
+          Expanded(
+            child: ConsoleDock(
+              child: Column(
+                children: [
+                  if ((selectedDevice == null || selectedTool == -1) &&
+                      selectedTool != -2 &&
+                      selectedTool != -3 &&
+                      selectedTool != -4 &&
+                      selectedTool != -5 &&
+                      selectedTool != 12 &&
+                      selectedTool != 13 &&
+                      selectedTool != 14)
+                    _ContentTitleBar(title: title),
+                  Expanded(child: child),
+                ],
+              ),
+            ),
+          ),
+          const HostNetworkFooter(),
+        ],
+      ),
+    );
+    final chrome = DesktopChromePolicy.current;
+    if (!chrome.usesMacChrome) {
+      return Row(children: [navigation, Expanded(child: workspace)]);
+    }
+
+    return Consumer(
+      builder: (context, ref, _) {
+        final visible = ref.watch(sidebarVisibleProvider);
+        final reserveTop = !visible || PrimaryRail.usesNarrowRail(context);
+        const duration = Duration(milliseconds: 200);
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Row(
               children: [
-                Expanded(
-                  child: ConsoleDock(
-                    child: Column(
-                      children: [
-                        if ((selectedDevice == null || selectedTool == -1) &&
-                            selectedTool != -2 &&
-                            selectedTool != -3 &&
-                            selectedTool != -4 &&
-                            selectedTool != -5 &&
-                            selectedTool != 12 &&
-                            selectedTool != 13 &&
-                            selectedTool != 14)
-                          _ContentTitleBar(title: title),
-                        Expanded(child: child),
-                      ],
+                // 保留导航的完整布局宽度，只裁剪可见部分和分隔线。
+                TweenAnimationBuilder<double>(
+                  duration: duration,
+                  curve: Curves.easeInOut,
+                  tween: Tween(end: visible ? 1.0 : 0.0),
+                  builder: (context, factor, child) => ClipRect(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      widthFactor: factor,
+                      child: Offstage(offstage: factor == 0, child: child),
+                    ),
+                  ),
+                  child: ExcludeFocus(
+                    excluding: !visible,
+                    child: ExcludeSemantics(
+                      excluding: !visible,
+                      child: IgnorePointer(ignoring: !visible, child: navigation),
                     ),
                   ),
                 ),
-                const HostNetworkFooter(),
+                Expanded(
+                  child: Column(
+                    children: [
+                      // 窄栏或隐藏时，窗口按钮与工作区标题分行显示。
+                      AnimatedContainer(
+                        duration: duration,
+                        curve: Curves.easeInOut,
+                        height: reserveTop ? chrome.sidebarTopInset : 0,
+                        color: theme.colorScheme.surface,
+                        child: const DragToMoveArea(child: SizedBox.expand()),
+                      ),
+                      Expanded(child: workspace),
+                    ],
+                  ),
+                ),
               ],
             ),
-          ),
-        ),
-      ],
+            Positioned(
+              left: chrome.toolbarLeadingInset,
+              top: 4,
+              child: DashboardSidebarToggleButton(
+                visible: visible,
+                onPressed: () =>
+                    ref.read(sidebarVisibleProvider.notifier).toggle(),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

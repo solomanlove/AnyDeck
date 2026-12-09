@@ -7,6 +7,12 @@
 3. 系统版本位于鸿蒙互联下方，使用 `/system-versions`，迁移期 Tab index 为 `-5`，不要求设备连接。进入时清空设备选择，侧边栏继续显示全局导航。
 4. 帮助中心固定在左侧底部 AI MCP 上方，点击后在主窗口内打开 AnyDeck 在线帮助，无需选择设备。
 
+## macOS 主窗口侧栏显隐
+
+- 红绿灯右侧的切换按钮固定在窗口坐标 (80, 4)。隐藏时侧栏和分隔线一起滑出，工作区占满窗口宽度。隐藏或窗口宽度小于 1000 px 时，顶部预留 36 px 拖动区。
+- `sidebarVisibleProvider` 默认显示，主窗口首帧前读取 `dashboard.sidebarVisible`。点击后串行写入 SharedPreferences。恢复时根据当前窗口宽度选择 76 或 180 px。
+- `dashboard_shell_navigation_test.dart` 验证显隐、设备上下文和偏好恢复，`dashboard_device_responsive_test.dart` 覆盖中英文、明暗主题和动画反向切换。窗口拖动、全屏和原生按钮需在 macOS 实机验收。
+
 ## 文件与职责
 
 | 文件 | 职责 |

@@ -18,6 +18,7 @@ import 'package:any_deck/core/ios/ios_mirror_service.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/core/providers/host_network_provider.dart';
 import 'package:any_deck/features/dashboard_screen.dart';
+import 'package:any_deck/features/overview/controller/dashboard_sidebar_controller.dart';
 import 'package:any_deck/features/overview/settings/settings_item.dart';
 import 'package:any_deck/features/overview/settings/settings_workspace.dart';
 import 'package:any_deck/features/overview/settings/autostart_setting_control.dart';
@@ -168,7 +169,27 @@ void main() {
   });
   tearDown(() => messenger.setMockMethodCallHandler(windows, null));
 
+  test('侧栏默认显示，连续切换后新容器恢复最后一次选择', () async {
+    SharedPreferences.setMockInitialValues({});
+    final first = ProviderContainer();
+    addTearDown(first.dispose);
+    final controller = first.read(sidebarVisibleProvider.notifier);
+    await controller.restore();
+    expect(first.read(sidebarVisibleProvider), isTrue);
+    await Future.wait([
+      controller.toggle(),
+      controller.toggle(),
+      controller.toggle(),
+    ]);
+    final second = ProviderContainer();
+    addTearDown(second.dispose);
+    await second.read(sidebarVisibleProvider.notifier).restore();
+    expect(second.read(sidebarVisibleProvider), isFalse);
+  });
+
   testWidgets('底部控制台不改变设备上下文，系统版本导航与设备选择同步', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -222,6 +243,31 @@ void main() {
       '/devices/navigation-test/apps',
     );
     final selected = container.read(selectedDeviceProvider);
+    // 在真实设备工作区验证 macOS 切换入口和页面状态。
+    final surfaceFinder = find.byKey(const Key('dashboardWorkspaceSurface'));
+    final hide = find.byTooltip('隐藏侧边栏');
+    expect(tester.getTopLeft(hide), const Offset(80, 4));
+    expect(tester.getSize(hide), const Size.square(28));
+    final original = tester.getTopLeft(surfaceFinder);
+    await tester.tap(hide);
+    await tester.pumpAndSettle();
+    final show = find.byTooltip('显示侧边栏');
+    expect(tester.getTopLeft(show), const Offset(80, 4));
+    expect(tester.getTopLeft(surfaceFinder), const Offset(0, 36));
+    expect(find.byType(PrimaryRail), findsNothing);
+    tester.view.physicalSize = const Size(980, 900);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(surfaceFinder), const Offset(0, 36));
+    await tester.tap(show);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(PrimaryRail)).width, 76);
+    expect(tester.getTopLeft(surfaceFinder).dy, 36);
+    tester.view.physicalSize = const Size(1200, 900);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(surfaceFinder), original);
+    expect(container.read(selectedDeviceProvider), selected);
+    expect(container.read(selectedToolTabProvider), 2);
+    debugDefaultTargetPlatformOverride = null;
     await tester.tap(find.byTooltip('控制台'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('consoleDockPanel')), findsOneWidget);

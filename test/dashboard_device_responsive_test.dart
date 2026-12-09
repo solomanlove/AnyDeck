@@ -157,6 +157,20 @@ void main() {
           language: language,
           brightness: brightness,
         );
+        // 在动画中途反向切换，按钮位置和工作区内容应保持稳定。
+        final hide = find.byTooltip(language == 'zh' ? '隐藏侧边栏' : 'Hide Sidebar');
+        final show = find.byTooltip(language == 'zh' ? '显示侧边栏' : 'Show Sidebar');
+        final header = find.byType(DashboardHeaderBar);
+        final initialHeader = tester.getRect(header);
+        await tester.tap(hide);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(tester.getTopLeft(show), const Offset(80, 4));
+        expect(tester.getRect(header).left, lessThan(initialHeader.left));
+        await tester.tap(show);
+        await tester.pumpAndSettle();
+        expect(tester.getRect(header), initialHeader);
+        expect(tester.takeException(), isNull);
         // 侧栏保持原应用主题，设备页局部中性主题只作用于右侧。
         expect(
           Theme.of(tester.element(find.byType(PrimaryRail))).colorScheme,

@@ -12,6 +12,10 @@ class PrimaryRail extends ConsumerWidget {
   final DiscoveredDevice? selectedDevice;
   final bool isAirplayReceiverRunning;
 
+  // 主窗口标题区和导航共享同一个响应式断点。
+  static bool usesNarrowRail(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < 1000;
+
   static double get _topSpacing => DesktopChromePolicy.current.sidebarTopInset;
   static const double _fullLogoToolGap = 10;
   static const double _compactLogoToolGap = 6;
@@ -88,7 +92,7 @@ class PrimaryRail extends ConsumerWidget {
     }
 
     // 响应式判断：窗口宽度小于1000为窄屏，仅显示Icon；大于等于1000为宽屏，显示Icon+文字
-    final bool isNarrow = MediaQuery.of(context).size.width < 1000;
+    final bool isNarrow = usesNarrowRail(context);
     final double railWidth = isNarrow ? 76.0 : 180.0;
 
     final hasSelectedDevice = selectedDevice != null &&

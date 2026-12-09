@@ -38,6 +38,8 @@ import '../app/window/multi_window_compat.dart';
 import '../app/window/console/console_window_launcher.dart';
 import 'console/controller/console_dock_controller.dart';
 import 'console/widgets/console_dock.dart';
+import 'overview/controller/dashboard_sidebar_controller.dart';
+import 'overview/widget/dashboard_sidebar_toggle_button.dart';
 import 'overview/widget/system_versions_page.dart';
 import '../app/window/model/desktop_chrome_policy.dart';
 import '../app/window/widget/desktop_workspace_surface.dart';

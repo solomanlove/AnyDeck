@@ -27,6 +27,7 @@ import 'core/logging/log_service.dart';
 import 'core/process/tool_path_resolver.dart';
 import 'core/logging/app_log_capture.dart';
 import 'core/logging/app_log_recorder.dart';
+import 'features/overview/controller/dashboard_sidebar_controller.dart';
 
 /// 应用入口，ProviderScope 负责承载全局 Riverpod 依赖图。
 void main(List<String> args) {
@@ -226,6 +227,7 @@ Future<void> _startApplication(List<String> args) async {
   container.read(logHistoryProvider);
   await AppMirrorWindowCreationGate.initializeMain();
   if (Platform.isMacOS) {
+    await container.read(sidebarVisibleProvider.notifier).restore();
     await ApkOpenCoordinator(container).initialize();
     await IosControlGateway.initializeHost();
   }
