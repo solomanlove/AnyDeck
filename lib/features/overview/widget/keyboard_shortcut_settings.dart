@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/settings/app_settings_controller.dart';
+import '../../../app/shortcuts/main_window_hot_key.dart';
 import '../../../app/shortcuts/mirror_shortcut.dart';
 import '../../../app/shortcuts/window_shortcut.dart';
 import '../../../app/widget/app_toast.dart';
@@ -28,6 +29,9 @@ class KeyboardShortcutSettings extends ConsumerWidget {
     final mainBinding = ref.watch(
       appSettingsProvider.select((s) => s.mainWindowBinding),
     );
+    final failed = ref.watch(
+      appSettingsProvider.select((s) => s.hotKeyRegistrationFailed),
+    );
     final isMacOS = defaultTargetPlatform == TargetPlatform.macOS;
 
     final windowShortcuts = ref.watch(
@@ -45,7 +49,13 @@ class KeyboardShortcutSettings extends ConsumerWidget {
                 style: Theme.of(context).textTheme.titleSmall,
               ),
             _ShortcutRow(
-              label: context.l10n.t('mainWindowShortcut'),
+              label: context.l10n.t(
+                failed
+                    ? 'hotKeyUnavailable'
+                    : MainWindowHotKey.isGlobal(mainBinding)
+                    ? 'globalMainWindowShortcut'
+                    : 'mainWindowShortcut',
+              ),
               control: OutlinedButton(
                 key: const ValueKey('shortcut-main-window'),
                 onPressed: () => _editMain(context, ref),
@@ -196,9 +206,7 @@ class KeyboardShortcutSettings extends ConsumerWidget {
       context: context,
       title: context.l10n.t('mainWindowShortcut'),
       current: ref.read(appSettingsProvider).mainWindowBinding,
-      defaultBinding: KeyboardShortcutBinding.primary(
-        MirrorShortcutSettings.keys['1']!,
-      ),
+      defaultBinding: MainWindowHotKey.defaultBinding,
       validate: (binding) => _conflictError(context, ref, binding),
     );
     if (binding == null || !context.mounted) return;
@@ -230,6 +238,8 @@ class KeyboardShortcutSettings extends ConsumerWidget {
             ? context.l10n
                   .t('shortcutConflict')
                   .replaceAll('{action}', context.l10n.t(error.labelKey))
+            : error is HotKeyRegistrationException
+            ? context.l10n.t('hotKeyUnavailable')
             : context.l10n.t('shortcutSaveFailed');
         AppToast.show(context, message, isError: true);
       }

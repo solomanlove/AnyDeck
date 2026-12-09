@@ -11,6 +11,7 @@ import 'app_settings.dart';
 import '../../core/process/tool_path_settings.dart';
 import '../../core/process/tool_path_resolver.dart';
 export '../../core/process/tool_path_settings.dart';
+import '../shortcuts/main_window_hot_key.dart';
 import '../shortcuts/mirror_shortcut.dart';
 import '../shortcuts/window_shortcut.dart';
 import 'mirror_quality_preset.dart';
@@ -474,6 +475,7 @@ class AppSettingsController extends Notifier<AppSettings> with SettingsBroadcast
     unawaited(_syncVideoWindowAppearance(themeMode));
 
     if (ref.read(windowIdProvider).isEmpty) {
+      unawaited(_restoreMainWindowHotKey());
       unawaited(DlnaRendererService.instance.setServerName(dlnaServerName));
       unawaited(DesktopWindowTitleService.setMenuLanguage(language.code));
       unawaited(DesktopWindowManagerService.updateTrayMenu(language.code));

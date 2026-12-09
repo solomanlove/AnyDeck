@@ -34,12 +34,15 @@ class MainFlutterWindow: NSWindow {
     )
 
     BluetoothFileExchangeBridge.register(on: flutterViewController.engine.binaryMessenger)
+    let hotKey = MainWindowHotKey(window: self)
     let windowChannel = FlutterMethodChannel(
       name: "any_deck/window",
       binaryMessenger: flutterViewController.engine.binaryMessenger
     )
     windowChannel.setMethodCallHandler { [weak self] call, result in
-      if call.method == "setWindowTitle" {
+      if call.method == "setMainWindowHotKey", let args = call.arguments as? [String: Any] {
+        result(hotKey.update(args))
+      } else if call.method == "setWindowTitle" {
         guard let title = call.arguments as? String else {
           result(
             FlutterError(

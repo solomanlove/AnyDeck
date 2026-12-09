@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/nearby_share/share_local_name.dart';
+import '../shortcuts/main_window_hot_key.dart';
 import '../shortcuts/mirror_shortcut.dart';
 import '../shortcuts/window_shortcut.dart';
 import '../theme/app_theme_color.dart';
@@ -69,6 +70,7 @@ class AppSettings {
     this.launchAtStartup = false,
     this.showWindowShortcutKey = '1',
     this.mainWindowShortcut,
+    this.hotKeyRegistrationFailed = false,
     this.windowShortcuts = const WindowShortcutSettings(),
     this.mirrorShortcuts = const MirrorShortcutSettings(),
     this.developerModeEnabled = false,
@@ -108,10 +110,12 @@ class AppSettings {
   /// 允许首页自动检查并下载更新，安装仍需用户确认。
   final bool automaticUpdates;
   final bool launchAtStartup;
-  /// 显示主窗口的快捷键字符（默认 '1'，即 ⌘1）
+  /// 显示主窗口的快捷键字符（兼容旧版单字符配置）
   final String showWindowShortcutKey;
   /// 完整主窗口快捷键；缺失时兼容旧的单字符设置。
   final KeyboardShortcutBinding? mainWindowShortcut;
+  /// 启动时系统拒绝注册，保留原配置并在设置页提示。
+  final bool hotKeyRegistrationFailed;
   /// 关闭窗口、打开设置和退出软件的完整组合键。
   final WindowShortcutSettings windowShortcuts;
   KeyboardShortcutBinding get mainWindowBinding {
@@ -119,6 +123,7 @@ class AppSettings {
     final legacyKey = showWindowShortcutKey.isEmpty
         ? '1'
         : showWindowShortcutKey[0].toLowerCase();
+    if (legacyKey == '1') return MainWindowHotKey.defaultBinding;
     return KeyboardShortcutBinding.primary(
       LogicalKeyboardKey(legacyKey.codeUnitAt(0)),
     );
@@ -142,10 +147,12 @@ class AppSettings {
         return action.labelKey;
       }
     }
-    if (windowAction != null && mainWindowBinding == binding) {
+    final global = MainWindowHotKey.isGlobal(binding);
+    if ((windowAction != null || (mirrorAction != null && global)) &&
+        mainWindowBinding == binding) {
       return 'mainWindowShortcut';
     }
-    if (windowAction != null || mirrorAction != null) {
+    if (windowAction != null || mirrorAction != null || global) {
       for (final action in MirrorShortcut.values) {
         if (action != mirrorAction && mirrorShortcuts.bindingFor(action) == binding) {
           return action.labelKey;
@@ -185,6 +192,7 @@ class AppSettings {
     bool? launchAtStartup,
     String? showWindowShortcutKey,
     KeyboardShortcutBinding? mainWindowShortcut,
+    bool? hotKeyRegistrationFailed,
     WindowShortcutSettings? windowShortcuts,
     MirrorShortcutSettings? mirrorShortcuts,
     bool? developerModeEnabled,
@@ -221,6 +229,7 @@ class AppSettings {
       launchAtStartup: launchAtStartup ?? this.launchAtStartup,
       showWindowShortcutKey: showWindowShortcutKey ?? this.showWindowShortcutKey,
       mainWindowShortcut: mainWindowShortcut ?? this.mainWindowShortcut,
+      hotKeyRegistrationFailed: hotKeyRegistrationFailed ?? this.hotKeyRegistrationFailed,
       windowShortcuts: windowShortcuts ?? this.windowShortcuts,
       mirrorShortcuts: mirrorShortcuts ?? this.mirrorShortcuts,
       developerModeEnabled: developerModeEnabled ?? this.developerModeEnabled,

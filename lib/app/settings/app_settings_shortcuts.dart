@@ -83,6 +83,21 @@ mixin ShortcutSettings on Notifier<AppSettings>, SettingsBroadcast {
     }
   }
 
+  /// 偏好加载后再注册，避免启动时短暂抢占已禁用或已改绑的默认键。
+  Future<void> _restoreMainWindowHotKey() async {
+    final binding = state.mainWindowBinding;
+    if (!KeyboardShortcutBinding.isMacOS) return;
+    try {
+      if (MainWindowHotKey.isGlobal(binding)) _validateShortcuts(state);
+      await MainWindowHotKey.register(binding);
+    } catch (error) {
+      if (ref.mounted && state.mainWindowBinding == binding) {
+        state = state.copyWith(hotKeyRegistrationFailed: true);
+      }
+      debugPrint('Main window hot key unavailable: $error');
+    }
+  }
+
   Future<void> _receiveMainWindowShortcut(Object? encoded) async {
     if (encoded is! String) return;
     final binding = decodeMainWindowShortcut(encoded);
@@ -99,7 +114,13 @@ mixin ShortcutSettings on Notifier<AppSettings>, SettingsBroadcast {
     }
     final candidate = state.copyWith(mainWindowShortcut: binding);
     if (broadcast) _validateShortcuts(candidate);
-    state = candidate;
+    if (ref.read(windowIdProvider).isEmpty && KeyboardShortcutBinding.isMacOS) {
+      await MainWindowHotKey.register(binding);
+    }
+    state = state.copyWith(
+      mainWindowShortcut: binding,
+      hotKeyRegistrationFailed: false,
+    );
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(
       mainWindowShortcutPreferenceKey,

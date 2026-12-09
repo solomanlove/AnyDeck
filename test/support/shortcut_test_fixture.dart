@@ -62,6 +62,7 @@ class ShortcutPlatformMocks {
     'mixin.one/desktop_multi_window/channels',
   );
   static const _manager = MethodChannel('window_manager');
+  static const _nativeWindow = MethodChannel('any_deck/window');
   static const _tray = MethodChannel('tray_manager');
   final _messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -72,6 +73,11 @@ class ShortcutPlatformMocks {
     channelCalls.clear();
     trayCalls.clear();
     forwardRequests = false;
+    // 模拟主引擎注册成功，冲突测试可单独覆盖该 Channel。
+    _messenger.setMockMethodCallHandler(
+      _nativeWindow,
+      (call) async => call.method == 'setMainWindowHotKey' ? true : null,
+    );
     _messenger.setMockMethodCallHandler(_manager, (call) async {
       windowCalls.add(call.method);
       return call.method.startsWith('is') ? false : null;
@@ -117,7 +123,7 @@ class ShortcutPlatformMocks {
   }
 
   void tearDown() {
-    for (final channel in [_windows, _channels, _manager, _tray]) {
+    for (final channel in [_windows, _channels, _manager, _tray, _nativeWindow]) {
       _messenger.setMockMethodCallHandler(channel, null);
     }
   }
