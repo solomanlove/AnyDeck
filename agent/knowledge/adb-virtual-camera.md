@@ -74,7 +74,7 @@ AnyDeck.app/Contents/Library/SystemExtensions/
 - 签名构建使用 `CameraDebugProfile.entitlements` / `CameraRelease.entitlements`，包含 `com.apple.developer.system-extension.install` 与 `com.apple.security.application-groups`；不改变主应用现有非 sandbox 配置。
 - 主应用与 Extension 共用 `ANYDECK_CAMERA_ENTITLEMENTS_PREFIX`，默认均为空：主应用使用原有 entitlements，Extension 使用仅含 App Sandbox 的 `Extension.entitlements`，两者保留 ad-hoc 签名。设置 `ANYDECK_CAMERA_ENTITLEMENTS_PREFIX=Camera` 时，主应用使用 `CameraDebugProfile.entitlements` / `CameraRelease.entitlements`，Extension 使用原有 `CameraExtension.entitlements`；由用户提供 `DEVELOPMENT_TEAM`、`CODE_SIGN_IDENTITY` 与对应 provisioning，不自动选择本机其它组织证书。
 - Extension 使用 App Sandbox，App Group 为 `group.com.github.anydeck.camera`，Mach service 为 `group.com.github.anydeck.camera.service`。
-- 正式使用必须配置有效开发团队、主应用及 Extension 的签名与所需 provisioning。仓库不固定团队，签名构建通过参数传入；普通开发包仍使用默认 ad-hoc 配置。
+- 使用系统摄像头需要有效的开发团队、签名和 provisioning。可以在本机配置文件中指定团队，也可使用一次性的 Xcode 构建参数。
 - 用户从 `/Applications/AnyDeck.app` 发起激活请求，按系统要求由管理员批准。系统返回需要重启时，UI 保留该状态，不把旧版本可见设备当成新版本激活成功。
 - `CODE_SIGNING_ALLOWED=NO` 仅用于构建验证，生成的包不表示能被系统批准或发布；签名和公证应在交付流程中另行验证。
 
@@ -84,7 +84,24 @@ AnyDeck.app/Contents/Library/SystemExtensions/
 
 若默认扩展 ID 无法注册，可以在构建时指定 `ANYDECK_CAMERA_EXTENSION_BUNDLE_ID`。该参数同步控制扩展的 Bundle ID、`.systemextension` 文件名、嵌入路径和主应用 Info.plist 中的 `AnyDeckCameraExtensionBundleIdentifier`；激活与停用请求读取同一配置。默认 ID、摄像头设备 UUID、stream 名称、主应用签名 ID 及 App Group 不变。已安装扩展后应固定使用选定 ID，后续升级不能随意切换；不同 ID 不属于同一扩展的版本替换。
 
-本地开发签名示例（替换团队和可注册的扩展 ID）：
+### 日常构建同一个 AnyDeck.app
+
+在有摄像头开发证书和 profile 的 Mac 上，把以下设置写入 `macos/Runner/Configs/CameraSigning.local.xcconfig`。填写自己的 Team ID 和已登记的扩展标识。Git 忽略这个文件，Debug、Profile 和 Release 都会读取它。
+
+```xcconfig
+DEVELOPMENT_TEAM = YOUR_TEAM_ID
+CODE_SIGN_IDENTITY = Apple Development
+ANYDECK_CAMERA_ENTITLEMENTS_PREFIX = Camera
+ANYDECK_CAMERA_EXTENSION_BUNDLE_ID = com.example.anydeck.camera-extension
+```
+
+```bash
+./script/build_macos.sh
+```
+
+生成的 `Products/AnyDeck.app` 已嵌入摄像头扩展。退出旧版后用它更新 `/Applications/AnyDeck.app`。打包脚本在复制前后验证团队签名和嵌套组件。没有个人配置的检出会生成 ad-hoc 包。看到“缺少开发团队签名”时，先核对正在运行的应用路径、主程序的 TeamIdentifier 和已启用扩展的登记来源。来源已是标准应用时，可以将历史测试宿主移入废纸篓。
+
+首次准备开发 profile 时，也可使用以下 Xcode 命令单次传入配置。
 
 ```bash
 xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner \
@@ -95,7 +112,7 @@ xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner \
   DEVELOPMENT_TEAM=YOUR_TEAM_ID CODE_SIGN_IDENTITY='Apple Development' build
 ```
 
-`-allowProvisioningDeviceRegistration` 会把当前 Mac 登记到所选团队用于开发 profile。签名包不要再经过 `fix_macos_app_policy.sh` 的 ad-hoc 重签流程，否则会丢失团队签名。完成构建后仍须核对嵌套签名、profile、安装权限、实际系统激活版本以及会议应用的连续真实画面。
+`-allowProvisioningDeviceRegistration` 会把当前 Mac 登记到所选团队用于开发 profile。完成构建后可核对嵌套签名、profile、安装权限、实际系统激活版本以及视频应用收到的画面。
 
 依据：[Apple Camera Extension 配置与激活](https://developer.apple.com/documentation/coremediaio/creating-a-camera-extension-with-core-media-i-o)、[System Extension 安装要求](https://developer.apple.com/documentation/systemextensions/installing-system-extensions-and-drivers)。
 
@@ -131,6 +148,8 @@ xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner \
 设置取景的专项测试使用四角颜色不同的合成图。签名测试宿主将 360×640 和 1280×540 两种输入分别送入私下预览和已安装的系统扩展；两种输入的 1280×720 输出均逐行比较了所有可见像素。关闭写端后，设置读端收到系统待机帧。单独检查了横竖方向、左右镜像、黑边和原尺寸输入。这组验证不使用手机摄像头。
 
 同日将签名版安装到 `/Applications/AnyDeck.app`。系统对旧开发包的同版本更新保留原登记来源。通过系统扩展 API 注销旧登记、从标准位置重新激活后，启用项的来源与所属应用均为标准 AnyDeck。页面分别显示系统登记与视频共享状态。ad-hoc 宿主会提示打开签名版，并隐藏无法执行的管理操作。
+
+2026-12-09 发现标准位置被新的 ad-hoc Release 覆盖。配置本机团队并从常规打包入口重建后，Release 主应用与内嵌扩展的签名和权限验证通过。移走独立测试宿主后，以实际安装的 `/Applications/AnyDeck.app` 作为 XCTest 宿主，连续两种合成颜色均从系统读端成功读回。正常打开应用并选择在线手机后，「提供给 Mac 应用」可操作，页面显示扩展已就绪。
 
 初版 Flutter 回归共通过 23 项用例，包含原预览 9 项、系统摄像头状态 4 项、UI/本地化 7 项、跨窗口租约 3 项。覆盖显式启用、交接失败不启动、重复点击、迟到状态隔离、关闭弹窗持续共享、Android 版本门控、中英/明暗/小窗口、租约拒绝及启动取消。定向静态分析无问题。
 

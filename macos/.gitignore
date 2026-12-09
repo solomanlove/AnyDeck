@@ -5,3 +5,6 @@
 # Xcode-related
 **/dgph
 **/xcuserdata/
+
+# 摄像头宿主与扩展共用的本机团队及签名配置。
+/Runner/Configs/CameraSigning.local.xcconfig

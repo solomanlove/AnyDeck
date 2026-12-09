@@ -1,0 +1,5 @@
+// 普通构建使用 ad-hoc。摄像头开发可通过本机文件指定团队、签名身份、权限与扩展标识。
+CODE_SIGN_IDENTITY = -
+ANYDECK_CAMERA_ENTITLEMENTS_PREFIX =
+ANYDECK_CAMERA_EXTENSION_BUNDLE_ID = com.github.anydeck.camera-extension
+#include? "CameraSigning.local.xcconfig"

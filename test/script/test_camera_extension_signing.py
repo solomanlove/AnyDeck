@@ -23,11 +23,19 @@ class CameraExtensionSigningTests(unittest.TestCase):
         cls.temporary = tempfile.TemporaryDirectory(prefix="anydeck-camera-signing-")
         cls.addClassCleanup(cls.temporary.cleanup)
         cls.build_root = Path(cls.temporary.name)
+        # 分别模拟全新检出和已设置签名的 Mac，不读写开发者的本机配置。
+        cls.macos = cls.build_root / "macos"
+        shutil.copytree(ROOT / "macos/Runner.xcodeproj", cls.macos / "Runner.xcodeproj",
+                        ignore=shutil.ignore_patterns("xcuserdata"))
+        shutil.copytree(ROOT / "macos/Runner", cls.macos / "Runner",
+                        ignore=shutil.ignore_patterns("CameraSigning.local.xcconfig"))
+        for folder in ("Flutter", "Pods", "CameraShared", "AnyDeckCameraExtension"):
+            (cls.macos / folder).symlink_to(ROOT / "macos" / folder, target_is_directory=True)
 
     def xcodebuild(self, configuration, arguments):
         # 只在临时目录生成验证产物，避免污染用户的构建目录或现有 App 签名。
         result = subprocess.run([
-            "xcodebuild", "-project", str(ROOT / "macos/Runner.xcodeproj"),
+            "xcodebuild", "-project", str(self.macos / "Runner.xcodeproj"),
             "-configuration", configuration, *arguments,
             f"SYMROOT={self.build_root / 'products'}",
             f"OBJROOT={self.build_root / 'objects'}",
@@ -72,6 +80,25 @@ class CameraExtensionSigningTests(unittest.TestCase):
                                 ["com.apple.developer.system-extension.install"])
                 self.assertTrue(self.entitlements(targets["AnyDeckCameraExtension"])
                                 ["com.apple.security.app-sandbox"])
+
+    def test_local_file_signs_the_single_anydeck_app_and_embedded_camera(self):
+        local = self.macos / "Runner/Configs/CameraSigning.local.xcconfig"
+        identifier = DEFAULT_EXTENSION_ID + ".testing"
+        local.write_text("DEVELOPMENT_TEAM = TEST123456\nCODE_SIGN_IDENTITY = Apple Development\n"
+                         "ANYDECK_CAMERA_ENTITLEMENTS_PREFIX = Camera\n"
+                         f"ANYDECK_CAMERA_EXTENSION_BUNDLE_ID = {identifier}\n")
+        self.addCleanup(local.unlink)
+        for configuration in CONFIGURATIONS:
+            with self.subTest(configuration=configuration):
+                targets = self.signing_settings(configuration)
+                for settings in targets.values():
+                    self.assertEqual(settings["DEVELOPMENT_TEAM"], "TEST123456")
+                    self.assertEqual(settings["CODE_SIGN_IDENTITY"], "Apple Development")
+                    self.assertEqual(settings["ANYDECK_CAMERA_EXTENSION_BUNDLE_ID"], identifier)
+                    self.assertEqual(self.entitlements(settings)["com.apple.security.application-groups"], [APP_GROUP])
+                self.assertEqual(targets["Runner"]["FULL_PRODUCT_NAME"], "AnyDeck.app")
+                self.assertTrue(self.entitlements(targets["Runner"])["com.apple.developer.system-extension.install"])
+                self.assertEqual(targets["AnyDeckCameraExtension"]["FULL_PRODUCT_NAME"], identifier + ".systemextension")
 
     def test_extension_builds_and_verifies_with_default_local_signing(self):
         self.xcodebuild("Debug", ["-target", "AnyDeckCameraExtension", "build"])
