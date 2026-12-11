@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:any_deck/core/adb/adb_result.dart';
+import 'package:any_deck/core/adb/adb_service.dart';
 import 'package:any_deck/core/foldable/foldable_screen_session.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -67,7 +69,87 @@ class _HelperProcess implements Process {
   }
 }
 
+/// 模拟旧连接只返回 Shell 文本以及新连接的 shell_v2 能力列表。
+class _HelperAdb extends AdbService {
+  _HelperAdb(this.features, {this.hasHelper = true});
+
+  final String features;
+  final bool hasHelper;
+  final process = _HelperProcess();
+  String? pushedPath;
+  late List<String> launchArgs;
+
+  @override
+  Future<AdbResult> run(
+    List<String> args, {
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
+    if (args[2] == 'features') {
+      return AdbResult(exitCode: 0, stdout: features, stderr: '');
+    }
+    if (args[2] == 'push') {
+      pushedPath = args.last;
+      return const AdbResult(exitCode: 0, stdout: '', stderr: '');
+    }
+    if (args[2] == 'shell' && args[3] == 'sha256sum') {
+      final path = args.last;
+      final digest = path.split('-').last.split('.').first;
+      return AdbResult(
+        exitCode: 0,
+        stdout: hasHelper ? '$digest  $path\n' : 'No such file or directory\n',
+        stderr: '',
+      );
+    }
+    throw StateError('Unexpected ADB call: $args');
+  }
+
+  @override
+  Future<Process> start(List<String> args) async {
+    launchArgs = args;
+    return process;
+  }
+}
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  for (final (features, commandPrefix) in [
+    ('stat_v2,shell_v2\n', ['shell', '-T', 'env']),
+    (
+      '',
+      [
+        'shell',
+        '-tt',
+        'stty',
+        '-echo',
+        '&&',
+        'trap',
+        "''",
+        'HUP',
+        '&&',
+        'exec',
+        'env',
+      ],
+    ),
+  ]) {
+    test('设备 Helper 按 ADB 能力使用 ${commandPrefix[1]} 传输', () async {
+      final adb = _HelperAdb(features);
+      final session = await AdbFoldableScreenSession.start(adb, 'test-device');
+      addTearDown(session.close);
+
+      expect(adb.launchArgs.skip(2).take(commandPrefix.length), commandPrefix);
+    });
+  }
+
+  test('旧 Shell 返回成功但缺少 JAR 摘要时先上传 Helper', () async {
+    final adb = _HelperAdb('', hasHelper: false);
+    final session = await AdbFoldableScreenSession.start(adb, 'test-device');
+    addTearDown(session.close);
+
+    expect(adb.pushedPath, isNotNull);
+    expect(adb.launchArgs, contains('CLASSPATH=${adb.pushedPath}'));
+  });
+
   test('握手不切屏，请求、取消与关闭按 JSON 协议执行', () async {
     final process = _HelperProcess();
     final session = await AdbFoldableScreenSession.connect(process);

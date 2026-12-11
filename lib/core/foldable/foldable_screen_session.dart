@@ -58,6 +58,12 @@ class AdbFoldableScreenSession implements FoldableScreenSession {
     AdbService adb,
     String deviceId,
   ) async {
+    final features = await adb.run(['-s', deviceId, 'features']);
+    if (!features.isSuccess) throw FoldableScreenError.unavailable;
+    final supportsShellV2 = features.stdout
+        .split(RegExp(r'[\s,]+'))
+        .contains('shell_v2');
+
     final data = await rootBundle.load(
       'assets/android/foldable-screen-helper.jar',
     );
@@ -67,8 +73,11 @@ class AdbFoldableScreenSession implements FoldableScreenSession {
     );
     final digest = sha256.convert(bytes).toString();
     final remote = '/data/local/tmp/anydeck-foldable-$digest.jar';
-    final existing = await adb.shellArgs(deviceId, ['test', '-f', remote]);
-    if (!existing.isSuccess) {
+    // 旧 Shell 不返回远端退出码，用实际摘要确认缓存文件可用。
+    final existing = await adb.shellArgs(deviceId, ['sha256sum', remote]);
+    final hasMatchingHelper =
+        existing.isSuccess && existing.stdout.trimLeft().startsWith('$digest ');
+    if (!hasMatchingHelper) {
       final directory = await Directory.systemTemp.createTemp(
         'anydeck-foldable-',
       );
@@ -92,7 +101,18 @@ class AdbFoldableScreenSession implements FoldableScreenSession {
       '-s',
       deviceId,
       'shell',
-      '-T',
+      supportsShellV2 ? '-T' : '-tt',
+      if (!supportsShellV2) ...[
+        // 禁用回显以保护 JSON 协议，PTY 挂断时让 Helper 自行处理 EOF 或心跳超时。
+        'stty',
+        '-echo',
+        '&&',
+        'trap',
+        "''",
+        'HUP',
+        '&&',
+        'exec',
+      ],
       'env',
       'CLASSPATH=$remote',
       'app_process',

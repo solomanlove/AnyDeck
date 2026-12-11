@@ -93,6 +93,13 @@ class _RailIdentity extends ConsumerWidget {
         iosConnectionTypes: device.iosConnectionTypes,
       ),
     );
+    // 与设备列表复用别名和商品名优先级，概览回写缓存后直接更新侧栏。
+    final displayName = DeviceListPresentation.name(
+      matchedDevice,
+      ref.watch(
+        cachedDeviceIdentity(matchedDevice).select((identity) => identity.name),
+      ),
+    );
     final mirrorAudioEnabled = ref.watch(
       appSettingsProvider.select((settings) => settings.mirrorAudioEnabled),
     );
@@ -130,7 +137,7 @@ class _RailIdentity extends ConsumerWidget {
                           children: [
                             Flexible(
                               child: Text(
-                                matchedDevice.displayName,
+                                displayName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context).textTheme.bodyMedium
@@ -189,7 +196,7 @@ class _RailIdentity extends ConsumerWidget {
           );
 
     return Tooltip(
-      message: '${matchedDevice.displayName} · $connectionLabel (${context.l10n.t('devices')})',
+      message: '$displayName · $connectionLabel (${context.l10n.t('devices')})',
       child: identity,
     );
   }

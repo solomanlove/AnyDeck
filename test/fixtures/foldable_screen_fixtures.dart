@@ -34,3 +34,16 @@ Display Devices: size=3
     state(5): [rear_dual: [{dispId: 0(ON), displayGroupName: , addr: StablePhysical{id=4630947123231501204, port=148}}, {dispId: 1(ON), displayGroupName: , addr: StablePhysical{id=4630947004648141459, port=147}}]]
 Callbacks: size=0
 ''';
+
+/// ColorOS 16 不在布局中输出 local ID，通过面板地址关联。物理 ID 和 model 已替换。
+const oppoFoldableScreenDisplayDump = '''
+Display Devices: size=2
+  DisplayDeviceInfo{"内置屏幕": uniqueId="local:1001", 2248 x 2480, type INTERNAL, address {port=147, model=0x1234}, state ON, committedState ON}
+  DisplayDeviceInfo{"内置屏幕": uniqueId="local:1002", 1140 x 2616, type INTERNAL, address {port=148, model=0x5678}, state OFF, committedState OFF}
+  DeviceStateToLayoutMap:
+    state(-1): [{dispId: 0(ON), displayGroupName: , addr: {port=147, model=0x1234}, mLeadDisplayAddress: null}]
+    state(0): [{dispId: 0(ON), displayGroupName: , addr: {port=148, model=0x5678}, mLeadDisplayAddress: null}, {dispId: 2(OFF), displayGroupName: , addr: {port=147, model=0x1234}, mLeadDisplayAddress: null}]
+    state(3): [{dispId: 0(ON), displayGroupName: , addr: {port=147, model=0x1234}, mLeadDisplayAddress: null}, {dispId: 5(OFF), displayGroupName: , addr: {port=148, model=0x5678}, mLeadDisplayAddress: null}]
+    state(99): [{dispId: 0(ON), displayGroupName: , addr: {port=147, model=0x1234}, mLeadDisplayAddress: null}, {dispId: 6(ON), displayGroupName: , addr: {port=148, model=0x5678}, mLeadDisplayAddress: null}]
+Callbacks: size=0
+''';

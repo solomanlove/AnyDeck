@@ -424,5 +424,21 @@ void main() {
       expect(overview.brand, 'HUAWEI');
       expect(overview.model, 'JLN-AL00');
     });
+
+    test('ColorOS 读取商品名并保留原始型号', () async {
+      final service = DeviceInfoService(
+        StubAdbService(
+          getpropOutput:
+              '[ro.product.brand]: [OPPO]\n'
+              '[ro.product.model]: [PKH110]\n'
+              '[ro.vendor.oplus.market.name]: [OPPO Find N5]\n',
+        ),
+      );
+
+      final overview = await service.loadOverview('oppo-device');
+
+      expect(overview.name, 'OPPO Find N5');
+      expect(overview.model, 'PKH110');
+    });
   });
 }

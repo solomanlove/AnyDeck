@@ -19,6 +19,26 @@ void main() {
     expect(snapshot.overrideStateId, isNull);
   });
 
+  test('ColorOS 通过 port 和 model 将布局关联到两块物理屏', () {
+    final snapshot = _parse(displayDump: oppoFoldableScreenDisplayDump);
+
+    expect(snapshot, isNotNull);
+    expect(snapshot!.capability.innerStateId, 3);
+    expect(snapshot.capability.outerStateId, 0);
+    expect(snapshot.capability.innerPhysicalId, '1001');
+    expect(snapshot.capability.outerPhysicalId, '1002');
+    expect(snapshot.currentScreen, FoldableScreen.inner);
+  });
+
+  test('ColorOS 布局只有 port 相符而 model 不符时拒绝切屏', () {
+    final dump = oppoFoldableScreenDisplayDump.replaceFirst(
+      'addr: {port=148, model=0x5678}',
+      'addr: {port=148, model=0x5679}',
+    );
+
+    expect(_parse(displayDump: dump), isNull);
+  });
+
   test('手动外屏按 committed 布局读取 logical display 0 的新物理屏', () {
     final stateDump = foldableScreenStateDump
         .replaceFirst(
