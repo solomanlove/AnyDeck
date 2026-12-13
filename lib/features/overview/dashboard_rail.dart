@@ -1,8 +1,10 @@
 part of '../dashboard_screen.dart';
 
-typedef _PrimaryRail = PrimaryRail;
-
-class PrimaryRail extends ConsumerWidget {
+/// 将主导航放入主窗口左侧，按窗口宽度切换图文和图标模式。
+///
+/// [selectedDevice] 为空时显示全局入口，有设备时显示对应平台的工具。
+/// [isAirplayReceiverRunning] 与 DLNA 运行状态共同决定投屏接收标记。
+class PrimaryRail extends StatelessWidget {
   const PrimaryRail({
     super.key,
     required this.selectedDevice,
@@ -15,6 +17,25 @@ class PrimaryRail extends ConsumerWidget {
   // 主窗口标题区和导航共享同一个响应式断点。
   static bool usesNarrowRail(BuildContext context) =>
       MediaQuery.sizeOf(context).width < 1000;
+
+  @override
+  Widget build(BuildContext context) => _DashboardNavigation(
+    selectedDevice: selectedDevice,
+    isAirplayReceiverRunning: isAirplayReceiverRunning,
+  );
+}
+
+/// 侧栏和顶部导航共用同一份入口、设备可用性、服务状态和路由回调。
+class _DashboardNavigation extends ConsumerWidget {
+  const _DashboardNavigation({
+    required this.selectedDevice,
+    required this.isAirplayReceiverRunning,
+    this.isTop = false,
+  });
+
+  final DiscoveredDevice? selectedDevice;
+  final bool isAirplayReceiverRunning;
+  final bool isTop;
 
   static double get _topSpacing => DesktopChromePolicy.current.sidebarTopInset;
   static const double _fullLogoToolGap = 10;
@@ -29,7 +50,8 @@ class PrimaryRail extends ConsumerWidget {
   }) {
     // 按各按钮的实际占位预留底部工具和「更多功能」的空间。
     final double toolSlotHeight = isNarrow ? 54.0 : 48.0;
-    const bottomButtonsSlotHeight = _RailButton.footerSlotHeight * 4;
+    const bottomButtonsSlotHeight =
+        _RailButton.footerSlotHeight * _DashboardRailFooter.itemCount;
     final double identityHeight = isNarrow ? _RailIdentity.narrowExtent : 38.0;
     final double logoToolGap = isNarrow
         ? (hasOverflow ? _compactLogoToolGap : _fullLogoToolGap)
@@ -53,11 +75,6 @@ class PrimaryRail extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedTool = ref.watch(selectedToolTabProvider);
-    final registeredDevices = ref.watch(deviceRegistryProvider);
-
-    // 响应式判断：窗口宽度小于1000为窄屏，仅显示Icon；大于等于1000为宽屏，显示Icon+文字
-    final bool isNarrow = usesNarrowRail(context);
-    final double railWidth = isNarrow ? 76.0 : 180.0;
 
     final hasSelectedDevice = selectedDevice != null &&
         selectedTool != -1 &&
@@ -145,6 +162,94 @@ class PrimaryRail extends ConsumerWidget {
 
     final theme = Theme.of(context);
 
+    // 只监听当前直接显示的服务入口，运行圆点与路由选中态互相独立。
+    Widget globalButton(_RailToolItem tool, bool isNarrow, double? topWidth) {
+      final selected = selectedTool == tool.tabIndex;
+      void select() => handleTap(tool.tabIndex);
+      if (tool.tabIndex == -2) {
+        return _EmulatorRailButton(
+          icon: tool.icon,
+          selected: selected,
+          tooltip: tool.label,
+          isNarrow: isNarrow,
+          topWidth: topWidth,
+          onPressed: select,
+        );
+      }
+
+      Widget button({bool running = false}) => _RailButton(
+        icon: tool.icon,
+        selected: selected,
+        statusColor: running ? theme.colorScheme.primary : null,
+        tooltip: tool.label,
+        isNarrow: isNarrow,
+        topWidth: topWidth,
+        onPressed: select,
+      );
+
+      if (tool.tabIndex == -3) {
+        final service = DlnaRendererService.instance;
+        return ListenableBuilder(
+          listenable: service,
+          builder: (context, _) => button(
+            running: isAirplayReceiverRunning || service.isRunning,
+          ),
+        );
+      }
+      if (AnyDeckBuildFeatures.shareCore && tool.tabIndex == -4) {
+        return Consumer(
+          builder: (context, ref, _) {
+            final service = ref.watch(harmonyShareServiceProvider);
+            return ListenableBuilder(
+              listenable: service,
+              builder: (context, _) => button(
+                // 发现就绪或正在收发时标记运行，不把启用意愿当作启动成功。
+                running: service.enabled &&
+                    service.error == null &&
+                    (service.scanning || service.busy),
+              ),
+            );
+          },
+        );
+      }
+      return button();
+    }
+
+    List<Widget> buildTools(
+      List<_RailToolItem> visibleTools,
+      bool renderNarrow, {
+      Map<int, double>? topWidths,
+    }) => [
+      if (layout != null)
+        _deviceTools(
+          context,
+          ref,
+          layout,
+          visibleTools,
+          renderNarrow,
+          selectedTool,
+          isToolEnabled,
+          handleTap,
+          topWidths: topWidths,
+        )
+      else
+        for (final tool in visibleTools)
+          globalButton(tool, renderNarrow, topWidths?[tool.tabIndex]),
+    ];
+
+    if (isTop) {
+      return _DashboardTopNavigation(
+        tools: tools,
+        layout: layout,
+        selectedTool: selectedTool,
+        isToolEnabled: isToolEnabled,
+        onSelected: handleTap,
+        buildTools: (items, widths) => buildTools(items, true, topWidths: widths),
+      );
+    }
+
+    final registeredDevices = ref.watch(deviceRegistryProvider);
+    final railWidth = PrimaryRail.usesNarrowRail(context) ? 76.0 : 180.0;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       curve: Curves.easeInOut,
@@ -177,9 +282,6 @@ class PrimaryRail extends ConsumerWidget {
             // 最矮窗口也保留一个直接入口，底部操作仍可滚动访问。
             if (layout != null && visibleToolCount == 0) visibleToolCount = 1;
             final visibleTools = tools.take(visibleToolCount).toList();
-            final globalTools = layout == null
-                ? visibleTools
-                : const <_RailToolItem>[];
             final overflowTools = tools.skip(visibleToolCount).toList();
             final hasOverflowTools = overflowTools.isNotEmpty;
 
@@ -221,71 +323,7 @@ class PrimaryRail extends ConsumerWidget {
                     ),
                   ),
                 ),
-                if (layout != null && visibleTools.isNotEmpty)
-                  _deviceTools(
-                    context,
-                    ref,
-                    layout,
-                    visibleTools,
-                    renderNarrow,
-                    selectedTool,
-                    isToolEnabled,
-                    handleTap,
-                  ),
-                for (final tool in globalTools)
-                  if (tool.tabIndex == -2)
-                    _EmulatorRailButton(
-                      icon: tool.icon,
-                      selected: selectedTool == tool.tabIndex,
-                      tooltip: tool.label,
-                      isNarrow: renderNarrow,
-                      onPressed: () => handleTap(tool.tabIndex),
-                    )
-                  else if (tool.tabIndex == -3)
-                    ListenableBuilder(
-                      listenable: DlnaRendererService.instance,
-                      builder: (context, _) {
-                        final isRunning = isAirplayReceiverRunning ||
-                            DlnaRendererService.instance.isRunning;
-                        return _RailButton(
-                          icon: tool.icon,
-                          selected: selectedTool == tool.tabIndex,
-                          statusColor:
-                              isRunning ? theme.colorScheme.primary : null,
-                          tooltip: tool.label,
-                          isNarrow: renderNarrow,
-                          onPressed: () => handleTap(tool.tabIndex),
-                        );
-                      },
-                    )
-                  else if (AnyDeckBuildFeatures.shareCore && tool.tabIndex == -4)
-                    ListenableBuilder(
-                      listenable: ref.watch(harmonyShareServiceProvider),
-                      builder: (context, _) {
-                        final service = ref.read(harmonyShareServiceProvider);
-                        // 发现就绪或正在收发时标记运行，不把启用意愿当作启动成功。
-                        final isRunning = service.enabled &&
-                            service.error == null &&
-                            (service.scanning || service.busy);
-                        return _RailButton(
-                          icon: tool.icon,
-                          selected: selectedTool == tool.tabIndex,
-                          statusColor:
-                              isRunning ? theme.colorScheme.primary : null,
-                          tooltip: tool.label,
-                          isNarrow: renderNarrow,
-                          onPressed: () => handleTap(tool.tabIndex),
-                        );
-                      },
-                    )
-                  else
-                    _RailButton(
-                      icon: tool.icon,
-                      selected: selectedTool == tool.tabIndex,
-                      tooltip: tool.label,
-                      isNarrow: renderNarrow,
-                      onPressed: () => handleTap(tool.tabIndex),
-                    ),
+                ...buildTools(visibleTools, renderNarrow),
                 if (hasOverflowTools)
                   _RailMoreButton(
                     tools: overflowTools,
@@ -325,10 +363,12 @@ class PrimaryRail extends ConsumerWidget {
     bool isNarrow,
     int selectedTool,
     bool Function(int) isEnabled,
-    ValueChanged<int> onSelected,
-  ) {
+    ValueChanged<int> onSelected, {
+    Map<int, double>? topWidths,
+  }) {
     return ReorderableListView.builder(
       key: ValueKey('rail-tabs-${layout.platform.id}'),
+      scrollDirection: isTop ? Axis.horizontal : Axis.vertical,
       primary: false,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -365,6 +405,7 @@ class PrimaryRail extends ConsumerWidget {
               selected: selectedTool == id,
               tooltip: tool.label,
               isNarrow: isNarrow,
+              topWidth: topWidths?[id],
               onPressed: isEnabled(id) ? () => onSelected(id) : null,
             ),
           ),

@@ -7,17 +7,30 @@
 3. 系统版本位于鸿蒙互联下方，使用 `/system-versions`，迁移期 Tab index 为 `-5`，不要求设备连接。进入时清空设备选择，侧边栏继续显示全局导航。
 4. 帮助中心固定在左侧底部 AI MCP 上方，点击后在主窗口内打开 AnyDeck 在线帮助，无需选择设备。
 
-## macOS 主窗口侧栏显隐
+## macOS 主窗口侧栏与顶部导航（2026-12-13）
 
-- 红绿灯右侧的切换按钮固定在窗口坐标 (80, 4)。隐藏时侧栏和分隔线一起滑出，工作区占满窗口宽度。设备管理标题与窗口按钮共用标题栏，标题距按钮至少 16 px，宽度不超过 490 px 时改为上下排列。其他页面在侧栏隐藏或窗口宽度小于 1000 px 时预留 36 px 拖动区。
-- `sidebarVisibleProvider` 默认显示，主窗口首帧前读取 `dashboard.sidebarVisible`。点击后串行写入 SharedPreferences。恢复时根据当前窗口宽度选择 76 或 180 px。
-- `dashboard_shell_navigation_test.dart` 验证显隐、设备上下文和偏好恢复，`dashboard_device_responsive_test.dart` 覆盖中英文、明暗主题和动画反向切换。窗口拖动、全屏和原生按钮需在 macOS 实机验收。
+红绿灯右侧的切换按钮固定在窗口坐标 (80, 4)。原先设备管理把标题移到按钮旁，其他页面在上方预留拖动区，折叠后无法直接切换页面。现在所有页面共用同一条 36 px 顶部导航。
+
+- 展开时保留左侧导航。窗口宽度小于 1000 px 时使用 76 px 图标栏，并为窗口控件留出 36 px 高的拖动区。宽窗口使用 180 px 图文栏。折叠时左栏与分隔线滑出，顶栏按窗口宽度从上方滑入，正文占满窗口宽度。设备管理标题遵循同样的避让规则。
+- [主窗口布局](../../lib/features/overview/dashboard_shell.dart) 只将设备管理的局部主题应用于工作区。侧栏、顶栏及折叠按钮统一使用应用主题，导航底色取 `navigationSurface`。切换方向不替换工作区的 `IndexedStack`。左栏完全收起后移除其监听。Windows、Linux 继续使用原侧栏。
+- 左栏和顶栏共用 `_DashboardNavigation` 的入口、选中态、服务标记与 GoRouter 跳转。顶部按实际字宽展示标签，空间不足时保留图标和 Tooltip，再将末尾工具收入「更多功能」。帮助中心、AI MCP、控制台、设置固定在右侧。控制台仍独立切换。
+- 设备工作台保留返回和标签管理按钮。[手机标签页布局](adb-device-tabs.md) 决定各平台的工具顺序、显隐和离线可用性。顶部可横向拖动工具或右键隐藏，固定按钮不参与排序。
+- `sidebarVisibleProvider` 继续在主窗口首帧前恢复 `dashboard.sidebarVisible`，点击后串行写入 SharedPreferences。没有新增配置、设备命令、子窗口或跨窗口通信。
+
+[顶部导航测试](../../test/dashboard_top_navigation_cases.dart) 由 `dashboard_device_responsive_test.dart` 加载。使用模拟设备、通知通道与真实路由，检查中英文、明暗主题、320 至 1200 px 窗口、动画中途反向、工具切换、排序、离线禁用和控制台。以下命令只运行顶部导航用例。
+
+```bash
+script/flutter.sh test --no-pub test/dashboard_device_responsive_test.dart --plain-name 'macOS 顶部导航'
+```
+
+桌面复查时在设备管理、设置和设备工作台之间切换，检查原生红绿灯避让、全屏切换、拖动空白区和双击窗口。Widget 测试不启动原生窗口。
 
 ## 文件与职责
 
 | 文件 | 职责 |
 | --- | --- |
-| `lib/features/overview/dashboard_rail.dart` | 全局与设备侧边栏，按高度计算可见工具数量 |
+| `lib/features/overview/dashboard_rail.dart` | 生成全局和设备导航，按高度分配侧栏入口，共用路由和拖动操作 |
+| `lib/features/overview/dashboard_top_navigation.dart` | 折叠后横排入口、文本测量、分组和溢出处理 |
 | `lib/features/overview/dashboard_rail_buttons.dart` | 原有导航按钮、溢出菜单与状态样式 |
 | `lib/features/overview/dashboard_rail_footer.dart` | 帮助中心、AI MCP、控制台、设置，控制台与页面选中态相互独立 |
 | `lib/features/overview/dashboard_content.dart` | 主窗口内容编排与全局页面加载 |

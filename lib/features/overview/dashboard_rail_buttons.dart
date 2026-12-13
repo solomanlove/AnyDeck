@@ -22,6 +22,7 @@ class _RailMoreButton extends StatelessWidget {
     required this.isToolEnabled,
     required this.onSelected,
     required this.isNarrow,
+    this.topWidth,
   });
 
   final List<_RailToolItem> tools;
@@ -30,6 +31,7 @@ class _RailMoreButton extends StatelessWidget {
   final bool Function(int) isToolEnabled;
   final ValueChanged<int> onSelected;
   final bool isNarrow;
+  final double? topWidth;
 
   static const double _verticalPadding = 2;
   static const double slotHeight =
@@ -41,26 +43,27 @@ class _RailMoreButton extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final selected =
-        hasSelectedDevice && tools.any((tool) => tool.tabIndex == selectedTool);
+    final onTop = topWidth != null;
+    final selected = (hasSelectedDevice || onTop) &&
+        tools.any((tool) => tool.tabIndex == selectedTool);
 
-    // Ellipsis button is enabled only if at least one tool in the overflow is enabled
+    // 仅有不可用工具时禁用「更多功能」，避免离线设备进入无效页面。
     final anyEnabled = tools.any((tool) => isToolEnabled(tool.tabIndex));
 
-    final defaultColor = isDark ? const Color(0xffeceff1) : const Color(0xff455a64);
-    final disabledColor = isDark ? const Color(0xff546e7a) : const Color(0xff8b9a9e);
+    final defaultColor = theme.navigationForeground;
+    final disabledColor = theme.navigationDisabledForeground;
     final color = !anyEnabled
         ? disabledColor
         : (selected ? theme.colorScheme.primary : defaultColor);
     final moreIcon = Icon(
       CupertinoIcons.ellipsis,
-      size: AppThemeSizes.navigationIconSize,
+      size: onTop
+          ? _TopNavigationButton.iconSize
+          : AppThemeSizes.navigationIconSize,
       color: color,
     );
 
-    final activeBgColor = theme.colorScheme.primary.withValues(
-      alpha: isDark ? 0.18 : 0.09,
-    );
+    final activeBgColor = theme.navigationSelectedBackground;
 
     final popupBgColor = isDark ? const Color(0xff1e222b) : const Color(0xfff5f6f8);
     final popupBorderColor = isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xffeceef1);
@@ -118,18 +121,21 @@ class _RailMoreButton extends StatelessWidget {
       );
     } else {
       return Padding(
-        padding: const EdgeInsets.symmetric(
-          vertical: _verticalPadding,
-          horizontal: 12,
-        ),
+        padding: onTop
+            ? const EdgeInsets.symmetric(vertical: 4)
+            : const EdgeInsets.symmetric(
+                vertical: _verticalPadding,
+                horizontal: 12,
+              ),
         child: PopupMenuButton<int>(
           menuPadding: EdgeInsets.zero,
           clipBehavior: Clip.antiAlias,
           tooltip: context.l10n.t('moreTools'),
           onSelected: anyEnabled ? onSelected : null,
           enabled: anyEnabled,
-          offset: const Offset(164, 0),
-          color: popupBgColor,
+          position: onTop ? PopupMenuPosition.under : null,
+          offset: onTop ? Offset.zero : const Offset(164, 0),
+          color: onTop ? theme.appColors.panelSurface : popupBgColor,
           elevation: 3,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -171,24 +177,33 @@ class _RailMoreButton extends StatelessWidget {
             color: selected
                 ? activeBgColor
                 : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: onTop
+                ? AppThemeSizes.radiusMedium
+                : AppThemeSizes.radiusNavigation,
             child: Container(
-              height: AppThemeSizes.navigationItemHeight,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(
-                children: [
-                  moreIcon,
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      context.l10n.t('moreTools'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 14, color: color),
+              width: topWidth,
+              height: onTop
+                  ? DashboardSidebarToggleButton.extent
+                  : AppThemeSizes.navigationItemHeight,
+              padding: onTop
+                  ? EdgeInsets.zero
+                  : const EdgeInsets.symmetric(horizontal: 12),
+              child: onTop
+                  ? Center(child: moreIcon)
+                  : Row(
+                      children: [
+                        moreIcon,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            context.l10n.t('moreTools'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 14, color: color),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
             ),
           ),
         ),
@@ -204,6 +219,7 @@ class _EmulatorRailButton extends ConsumerWidget {
     required this.selected,
     required this.tooltip,
     required this.isNarrow,
+    this.topWidth,
     required this.onPressed,
   });
 
@@ -211,6 +227,7 @@ class _EmulatorRailButton extends ConsumerWidget {
   final bool selected;
   final String tooltip;
   final bool isNarrow;
+  final double? topWidth;
   final VoidCallback onPressed;
 
   @override
@@ -238,6 +255,7 @@ class _EmulatorRailButton extends ConsumerWidget {
       icon: icon,
       tooltip: tooltip,
       isNarrow: isNarrow,
+      topWidth: topWidth,
       selected: selected,
       statusColor: lines.isEmpty ? null : Theme.of(context).colorScheme.primary,
       statusTooltip: lines.join('\n'),
@@ -251,6 +269,7 @@ class _RailButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.isNarrow,
+    this.topWidth,
     this.selected = false,
     this.statusColor,
     this.statusTooltip,
@@ -261,6 +280,7 @@ class _RailButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final bool isNarrow;
+  final double? topWidth;
   final bool selected;
   final Color? statusColor;
   final String? statusTooltip;
@@ -282,6 +302,10 @@ class _RailButton extends StatelessWidget {
       color = theme.colorScheme.primary;
     } else {
       color = theme.navigationForeground;
+    }
+
+    if (topWidth != null) {
+      return _TopNavigationButton(item: this, color: color, width: topWidth!);
     }
 
     final activeBgColor = theme.navigationSelectedBackground;

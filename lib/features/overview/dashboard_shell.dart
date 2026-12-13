@@ -18,39 +18,24 @@ class _WechatStyleShell extends ConsumerWidget {
     // 主窗口常驻所有者，恢复 Wi-Fi 自动准备规则不依赖打开设备管理或共享弹窗。
     ref.watch(deviceShareServiceProvider);
     final selectedTool = ref.watch(selectedToolTabProvider);
-    final baseTheme = Theme.of(context);
-    return Theme(
-      data: selectedTool == -1 ? buildDeviceWorkspaceTheme(baseTheme) : baseTheme,
-      child: Builder(
-        builder: (context) => _buildWorkspace(context, selectedTool, baseTheme),
-      ),
-    );
-  }
-
-  Widget _buildWorkspace(
-    BuildContext context,
-    int selectedTool,
-    ThemeData navigationTheme,
-  ) {
+    // 导航和窗口控件始终使用应用主题，设备页中性配色只作用于正文。
     final theme = Theme.of(context);
-
+    final workspaceTheme = selectedTool == -1
+        ? buildDeviceWorkspaceTheme(theme)
+        : theme;
     final navigation = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // 侧栏沿用原应用主题，设备页中性底色只用于右侧工作区。
-        Theme(
-          data: navigationTheme,
-          child: _PrimaryRail(
-            selectedDevice: selectedDevice,
-            isAirplayReceiverRunning: isAirplayReceiverRunning,
-          ),
+        PrimaryRail(
+          selectedDevice: selectedDevice,
+          isAirplayReceiverRunning: isAirplayReceiverRunning,
         ),
         // 独立分隔线不被工作区子页面背景遮住。
         VerticalDivider(
           key: const Key('dashboardNavigationDivider'),
           width: AppThemeSizes.borderWidth,
           thickness: AppThemeSizes.borderWidth,
-          color: theme.colorScheme.outlineVariant,
+          color: workspaceTheme.colorScheme.outlineVariant,
         ),
       ],
     );
@@ -62,22 +47,25 @@ class _WechatStyleShell extends ConsumerWidget {
         selectedTool != 12 &&
         selectedTool != 13 &&
         selectedTool != 14;
-    final workspace = DesktopWorkspaceSurface(
-      key: const Key('dashboardWorkspaceSurface'),
-      child: Column(
-        children: [
-          Expanded(
-            child: ConsoleDock(
-              child: Column(
-                children: [
-                  if (hasDeviceHeader) _ContentTitleBar(title: title),
-                  Expanded(child: child),
-                ],
+    final workspace = Theme(
+      data: workspaceTheme,
+      child: DesktopWorkspaceSurface(
+        key: const Key('dashboardWorkspaceSurface'),
+        child: Column(
+          children: [
+            Expanded(
+              child: ConsoleDock(
+                child: Column(
+                  children: [
+                    if (hasDeviceHeader) _ContentTitleBar(title: title),
+                    Expanded(child: child),
+                  ],
+                ),
               ),
             ),
-          ),
-          const HostNetworkFooter(),
-        ],
+            const HostNetworkFooter(),
+          ],
+        ),
       ),
     );
     final chrome = DesktopChromePolicy.current;
@@ -88,26 +76,45 @@ class _WechatStyleShell extends ConsumerWidget {
     return Consumer(
       builder: (context, ref, _) {
         final visible = ref.watch(sidebarVisibleProvider);
-        final reserveTop = !hasDeviceHeader &&
-            (!visible || PrimaryRail.usesNarrowRail(context));
+        final narrow = PrimaryRail.usesNarrowRail(context);
+        // 顶栏锚定窗口右缘，随预留高度滑入，避免中途盖住页面标题。
+        final windowBar = visible
+            ? const DragToMoveArea(child: SizedBox.expand())
+            : Stack(
+                children: [
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    width: MediaQuery.sizeOf(context).width,
+                    height: chrome.sidebarTopInset,
+                    child: _DashboardNavigation(
+                      isTop: true,
+                      selectedDevice: selectedDevice,
+                      isAirplayReceiverRunning: isAirplayReceiverRunning,
+                    ),
+                  ),
+                ],
+              );
         const duration = Duration(milliseconds: 200);
         return Stack(
           fit: StackFit.expand,
           children: [
             Row(
               children: [
-                // 保留导航的完整布局宽度，只裁剪可见部分和分隔线。
+                // 动画结束即移除侧栏，避免隐藏的导航继续监听设备和服务状态。
                 TweenAnimationBuilder<double>(
                   duration: duration,
                   curve: Curves.easeInOut,
                   tween: Tween(end: visible ? 1.0 : 0.0),
-                  builder: (context, factor, child) => ClipRect(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      widthFactor: factor,
-                      child: Offstage(offstage: factor == 0, child: child),
-                    ),
-                  ),
+                  builder: (context, factor, child) => factor == 0
+                      ? const SizedBox.shrink()
+                      : ClipRect(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            widthFactor: factor,
+                            child: child,
+                          ),
+                        ),
                   child: ExcludeFocus(
                     excluding: !visible,
                     child: ExcludeSemantics(
@@ -119,13 +126,13 @@ class _WechatStyleShell extends ConsumerWidget {
                 Expanded(
                   child: Column(
                     children: [
-                      // 设备管理标题栏自带拖动区，其他页面单独预留窗口控件空间。
+                      // 全部页面在窄侧栏和折叠时共用一行窗口控件，正文始终留在原树中。
                       AnimatedContainer(
                         duration: duration,
                         curve: Curves.easeInOut,
-                        height: reserveTop ? chrome.sidebarTopInset : 0,
-                        color: theme.colorScheme.surface,
-                        child: const DragToMoveArea(child: SizedBox.expand()),
+                        height: !visible || narrow ? chrome.sidebarTopInset : 0,
+                        color: theme.navigationSurface,
+                        child: windowBar,
                       ),
                       Expanded(child: workspace),
                     ],
@@ -165,16 +172,10 @@ class _ContentTitleBar extends ConsumerWidget {
     final labelSize = MediaQuery.textScalerOf(context).scale(13);
     return LayoutBuilder(
       builder: (context, constraints) {
-        // 每帧按工作区实际起点避让红绿灯和侧栏按钮，标题只横向移动。
-        final workspaceLeft = windowWidth - constraints.maxWidth;
-        final controlsEnd =
-            chrome.toolbarLeadingInset + DashboardSidebarToggleButton.extent;
-        final leading = chrome.usesMacChrome
-            ? max(28.0, controlsEnd + 16 - workspaceLeft)
-            : 28.0;
-        final padding = stackControls
+        // macOS 的原生按钮已由 Shell 避让，窄屏不再重复增加顶部留白。
+        final padding = stackControls && !chrome.usesMacChrome
             ? const EdgeInsets.fromLTRB(10, 32, 10, 12)
-            : EdgeInsets.only(left: leading, right: 28);
+            : EdgeInsets.symmetric(horizontal: stackControls ? 10 : 28);
         // 先折叠刷新文案，空间更小时连接入口也以图标和 Tooltip 提供。
         final available = constraints.maxWidth - padding.horizontal;
         final scale = labelSize / 13;

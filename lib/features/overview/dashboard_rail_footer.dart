@@ -1,10 +1,13 @@
 part of '../dashboard_screen.dart';
 
-/// 固定在侧边栏底部的全局工具；控制台仅切换面板，不导航或清空设备选择。
+/// 侧栏底部与顶栏右侧共用的固定工具，控制台仅切换面板，保留设备选择。
 class _DashboardRailFooter extends ConsumerWidget {
-  const _DashboardRailFooter({required this.isNarrow});
+  const _DashboardRailFooter({required this.isNarrow, this.topWidth});
+
+  static const itemCount = 4;
 
   final bool isNarrow;
+  final double? topWidth;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -16,13 +19,15 @@ class _DashboardRailFooter extends ConsumerWidget {
     final mcpRunning = ref.watch(
       mcpServerProvider.select((state) => state.isRunning),
     );
-    return Column(
+    return Flex(
+      direction: topWidth == null ? Axis.vertical : Axis.horizontal,
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _RailButton(
           icon: CupertinoIcons.question_circle,
           isFooter: true,
+          topWidth: topWidth,
           tooltip: context.l10n.t('wanAndroid'),
           isNarrow: isNarrow,
           selected: selectedTool == 13,
@@ -31,6 +36,7 @@ class _DashboardRailFooter extends ConsumerWidget {
         _RailButton(
           icon: CupertinoIcons.sparkles,
           isFooter: true,
+          topWidth: topWidth,
           tooltip: context.l10n.t('aiMcp'),
           isNarrow: isNarrow,
           selected: selectedTool == 14,
@@ -40,6 +46,7 @@ class _DashboardRailFooter extends ConsumerWidget {
         _RailButton(
           icon: CupertinoIcons.doc_plaintext,
           isFooter: true,
+          topWidth: topWidth,
           tooltip: context.l10n.t('console'),
           isNarrow: isNarrow,
           selected: consoleOpen,
@@ -48,6 +55,7 @@ class _DashboardRailFooter extends ConsumerWidget {
         _RailButton(
           icon: CupertinoIcons.settings,
           isFooter: true,
+          topWidth: topWidth,
           tooltip: context.l10n.t('settings'),
           isNarrow: isNarrow,
           selected: selectedTool == 12,
