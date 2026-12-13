@@ -106,8 +106,7 @@ const devicesControlZh = {
   'pairingCode': '配对码',
   'scanningDevices': '正在扫描设备',
   'adbUnavailable': 'ADB 不可用',
-  'noDevices': '未发现任何设备',
-  'connectUsbOrTcp': '请连接 USB 设备或使用 无线连接。',
+  'noDevices': '暂无设备',
   'connectDevice': '连接设备',
   'tcpipAddressLabel': '设备 IP 地址与端口',
   'tcpipAddressHint':
@@ -382,8 +381,7 @@ const devicesControlEn = {
   'pairingCode': 'Pairing Code',
   'scanningDevices': 'Scanning devices',
   'adbUnavailable': 'ADB unavailable',
-  'noDevices': 'No Android devices',
-  'connectUsbOrTcp': 'Connect USB or use Wireless connect.',
+  'noDevices': 'No devices',
   'connectDevice': 'Connect device',
   'tcpipAddressLabel': 'Device IP address and port',
   'tcpipAddressHint':

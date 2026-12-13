@@ -283,6 +283,7 @@ Future<void> withDeviceMenu(
     deviceMenuHarmony,
     deviceMenuIos,
   ],
+  Stream<List<DiscoveredDevice>>? discoveryStream,
   AirPlaySessionData? airplay,
   String language = 'zh',
   Brightness brightness = Brightness.light,
@@ -318,7 +319,7 @@ Future<void> withDeviceMenu(
       appSettingsProvider.overrideWith(() => _Settings(directory.path)),
       iosDeviceServiceProvider.overrideWithValue(_IosDiscovery()),
       discoveredDevicesProvider.overrideWith(
-        (ref) => Stream.value(<DiscoveredDevice>[]),
+        (ref) => discoveryStream ?? Stream.value(<DiscoveredDevice>[]),
       ),
       deviceRegistryProvider.overrideWith(() => DeviceMenuRegistry(devices)),
       runningEmulatorCountsProvider.overrideWithValue(noRunningEmulators),

@@ -3,7 +3,10 @@ part of '../dashboard_screen.dart';
 /// 设备列表主体布局：负责排序、空态、表头和 Card 容器。
 extension _DeviceListPanelView on _DeviceListPanelState {
   Widget _buildDeviceListPanel(BuildContext context) {
-    final activeDevicesAsync = ref.watch(discoveredDevicesProvider);
+    // 发现流只在设备变化时发布，初始空列表可能一直没有事件，不能据此显示扫描动画。
+    final discoveryError = ref.watch(
+      discoveredDevicesProvider.select((value) => value.error),
+    );
     final items = ref.watch(deviceRegistryProvider);
     final groups = ref.watch(deviceGroupsProvider).value ?? DeviceGroupsState();
     ref.listen(deviceRegistryProvider, (_, devices) {
@@ -64,7 +67,7 @@ extension _DeviceListPanelView on _DeviceListPanelState {
             : null;
         final content = _buildDeviceListContent(
           context: context,
-          activeDevicesAsync: activeDevicesAsync,
+          discoveryError: discoveryError,
           sortedItems: sortedItems,
           names: names,
           sessionByDeviceId: mergedAirPlay.sessionByDeviceId,
@@ -153,7 +156,7 @@ extension _DeviceListPanelView on _DeviceListPanelState {
 
   Widget _buildDeviceListContent({
     required BuildContext context,
-    required AsyncValue<List<DiscoveredDevice>> activeDevicesAsync,
+    required Object? discoveryError,
     required List<RegisteredDevice> sortedItems,
     required Map<String, String> names,
     required Map<String, AirPlaySessionData> sessionByDeviceId,
@@ -161,48 +164,43 @@ extension _DeviceListPanelView on _DeviceListPanelState {
     required bool hasBoundedHeight,
     required Widget? selectionBar,
   }) {
-    if (activeDevicesAsync.hasError && sortedItems.isEmpty) {
+    if (discoveryError != null && sortedItems.isEmpty) {
       return Center(
         child: _PanelMessage(
           icon: CupertinoIcons.exclamationmark_circle,
           title: context.l10n.t('adbUnavailable'),
-          subtitle: activeDevicesAsync.error.toString(),
-        ),
-      );
-    }
-    if (activeDevicesAsync.isLoading && sortedItems.isEmpty) {
-      return Center(
-        child: _PanelMessage(
-          icon: CupertinoIcons.arrow_2_circlepath,
-          title: context.l10n.t('scanningDevices'),
-          animateIcon: true,
+          subtitle: discoveryError.toString(),
         ),
       );
     }
     if (sortedItems.isEmpty) {
-      final filtered = _query.isNotEmpty ||
-          _filter != DeviceStatusFilter.all || _groupId != null;
+      // 「全部」和「在线」为空时只显示文字，搜索、分组和离线筛选仍可一键重置。
+      if (_query.trim().isEmpty &&
+          _groupId == null &&
+          _filter != DeviceStatusFilter.offline) {
+        return Center(
+          key: const Key('deviceListEmpty'),
+          child: Text(
+            context.l10n.t('noDevices'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        );
+      }
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             _PanelMessage(
               icon: CupertinoIcons.slash_circle,
-              title: context.l10n.t(
-                filtered ? 'deviceListNoMatches' : 'noDevices',
-              ),
-              subtitle: context.l10n.t(
-                filtered ? 'deviceListResetHint' : 'connectUsbOrTcp',
-              ),
+              title: context.l10n.t('deviceListNoMatches'),
+              subtitle: context.l10n.t('deviceListResetHint'),
             ),
-            if (filtered) ...[
-              const SizedBox(height: 12),
-              OutlinedButton(
-                key: const Key('deviceResetFilters'),
-                onPressed: _resetDeviceFilters,
-                child: Text(context.l10n.t('deviceWorkspaceResetFilters')),
-              ),
-            ],
+            const SizedBox(height: 12),
+            OutlinedButton(
+              key: const Key('deviceResetFilters'),
+              onPressed: _resetDeviceFilters,
+              child: Text(context.l10n.t('deviceWorkspaceResetFilters')),
+            ),
           ],
         ),
       );
