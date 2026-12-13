@@ -244,6 +244,9 @@ class AdbEnvironmentNotifier extends Notifier<AdbEnvironmentInfo> {
   final AdbEnvironmentService _service = AdbEnvironmentService();
   bool _hasPromptedThisSession = false;
 
+  /// 启动诊断和安装引导共用一次版本探测，手动复查仍调用 check。
+  late final Future<AdbEnvironmentInfo> startupCheck = check();
+
   @override
   AdbEnvironmentInfo build() {
     return const AdbEnvironmentInfo(status: AdbEnvironmentStatus.unknown);
@@ -253,7 +256,7 @@ class AdbEnvironmentNotifier extends Notifier<AdbEnvironmentInfo> {
   Future<AdbEnvironmentInfo> check() async {
     state = state.copyWith(status: AdbEnvironmentStatus.checking);
     final result = await _service.checkEnvironment();
-    state = result;
+    if (ref.mounted) state = result;
     return result;
   }
 
@@ -268,7 +271,7 @@ class AdbEnvironmentNotifier extends Notifier<AdbEnvironmentInfo> {
   /// 启动时自检；若 ADB 缺失且本会话未弹出过提示，则弹出引导下载弹窗
   Future<void> checkAndPromptIfNeeded(BuildContext context) async {
     if (_hasPromptedThisSession) return;
-    final info = await check();
+    final info = await startupCheck;
     if (!context.mounted) return;
 
     if (info.isMissing && !_hasPromptedThisSession) {

@@ -26,6 +26,7 @@
 | 自动预览 | `widgets/device_screen_preview.dart` / `controller/device_screen_preview_queue.dart` | 可见卡片生命周期、最多两路截图并发及隐藏任务撤回 |
 | 全局底栏 | `widgets/host_network_footer.dart` / `overview/dashboard_shell.dart` | 复用主机网络 Provider，位于 ConsoleDock 外侧 |
 | 诊断快照 | `features/diagnostics/controller/service_diagnostics_controller.dart` | 单轮检查、防重复、失败隔离及检查时间 |
+| 诊断存储 | `core/diagnostics/service_diagnostics_store.dart` | 仅在主窗口恢复和串行保存最近一次诊断摘要 |
 | 诊断探针 | `service_diagnostic_checks.dart` / `service_session_checks.dart` | 复用服务和原生状态，不成为采集或重连拥有者 |
 | 诊断模型 | `core/diagnostics/service_diagnostic.dart` | 稳定服务标识、状态、原因、影响、建议及技术详情 |
 | 短进程 | `core/process/bounded_process.dart` | 参数列表、安全执行、输出上限与超时回收 |
@@ -114,6 +115,16 @@ HDC 截图收发按请求使用独立临时目录与远端文件名，finally �
 单项复测保留其他服务最近一次的结果。同一服务已有探针在执行时复用该次请求，
 不同服务可同时检查。部分完成时显示已检查项数与总数，最近检查时间取最近一次完成的时间。
 
+### 启动自检与本地保存
+
+- `main.dart` 在主窗口首帧后异步调用 `ServiceDiagnosticsController.runOnStartup`。每次启动执行一轮完整检查，打开面板、切换页面、唤起托盘和创建子窗口均不触发新一轮检查。
+- 启动诊断与安装引导共享 `AdbEnvironmentNotifier.startupCheck` 的 `adb --version` 结果。手动复查重新读取工具。通知检查等待用户偏好加载，MCP 只等待已存在的服务完成初始化。各项沿用独立超时。
+- `ServiceDiagnosticsStore` 使用 `SharedPreferences` 键 `serviceDiagnostics.snapshot.v1`，按服务枚举名保存状态、原因和建议的本地化键，另存最近完成时间。技术详情和检查中的占位状态不落盘。缓存损坏时正常检查，写入失败时保留内存结果。
+- 启动刷新期间可见上次结果和时间，面板明确提示正在刷新。全部完成后替换快照，手动复查也会更新缓存。并发单检等最后一项完成后再保存，写入按完成顺序串行执行。
+- 手工回归时冷启动并查看底栏结果，手动复查后退出再启动，确认旧结果在本轮完成后更新。再打开独立投屏窗口、从托盘唤起主窗口，确认检查时间保持不变。
+
+### 探针执行边界
+
 CLI 版本探测使用参数列表而非 Shell 字符串。输出每个管道最多 64KiB；默认四秒超时，
 超时先 terminate，500ms 后仍未退出则 kill。每个服务检查整体上限十五秒。
 技术错误通过日志脱敏再展示，不复制服务 Token 或其他凭据。
@@ -134,6 +145,7 @@ CLI 版本探测使用参数列表而非 Shell 字符串。输出每个管道最
 - `device_context_action_test.dart` / `device_list_context_menu_test.dart`：能力限制、菜单打开后断线/删除、真实操作路由。
 - `device_subnet_warning_test.dart`：地址复制、网络详情、显式权限/刷新、不自动轮询及大字号。
 - `service_diagnostics_test.dart` / `service_diagnostic_probes_test.dart`：单项复测与全量并发去重、部分结果摘要、详情展开、超时回收、状态分类、真实适配器、可选构建和中英明暗布局。
+- `service_diagnostics_startup_test.dart` 覆盖启动与 ADB 引导去重、跨启动恢复和刷新提示、技术信息隔离、手动更新、存储失败与写入顺序、MCP 和通知初始化。
 - 同时回归现有模拟器搜索、Shell 导航、控制台、开发者页面和设备主题测试。
 
 验证命令使用 `flutter test --no-pub`，避免依赖解析混入无关 lockfile 改动；静态分析同样使用 `--no-pub`。
