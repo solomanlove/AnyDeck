@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/diagnostics/service_diagnostic.dart';
 import '../../../core/diagnostics/service_diagnostics_store.dart';
 import 'service_diagnostic_checks.dart';
+import 'service_diagnostic_restart.dart';
 
 /// 单项检查可独立替换，测试无需连接手机或启用系统服务。
 final serviceDiagnosticChecksProvider =
@@ -20,7 +21,7 @@ final serviceDiagnosticsProvider =
       ServiceDiagnosticsController.new,
     );
 
-/// 执行单项或全量只读诊断；重叠请求共用同一服务的探针。
+/// 检查默认只读。手动重启和复查共用同一个在途任务，避免重复启停。
 class ServiceDiagnosticsController extends Notifier<ServiceDiagnosticsState> {
   ServiceDiagnosticsStore? _store;
   Future<void>? _startup;
@@ -80,8 +81,26 @@ class ServiceDiagnosticsController extends Notifier<ServiceDiagnosticsState> {
   Future<void> runSingle(DiagnosticService service) {
     final pending = _pendingAll ?? _pendingSingles[service];
     if (pending != null) return pending;
+    return _startSingle(service);
+  }
+
+  /// 仅允许用户主动重启连接服务。检查中或重复点击返回 null，不重复提示。
+  Future<bool?> restart(DiagnosticService service) async {
+    final tool = diagnosticTools[service];
+    if (tool == null || state.isCheckingService(service)) return null;
+    final result = await _startSingle(service, restart: true);
+    return result.status == ServiceDiagnosticStatus.ready;
+  }
+
+  Future<ServiceDiagnostic> _startSingle(
+    DiagnosticService service, {
+    bool restart = false,
+  }) {
     final check = ref.read(serviceDiagnosticChecksProvider)[service];
-    final task = _check(service, check).then((result) async {
+    final operation = restart
+        ? _restartAndCheck(service, check)
+        : _check(service, check);
+    final task = operation.then((result) async {
       _pendingSingles.remove(service);
       if (ref.mounted && _pendingAll == null) {
         _publishSingle(result, DateTime.now());
@@ -90,8 +109,43 @@ class ServiceDiagnosticsController extends Notifier<ServiceDiagnosticsState> {
       return result;
     });
     _pendingSingles[service] = task;
-    _publishSingle(ServiceDiagnostic.checking(service), state.checkedAt);
+    _publishSingle(
+      restart
+          ? ServiceDiagnostic(
+              service: service,
+              status: ServiceDiagnosticStatus.checking,
+              reasonKey: diagnosticTools[service]!.busyKey,
+            )
+          : ServiceDiagnostic.checking(service),
+      state.checkedAt,
+    );
     return task;
+  }
+
+  /// 版本命令可用不代表服务重启成功。保留失败信息，并用复查补全路径和版本。
+  Future<ServiceDiagnostic> _restartAndCheck(
+    DiagnosticService service,
+    DiagnosticCheck? check,
+  ) async {
+    Object? failure;
+    try {
+      final result = await restartDiagnosticTool(ref, service);
+      if (!result.isSuccess) failure = result.message;
+    } catch (error) {
+      failure = error;
+    }
+    if (!ref.mounted) return ServiceDiagnostic(service: service);
+    final verified = await _check(service, check);
+    if (failure == null) return verified;
+    return diagnosticResult(
+      service,
+      verified.status == ServiceDiagnosticStatus.missing
+          ? ServiceDiagnosticStatus.missing
+          : ServiceDiagnosticStatus.error,
+      reason: '${diagnosticTools[service]!.restartKey}Failed',
+      advice: 'diagnosticsToolAdvice',
+      details: [...verified.details, diagnosticErrorDetail(failure)],
+    );
   }
 
   void _publishSingle(ServiceDiagnostic result, DateTime? checkedAt) {

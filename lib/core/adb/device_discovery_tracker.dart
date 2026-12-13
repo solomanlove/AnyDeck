@@ -4,7 +4,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../harmony/hdc_service.dart';
+import '../ios/ios_command_service.dart';
 import '../ios/ios_device_service.dart';
+import 'adb_result.dart';
 import 'discovered_device.dart';
 import 'adb_service.dart';
 
@@ -38,7 +40,8 @@ class DeviceDiscoveryTracker {
   Timer? _iosPollTimer;
   Timer? _harmonyPollTimer;
   Future<List<DiscoveredDevice>>? _harmonyRefresh;
-  bool _iosPolling = false;
+  Future<void>? _iosRefresh;
+  bool _restartingIos = false;
   bool _isDisposed = false;
 
   List<DiscoveredDevice> _androidDevices = [];
@@ -169,7 +172,9 @@ class DeviceDiscoveryTracker {
 
   void _startIosPolling() {
     _iosPollTimer?.cancel();
-    if (_iosDeviceService == null) return;
+    if (_isDisposed || isSubWindow || _restartingIos || _iosDeviceService == null) {
+      return;
+    }
     _iosPollTimer = Timer.periodic(const Duration(seconds: 5), (_) async {
       await refreshIosDevices();
     });
@@ -177,22 +182,55 @@ class DeviceDiscoveryTracker {
 
   /// iOS 发现请求串行化；慢查询期间到来的定时 tick 直接跳过。
   Future<void> refreshIosDevices() async {
-    if (_iosPolling || _isDisposed) return;
+    if (_iosRefresh != null || _restartingIos || _isDisposed) return;
     await _pollIosDevices();
     _publish();
   }
 
-  Future<void> _pollIosDevices() async {
-    if (_iosPolling || _isDisposed) return;
-    _iosPolling = true;
+  Future<void> _pollIosDevices() {
+    if (_restartingIos || _isDisposed) return Future.value();
+    return _iosRefresh ??= _queryIosDevices().whenComplete(
+      () => _iosRefresh = null,
+    );
+  }
+
+  Future<void> _queryIosDevices() async {
     try {
       if (_iosDeviceService != null) {
-        _iosDevices = await _iosDeviceService.listDevices();
+        final devices = await _iosDeviceService.listDevices();
+        if (!_isDisposed && !_restartingIos) _iosDevices = devices;
       }
     } catch (e) {
       debugPrint('[DeviceDiscoveryTracker] iOS poll error: $e');
+    }
+  }
+
+  /// 重启 AnyDeck 持有的 iOS 发现服务，不终止外部 tunnel、WDA 或投屏进程。
+  /// 先等待旧查询结束，再用当前配置的 go-ios 验证新连接，失败时保留旧列表。
+  Future<AdbResult> restartIosDiscovery(IosCommandService commands) async {
+    if (_isDisposed || isSubWindow || _iosDeviceService == null || _restartingIos) {
+      throw StateError('iOS discovery unavailable');
+    }
+    _restartingIos = true;
+    _iosPollTimer?.cancel();
+    try {
+      await _iosRefresh?.timeout(const Duration(seconds: 15));
+      if (_isDisposed) throw StateError('iOS discovery disposed');
+      final result = await commands.run(
+        ['list', '--details'],
+        timeout: const Duration(seconds: 10),
+      );
+      if (result.isSuccess && !_isDisposed) {
+        _iosDevices = IosDeviceService.parseDeviceListOutput(
+          result.stdout,
+          requireList: true,
+        );
+        _publish();
+      }
+      return result;
     } finally {
-      _iosPolling = false;
+      _restartingIos = false;
+      _startIosPolling();
     }
   }
 
