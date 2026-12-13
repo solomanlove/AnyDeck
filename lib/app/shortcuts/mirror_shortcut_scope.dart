@@ -49,6 +49,8 @@ class _MirrorShortcutScopeState extends ConsumerState<MirrorShortcutScope> {
     _registry.settings = settings;
     _registry.isMacOS = defaultTargetPlatform == TargetPlatform.macOS;
     return LocalShortcutHandler(
+      // 点击投屏画面会让隐藏输入框失焦。焦点退到祖先 FocusScope 时仍处理当前路由的快捷键。
+      includeScopeFocus: true,
       resolve: _resolve,
       child: _ShortcutScope(
         registry: _registry,

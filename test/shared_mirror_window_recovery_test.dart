@@ -1,15 +1,19 @@
 import 'dart:async';
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:any_deck/app/settings/app_settings.dart';
 import 'package:any_deck/app/settings/app_settings_controller.dart';
+import 'package:any_deck/app/widget/app_toast.dart';
 import 'package:any_deck/app/window/mirror/mirror_window_app.dart';
 import 'package:any_deck/core/apps/adb_package.dart';
 import 'package:any_deck/core/device_info/device_overview.dart';
 import 'package:any_deck/core/logging/app_log_recorder.dart';
+import 'package:any_deck/core/process/host_platform_service.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/core/scrcpy/embedded_scrcpy_service.dart';
 import 'package:any_deck/core/scrcpy/mirror_stream_health.dart';
 import 'package:any_deck/core/scrcpy/mirror_transport_devices_provider.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,11 +21,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/mirror_transport_fakes.dart';
+import 'support/shortcut_test_fixture.dart';
 
 const _shared = '127.0.0.1:5559';
 
 /// 保留真实窗口和投屏 Notifier，只替换设备、原生窗口及视频像素边界。
 class _WindowMirrors extends TransportMirrors {
+  @override
+  Future<bool> sendControl({
+    required String deviceId,
+    required Uint8List controlMessage,
+  }) async => true;
+
   @override
   Map<String, int>? getVideoSize(String deviceId) =>
       isActive(deviceId) ? const {'width': 1920, 'height': 1448} : null;
@@ -31,6 +42,39 @@ class _WindowMirrors extends TransportMirrors {
 
   @override
   int? getVirtualDisplayId(String deviceId) => null;
+}
+
+/// 记录截图目标，避免触发真实 ADB。
+class _WindowAdb extends TransportAdb {
+  final captures = <String>[];
+
+  @override
+  Future<Uint8List> captureScreenshot(
+    String deviceId, {
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
+    captures.add(deviceId);
+    return Uint8List.fromList([1, 2, 3]);
+  }
+}
+
+/// 保留复制结果，避免改写系统剪贴板。
+class _WindowHost extends Fake implements HostPlatformService {
+  final copies = <Uint8List>[];
+
+  @override
+  Future<bool> copyImageToClipboard(Uint8List bytes) async {
+    copies.add(bytes);
+    return true;
+  }
+}
+
+/// 只更新测试屏幕状态，不启动物理设备的 getevent 监听。
+class _WindowPower extends ScreenPowerOffNotifier {
+  _WindowPower() : super(_shared);
+
+  @override
+  Future<void> toggleScreenPower(bool off) async => state = off;
 }
 
 /// 避免异步加载真实用户设置，固定测试窗口工具栏的展示方式。
@@ -60,6 +104,8 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   late _WindowMirrors mirrors;
+  late _WindowAdb adb;
+  late _WindowHost host;
   late ProviderContainer container;
 
   setUp(() {
@@ -79,13 +125,15 @@ void main() {
       return null;
     });
     mirrors = _WindowMirrors();
+    adb = _WindowAdb()..serials[_shared] = '';
+    host = _WindowHost();
     container = ProviderContainer(
       overrides: [
         windowIdProvider.overrideWithValue('shared-mirror-test'),
         appSettingsProvider.overrideWith(_Settings.new),
-        adbServiceProvider.overrideWithValue(
-          TransportAdb()..serials[_shared] = '',
-        ),
+        adbServiceProvider.overrideWithValue(adb),
+        hostPlatformServiceProvider.overrideWithValue(host),
+        screenPowerOffProvider(_shared).overrideWith(_WindowPower.new),
         embeddedScrcpyServiceProvider.overrideWithValue(mirrors),
         deviceRegistryProvider.overrideWith(_Registry.new),
         deviceSdkVersionProvider.overrideWith((ref, deviceId) => 34),
@@ -144,6 +192,48 @@ void main() {
     }
     await tester.pump();
   }
+
+  testWidgets('点击投屏画面后可快捷息屏和截图，打开弹窗时暂停', (tester) async {
+    await openWindow(tester);
+    addTearDown(AppToast.dismiss);
+    await tester.pump(const Duration(milliseconds: 200));
+    // 走真实画面的鼠标事件，让隐藏输入框按桌面默认行为失焦。
+    await tester.tap(find.byType(Texture), kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
+    final modifiers = [
+      defaultTargetPlatform == TargetPlatform.macOS
+          ? LogicalKeyboardKey.metaLeft
+          : LogicalKeyboardKey.controlLeft,
+      LogicalKeyboardKey.altLeft,
+    ];
+    Future<void> press(LogicalKeyboardKey key) =>
+        pressShortcut(tester, key, modifiers: modifiers);
+
+    await press(LogicalKeyboardKey.keyS);
+    expect(adb.captures, [_shared]);
+    expect(host.copies, [
+      [1, 2, 3],
+    ]);
+    await press(LogicalKeyboardKey.keyO);
+    expect(container.read(screenPowerOffProvider(_shared)), isTrue);
+
+    // 即使弹窗没有请求焦点，后台的投屏页面也不能响应。
+    final context = tester.element(find.byType(Texture));
+    final dialog = showDialog<void>(
+      context: context,
+      requestFocus: false,
+      builder: (_) => const AlertDialog(content: Text('modal')),
+    );
+    await tester.pump();
+    await press(LogicalKeyboardKey.keyO);
+    expect(container.read(screenPowerOffProvider(_shared)), isTrue);
+    Navigator.of(context).pop();
+    await dialog;
+    await tester.pump();
+    await press(LogicalKeyboardKey.keyO);
+    expect(container.read(screenPowerOffProvider(_shared)), isFalse);
+  }, variant: TargetPlatformVariant.desktop());
 
   testWidgets('共享手机在真实投屏窗口拥塞降档后恢复，关闭窗口释放新会话', (tester) async {
     await openWindow(tester);
