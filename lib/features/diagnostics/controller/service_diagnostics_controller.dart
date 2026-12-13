@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/diagnostics/service_diagnostic.dart';
+import '../../../core/diagnostics/service_diagnostics_store.dart';
 import 'service_diagnostic_checks.dart';
+import 'service_diagnostic_restart.dart';
 
 /// 单项检查可独立替换，测试无需连接手机或启用系统服务。
 final serviceDiagnosticChecksProvider =
@@ -13,44 +15,64 @@ final serviceDiagnosticChecksProvider =
       createServiceDiagnosticChecks,
     );
 
-/// 全局快照在关闭面板后保留；入口常驻不产生轮询或自动检查。
+/// 全局快照在关闭面板后保留；打开面板和读取状态不触发检查。
 final serviceDiagnosticsProvider =
     NotifierProvider<ServiceDiagnosticsController, ServiceDiagnosticsState>(
       ServiceDiagnosticsController.new,
     );
 
-/// 执行单项或全量只读诊断；重叠请求共用同一服务的探针。
+/// 检查默认只读。手动重启和复查共用同一个在途任务，避免重复启停。
 class ServiceDiagnosticsController extends Notifier<ServiceDiagnosticsState> {
+  ServiceDiagnosticsStore? _store;
+  Future<void>? _startup;
   Future<void>? _pendingAll;
   final _pendingSingles = <DiagnosticService, Future<ServiceDiagnostic>>{};
 
   @override
   ServiceDiagnosticsState build() => ServiceDiagnosticsState.initial();
 
+  /// 主窗口启动时恢复上次结果并刷新一次。后续手动复查沿用同一存储。
+  Future<void> runOnStartup(ServiceDiagnosticsStore store) {
+    final startup = _startup;
+    if (startup != null) return startup;
+    _store = store;
+    return _startup = _runAll(startup: true);
+  }
+
+  Future<void> run() => _runAll(startup: false);
+
   /// 全量检查接管在途单项，待所有服务完成后一次性发布完整快照。
-  Future<void> run() {
+  Future<void> _runAll({required bool startup}) {
     final pending = _pendingAll;
     if (pending != null) return pending;
-    final checks = ref.read(serviceDiagnosticChecksProvider);
+    final cached = startup && state.checkedAt == null ? _store?.load() : null;
+    final checks = {
+      ...ref.read(serviceDiagnosticChecksProvider),
+      if (startup) DiagnosticService.adb: () => checkStartupAdb(ref),
+    };
     final task =
         Future.wait([
           for (final service in DiagnosticService.values)
             _pendingSingles[service] ?? _check(service, checks[service]),
-        ]).then<void>((entries) {
+        ]).then<void>((entries) async {
           _pendingAll = null;
           if (!ref.mounted) return;
           state = ServiceDiagnosticsState(
             entries: List.unmodifiable(entries),
             checkedAt: DateTime.now(),
           );
+          await _store?.save(state);
         });
     _pendingAll = task;
     state = ServiceDiagnosticsState(
-      entries: [
-        for (final service in DiagnosticService.values)
-          ServiceDiagnostic.checking(service),
-      ],
+      entries:
+          cached?.entries ??
+          [
+            for (final service in DiagnosticService.values)
+              ServiceDiagnostic.checking(service),
+          ],
       isChecking: true,
+      checkedAt: cached?.checkedAt,
     );
     return task;
   }
@@ -59,17 +81,71 @@ class ServiceDiagnosticsController extends Notifier<ServiceDiagnosticsState> {
   Future<void> runSingle(DiagnosticService service) {
     final pending = _pendingAll ?? _pendingSingles[service];
     if (pending != null) return pending;
+    return _startSingle(service);
+  }
+
+  /// 仅允许用户主动重启连接服务。检查中或重复点击返回 null，不重复提示。
+  Future<bool?> restart(DiagnosticService service) async {
+    final tool = diagnosticTools[service];
+    if (tool == null || state.isCheckingService(service)) return null;
+    final result = await _startSingle(service, restart: true);
+    return result.status == ServiceDiagnosticStatus.ready;
+  }
+
+  Future<ServiceDiagnostic> _startSingle(
+    DiagnosticService service, {
+    bool restart = false,
+  }) {
     final check = ref.read(serviceDiagnosticChecksProvider)[service];
-    final task = _check(service, check).then((result) {
+    final operation = restart
+        ? _restartAndCheck(service, check)
+        : _check(service, check);
+    final task = operation.then((result) async {
       _pendingSingles.remove(service);
       if (ref.mounted && _pendingAll == null) {
         _publishSingle(result, DateTime.now());
+        await _store?.save(state);
       }
       return result;
     });
     _pendingSingles[service] = task;
-    _publishSingle(ServiceDiagnostic.checking(service), state.checkedAt);
+    _publishSingle(
+      restart
+          ? ServiceDiagnostic(
+              service: service,
+              status: ServiceDiagnosticStatus.checking,
+              reasonKey: diagnosticTools[service]!.busyKey,
+            )
+          : ServiceDiagnostic.checking(service),
+      state.checkedAt,
+    );
     return task;
+  }
+
+  /// 版本命令可用不代表服务重启成功。保留失败信息，并用复查补全路径和版本。
+  Future<ServiceDiagnostic> _restartAndCheck(
+    DiagnosticService service,
+    DiagnosticCheck? check,
+  ) async {
+    Object? failure;
+    try {
+      final result = await restartDiagnosticTool(ref, service);
+      if (!result.isSuccess) failure = result.message;
+    } catch (error) {
+      failure = error;
+    }
+    if (!ref.mounted) return ServiceDiagnostic(service: service);
+    final verified = await _check(service, check);
+    if (failure == null) return verified;
+    return diagnosticResult(
+      service,
+      verified.status == ServiceDiagnosticStatus.missing
+          ? ServiceDiagnosticStatus.missing
+          : ServiceDiagnosticStatus.error,
+      reason: '${diagnosticTools[service]!.restartKey}Failed',
+      advice: 'diagnosticsToolAdvice',
+      details: [...verified.details, diagnosticErrorDetail(failure)],
+    );
   }
 
   void _publishSingle(ServiceDiagnostic result, DateTime? checkedAt) {

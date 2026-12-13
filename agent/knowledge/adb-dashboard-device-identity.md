@@ -20,7 +20,7 @@ Dashboard 左侧导航顶部统一承担 App/设备身份入口：未选择设�
 ## 交互与数据边界
 
 1. 左侧身份区的点击逻辑将 `selectedToolTabProvider` 切换为 `-1`，清空 `selectedDeviceProvider` 并返回设备管理页面；设备管理页面统一展示 App logo 与应用名称 AnyDeck，侧边栏展示同级的【设备管理】与【模拟器列表】Tab，收起特定手机下的 Tab。
-2. 品牌 logo 通过 `deviceOverviewProvider(deviceId)` 的 `brand`、`manufacturer` 和 `BrandLogoHelper` 解析：优先使用品牌图标，未命中时使用制造商图标，均未命中则展示通用手机图标；设备名称与连接方式以 `deviceRegistryProvider` 中匹配的 `RegisteredDevice` 为准。
+2. 品牌 logo 使用 `deviceOverviewProvider(deviceId)` 和 `BrandLogoHelper`，依次按品牌、制造商和通用图标查找。连接方式取自匹配的 `RegisteredDevice`，名称沿用设备列表的别名、商品名、型号或 ID 的顺序。
 3. 未授权或离线设备继续使用外框状态色，但品牌 logo 始终保持原始颜色与不透明度，避免 Apple、Huawei 等白底 JPEG 素材灰化后失真；音频转发状态点仍按 SDK 与设置展示。
 4. 设备工具页不再渲染独立的顶部 `_SelectedDeviceHeader`，也不提供右上角叉号清空设备；切换设备统一返回设备管理列表操作。
 5. 窄侧栏只显示当前身份 logo，宽侧栏同时显示设备名称和连接方式，避免影响工具项的自适应折叠规则。
@@ -129,3 +129,9 @@ Dashboard 左侧导航顶部统一承担 App/设备身份入口：未选择设�
 - 同一台 Android 真机拔掉 USB 后，设备管理列表和设备墙继续展示已识别的商品名和品牌 Logo。用户设置的设备别名仍优先用于名称展示。
 - `cachedDeviceIdentity` 使用注册表提供的硬件序列号共享商品名、品牌和制造商。先读取序列号对应的概览记录，缺字段时从序列号一致的旧通道记录补齐。原始硬件型号作为商品名的回退，未知序列号的设备继续读取当前通道缓存。
 - 复用 `devices.overview.<id>` 的现有字段，无需迁移已有数据。设备列表在切换前后订阅同一份物理设备身份，连接状态、IP、截图和设备命令仍跟随当前通道。身份显示继续只读缓存，已完成的在线概览查询会刷新共享身份。
+
+## ColorOS 商品名与侧栏身份（2026-12-11）
+
+- `DeviceInfoService.loadOverview` 从现有 `getprop` 结果读取 `ro.vendor.oplus.market.name`，分别保存商品名与 `ro.product.model`。Find N5 真机采集得到 `OPPO Find N5` 和 `PKH110`。
+- `_RailIdentity` 通过 `cachedDeviceIdentity` 订阅商品名，用 `DeviceListPresentation.name` 解析文本和 Tooltip。在线刷新概览后，名称同步更新至侧栏、设备列表与设备墙。
+- 通过属性解析和侧栏 Widget 回归测试，覆盖商品名回写及型号保留。

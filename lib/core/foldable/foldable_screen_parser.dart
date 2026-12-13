@@ -14,13 +14,18 @@ class FoldableScreenParser {
   );
   static final _internal = RegExp(r'\btype\s+(?:INTERNAL|BUILT_IN)\b');
   static final _size = RegExp(r'",\s*(\d+)\s*x\s*(\d+)\s*,');
+  static final _panelAddress = RegExp(r'\baddress\s+(\{[^{}]*\})');
+  static final _portModelAddress = RegExp(
+    r'^\{\s*port=(\d+),\s*model=(0x[0-9a-f]+)\s*\}$',
+    caseSensitive: false,
+  );
   static final _layoutLine = RegExp(
     r'^\s*state\((-?\d+)\):\s*([^\r\n]+)',
     multiLine: true,
   );
   static final _layoutDisplay = RegExp(
     r'\{\s*dispId:\s*(\d+)\((ON|OFF)\)[^{}]*?\baddr:\s*'
-    r'StablePhysical\{\s*id=(\d+),[^}]*\}[^{}]*\}',
+    r'(?:StablePhysical\{\s*id=(\d+),[^}]*\}|(\{[^{}]*\}))[^{}]*\}',
   );
 
   /// 只接受两块真实内置屏和普通内外屏姿态的完整双向映射。
@@ -41,7 +46,7 @@ class FoldableScreenParser {
     if (supported.isEmpty) return null;
     final panels = _panels(displayDump);
     if (panels == null) return null;
-    final layouts = _layouts(displayDump);
+    final layouts = _layouts(displayDump, panels);
     if (layouts == null) return null;
     final inner = _target(supported, layouts, panels, FoldableScreen.inner);
     final outer = _target(supported, layouts, panels, FoldableScreen.outer);
@@ -50,8 +55,8 @@ class FoldableScreenParser {
         inner.physicalId == outer.physicalId) {
       return null;
     }
-    if (!_matchesRole(panels[inner.physicalId]!, FoldableScreen.inner) ||
-        !_matchesRole(panels[outer.physicalId]!, FoldableScreen.outer)) {
+    if (!_matchesRole(panels[inner.physicalId]!.name, FoldableScreen.inner) ||
+        !_matchesRole(panels[outer.physicalId]!.name, FoldableScreen.outer)) {
       return null;
     }
     final current = _currentState(stateDump);
@@ -79,8 +84,8 @@ class FoldableScreenParser {
     );
   }
 
-  static Map<String, String>? _panels(String dump) {
-    final panels = <String, String>{};
+  static Map<String, _PhysicalPanel>? _panels(String dump) {
+    final panels = <String, _PhysicalPanel>{};
     for (final match in _deviceInfo.allMatches(dump)) {
       final info = match.group(0)!;
       if (!_internal.hasMatch(info)) continue;
@@ -96,14 +101,20 @@ class FoldableScreenParser {
         return null;
       }
       final id = identity.group(2)!;
-      final name = identity.group(1)!;
-      if (panels.containsKey(id) && panels[id] != name) return null;
-      panels[id] = name;
+      final panel = (
+        name: identity.group(1)!,
+        portModel: _portModelKey(_panelAddress.firstMatch(info)?.group(1) ?? ''),
+      );
+      if (panels.containsKey(id) && panels[id] != panel) return null;
+      panels[id] = panel;
     }
     return panels.length == 2 ? panels : null;
   }
 
-  static Map<int, Map<int, _LayoutDisplay>>? _layouts(String dump) {
+  static Map<int, Map<int, _LayoutDisplay>>? _layouts(
+    String dump,
+    Map<String, _PhysicalPanel> panels,
+  ) {
     final start = dump.indexOf('DeviceStateToLayoutMap:');
     if (start < 0) return null;
     final section = dump.substring(start).split(RegExp(r'\r?\n(?=\S)')).first;
@@ -120,10 +131,10 @@ class FoldableScreenParser {
       for (final entry in entries) {
         final displayId = int.tryParse(entry.group(1)!);
         if (displayId == null || displays.containsKey(displayId)) return null;
-        displays[displayId] = _LayoutDisplay(
-          entry.group(3)!,
-          entry.group(2) == 'ON',
-        );
+        final physicalId =
+            entry.group(3) ?? _physicalIdForAddress(entry.group(4)!, panels);
+        if (physicalId == null) return null;
+        displays[displayId] = _LayoutDisplay(physicalId, entry.group(2) == 'ON');
       }
       if (layouts.containsKey(id)) return null;
       layouts[id] = displays;
@@ -131,10 +142,33 @@ class FoldableScreenParser {
     return layouts.isEmpty ? null : layouts;
   }
 
+  static String? _portModelKey(String address) {
+    final match = _portModelAddress.firstMatch(address);
+    return match == null
+        ? null
+        : '${match.group(1)}:${match.group(2)!.toLowerCase()}';
+  }
+
+  /// ColorOS 布局仅提供端口和型号，必须能从内置面板枚举唯一反查 local ID。
+  static String? _physicalIdForAddress(
+    String address,
+    Map<String, _PhysicalPanel> panels,
+  ) {
+    final key = _portModelKey(address);
+    if (key == null) return null;
+    String? physicalId;
+    for (final panel in panels.entries) {
+      if (panel.value.portModel != key) continue;
+      if (physicalId != null) return null;
+      physicalId = panel.key;
+    }
+    return physicalId;
+  }
+
   static _Target? _target(
     Map<int, String> states,
     Map<int, Map<int, _LayoutDisplay>> layouts,
-    Map<String, String> panels,
+    Map<String, _PhysicalPanel> panels,
     FoldableScreen screen,
   ) {
     _Target? target;
@@ -201,6 +235,9 @@ class FoldableScreenParser {
     return overrideId == null ? null : _CurrentState(committedId, overrideId);
   }
 }
+
+/// 内置面板名称以及可用于匹配布局的硬件地址。
+typedef _PhysicalPanel = ({String name, String? portModel});
 
 /// 只保留布局选择所需字段，避免持有包含应用等信息的系统原文。
 class _LayoutDisplay {

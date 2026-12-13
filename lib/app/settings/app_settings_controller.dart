@@ -80,6 +80,9 @@ class AppSettingsController extends Notifier<AppSettings> with SettingsBroadcast
     mode: ChannelMode.unidirectional,
   );
 
+  /// 供启动诊断等待用户偏好，避免按默认开关判断通知权限。
+  Future<void> get settingsLoaded => _settingsLoaded ?? Future.value();
+
   @override
   AppSettings build() {
     // 先返回默认设置，SharedPreferences 读取完成后再覆盖真实值。

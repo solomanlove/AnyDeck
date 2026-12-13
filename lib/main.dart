@@ -10,6 +10,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/any_deck_app.dart';
 import 'app/window/apk/apk_open_coordinator.dart';
@@ -23,6 +24,8 @@ import 'app/window/version_distribution/android_version_distribution_window_app.
 import 'app/window/multi_window_compat.dart';
 
 import 'app/settings/app_settings_controller.dart';
+import 'core/diagnostics/service_diagnostics_store.dart';
+import 'features/diagnostics/controller/service_diagnostics_controller.dart';
 import 'core/logging/log_service.dart';
 import 'core/process/tool_path_resolver.dart';
 import 'core/logging/app_log_capture.dart';
@@ -42,7 +45,8 @@ void main(List<String> args) {
 Future<void> _startApplication(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   // 主窗口及子 Engine 都在创建 CLI 服务前恢复路径覆盖。
-  await loadToolPathSettings();
+  final preferences = await SharedPreferences.getInstance();
+  await loadToolPathSettings(preferences: preferences);
   // 后台补全图形环境缺少的 HDC 路径，避免阻塞窗口启动。
   unawaited(resolveHarmonyToolPath());
   installAppLogCapture();
@@ -235,4 +239,9 @@ Future<void> _startApplication(List<String> args) async {
   }
   //主窗口
   runApp(UncontrolledProviderScope(container: container, child: const AnyDeckApp()));
+  // 仅主窗口首帧后执行，子窗口、托盘唤起和路由切换都不会重复触发。
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    final diagnostics = container.read(serviceDiagnosticsProvider.notifier);
+    unawaited(diagnostics.runOnStartup(ServiceDiagnosticsStore(preferences)));
+  });
 }

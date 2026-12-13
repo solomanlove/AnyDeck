@@ -55,12 +55,16 @@ class McpServerNotifier extends Notifier<McpServerState> {
   static const String _prefsKey = 'anydeck_mcp_config_v1';
   McpServer? _server;
   late McpToolRegistry _registry;
+  Future<void>? _initialization;
+
+  /// 只等待既有初始化和按配置自动启动，不由诊断触发服务启动。
+  Future<void> get initialized => _initialization ?? Future.value();
 
   @override
   McpServerState build() {
     ref.onDispose(() { unawaited(_server?.stop()); });
     // 异步初始化配置与工具注册
-    Future.microtask(_init);
+    _initialization = Future.microtask(_init);
 
     return const McpServerState(
       isRunning: false,

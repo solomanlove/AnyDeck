@@ -5,8 +5,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/diagnostics/service_diagnostic.dart';
-import '../../../core/environment/connection_environment_service.dart';
 import '../../devices/widgets/platform_environment_guide_dialog.dart';
+import '../../widgets/dashboard_snack.dart';
+import '../controller/service_diagnostic_restart.dart';
 import '../controller/service_diagnostics_controller.dart';
 import 'services_diagnostics_panel.dart';
 
@@ -47,12 +48,6 @@ class ServiceDiagnosticRow extends ConsumerWidget {
               result.status == ServiceDiagnosticStatus.checking
         ? LucideIcons.circleDashed
         : LucideIcons.circleMinus;
-    final platform = switch (result.service) {
-      DiagnosticService.adb => TargetPlatformType.android,
-      DiagnosticService.hdc => TargetPlatformType.harmony,
-      DiagnosticService.ios => TargetPlatformType.ios,
-      _ => null,
-    };
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border(
@@ -188,25 +183,63 @@ class ServiceDiagnosticRow extends ConsumerWidget {
                           : detail.value,
                       selectable: true,
                     ),
-                  if (platform != null)
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        textStyle: theme.textTheme.bodySmall?.copyWith(
-                          fontSize: 11,
-                        ),
-                      ),
-                      onPressed: () => PlatformEnvironmentGuideDialog.show(
-                        context,
-                        initialPlatform: platform,
-                      ),
-                      child: Text(l10n.t('diagnosticsToolGuide')),
-                    ),
+                  if (diagnosticTools.containsKey(result.service))
+                    _toolActions(context, ref),
                 ],
               ),
             ),
         ],
       ),
+    );
+  }
+
+  /// 与安装引导同行，窄窗口或放大字号时自动换行。
+  Widget _toolActions(BuildContext context, WidgetRef ref) {
+    final tool = diagnosticTools[result.service]!;
+    final l10n = context.l10n;
+    final style = TextButton.styleFrom(
+      visualDensity: VisualDensity.compact,
+      textStyle: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11),
+    );
+    return Wrap(
+      spacing: 8,
+      children: [
+        TextButton(
+          style: style,
+          onPressed: () => PlatformEnvironmentGuideDialog.show(
+            context,
+            initialPlatform: tool.platform,
+          ),
+          child: Text(l10n.t('diagnosticsToolGuide')),
+        ),
+        Tooltip(
+          message: l10n.t(
+            result.service == DiagnosticService.ios
+                ? 'diagnosticsRestartIosHint'
+                : 'diagnosticsRestartServerHint',
+          ),
+          child: TextButton(
+            key: ValueKey('diagnostic-restart-${result.service.name}'),
+            style: style,
+            onPressed: isChecking
+                ? null
+                : () async {
+                    final success = await ref
+                        .read(serviceDiagnosticsProvider.notifier)
+                        .restart(result.service);
+                    if (!context.mounted || success == null) return;
+                    DashboardSnack.show(
+                      context,
+                      context.l10n.t(
+                        '${tool.restartKey}${success ? 'Success' : 'Failed'}',
+                      ),
+                      isError: !success,
+                    );
+                  },
+            child: Text(l10n.t(tool.restartKey)),
+          ),
+        ),
+      ],
     );
   }
 

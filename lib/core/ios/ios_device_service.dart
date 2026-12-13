@@ -86,9 +86,14 @@ class IosDeviceService {
   }
 
   /// 解析 go-ios 输出的设备列表，过滤日志并按 UDID 去重。
-  static List<DiscoveredDevice> parseDeviceListOutput(String output) {
+  /// 手动重启时要求收到有效列表，区分无设备和只有错误日志的响应。
+  static List<DiscoveredDevice> parseDeviceListOutput(
+    String output, {
+    bool requireList = false,
+  }) {
     final lines = LineSplitter.split(output);
     final devices = <DiscoveredDevice>[];
+    var receivedEmptyList = false;
 
     for (final line in lines) {
       final trimmed = line.trim();
@@ -99,12 +104,14 @@ class IosDeviceService {
         List<dynamic> list = [];
         if (decoded is List) {
           list = decoded;
+          if (list.isEmpty) receivedEmptyList = true;
         } else if (decoded is Map) {
           if (decoded.containsKey('level')) continue;
           final deviceList =
               decoded['deviceList'] ?? decoded['devices'] ?? decoded['data'];
           if (deviceList is List) {
             list = deviceList;
+            if (list.isEmpty) receivedEmptyList = true;
           } else if (decoded.containsKey('UniqueIdentifier') ||
               decoded.containsKey('Udid') ||
               decoded.containsKey('udid')) {
@@ -159,6 +166,9 @@ class IosDeviceService {
       } catch (_) {
         // 忽略非目标 JSON 结构或警告日志行的解析失败
       }
+    }
+    if (requireList && devices.isEmpty && !receivedEmptyList) {
+      throw const FormatException('Invalid go-ios device list');
     }
     return devices;
   }

@@ -172,6 +172,7 @@ settings get global debug_view_attributes
           'ro.config.marketing_name', // 华为/荣耀等设备的营销名称/产品名称
           'ro.product.marketname',
           'ro.product.vendor.marketname',
+          'ro.vendor.oplus.market.name', // ColorOS 的厂商商品名属性
           'ro.product.model',
         ]),
         brand: _firstValue(properties, [

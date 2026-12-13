@@ -2,6 +2,8 @@ import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/router/dashboard_route.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/app/theme/app_icon.dart';
+import 'package:any_deck/core/adb/discovered_device.dart';
+import 'package:any_deck/core/device_info/device_overview.dart';
 import 'package:any_deck/core/mcp/models/mcp_server_config.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/features/console/controller/console_dock_controller.dart';
@@ -101,6 +103,55 @@ void main() {
       }
     }
   }
+
+  testWidgets('设备侧栏正文和 Tooltip 使用概览缓存中的商品名', (tester) async {
+    const device = DiscoveredDevice(
+      id: '192.0.2.5:5555',
+      status: 'offline',
+      model: 'PKH110',
+    );
+    final overview = DeviceOverview.fromJson({
+      'name': 'OPPO Find N5',
+      'model': 'PKH110',
+      'brand': 'OPPO',
+    });
+    tester.view.physicalSize = const Size(1400, 950);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(
+      overrides: [
+        deviceRegistryProvider.overrideWith(_EmptyRegistry.new),
+        runningEmulatorCountsProvider.overrideWithValue(noRunningEmulators),
+        mcpServerProvider.overrideWith(_IdleMcp.new),
+        cachedDeviceOverviewProvider(device.id).overrideWith(
+          (ref) async => overview,
+        ),
+        deviceOverviewProvider(device.id).overrideWith(
+          (ref) => Stream.value(overview),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.read(selectedToolTabProvider.notifier).select(0);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [AppLocalizationsDelegate()],
+          theme: buildAppTheme(Brightness.light),
+          home: const Scaffold(body: PrimaryRail(selectedDevice: device)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('OPPO Find N5'), findsOneWidget);
+    expect(find.text('PKH110'), findsNothing);
+    expect(find.byTooltip('OPPO Find N5 · Wi-Fi (Devices)'), findsOneWidget);
+  });
 
   testWidgets('系统版本位于文件互传下面，控制台紧邻设置上方且不改变路由', (tester) async {
     tester.view.physicalSize = const Size(1400, 950);

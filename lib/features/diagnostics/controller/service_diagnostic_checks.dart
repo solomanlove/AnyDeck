@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/config/build_features.dart';
+import '../../../core/adb/adb_environment_service.dart';
 import '../../../core/airplay/airplay_server_service.dart';
 import '../../../core/airplay/airplay_server_state.dart';
 import '../../../core/diagnostics/service_diagnostic.dart';
@@ -54,6 +55,15 @@ Map<DiagnosticService, DiagnosticCheck> createServiceDiagnosticChecks(Ref ref) {
     DiagnosticService.notifications: sessions.notifications,
     DiagnosticService.deviceSessions: sessions.deviceSessions,
   };
+}
+
+/// 启动引导和全量诊断共享同一份 ADB 探测结果，手动检查始终重新读取。
+Future<ServiceDiagnostic> checkStartupAdb(Ref ref) async {
+  final info = await ref.read(adbEnvironmentProvider.notifier).startupCheck;
+  return diagnosticForPlatformTool(
+    DiagnosticService.adb,
+    ConnectionEnvironmentService.androidEnvironment(info),
+  );
 }
 
 /// 尊重工具环境的显式状态，不将失败、未知或检查中伪装成依赖缺失。
@@ -243,6 +253,7 @@ Future<ServiceDiagnostic> _mcp(Ref ref) async {
   if (!ref.read(mcpServerProvider.exists)) {
     return diagnosticResult(id, ServiceDiagnosticStatus.disabled);
   }
+  await ref.read(mcpServerProvider.notifier).initialized;
   final state = ref.read(mcpServerProvider);
   if (state.lastError != null) {
     return diagnosticResult(

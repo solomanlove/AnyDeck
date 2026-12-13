@@ -134,8 +134,11 @@ class ConnectionEnvironmentService {
       'https://developer.android.com/tools/releases/platform-tools';
 
   /// 检测 Android (ADB) 环境
-  Future<PlatformEnvironmentInfo> checkAndroidEnvironment() async {
-    final adbInfo = await _adbEnvService.checkEnvironment();
+  Future<PlatformEnvironmentInfo> checkAndroidEnvironment() async =>
+      androidEnvironment(await _adbEnvService.checkEnvironment());
+
+  /// 复用启动时已取得的 ADB 结果，保持与手动诊断相同的字段映射。
+  static PlatformEnvironmentInfo androidEnvironment(AdbEnvironmentInfo adbInfo) {
     return PlatformEnvironmentInfo(
       platform: TargetPlatformType.android,
       status: adbInfo.isReady ? PlatformToolStatus.ready : PlatformToolStatus.missing,

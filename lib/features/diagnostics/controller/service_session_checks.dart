@@ -61,6 +61,7 @@ class ServiceSessionChecks {
     if (!Platform.isMacOS) {
       return diagnosticResult(id, ServiceDiagnosticStatus.unsupported);
     }
+    await ref.read(appSettingsProvider.notifier).settingsLoaded;
     final settings = ref.read(appSettingsProvider);
     final service = ref.read(notificationForwardingServiceProvider.exists)
         ? ref.read(notificationForwardingServiceProvider)

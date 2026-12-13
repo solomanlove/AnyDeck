@@ -19,7 +19,13 @@ python3 tool/foldable_screen_helper/test_snapshot.py
 
 ```bash
 adb -s SERIAL push assets/android/foldable-screen-helper.jar /data/local/tmp/anydeck-foldable-screen-helper.jar
-adb -s SERIAL shell CLASSPATH=/data/local/tmp/anydeck-foldable-screen-helper.jar app_process / com.anydeck.helper.FoldableScreenHelper
+adb -s SERIAL features
+
+# shell_v2
+adb -s SERIAL shell -T env CLASSPATH=/data/local/tmp/anydeck-foldable-screen-helper.jar app_process / com.anydeck.helper.FoldableScreenHelper
+
+# 仅 PTY
+adb -s SERIAL shell -tt "stty -echo && trap '' HUP && exec env CLASSPATH=/data/local/tmp/anydeck-foldable-screen-helper.jar app_process / com.anydeck.helper.FoldableScreenHelper"
 ```
 
 stdin、stdout 均为 UTF-8 JSON 行；单行上限 4096 字符。成功启动第一行包含
@@ -54,7 +60,7 @@ stdin、stdout 均为 UTF-8 JSON 行；单行上限 4096 字符。成功启动�
 
 Hidden API 在 Android/OEM 升级后可能变化。宿主先确认完整双向布局与控制权限，
 首次手动请求前通过握手，切换后回读实际主屏。明确不支持时撤销能力并隐藏入口。
-当前仅 Samsung SM-F9710 完成双向真机验证；其他型号不能只凭状态编号判断兼容。
+Samsung SM-F9710 和 OPPO Find N5（ColorOS 16.0.10）已完成双向真机切屏。Find N5 的 PTY 异常断开复测需等远程 ADB 重新上线。
 反射签名参考 [Android 16 DeviceStateManagerGlobal](https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r3/core/java/android/hardware/devicestate/DeviceStateManagerGlobal.java)，
 sticky 行为参考 [OverrideRequestController](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/core/java/com/android/server/devicestate/OverrideRequestController.java)。
 

@@ -37,8 +37,8 @@
 
 不使用厂商白名单，不把状态编号、逻辑 display ID 或面积大小当成通用内外屏规则。
 TENT、HALF、REAR、CONCURRENT 等特殊状态不作为普通切换目标；三屏、缺失布局、
-未知系统输出、权限缺失均隐藏入口。当前解析器识别 `DeviceStateToLayoutMap` 中
-`StablePhysical{id=...}` 格式，其他厂商或新版输出格式需补 fixture 和适配后再开放。
+未知系统输出、权限缺失均隐藏入口。`DeviceStateToLayoutMap` 的 `StablePhysical{id=...}` 直接提供物理 ID。
+ColorOS 的 `{port=..., model=...}` 通过 `DisplayDeviceInfo` 中的同一地址唯一关联到 `local:` 物理 ID。
 Helper 明确报告 Hidden API/权限不支持后，本连接撤销能力并隐藏；临时失败保留已确认的入口供重试。
 
 稳定期间每 3 秒只查询一次小型状态输出；committed state 改变才重新读 display dump。
@@ -52,6 +52,10 @@ Helper 明确报告 Hidden API/权限不支持后，本连接撤销能力并隐�
 设备侧以 `app_process` 运行独立 DEX JAR，调用 Hidden API
 `DeviceStateManagerGlobal.requestState()`；不使用 system_server 的全局 Shell override。
 制品按 SHA-256 命名，避免不同窗口覆盖正在使用的 JAR。
+
+会话启动时用 `adb features` 确认传输类型。声明 `shell_v2` 的连接使用 `adb shell -T`，仅支持 PTY 的连接使用
+`adb shell -tt`，关闭回显并在启动 Helper 前忽略 `SIGHUP`，让设备端处理 EOF 或心跳超时。
+缓存制品以 `sha256sum` 的实际摘要为准，兼容只返回 Shell 文本的旧连接。
 
 ```text
 探测 → 点击 → 确认无外部 override → Helper 握手/设备级锁
@@ -132,6 +136,11 @@ ANYDECK_SKIP_SHARE_CORE=1 flutter build macos --debug --no-pub
 当前 Flutter 3.50 / macOS 27 在 CUA 查询 Dashboard 的 TextField Accessibility 时触发
 `-[AXPlatformNodeCocoa startEditing]: unrecognized selector`，本轮使用独立投屏入口完成验收，
 未将 Dashboard 启动路径判为通过，也未扩大修改 Flutter 引擎。
-其他品牌目前没有真机验收结论，不将运行时字段识别等同于全品牌认证。
 宿主 Flutter 3.50 / Dart 3.14；定向分析无新增 error/warning，全量分析存在仓库原有
 5 条 warning 和 SDK 引入的 API 弃用 info，未进行无关修复或依赖升级。
+
+### OPPO Find N5 真机验证（2026-12-11）
+
+- `PKH110` 的 ColorOS 16.0.10 将 `CLOSED=0` 映射到外屏，将 `OPENED=3` 映射到内屏。ADB 命令和 AnyDeck 服务均完成内屏 → 外屏 → 内屏 → 自动。用 `dumpsys display` 与 `wm size` 回读确认了逻辑屏 0、主屏亮灭和 `2248×2480` ↔ `1140×2616` 的尺寸变化。
+- 在该机型手动调试时可用 `adb -s SERIAL shell cmd device_state state 0` 切外屏，`state 3` 切内屏，`state reset` 恢复自动。状态编号以所连设备的 `print-states` 与布局为准。
+- 在加入 `SIGHUP` 处理前模拟 PTY 客户端强制退出，观测窗结束时仍有本次覆盖请求。随后远程 ADB 离线。本地 PTY 已验证屏蔽 `SIGHUP` 后能进入 EOF 清理。真机状态复查和断连重测需等原设备重新上线，桌面投屏画面和触控待验收。

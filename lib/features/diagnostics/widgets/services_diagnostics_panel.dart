@@ -21,6 +21,10 @@ class ServicesDiagnosticsPanel extends ConsumerWidget {
     final checked = state.checkedCount;
     final total = state.entries.length;
     final partial = checked > 0 && checked < total;
+    // 启动复查期间保留上次快照，避免把历史状态当成本次结果。
+    final showingPrevious =
+        state.checkedAt != null &&
+        state.entries.every((item) => state.isCheckingService(item.service));
     final issues = state.issueCount;
     final issueLabel = l10n
         .t('diagnosticsIssueCount')
@@ -99,7 +103,9 @@ class ServicesDiagnosticsPanel extends ConsumerWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    partial && issues > 0
+                    showingPrevious
+                        ? l10n.t('diagnosticsPreviousResults')
+                        : partial && issues > 0
                         ? issueLabel
                         : l10n.t('diagnosticsReadOnly'),
                     style: TextStyle(
