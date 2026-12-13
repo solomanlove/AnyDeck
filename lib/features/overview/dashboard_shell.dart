@@ -54,6 +54,14 @@ class _WechatStyleShell extends ConsumerWidget {
         ),
       ],
     );
+    final hasDeviceHeader = (selectedDevice == null || selectedTool == -1) &&
+        selectedTool != -2 &&
+        selectedTool != -3 &&
+        selectedTool != -4 &&
+        selectedTool != -5 &&
+        selectedTool != 12 &&
+        selectedTool != 13 &&
+        selectedTool != 14;
     final workspace = DesktopWorkspaceSurface(
       key: const Key('dashboardWorkspaceSurface'),
       child: Column(
@@ -62,15 +70,7 @@ class _WechatStyleShell extends ConsumerWidget {
             child: ConsoleDock(
               child: Column(
                 children: [
-                  if ((selectedDevice == null || selectedTool == -1) &&
-                      selectedTool != -2 &&
-                      selectedTool != -3 &&
-                      selectedTool != -4 &&
-                      selectedTool != -5 &&
-                      selectedTool != 12 &&
-                      selectedTool != 13 &&
-                      selectedTool != 14)
-                    _ContentTitleBar(title: title),
+                  if (hasDeviceHeader) _ContentTitleBar(title: title),
                   Expanded(child: child),
                 ],
               ),
@@ -88,7 +88,8 @@ class _WechatStyleShell extends ConsumerWidget {
     return Consumer(
       builder: (context, ref, _) {
         final visible = ref.watch(sidebarVisibleProvider);
-        final reserveTop = !visible || PrimaryRail.usesNarrowRail(context);
+        final reserveTop = !hasDeviceHeader &&
+            (!visible || PrimaryRail.usesNarrowRail(context));
         const duration = Duration(milliseconds: 200);
         return Stack(
           fit: StackFit.expand,
@@ -118,7 +119,7 @@ class _WechatStyleShell extends ConsumerWidget {
                 Expanded(
                   child: Column(
                     children: [
-                      // 窄栏或隐藏时，窗口按钮与工作区标题分行显示。
+                      // 设备管理标题栏自带拖动区，其他页面单独预留窗口控件空间。
                       AnimatedContainer(
                         duration: duration,
                         curve: Curves.easeInOut,
@@ -135,10 +136,13 @@ class _WechatStyleShell extends ConsumerWidget {
             Positioned(
               left: chrome.toolbarLeadingInset,
               top: 4,
-              child: DashboardSidebarToggleButton(
-                visible: visible,
-                onPressed: () =>
-                    ref.read(sidebarVisibleProvider.notifier).toggle(),
+              child: Material(
+                type: MaterialType.transparency,
+                child: DashboardSidebarToggleButton(
+                  visible: visible,
+                  onPressed: () =>
+                      ref.read(sidebarVisibleProvider.notifier).toggle(),
+                ),
               ),
             ),
           ],
@@ -155,19 +159,51 @@ class _ContentTitleBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final compact = MediaQuery.sizeOf(context).width <= 490;
+    final windowWidth = MediaQuery.sizeOf(context).width;
+    final stackControls = windowWidth <= 490;
+    final chrome = DesktopChromePolicy.current;
+    final labelSize = MediaQuery.textScalerOf(context).scale(13);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 每帧按工作区实际起点避让红绿灯和侧栏按钮，标题只横向移动。
+        final workspaceLeft = windowWidth - constraints.maxWidth;
+        final controlsEnd =
+            chrome.toolbarLeadingInset + DashboardSidebarToggleButton.extent;
+        final leading = chrome.usesMacChrome
+            ? max(28.0, controlsEnd + 16 - workspaceLeft)
+            : 28.0;
+        final padding = stackControls
+            ? const EdgeInsets.fromLTRB(10, 32, 10, 12)
+            : EdgeInsets.only(left: leading, right: 28);
+        // 先折叠刷新文案，空间更小时连接入口也以图标和 Tooltip 提供。
+        final available = constraints.maxWidth - padding.horizontal;
+        final scale = labelSize / 13;
+        return _buildHeader(
+          context,
+          ref,
+          padding: padding,
+          compact: chrome.usesMacChrome ? available < 480 * scale : stackControls,
+          showConnectionLabel: chrome.usesMacChrome
+              ? available >= 320 * scale
+              : !stackControls || labelSize <= 16,
+        );
+      },
+    );
+  }
+
+  Widget _buildHeader(
+    BuildContext context,
+    WidgetRef ref, {
+    required EdgeInsets padding,
+    required bool compact,
+    required bool showConnectionLabel,
+  }) {
     final scheme = Theme.of(context).colorScheme;
-    // 窄窗口放大字体时，连接入口以图标和 Tooltip 提供。
-    final showConnectionLabel =
-        !compact || MediaQuery.textScalerOf(context).scale(13) <= 16;
-    // 复用一级页面标题规范；窄窗口额外避让原生窗口按钮。
     return DashboardHeaderBar(
       key: const Key('deviceManagementHeader'),
       title: context.l10n.t('devices'),
       subtitle: context.l10n.t('deviceWorkspaceSubtitle'),
-      padding: compact
-          ? const EdgeInsets.fromLTRB(10, 32, 10, 12)
-          : const EdgeInsets.symmetric(horizontal: 28),
+      padding: padding,
       actions: [
         // 刷新使用中性细描边，窄窗口保留图标与完整 Tooltip。
         Tooltip(

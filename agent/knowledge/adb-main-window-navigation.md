@@ -9,7 +9,7 @@
 
 ## macOS 主窗口侧栏显隐
 
-- 红绿灯右侧的切换按钮固定在窗口坐标 (80, 4)。隐藏时侧栏和分隔线一起滑出，工作区占满窗口宽度。隐藏或窗口宽度小于 1000 px 时，顶部预留 36 px 拖动区。
+- 红绿灯右侧的切换按钮固定在窗口坐标 (80, 4)。隐藏时侧栏和分隔线一起滑出，工作区占满窗口宽度。设备管理标题与窗口按钮共用标题栏，标题距按钮至少 16 px，宽度不超过 490 px 时改为上下排列。其他页面在侧栏隐藏或窗口宽度小于 1000 px 时预留 36 px 拖动区。
 - `sidebarVisibleProvider` 默认显示，主窗口首帧前读取 `dashboard.sidebarVisible`。点击后串行写入 SharedPreferences。恢复时根据当前窗口宽度选择 76 或 180 px。
 - `dashboard_shell_navigation_test.dart` 验证显隐、设备上下文和偏好恢复，`dashboard_device_responsive_test.dart` 覆盖中英文、明暗主题和动画反向切换。窗口拖动、全屏和原生按钮需在 macOS 实机验收。
 

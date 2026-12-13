@@ -11,6 +11,9 @@ class DashboardSidebarToggleButton extends StatelessWidget {
     required this.onPressed,
   });
 
+  /// 与标题栏共用的按钮点击区域边长。
+  static const double extent = 28;
+
   final bool visible;
   final VoidCallback onPressed;
 
@@ -21,50 +24,57 @@ class DashboardSidebarToggleButton extends StatelessWidget {
       tooltip: context.l10n.t(visible ? 'hideSidebar' : 'showSidebar'),
       onPressed: onPressed,
       style: IconButton.styleFrom(
-        fixedSize: const Size.square(28),
+        fixedSize: const Size.square(extent),
         minimumSize: Size.zero,
         padding: EdgeInsets.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         visualDensity: VisualDensity.standard,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-        hoverColor: color.withValues(alpha: 0.08),
-        highlightColor: color.withValues(alpha: 0.16),
+        hoverColor: color.withValues(alpha: 0.09),
+        highlightColor: color.withValues(alpha: 0.15),
+        splashFactory: NoSplash.splashFactory,
       ),
-      icon: CustomPaint(
-        size: const Size.square(18),
-        painter: _SidebarPainter(color, visible),
+      icon: TweenAnimationBuilder<double>(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeInOut,
+        tween: Tween(end: visible ? 1.0 : 0.0),
+        builder: (context, openness, _) => CustomPaint(
+          size: const Size.square(20),
+          painter: _SidebarPainter(color, openness),
+        ),
       ),
     );
   }
 }
 
 class _SidebarPainter extends CustomPainter {
-  const _SidebarPainter(this.color, this.visible);
+  const _SidebarPainter(this.color, this.openness);
 
   final Color color;
-  final bool visible;
+  final double openness;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final frame = RRect.fromLTRBR(1, 2.5, 17, 15.5, const Radius.circular(2.5));
-    if (visible) {
-      canvas.save();
-      canvas.clipRRect(frame);
-      canvas.drawRect(
-        const Rect.fromLTRB(1, 2.5, 6.5, 15.5),
-        Paint()..color = color.withValues(alpha: 0.24),
-      );
-      canvas.restore();
-    }
+    final frame = RRect.fromLTRBR(1, 3, 19, 17, const Radius.circular(3.25));
+    final divider = 5.5 + 2.5 * openness;
     final stroke = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4;
+      ..strokeWidth = 1.5;
     canvas.drawRRect(frame, stroke);
-    canvas.drawLine(const Offset(6.5, 2.5), const Offset(6.5, 15.5), stroke);
+    canvas.drawLine(Offset(divider, 3), Offset(divider, 17), stroke);
+
+    // 收起时分隔线向左滑动，导航短线同步淡出。
+    stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.15
+      ..color = color.withValues(alpha: openness);
+    for (final top in const [7.0, 10.0, 13.0]) {
+      canvas.drawLine(Offset(3.5, top), Offset(divider - 2.5, top), stroke);
+    }
   }
 
   @override
   bool shouldRepaint(_SidebarPainter oldDelegate) =>
-      color != oldDelegate.color || visible != oldDelegate.visible;
+      color != oldDelegate.color || openness != oldDelegate.openness;
 }

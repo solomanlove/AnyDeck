@@ -143,6 +143,38 @@ void main() {
   }
 
   for (final language in ['zh', 'en']) {
+    testWidgets('macOS $language 窄窗下设备标题避让侧栏开关', (tester) async {
+      const notifications = MethodChannel('any_deck/notifications');
+      messenger.setMockMethodCallHandler(
+        notifications,
+        (call) async => call.method == 'ready' ? [] : null,
+      );
+      addTearDown(() => messenger.setMockMethodCallHandler(notifications, null));
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = const Size(650, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pumpDashboard(tester, language: language);
+      final l10n = AppLocalizations(Locale(language));
+      final hide = find.byTooltip(l10n.t('hideSidebar'));
+      final show = find.byTooltip(l10n.t('showSidebar'));
+      for (final width in [650.0, 491.0, 490.0, 320.0]) {
+        tester.view.physicalSize = Size(width, 1000);
+        await tester.pumpAndSettle();
+        for (final toggle in [hide, show]) {
+          final control = tester.getRect(toggle);
+          final title = tester.getRect(find.byType(DashboardHeaderTitle));
+          expect(control.overlaps(title), isFalse);
+          expect(title.width, greaterThan(0));
+          await tester.tap(toggle);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+      }
+      debugDefaultTargetPlatformOverride = null;
+    });
+
     for (final brightness in Brightness.values) {
       testWidgets('$language ${brightness.name} 设备与设置标题栏切换时对齐一致', (
         tester,
@@ -162,14 +194,32 @@ void main() {
         final show = find.byTooltip(language == 'zh' ? '显示侧边栏' : 'Show Sidebar');
         final header = find.byType(DashboardHeaderBar);
         final initialHeader = tester.getRect(header);
+        final headerTitle = find.byType(DashboardHeaderTitle);
+        final initialTitle = tester.getRect(headerTitle);
         await tester.tap(hide);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
         expect(tester.getTopLeft(show), const Offset(80, 4));
         expect(tester.getRect(header).left, lessThan(initialHeader.left));
+        expect(tester.getRect(headerTitle).top, initialTitle.top);
+        expect(
+          tester.getRect(headerTitle).left,
+          greaterThan(tester.getRect(show).right),
+        );
         await tester.tap(show);
         await tester.pumpAndSettle();
         expect(tester.getRect(header), initialHeader);
+        // 完全隐藏后标题和窗口按钮共用一行，内容不再下移。
+        await tester.tap(hide);
+        await tester.pumpAndSettle();
+        final hiddenTitle = tester.getRect(headerTitle);
+        expect(tester.getRect(header).topLeft, Offset.zero);
+        expect(tester.getRect(header).height, initialHeader.height);
+        expect(hiddenTitle.left - tester.getRect(show).right, 16);
+        expect(hiddenTitle.top, initialTitle.top);
+        await tester.tap(show);
+        await tester.pumpAndSettle();
+        expect(tester.getRect(headerTitle), initialTitle);
         expect(tester.takeException(), isNull);
         // 侧栏保持原应用主题，设备页局部中性主题只作用于右侧。
         expect(
