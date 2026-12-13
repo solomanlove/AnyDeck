@@ -162,6 +162,8 @@ void main() {
         );
         await tester.pump();
         await mouse.moveBy(const Offset(0, 24));
+        // 增加手机标签页分类后，窄窗搜索项高度不同，先让中途拖动更新滚动范围。
+        await tester.pump();
         await mouse.moveTo(bounds.bottomRight - const Offset(1, 1));
         await mouse.up();
         await tester.pumpAndSettle();

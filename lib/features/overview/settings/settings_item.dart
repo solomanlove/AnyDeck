@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 /// 设置分类的稳定标识；与本地化名称及持久化设置键独立。
 enum SettingsCategory {
   general('settingsGeneral', Icons.tune),
+  deviceTabs('deviceTabsTitle', Icons.view_sidebar_outlined),
   mirroring('settingsMirroringRecording', Icons.screen_share_outlined),
   receivers('settingsReceiving', Icons.cast),
   desktopExtensions('settingsDesktopExtensions', Icons.extension_outlined),
@@ -33,6 +34,7 @@ class SettingsItem {
     this.searchLabels = const [],
     this.searchAliases = const {},
     this.standalone = false,
+    this.scrollsInternally = false,
   });
 
   final String id;
@@ -46,6 +48,9 @@ class SettingsItem {
   /// 检索别名到实际动作文案的映射，例如当前按键组合到快捷键行名称。
   final Map<String, String> searchAliases;
   final bool standalone;
+
+  /// 独占一个分类的可滚动控件需要有界高度，例如拖放到边缘时自动滚动的列表。
+  final bool scrollsInternally;
   final Widget child;
 
   /// 忽略大小写与多余空白，多词查询按 AND 匹配。

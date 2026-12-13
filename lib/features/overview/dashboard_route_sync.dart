@@ -54,8 +54,21 @@ extension _DashboardRouteSync on _DashboardScreenState {
 
     ref.read(userClearedDeviceSelectionProvider.notifier).state = false;
     final selected = ref.read(selectedDeviceProvider);
-    if (selected == null || selected.id != matched.toDiscoveredDevice.id) {
-      ref.read(selectedDeviceProvider.notifier).select(matched.toDiscoveredDevice);
+    final device = matched.toDiscoveredDevice;
+    final tabs = ref.read(deviceTabsProvider(deviceTabPlatform(device)));
+    // 在挂载目标页之前校验平台与在线能力。重连后退出临时离线概览。
+    final reconnected =
+        selected != null &&
+        selected.id == device.id &&
+        !selected.isOnline &&
+        device.isOnline;
+    if (!tabs.canOpen(route.tabIndex, online: device.isOnline) ||
+        reconnected && route.tabIndex == 0 && tabs.hidden.contains(0)) {
+      _goToDeviceTool(device.id, tabs.firstAvailable(online: device.isOnline));
+      return;
+    }
+    if (selected == null || selected.id != device.id) {
+      ref.read(selectedDeviceProvider.notifier).select(device);
     }
     if (ref.read(selectedToolTabProvider) != route.tabIndex) {
       ref.read(selectedToolTabProvider.notifier).select(route.tabIndex);
@@ -63,6 +76,25 @@ extension _DashboardRouteSync on _DashboardScreenState {
     if (ref.read(selectedAppPackageProvider) != route.packageName) {
       ref.read(selectedAppPackageProvider.notifier).state = route.packageName;
     }
+  }
+
+  /// 只在当前项被主动隐藏时切换，拖动、显示和编辑其他平台不打断当前页面。
+  void _listenForHiddenDeviceTab(DiscoveredDevice device) {
+    ref.listen(deviceTabsProvider(deviceTabPlatform(device)), (before, after) {
+      final active = ref.read(selectedToolTabProvider);
+      if (!after.hidden.contains(active) ||
+          before == null ||
+          before.hidden.contains(active)) {
+        return;
+      }
+      final target = after.firstAvailable(online: device.isOnline);
+      if (target == active) return;
+      if (widget.route == null) {
+        ref.read(selectedToolTabProvider.notifier).select(target);
+      } else {
+        _goToDeviceTool(device.id, target);
+      }
+    });
   }
 
   void _goToDeviceTool(String deviceId, int tabIndex) {

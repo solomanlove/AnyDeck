@@ -39,6 +39,11 @@ import '../app/window/console/console_window_launcher.dart';
 import 'console/controller/console_dock_controller.dart';
 import 'console/widgets/console_dock.dart';
 import 'overview/controller/dashboard_sidebar_controller.dart';
+import 'overview/controller/device_tabs_controller.dart';
+import 'overview/model/device_tab_layout.dart';
+import 'overview/settings/device_tab_settings.dart';
+import 'overview/widget/device_tab_editor.dart';
+import 'overview/widget/device_tab_menu.dart';
 import 'overview/widget/dashboard_sidebar_toggle_button.dart';
 import 'overview/widget/system_versions_page.dart';
 import '../app/window/model/desktop_chrome_policy.dart';
@@ -489,14 +494,5 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     });
 
     return _buildDashboardContent(context);
-  }
-
-  bool _hasDeviceSnapshotChanged(DiscoveredDevice left, DiscoveredDevice? right) {
-    return right == null ||
-        left.id != right.id ||
-        left.status != right.status ||
-        left.model != right.model ||
-        left.product != right.product ||
-        left.transportId != right.transportId;
   }
 }

@@ -29,6 +29,9 @@ extension _DashboardContent on _DashboardScreenState {
           transportId: selectedDevice.transportId,
           isOnline: selectedDevice.isOnline,
           serial: selectedDevice.id,
+          isIos: selectedDevice.isIos,
+          isHarmony: selectedDevice.isHarmony,
+          iosConnectionTypes: selectedDevice.iosConnectionTypes,
         ),
       );
       effectiveSelectedDevice = matchedDevice.toDiscoveredDevice;
@@ -37,8 +40,10 @@ extension _DashboardContent on _DashboardScreenState {
       if (_hasDeviceSnapshotChanged(selectedDevice, effectiveSelectedDevice)) {
         final syncedDevice = effectiveSelectedDevice;
         WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
           final current = ref.read(selectedDeviceProvider);
           if (current != null &&
+              current.id == selectedDevice.id &&
               _hasDeviceSnapshotChanged(current, syncedDevice)) {
             ref.read(selectedDeviceProvider.notifier).select(syncedDevice);
           }
@@ -47,53 +52,13 @@ extension _DashboardContent on _DashboardScreenState {
     }
 
     if (effectiveSelectedDevice != null) {
+      final device = effectiveSelectedDevice;
+      _listenForHiddenDeviceTab(device);
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
         final current = ref.read(lastActiveDeviceProvider);
-        if (_hasDeviceSnapshotChanged(effectiveSelectedDevice!, current)) {
-          ref.read(lastActiveDeviceProvider.notifier).state =
-              effectiveSelectedDevice;
-        }
-
-        // iOS 仅开放已接入 go-ios 的工具页。
-        if (effectiveSelectedDevice.isIos) {
-          final selectedTool = ref.read(selectedToolTabProvider);
-          const iosTabs = {0, 1, 2, 3, 4, 6, 7, 9, 12, 13, 14};
-          if (selectedTool >= 0 && !iosTabs.contains(selectedTool)) {
-            _goToDeviceTool(effectiveSelectedDevice.id, 0);
-          }
-        } else if (effectiveSelectedDevice.isHarmony) {
-          // 鸿蒙设备支持主页(0)、控制(1)、应用(2)、文件(3)、日志(4)、终端(5)、进程(6)、网页调试(7)、截图(9)、性能(10)、网络(11)、设置(12)、帮助中心(13)、AI MCP(14)
-          final selectedTool = ref.read(selectedToolTabProvider);
-          if (selectedTool >= 0 &&
-              selectedTool != 0 &&
-              selectedTool != 1 &&
-              selectedTool != 2 &&
-              selectedTool != 3 &&
-              selectedTool != 4 &&
-              selectedTool != 5 &&
-              selectedTool != 6 &&
-              selectedTool != 7 &&
-              selectedTool != 9 &&
-              selectedTool != 10 &&
-              selectedTool != 11 &&
-              selectedTool != 12 &&
-              selectedTool != 13 &&
-              selectedTool != 14) {
-            _goToDeviceTool(effectiveSelectedDevice.id, 0);
-          }
-        } else if (!effectiveSelectedDevice.isOnline) {
-          // 当手机离线时，如果当前选择的不是主页(0)、控制(1)、应用(2)、消息(15)、设置(12)、帮助中心(13)或 AI MCP(14) Tab，则自动重定向回主页 Tab
-          final selectedTool = ref.read(selectedToolTabProvider);
-          if (selectedTool >= 0 &&
-              selectedTool != 0 &&
-              selectedTool != 1 &&
-              selectedTool != 2 &&
-              selectedTool != 15 &&
-              selectedTool != 12 &&
-              selectedTool != 13 &&
-              selectedTool != 14) {
-            _goToDeviceTool(effectiveSelectedDevice.id, 0);
-          }
+        if (_hasDeviceSnapshotChanged(device, current)) {
+          ref.read(lastActiveDeviceProvider.notifier).state = device;
         }
       });
     }
@@ -192,4 +157,15 @@ extension _DashboardContent on _DashboardScreenState {
     );
   }
 
+  /// 平台变化也要同步，避免短暂缺失的设备快照套用其他系统的标签布局。
+  bool _hasDeviceSnapshotChanged(DiscoveredDevice left, DiscoveredDevice? right) {
+    return right == null ||
+        left.id != right.id ||
+        left.isIos != right.isIos ||
+        left.isHarmony != right.isHarmony ||
+        left.status != right.status ||
+        left.model != right.model ||
+        left.product != right.product ||
+        left.transportId != right.transportId;
+  }
 }

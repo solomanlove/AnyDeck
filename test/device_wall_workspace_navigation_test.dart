@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:any_deck/core/airplay/airplay_server_state.dart';
 import 'package:any_deck/core/ios/ios_connection_type.dart';
 import 'package:any_deck/features/devices/widgets/device_wall_phone.dart';
+import 'package:any_deck/features/overview/controller/device_tabs_controller.dart';
+import 'package:any_deck/features/overview/model/platform_distribution_type.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,6 +90,38 @@ void main() {
       );
     });
   }
+
+  testWidgets('设备墙和列表使用当前系统排序后的首个可用标签', (tester) async {
+    await withDeviceMenu(tester, (fixture) async {
+      final tabs = fixture.container.read(
+        deviceTabsProvider(PlatformDistributionType.harmony).notifier,
+      );
+      await tabs.reorder(2, 0);
+      await tabs.setVisible(0, false);
+      for (final list in [false, true]) {
+        if (list) {
+          await tester.tap(find.byKey(const Key('deviceView-list')));
+          await tester.pumpAndSettle();
+        }
+        final entry = find.byKey(
+          ValueKey('device-${list ? 'row' : 'wall'}-${deviceMenuHarmony.id}'),
+        );
+        await tester.tap(
+          find.descendant(
+            of: entry,
+            matching: find.text(deviceMenuHarmony.displayName),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          fixture.router.routeInformationProvider.value.uri.path,
+          '/devices/${deviceMenuHarmony.id}/apps',
+        );
+        fixture.router.go('/devices');
+        await tester.pumpAndSettle();
+      }
+    }, devices: [deviceMenuHarmony]);
+  });
 
   for (final device in [deviceMenuTarget, deviceMenuHarmony, wifiIos]) {
     testWidgets('点击 ${device.id} 的预览或名称进入工作区', (tester) async {

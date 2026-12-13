@@ -55,42 +55,6 @@ class PrimaryRail extends ConsumerWidget {
     final selectedTool = ref.watch(selectedToolTabProvider);
     final registeredDevices = ref.watch(deviceRegistryProvider);
 
-    // 判断当前 Tab 是否可用；三个全局管理页始终可用
-    bool isToolEnabled(int tabIndex) {
-      if (tabIndex == -1 || tabIndex == -2 || tabIndex == -3 || tabIndex == -4 || tabIndex == -5) {
-        return true;
-      }
-      if (selectedDevice == null) {
-        return false;
-      }
-      if (selectedDevice!.isIos) {
-        if (!selectedDevice!.isOnline) return tabIndex == 0;
-        return const {0, 1, 2, 3, 4, 6, 7, 9}.contains(tabIndex);
-      }
-      // 鸿蒙 NEXT（纯血鸿蒙）支持：
-      // 主页(0)、控制(1)、应用(2)、进程(6)、文件(3)、日志(4)、终端(5)、网页调试(7)、截图(9)、网络(11，HTTP 代理面板对鸿蒙隐藏)
-      if (selectedDevice!.isHarmony) {
-        if (!selectedDevice!.isOnline) {
-          return tabIndex == 0;
-        }
-        return tabIndex == 0 ||
-            tabIndex == 1 ||
-            tabIndex == 2 ||
-            tabIndex == 3 ||
-            tabIndex == 4 ||
-            tabIndex == 5 ||
-            tabIndex == 6 ||
-            tabIndex == 7 ||
-            tabIndex == 9 ||
-            tabIndex == 10 ||
-            tabIndex == 11;
-      }
-      if (selectedDevice!.isOnline) {
-        return true;
-      }
-      return tabIndex == 0 || tabIndex == 1 || tabIndex == 2 || tabIndex == 15;
-    }
-
     // 响应式判断：窗口宽度小于1000为窄屏，仅显示Icon；大于等于1000为宽屏，显示Icon+文字
     final bool isNarrow = usesNarrowRail(context);
     final double railWidth = isNarrow ? 76.0 : 180.0;
@@ -101,12 +65,15 @@ class PrimaryRail extends ConsumerWidget {
         selectedTool != -3 &&
         selectedTool != -4 &&
         selectedTool != -5;
-    final isIos = hasSelectedDevice && selectedDevice!.isIos;
-    final isHarmony = hasSelectedDevice && selectedDevice!.isHarmony;
+    final layout = hasSelectedDevice
+        ? ref.watch(deviceTabsProvider(deviceTabPlatform(selectedDevice!)))
+        : null;
+    bool isToolEnabled(int id) =>
+        layout == null || layout.canOpen(id, online: selectedDevice!.isOnline);
 
     final List<_RailToolItem> tools;
-    if (!hasSelectedDevice) {
-      // 1. 设备管理模式（默认未选择手机）：显示设备管理与模拟器同级 Tab，收起设备专属工具
+    if (layout == null) {
+      // 未选择手机时保留固定的全局导航。
       tools = [
         _RailToolItem(
           tabIndex: -1,
@@ -135,173 +102,12 @@ class PrimaryRail extends ConsumerWidget {
           label: context.l10n.t('systemVersions'),
         ),
       ];
-    } else if (isIos) {
-      // 2. iOS 设备专属 Tab 列表
-      tools = [
-        _RailToolItem(
-          tabIndex: 0,
-          icon: AppNavigationIcons.overview,
-          label: context.l10n.t('overview'),
-        ),
-        _RailToolItem(
-          tabIndex: 1,
-          icon: AppNavigationIcons.control,
-          label: context.l10n.t('control'),
-        ),
-        _RailToolItem(
-          tabIndex: 2,
-          icon: AppNavigationIcons.apps,
-          label: context.l10n.t('apps'),
-        ),
-        _RailToolItem(
-          tabIndex: 6,
-          icon: AppNavigationIcons.processes,
-          label: context.l10n.t('processes'),
-        ),
-        _RailToolItem(
-          tabIndex: 3,
-          icon: AppNavigationIcons.files,
-          label: context.l10n.t('files'),
-        ),
-        _RailToolItem(
-          tabIndex: 4,
-          icon: AppNavigationIcons.logs,
-          label: context.l10n.t('logcat'),
-        ),
-        _RailToolItem(
-          tabIndex: 7,
-          icon: AppNavigationIcons.web,
-          label: context.l10n.t('webpages'),
-        ),
-        _RailToolItem(
-          tabIndex: 9,
-          icon: AppNavigationIcons.capture,
-          label: context.l10n.t('screenshot'),
-        ),
-      ];
-    } else if (isHarmony) {
-      // 3. 鸿蒙设备专属 Tab 列表（支持主页、控制、应用、进程、文件、日志、截图录屏、网页调试、终端调试、网络端口转发）
-      tools = [
-        _RailToolItem(
-          tabIndex: 0,
-          icon: AppNavigationIcons.overview,
-          label: context.l10n.t('overview'),
-        ),
-        _RailToolItem(
-          tabIndex: 1,
-          icon: AppNavigationIcons.control,
-          label: context.l10n.t('control'),
-        ),
-        _RailToolItem(
-          tabIndex: 2,
-          icon: AppNavigationIcons.apps,
-          label: context.l10n.t('apps'),
-        ),
-        _RailToolItem(
-          tabIndex: 6,
-          icon: AppNavigationIcons.processes,
-          label: context.l10n.t('processes'),
-        ),
-        _RailToolItem(
-          tabIndex: 3,
-          icon: AppNavigationIcons.files,
-          label: context.l10n.t('files'),
-        ),
-        _RailToolItem(
-          tabIndex: 4,
-          icon: AppNavigationIcons.logs,
-          label: context.l10n.t('logcat'),
-        ),
-        _RailToolItem(
-          tabIndex: 9,
-          icon: AppNavigationIcons.capture,
-          label: context.l10n.t('screenshotRecord'),
-        ),
-        _RailToolItem(
-          tabIndex: 7,
-          icon: AppNavigationIcons.web,
-          label: context.l10n.t('webpages'),
-        ),
-        _RailToolItem(
-          tabIndex: 5,
-          icon: AppNavigationIcons.terminal,
-          label: context.l10n.t('terminal'),
-        ),
-        _RailToolItem(
-          tabIndex: 10,
-          icon: AppNavigationIcons.performance,
-          label: context.l10n.t('performance'),
-        ),
-        _RailToolItem(
-          tabIndex: 11,
-          icon: AppNavigationIcons.network,
-          label: context.l10n.t('network'),
-        ),
-      ];
     } else {
-      // 4. 安卓设备专属 Tab 列表（全部工具）
-      tools = [
-        _RailToolItem(
-          tabIndex: 0,
-          icon: AppNavigationIcons.overview,
-          label: context.l10n.t('overview'),
-        ),
-        _RailToolItem(
-          tabIndex: 1,
-          icon: AppNavigationIcons.control,
-          label: context.l10n.t('control'),
-        ),
-        _RailToolItem(
-          tabIndex: 2,
-          icon: AppNavigationIcons.apps,
-          label: context.l10n.t('apps'),
-        ),
-        _RailToolItem(
-          tabIndex: 6,
-          icon: AppNavigationIcons.processes,
-          label: context.l10n.t('processes'),
-        ),
-        _RailToolItem(
-          tabIndex: 3,
-          icon: AppNavigationIcons.files,
-          label: context.l10n.t('files'),
-        ),
-        _RailToolItem(
-          tabIndex: 4,
-          icon: AppNavigationIcons.logs,
-          label: context.l10n.t('logcat'),
-        ),
-        _RailToolItem(
-          tabIndex: 9,
-          icon: AppNavigationIcons.capture,
-          label: context.l10n.t('screenshotRecord'),
-        ),
-        _RailToolItem(
-          tabIndex: 7,
-          icon: AppNavigationIcons.web,
-          label: context.l10n.t('webpages'),
-        ),
-        _RailToolItem(
-          tabIndex: 5,
-          icon: AppNavigationIcons.terminal,
-          label: context.l10n.t('terminal'),
-        ),
-        _RailToolItem(
-          tabIndex: 10,
-          icon: AppNavigationIcons.performance,
-          label: context.l10n.t('performance'),
-        ),
-        _RailToolItem(
-          tabIndex: 11,
-          icon: AppNavigationIcons.network,
-          label: context.l10n.t('network'),
-        ),
-        _RailToolItem(
-          tabIndex: 15,
-          icon: CupertinoIcons.chat_bubble_2,
-          label: context.l10n.t('messages'),
-        ),
-      ];
+      // 只对已显示项计算高度和溢出菜单，始终使用稳定编号进行导航。
+      tools = layout.visible.map((id) {
+        final info = deviceTabInfo(context, layout.platform, id);
+        return _RailToolItem(tabIndex: id, icon: info.icon, label: info.label);
+      }).toList();
     }
 
     void handleTap(int tabIndex) {
@@ -368,7 +174,12 @@ class PrimaryRail extends ConsumerWidget {
                 hasOverflow: true,
               );
             }
+            // 最矮窗口也保留一个直接入口，底部操作仍可滚动访问。
+            if (layout != null && visibleToolCount == 0) visibleToolCount = 1;
             final visibleTools = tools.take(visibleToolCount).toList();
+            final globalTools = layout == null
+                ? visibleTools
+                : const <_RailToolItem>[];
             final overflowTools = tools.skip(visibleToolCount).toList();
             final hasOverflowTools = overflowTools.isNotEmpty;
 
@@ -376,8 +187,9 @@ class PrimaryRail extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 DragToMoveArea(child: SizedBox(height: _topSpacing)),
-                if (hasSelectedDevice)
+                if (layout != null)
                   _RailBackToDevices(
+                    onManage: () => showDeviceTabDialog(context, layout.platform),
                     isNarrow: renderNarrow,
                     onPressed: () => handleTap(-1),
                   ),
@@ -409,7 +221,18 @@ class PrimaryRail extends ConsumerWidget {
                     ),
                   ),
                 ),
-                for (final tool in visibleTools)
+                if (layout != null && visibleTools.isNotEmpty)
+                  _deviceTools(
+                    context,
+                    ref,
+                    layout,
+                    visibleTools,
+                    renderNarrow,
+                    selectedTool,
+                    isToolEnabled,
+                    handleTap,
+                  ),
+                for (final tool in globalTools)
                   if (tool.tabIndex == -2)
                     _EmulatorRailButton(
                       icon: tool.icon,
@@ -461,9 +284,7 @@ class PrimaryRail extends ConsumerWidget {
                       selected: selectedTool == tool.tabIndex,
                       tooltip: tool.label,
                       isNarrow: renderNarrow,
-                      onPressed: isToolEnabled(tool.tabIndex)
-                          ? () => handleTap(tool.tabIndex)
-                          : null,
+                      onPressed: () => handleTap(tool.tabIndex),
                     ),
                 if (hasOverflowTools)
                   _RailMoreButton(
@@ -480,6 +301,7 @@ class PrimaryRail extends ConsumerWidget {
                     alignment: Alignment.bottomCenter,
                     child: SingleChildScrollView(
                       primary: false,
+                      reverse: hasSelectedDevice,
                       child: _DashboardRailFooter(isNarrow: renderNarrow),
                     ),
                   ),
@@ -492,5 +314,62 @@ class PrimaryRail extends ConsumerWidget {
       ),
   ),
 );
+  }
+
+  /// 拖动只作用于可见的设备工具，返回、设备身份和固定底栏不参与排序。
+  Widget _deviceTools(
+    BuildContext context,
+    WidgetRef ref,
+    DeviceTabLayout layout,
+    List<_RailToolItem> tools,
+    bool isNarrow,
+    int selectedTool,
+    bool Function(int) isEnabled,
+    ValueChanged<int> onSelected,
+  ) {
+    return ReorderableListView.builder(
+      key: ValueKey('rail-tabs-${layout.platform.id}'),
+      primary: false,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      buildDefaultDragHandles: false,
+      proxyDecorator: deviceTabDragProxy,
+      itemCount: tools.length,
+      onReorderItem: (from, to) {
+        final controller = ref.read(
+          deviceTabsProvider(layout.platform).notifier,
+        );
+        saveDeviceTabs(
+          context,
+          controller.reorder(from, to, visibleOnly: true),
+        );
+      },
+      itemBuilder: (_, index) {
+        final tool = tools[index];
+        final id = tool.tabIndex;
+        return ReorderableDragStartListener(
+          key: ValueKey('rail-tab-$id'),
+          index: index,
+          enabled: tools.length > 1,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onSecondaryTapUp: (details) => showDeviceTabMenu(
+              context,
+              ref,
+              layout,
+              id,
+              details.globalPosition,
+            ),
+            child: _RailButton(
+              icon: tool.icon,
+              selected: selectedTool == id,
+              tooltip: tool.label,
+              isNarrow: isNarrow,
+              onPressed: isEnabled(id) ? () => onSelected(id) : null,
+            ),
+          ),
+        );
+      },
+    );
   }
 }

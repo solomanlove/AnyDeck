@@ -242,6 +242,20 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
       );
       (sections[item.section] ??= []).add(child);
     }
+    // 由拖动列表自身接收滚轮和边缘滚动，避免与外层滚动视图争抢手势。
+    if (items.length == 1 && items.single.scrollsInternally) {
+      return Padding(
+        key: ValueKey('settings-content-${_category.name}'),
+        padding: padding.copyWith(bottom: padding.top),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 860),
+            child: sections.values.single.single,
+          ),
+        ),
+      );
+    }
     final cards = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 24,

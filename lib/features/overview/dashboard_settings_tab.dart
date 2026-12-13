@@ -12,6 +12,7 @@ class _SettingsTab extends ConsumerWidget {
       newVersion: ref.watch(availableUpdateVersionProvider),
       items: [
         ..._catalogItems(context, ref),
+        deviceTabSettingsItem(context),
         ..._mediaItems(context, ref),
         if (Platform.isMacOS) desktopExtensionSettingsItem(context),
         ...buildToolPathSettingsItems(context),

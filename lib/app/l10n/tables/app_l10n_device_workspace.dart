@@ -1,5 +1,18 @@
 /// 设备工作区的视图、批量管理及本机网络文案。
 const deviceWorkspaceZh = {
+  // 手机管理侧栏与设置页共用。
+  'deviceTabsTitle': '手机标签页',
+  'deviceTabsManage': '管理手机标签页',
+  'deviceTabsLayout': '顺序与显示',
+  'deviceTabsHint': '拖动调整顺序，至少保留一个标签页。各平台单独保存。',
+  'deviceTabsKeywords': '手机管理 设备工具 侧边栏 导航 排序 隐藏 显示 安卓 鸿蒙 Tab',
+  'deviceTabsVisible': '已显示 {count} / {total}',
+  'deviceTabsShowAll': '全部显示',
+  'deviceTabsReset': '恢复默认',
+  'deviceTabsDrag': '拖动排序',
+  'deviceTabsHide': '隐藏此标签页',
+  'deviceTabsLast': '至少保留一个标签页',
+  'deviceTabsSaveFailed': '未能保存标签页布局，本次更改仅在当前会话生效。',
   'deviceWorkspaceStartEmulator': '启动',
   'deviceWorkspacePair': '无线配对',
   'deviceWorkspaceConnectIp': '通过 IP 连接',
@@ -72,6 +85,21 @@ const deviceWorkspaceZh = {
 };
 
 const deviceWorkspaceEn = {
+  'deviceTabsTitle': 'Device tabs',
+  'deviceTabsManage': 'Manage device tabs',
+  'deviceTabsLayout': 'Order and visibility',
+  'deviceTabsHint':
+      'Drag to reorder. Keep at least one tab visible. Each platform saves its own layout.',
+  'deviceTabsKeywords':
+      'phone management tools sidebar navigation sort hide show customize',
+  'deviceTabsVisible': '{count} of {total} visible',
+  'deviceTabsShowAll': 'Show all',
+  'deviceTabsReset': 'Restore defaults',
+  'deviceTabsDrag': 'Drag to reorder',
+  'deviceTabsHide': 'Hide this tab',
+  'deviceTabsLast': 'Keep at least one tab visible',
+  'deviceTabsSaveFailed':
+      'Could not save the tab layout. Changes apply to this session only.',
   'deviceWorkspaceStartEmulator': 'Start',
   'deviceWorkspacePair': 'Wireless pairing',
   'deviceWorkspaceConnectIp': 'Connect by IP',

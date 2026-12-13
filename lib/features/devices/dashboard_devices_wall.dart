@@ -213,9 +213,17 @@ extension _DeviceWallPanel on _DeviceListPanelState {
       );
       return;
     }
+    // 列表和设备墙均从用户排序后的第一个可用标签进入。
+    final platform = deviceTabPlatform(device.toDiscoveredDevice);
+    final first = ref
+        .read(deviceTabsProvider(platform))
+        .firstAvailable(online: device.isOnline);
     context.goNamed(
       AppRouteNames.deviceTool,
-      pathParameters: {'deviceId': device.id, 'tool': 'overview'},
+      pathParameters: {
+        'deviceId': device.id,
+        'tool': toolSlugForTabIndex(first),
+      },
     );
   }
 

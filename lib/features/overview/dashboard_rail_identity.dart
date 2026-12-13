@@ -1,11 +1,16 @@
 part of '../dashboard_screen.dart';
 
-/// 设备工作区的固定返回入口，窄侧栏使用带目的地提示的箭头。
+/// 返回与标签管理共用顶部固定行，窄侧栏仅保留图标和提示。
 class _RailBackToDevices extends StatelessWidget {
-  const _RailBackToDevices({required this.isNarrow, required this.onPressed});
+  const _RailBackToDevices({
+    required this.isNarrow,
+    required this.onPressed,
+    required this.onManage,
+  });
 
   final bool isNarrow;
   final VoidCallback onPressed;
+  final VoidCallback onManage;
 
   static const double _buttonHeight = 36;
   static const double _bottomGap = 8;
@@ -16,40 +21,67 @@ class _RailBackToDevices extends StatelessWidget {
     final theme = Theme.of(context);
     final label = context.l10n.t('backToDevices');
     const arrow = Icon(Icons.arrow_back, size: 18);
+    const shape = RoundedRectangleBorder(
+      borderRadius: AppThemeSizes.radiusMedium,
+    );
+    final inset = isNarrow ? 4.0 : 12.0;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, _bottomGap),
-      child: Tooltip(
-        message: label,
-        excludeFromSemantics: !isNarrow,
-        child: SizedBox(
-          height: _buttonHeight,
-          child: OutlinedButton(
-            onPressed: onPressed,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: theme.navigationForeground,
-              backgroundColor: theme.colorScheme.surface,
-              side: BorderSide(color: theme.colorScheme.outlineVariant),
-              padding: EdgeInsets.symmetric(horizontal: isNarrow ? 0 : 8),
-              shape: const RoundedRectangleBorder(
-                borderRadius: AppThemeSizes.radiusMedium,
+      padding: EdgeInsets.fromLTRB(inset, 0, inset, _bottomGap),
+      child: SizedBox(
+        height: _buttonHeight,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Tooltip(
+                message: label,
+                excludeFromSemantics: !isNarrow,
+                child: OutlinedButton(
+                  onPressed: onPressed,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: theme.navigationForeground,
+                    backgroundColor: theme.colorScheme.surface,
+                    side: BorderSide(color: theme.colorScheme.outlineVariant),
+                    padding: EdgeInsets.symmetric(horizontal: isNarrow ? 0 : 4),
+                    shape: shape,
+                  ),
+                  child: isNarrow
+                      ? arrow
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            arrow,
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  label,
+                                  maxLines: 1,
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
               ),
             ),
-            child: isNarrow
-                ? arrow
-                : Row(
-                    children: [
-                      arrow,
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
+            const SizedBox(width: 4),
+            SizedBox(
+              width: isNarrow ? 32 : _buttonHeight,
+              child: IconButton(
+                tooltip: context.l10n.t('deviceTabsManage'),
+                onPressed: onManage,
+                icon: const Icon(Icons.tune_rounded, size: 19),
+                style: IconButton.styleFrom(
+                  shape: shape,
+                  padding: EdgeInsets.zero,
+                  foregroundColor: theme.navigationForeground,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

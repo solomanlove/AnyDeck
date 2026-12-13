@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/gestures.dart';
+import 'package:any_deck/app/router/app_router.dart';
+import 'package:any_deck/features/overview/controller/device_tabs_controller.dart';
+import 'package:any_deck/features/overview/model/platform_distribution_type.dart';
 import 'package:any_deck/app/theme/app_navigation_icons.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/app/l10n/app_localizations.dart';
@@ -23,6 +27,7 @@ import 'fake_adb_service.dart';
 import 'package:any_deck/core/ios/ios_device_service.dart';
 import 'package:any_deck/core/ios/ios_mirror_service.dart';
 
+part 'device_tab_navigation_cases.dart';
 part 'support/shell_smoke_fixture.dart';
 
 /// 桌面外壳基础冒烟测试，测试中会 mock adb 设备轮询。
@@ -62,6 +67,8 @@ void main() {
     expect(find.text('设备管理'), findsWidgets);
     expect(find.text('选择设备'), findsNothing);
   });
+
+  _deviceTabNavigationCases();
 
   testWidgets('rail shows all tools when height is enough', (
     WidgetTester tester,
