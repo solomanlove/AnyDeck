@@ -71,9 +71,20 @@ struct AirPlayVideoPlayerSmoke {
       return []
     }
     precondition(playbackButtons(other).isEmpty)
+    precondition(other.titleVisibility == .visible)
     precondition(other.titlebarAccessoryViewControllers.contains { ($0.view as? NSButton)?.target is DlnaTitlebarPinControl })
     let buttons = playbackButtons(window)
     precondition(buttons.count == 3)
+    // 实际播放中缩窄窗口和更新名称，确保按钮始终保留点击空间，系统仍能读到完整名称。
+    let originalTitle = window.title
+    let originalSize = window.contentView!.frame.size
+    let left = window.titlebarAccessoryViewControllers.first { $0.layoutAttribute == .left }!.view
+    let title = left.subviews.compactMap { $0 as? NSTextField }.first!
+    window.setContentSize(NSSize(width: 303, height: 180))
+    messenger.call(channel, "setTitle", "AnyDeck-MacBook-DLNA")
+    precondition(window.title == "AnyDeck-MacBook-DLNA" && title.stringValue == window.title)
+    precondition(title.frame.width < title.cell!.cellSize.width && !title.isHidden)
+    precondition(title.convert(title.bounds, to: nil).maxX + 6 <= buttons[0].convert(buttons[0].bounds, to: nil).minX)
     // 在实际 AVPlayerLayer 上方检查悬停提示，图标点击后直接更新操作文案。
     func hover(_ index: Int, _ inside: Bool) {
       let event = NSEvent.enterExitEvent(
@@ -130,6 +141,10 @@ struct AirPlayVideoPlayerSmoke {
     precondition(messenger.playbackActions.allSatisfy {
       $0["generation"] as? Int == 1 && $0["fallback"] as? Bool == false
     })
+    window.setContentSize(originalSize)
+    precondition(title.frame.width >= title.cell!.cellSize.width)
+    messenger.call(channel, "setTitle", originalTitle)
+    precondition(title.stringValue == originalTitle)
 
     // 复用子窗口的图钉安装入口，切至 libmpv 后旧窗口不能继续控制新播放器。
     let fallback = NSWindow(contentRect: window.frame, styleMask: [.titled], backing: .buffered, defer: false)

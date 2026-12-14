@@ -9,6 +9,40 @@ private final class TestPlayerWindow: NSWindow {
 /// 验证 libmpv 标题栏布局、复用、双语提示、控制和图钉回调。
 @main
 struct DlnaTitlebarPinTest {
+  /// 复现窄屏下标题与播放按钮相交，检查缩放、运行时改名和极窄窗口。
+  static func checkTitle(_ window: NSWindow, controls: NSView) {
+    let titleView = window.titlebarAccessoryViewControllers.first { $0.layoutAttribute == .left }!.view
+    let label = titleView.subviews.compactMap { $0 as? NSTextField }.first!
+    let zoom = window.standardWindowButton(.zoomButton)!
+    let name = window.title
+    precondition(window.titleVisibility == .hidden && label.lineBreakMode == .byTruncatingTail)
+    precondition(label.maximumNumberOfLines == 1 && label.cell?.usesSingleLineMode == true)
+
+    func check(_ width: CGFloat, truncated: Bool) {
+      window.setContentSize(NSSize(width: width, height: 180))
+      let frame = label.convert(label.bounds, to: nil)
+      let icons = controls.convert(controls.bounds, to: nil)
+      precondition(!label.isHidden && label.stringValue == window.title)
+      precondition(frame.minX >= zoom.convert(zoom.bounds, to: nil).maxX)
+      precondition(frame.maxX + 6 <= icons.minX && icons.width == 84)
+      precondition((frame.width < label.cell!.cellSize.width) == truncated)
+      precondition(titleView.hitTest(titleView.frame.origin) == nil)
+    }
+    check(303, truncated: true)
+    check(240, truncated: true)
+    check(600, truncated: false)
+    precondition(window.title == name)
+    window.title = "客厅"
+    check(303, truncated: false)
+    window.title = "欢迎使用 AnyDeck-很长的电脑名-123456789-DLNA"
+    check(303, truncated: true)
+    window.setContentSize(NSSize(width: 166, height: 180))
+    precondition(label.isHidden)
+    window.title = name
+    check(600, truncated: false)
+    check(303, truncated: true)
+  }
+
   static func main() {
     _ = NSApplication.shared
     let catalog = URL(fileURLWithPath: CommandLine.arguments[1])
@@ -19,17 +53,20 @@ struct DlnaTitlebarPinTest {
       precondition(image.representations.first is NSPDFImageRep)
       precondition(image.setName(name))
     }
-    let window = TestPlayerWindow(contentRect: NSRect(x: 0, y: 0, width: 320, height: 180),
-                          styleMask: [.titled], backing: .buffered, defer: false)
+    let window = TestPlayerWindow(contentRect: NSRect(x: 0, y: 0, width: 303, height: 180),
+                                  styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                                  backing: .buffered, defer: false)
+    window.title = "AnyDeck-MacBook-DLNA"
     var taps = 0
     let control = DlnaTitlebarPinControl.install(on: window) { taps += 1 }
-    let bar = window.titlebarAccessoryViewControllers.last!.view
+    let bar = window.titlebarAccessoryViewControllers.first { $0.layoutAttribute == .right }!.view
     let buttons = bar.subviews.compactMap { $0 as? NSButton }
     precondition(buttons.count == 3 && buttons.map { $0.frame.minX } == [0, 28, 56])
     let button = buttons[2]
     precondition(!buttons[0].isEnabled && !buttons[1].isEnabled)
     precondition(DlnaTitlebarPinControl.install(on: window) { taps += 1 } === control)
-    precondition(window.titlebarAccessoryViewControllers.count == 1)
+    precondition(window.titlebarAccessoryViewControllers.count == 2)
+    checkTitle(window, controls: bar)
     for pinned in [false, true, false] {
       control.update(pinned: pinned, pinLabel: "置顶窗口", unpinLabel: "取消置顶")
       precondition(button.image === NSImage(named: pinned ? "DlnaPinFilled" : "DlnaPin"))
@@ -122,6 +159,6 @@ struct DlnaTitlebarPinTest {
     window.close()
     checkHint(nil)
     precondition(playback.onAction == nil)
-    print("PASS: DLNA titlebar buttons, hover hints, pin, labels, reuse and cleanup")
+    print("PASS: DLNA title truncation, resize, rename, buttons, hover hints, pin, reuse and cleanup")
   }
 }
