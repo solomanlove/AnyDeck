@@ -6,18 +6,24 @@ import 'dart:isolate';
 import 'package:crypto/crypto.dart';
 
 import 'anydeck_release.dart';
+import 'update_http_client.dart';
 
 /// 传输中断后已落盘且可复用的字节数。
 class UpdateDownloadInterrupted implements Exception {
-  const UpdateDownloadInterrupted(this.savedBytes);
+  const UpdateDownloadInterrupted(this.savedBytes, {this.timedOut = false});
   final int savedBytes;
+  final bool timedOut;
 }
 
 /// 将续传检查点保存在应用私有目录。文件长度就是已提交的字节偏移，
 /// URL、大小或发布摘要改变时使用新的目录，避免拼接不同版本或架构。
 class UpdateDownloadStore {
-  const UpdateDownloadStore(this.root);
+  const UpdateDownloadStore(
+    this.root, {
+    this.responseTimeout = const Duration(seconds: 30),
+  });
   final Directory root;
+  final Duration responseTimeout;
   static final _active = <String>{};
 
   Directory _directory(UpdateArchive asset) {
@@ -109,18 +115,24 @@ class UpdateDownloadStore {
       if (percent != next) progress(percent = next);
     }
 
-    report(offset);
+    // 新下载在首批字节落盘前保持连接状态，续传则立即恢复已保存的进度。
+    if (offset > 0) report(offset);
     try {
+      // 同一轮的分段请求共用代理快照，已下完整的缓存不需要启动探测。
+      late final proxy = loadUpdateProxy(asset.uri);
       while (offset < asset.size) {
         // Range 被拒绝或区间不匹配时，下一轮请求整包。响应有效后才覆盖旧数据。
-        offset = await _receive(asset, part, offset, report) ?? 0;
+        offset = await _receive(asset, part, offset, report, await proxy) ?? 0;
       }
     } catch (error) {
       if (error is SocketException ||
           error is HttpException ||
           error is TlsException ||
           error is TimeoutException) {
-        throw UpdateDownloadInterrupted(await part.length());
+        throw UpdateDownloadInterrupted(
+          await part.length(),
+          timedOut: isUpdateTimeout(error),
+        );
       }
       rethrow;
     }
@@ -137,8 +149,10 @@ class UpdateDownloadStore {
     File part,
     int offset,
     void Function(int) report,
+    String Function(Uri) proxy,
   ) async {
     final client = HttpClient()
+      ..findProxy = proxy
       ..connectionTimeout = const Duration(seconds: 15)
       ..autoUncompress = false;
     try {
@@ -149,9 +163,7 @@ class UpdateDownloadStore {
       if (offset > 0) {
         request.headers.set(HttpHeaders.rangeHeader, 'bytes=$offset-');
       }
-      final response = await request.close().timeout(
-        const Duration(seconds: 90),
-      );
+      final response = await request.close().timeout(responseTimeout);
       var start = offset;
       var end = asset.size;
       if (response.statusCode == HttpStatus.partialContent) {
@@ -192,10 +204,10 @@ class UpdateDownloadStore {
       );
       try {
         var received = start;
-        report(received);
         await for (final chunk in response.timeout(
           const Duration(seconds: 45),
         )) {
+          if (chunk.isEmpty) continue;
           if (received + chunk.length > end) {
             throw const FormatException('Update response exceeds range');
           }

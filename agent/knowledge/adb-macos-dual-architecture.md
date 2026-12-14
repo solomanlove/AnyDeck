@@ -66,4 +66,18 @@ v1.0.1 已公开发布，含 arm64/x86_64 的 DMG 与 ZIP、共用安装说明�
 - 续传按半包的实际字节数发送 HTTP Range。收到匹配的 206 后追加，服务器返回 200 时从头覆盖，416 或错误区间时重新请求整包。完整文件在后台 Isolate 校验官方 Release 的 SHA-256 后才进入待重启状态，跨启动复用完整包也会重新校验。
 - 用户点击「重启并更新」后，当前 App 内签名的 `Contents/Helpers/anydeck-updater` 在安装目录旁建立同卷私有目录，复核摘要，解包并检查 Bundle ID、发布版本、Mach-O 架构和嵌套签名。无法写入安装目录或验证失败时，主进程继续运行。
 - Helper 回报就绪后主窗口走正常退出流程。Helper 确认父进程退出，再用 `renamex_np(RENAME_SWAP)` 原子替换并按原路径启动。Launch Services 拒绝启动时交换回旧包并重新打开。此回滚覆盖启动请求失败，应用启动后的业务崩溃由崩溃诊断处理。
-- 回归命令为 `script/flutter.sh test test/anydeck_update_test.dart test/anydeck_update_download_test.dart test/home_update_prompt_test.dart` 和 `python3 -m unittest discover -s test/script -p test_macos_updater.py`。后者在独立临时目录打包、签名并启动测试 App，验证真实替换和失败恢复。
+- 原生安装流程使用 `python3 -m unittest discover -s test/script -p test_macos_updater.py` 在独立临时目录打包、签名并启动测试 App，验证真实替换和失败恢复。
+
+### 更新代理与连接超时
+
+浏览器手动下载 DMG，应用内通过 GitHub API 查询版本，再从 GitHub 及重定向域名下载 ZIP。API 查询成功不能证明附件域名可达。旧版 Dart 客户端只读取进程代理环境变量，从访达启动时可能直连超时，导致 `update.part` 一直为空。
+
+- [更新网络配置](../../lib/core/update/update_http_client.dart)仅用于版本检查和 ZIP。优先保留 `https_proxy`、`HTTPS_PROXY` 及 `no_proxy`、`NO_PROXY` 规则。未指定 HTTPS 代理时，macOS 通过 `runBoundedProcess` 异步执行 `/usr/sbin/scutil --proxy`，探测超时设置为 2 秒。读取顶层启用的 HTTPS 代理，按每次请求的实际主机名判断域名例外和简单主机名。未启用、配置无效或探测失败时沿用 Dart 默认路径。未解析 PAC、SOCKS 和网卡专属代理。
+- [下载存储](../../lib/core/update/update_download_store.dart)在同一轮 Range 请求中复用代理设置，重试时重新读取。连接超时 15 秒，等待响应头上限 30 秒，传输中连续 45 秒没有数据会中断。继续下载时使用实际文件长度，仍须通过 SHA-256 校验。
+- [共享更新弹窗](../../lib/features/widgets/dashboard_update_dialog.dart)首次下载先显示「正在连接更新服务器」，首批字节写入后显示进度，不足 1% 显示「<1%」。已有半包时直接恢复已保存进度。检查超时可重试或打开发布页，下载超时可继续下载或在浏览器获取同架构 DMG。首页与设置页共用任务，连接中再次检查不会发起第二次下载。
+
+```bash
+script/flutter.sh test --no-pub test/anydeck_update_proxy_test.dart test/anydeck_update_download_test.dart test/anydeck_update_test.dart test/home_update_prompt_test.dart test/automatic_update_settings_test.dart
+```
+
+2026-12-14 在 Apple Silicon Mac 上使用独立临时目录，清除验证进程的代理环境变量，调用更新模块查询公开 Release、完整下载 v1.0.4 arm64 ZIP，再用真实前 2 MiB 作为续传检查点单独验证。两次均得到 55,009,384 字节并通过 SHA-256。测试未覆盖已安装 App 的窗口操作、覆盖安装与重启。

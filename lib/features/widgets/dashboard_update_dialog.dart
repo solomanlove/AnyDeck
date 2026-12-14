@@ -100,8 +100,18 @@ class _DashboardUpdateDialogState extends State<DashboardUpdateDialog> {
         };
         final message = switch (phase) {
           UpdatePhase.checking => l10n.t('checkingUpdate'),
+          UpdatePhase.checkFailed when controller.timedOut => l10n.t(
+            'updateCheckTimeout',
+          ),
           UpdatePhase.checkFailed => l10n.t('updateCheckFailed'),
           UpdatePhase.downloadFailed => l10n.t('updateDownloadFailed'),
+          UpdatePhase.paused
+              when controller.timedOut && controller.percent == 0 =>
+            l10n.t('updateStartTimeout'),
+          UpdatePhase.paused when controller.timedOut =>
+            l10n
+                .t('updateDownloadTimeout')
+                .replaceAll('{progress}', '${controller.percent}'),
           UpdatePhase.paused =>
             l10n
                 .t('updatePaused')
@@ -109,12 +119,18 @@ class _DashboardUpdateDialogState extends State<DashboardUpdateDialog> {
           UpdatePhase.installFailed => l10n.t('updateInstallFailed'),
           UpdatePhase.ready => l10n.t('updateVerified'),
           UpdatePhase.installing => l10n.t('updatePreparingRestart'),
+          UpdatePhase.connecting => l10n.t('updateConnecting'),
           UpdatePhase.downloading =>
             controller.percent == 100
                 ? l10n.t('updateVerifying')
                 : l10n
                       .t('downloading')
-                      .replaceAll('{progress}', '${controller.percent}'),
+                      .replaceAll(
+                        '{progress}',
+                        controller.percent == 0
+                            ? '<1'
+                            : '${controller.percent}',
+                      ),
           UpdatePhase.available => l10n.t(
             installer == null ? 'updateReleaseHint' : 'updateDownloadHint',
           ),
@@ -145,9 +161,14 @@ class _DashboardUpdateDialogState extends State<DashboardUpdateDialog> {
                 if (!canDownload) const SizedBox(height: 16),
               ],
               if (!canDownload) Text(message),
-              if (phase == UpdatePhase.downloading) ...[
+              if (phase == UpdatePhase.connecting ||
+                  phase == UpdatePhase.downloading) ...[
                 const SizedBox(height: 12),
-                LinearProgressIndicator(value: controller.percent / 100),
+                LinearProgressIndicator(
+                  value: controller.percent == 0
+                      ? null
+                      : controller.percent / 100,
+                ),
               ],
               if (_failedUri != null)
                 SelectableText(

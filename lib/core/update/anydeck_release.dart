@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:pub_semver/pub_semver.dart';
 
+import 'update_http_client.dart';
+
 /// GitHub 最新稳定版及适合当前进程架构的安装包。
 class AnyDeckRelease {
   const AnyDeckRelease._(
@@ -34,10 +36,16 @@ class AnyDeckRelease {
 
   /// 查询设置页使用的公开 Release。超时或关闭连接后不会留下后台请求。
   static Future<AnyDeckRelease> latest({Abi? abi}) async {
-    final client = HttpClient();
+    final uri = Uri.https(
+      'api.github.com',
+      '/repos$_repository/releases/latest',
+    );
+    final proxy = await loadUpdateProxy(uri);
+    final client = HttpClient()..findProxy = proxy;
     try {
       return await _fetch(
         client,
+        uri,
         abi ?? Abi.current(),
       ).timeout(const Duration(seconds: 15));
     } finally {
@@ -45,10 +53,12 @@ class AnyDeckRelease {
     }
   }
 
-  static Future<AnyDeckRelease> _fetch(HttpClient client, Abi abi) async {
-    final request = await client.getUrl(
-      Uri.https('api.github.com', '/repos$_repository/releases/latest'),
-    );
+  static Future<AnyDeckRelease> _fetch(
+    HttpClient client,
+    Uri uri,
+    Abi abi,
+  ) async {
+    final request = await client.getUrl(uri);
     request.headers.set(
       HttpHeaders.acceptHeader,
       'application/vnd.github+json',
