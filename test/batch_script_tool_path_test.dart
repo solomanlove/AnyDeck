@@ -36,6 +36,7 @@ class _BatchHdc extends DeviceMenuHdc {
 class _BatchAdb extends DeviceMenuAdb {
   _BatchAdb(this.tester);
 
+  static const script = 'echo custom-adb';
   final WidgetTester tester;
   Future<AdbResult?>? pending;
 
@@ -45,6 +46,10 @@ class _BatchAdb extends DeviceMenuAdb {
     String command, {
     Duration timeout = const Duration(seconds: 15),
   }) async {
+    // 列表会并行查询商品名，仅让本用例输入的脚本进入真实进程，避免 runAsync 重入。
+    if (command != script) {
+      return super.shell(deviceId, command, timeout: timeout);
+    }
     pending = tester.runAsync(
       () => AdbService().shell(deviceId, command, timeout: timeout),
     );
@@ -93,7 +98,7 @@ void main() {
             of: find.byType(AlertDialog),
             matching: find.byType(TextField),
           ),
-          'echo custom-adb',
+          _BatchAdb.script,
         );
         await tester.tap(find.widgetWithText(FilledButton, '运行'));
         await tester.pump();
