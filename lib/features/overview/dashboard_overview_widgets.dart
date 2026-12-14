@@ -207,13 +207,18 @@ class _OverviewIdentityCard extends ConsumerWidget {
               ],
             );
           }
+          // 四列时从序列号和 Android ID 各让出一份给商品名，型号仍占四分之一。
+          final weights = items.length == 4 ? const [10, 8, 7, 7] : null;
           return Row(
             children: [
               status,
               const SizedBox(width: 20),
-              for (final item in items) ...[
+              for (final (index, item) in items.indexed) ...[
                 const SizedBox(height: 48, child: VerticalDivider(width: 25)),
-                Expanded(child: _OverviewIdentityItem(data: item)),
+                Expanded(
+                  flex: weights?[index] ?? 1,
+                  child: _OverviewIdentityItem(data: item),
+                ),
               ],
             ],
           );

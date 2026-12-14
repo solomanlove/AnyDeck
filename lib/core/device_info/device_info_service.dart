@@ -8,6 +8,7 @@ import 'foldable_display_parser.dart';
 import 'device_battery_info.dart';
 import 'device_overview.dart';
 import 'device_memory_info.dart';
+import 'samsung_product_name.dart';
 
 /// 通过 adb shell 命令收集只读 Android 设备信息。
 class DeviceInfoService {
@@ -61,6 +62,7 @@ echo "===BATTERY==="
 dumpsys battery
 echo "===IP==="
 ip addr show wlan0
+${SamsungProductName.probe}
 echo "===DEVICESTATES==="
 cmd device_state print-states
 ''';
@@ -167,6 +169,14 @@ settings get global debug_view_attributes
       );
       final refreshRate = AndroidDisplayParser.refreshRate(displayDump);
 
+      final brand = _firstValue(properties, [
+        'ro.product.brand',
+        'ro.product.vendor.brand',
+      ]);
+      final model = _firstValue(properties, [
+        'ro.product.model',
+        'ro.product.vendor.model',
+      ]);
       final overview = DeviceOverview(
         name: _firstValue(properties, [
           'ro.config.marketing_name', // 华为/荣耀等设备的营销名称/产品名称
@@ -174,20 +184,13 @@ settings get global debug_view_attributes
           'ro.product.vendor.marketname',
           'ro.vendor.oplus.market.name', // ColorOS 的厂商商品名属性
           'ro.oppo.market.name', // 旧版 ColorOS 在 OPPO 命名空间提供商品名
-          'ro.product.model',
-        ]),
-        brand: _firstValue(properties, [
-          'ro.product.brand',
-          'ro.product.vendor.brand',
-        ]),
+        ], fallback: SamsungProductName.parse(basicSections, brand) ?? model),
+        brand: brand,
         manufacturer: _firstValue(properties, [
           'ro.product.manufacturer',
           'ro.product.vendor.manufacturer',
         ]),
-        model: _firstValue(properties, [
-          'ro.product.model',
-          'ro.product.vendor.model',
-        ]),
+        model: model,
         serial: _firstValue(properties, [
           'ro.serialno',
           'ro.boot.serialno',

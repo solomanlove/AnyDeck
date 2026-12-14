@@ -4,6 +4,7 @@ import 'package:any_deck/core/device_info/device_overview.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/features/dashboard_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,6 +35,22 @@ void main() {
       });
     }
   }
+
+  testWidgets('四列摘要给三星商品名留出空间，同时完整显示型号', (tester) async {
+    // Flutter 测试字体等宽，按其字宽模拟桌面窗口中商品名刚好放不下的情况。
+    await _pumpOverview(
+      tester,
+      width: 1300,
+      name: 'Galaxy Z Fold8',
+      model: 'SM-F9710',
+      brand: 'samsung',
+    );
+    for (final value in ['Galaxy Z Fold8', 'SM-F9710']) {
+      final text = tester.renderObject<RenderParagraph>(find.text(value));
+      expect(text.didExceedMaxLines, isFalse, reason: value);
+    }
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('产品名称与型号可分别复制原始值', (tester) async {
     final copied = <String>[];

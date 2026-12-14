@@ -7,6 +7,8 @@ import 'package:any_deck/core/adb/adb_result.dart';
 
 import 'fixtures/foldable_display_fixtures.dart';
 
+const _nameTag = 'SEC_FLOATING_FEATURE_SETTINGS_CONFIG_BRAND_NAME';
+
 class StubAdbService extends AdbService {
   StubAdbService({
     this.shouldFail = false,
@@ -17,6 +19,7 @@ class StubAdbService extends AdbService {
     this.deviceStatesOutput,
     this.wmSizeOutput,
     this.pageSizeOutput,
+    this.samsungNameXml,
   });
 
   final bool shouldFail;
@@ -27,6 +30,7 @@ class StubAdbService extends AdbService {
   final String? deviceStatesOutput;
   final String? wmSizeOutput;
   final String? pageSizeOutput;
+  final String? samsungNameXml;
 
   @override
   Future<AdbResult> run(
@@ -45,11 +49,15 @@ class StubAdbService extends AdbService {
           args.last.contains('getconf PAGE_SIZE') && pageSizeOutput != null
           ? '===PAGESIZE===\n$pageSizeOutput\n'
           : '';
+      final samsungSection =
+          args.last.contains(_nameTag) && samsungNameXml != null
+          ? '===SAMSUNGNAME===\n$samsungNameXml\n'
+          : '';
       return AdbResult(
         exitCode: 0,
         stdout: '$pageSizeSection===MEMINFO===\n${meminfoOutput ?? ""}\n===DF===\n'
             '===BATTERY===\n${batteryOutput ?? ""}\n===IP===\n'
-            '===DEVICESTATES===\n${deviceStatesOutput ?? ""}\n'
+            '$samsungSection===DEVICESTATES===\n${deviceStatesOutput ?? ""}\n'
             '===WMSIZE===\n${wmSizeOutput ?? ""}\n',
         stderr: '',
       );
@@ -304,10 +312,11 @@ void main() {
       expect(overview.battery?.chargingState.name, 'charging');
     });
 
-    // 使用三星真机属性验证旧缓存刷新、版本分离和离线回退链路。
-    test('三星概览读取 One UI 版本并更新旧缓存', () async {
+    // 使用三星真机属性验证旧缓存刷新、名称与型号分离和离线回退链路。
+    test('三星概览读取出厂商品名和 One UI 版本并更新旧缓存', () async {
       final service = DeviceInfoService(
         StubAdbService(
+          samsungNameXml: '<$_nameTag>Galaxy Z Fold8</$_nameTag>',
           getpropOutput:
               '[ro.product.brand]: [samsung]\n'
               '[ro.product.manufacturer]: [samsung]\n'
@@ -319,18 +328,47 @@ void main() {
       );
       await service.saveToCache(
         'samsung_device',
-        DeviceOverview.fromJson({'brand': 'samsung'}),
+        DeviceOverview.fromJson({'brand': 'samsung', 'name': 'SM-F9710'}),
       );
       expect((await service.loadFromCache('samsung_device'))?.customOs, '-');
 
       final overview = await service.loadOverview('samsung_device');
+      expect(overview.name, 'Galaxy Z Fold8');
+      expect(overview.brand, 'samsung');
+      expect(overview.model, 'SM-F9710');
       expect(overview.customOs, 'One UI 9.0');
       expect(overview.androidVersion, 'Android 17 (API 37)');
 
       final offlineService = DeviceInfoService(StubAdbService(shouldFail: true));
       final cached = await offlineService.loadOverview('samsung_device');
+      expect(cached.name, 'Galaxy Z Fold8');
+      expect(cached.model, 'SM-F9710');
       expect(cached.customOs, 'One UI 9.0');
       expect(cached.androidVersion, 'Android 17 (API 37)');
+    });
+
+    test('三星配置不可读或内容不完整时仍保留原始型号', () async {
+      for (final xml in [
+        null,
+        '<$_nameTag>',
+        '<$_nameTag>unknown</$_nameTag>',
+        '<$_nameTag><missing></$_nameTag>',
+      ]) {
+        final service = DeviceInfoService(
+          StubAdbService(
+            samsungNameXml: xml,
+            getpropOutput:
+                '[ro.product.brand]: [samsung]\n'
+                '[ro.product.model]: [SM-F9710]\n',
+          ),
+        );
+        final overview = await service.loadOverview(
+          'samsung',
+          allowCachedFallback: false,
+        );
+        expect(overview.name, 'SM-F9710');
+        expect(overview.model, 'SM-F9710');
+      }
     });
 
     // 模拟美图版真机：旧缓存在线补齐制造商，离线恢复时保留原始品牌。

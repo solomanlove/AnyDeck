@@ -141,3 +141,10 @@ Dashboard 左侧导航顶部统一承担 App/设备身份入口：未选择设�
 - OPPO R15 真机的 `getprop` 返回 `ro.oppo.market.name=OPPO R15` 和 `ro.product.model=PACT00`。此前漏读前者，导致概览的名称和型号都显示 `PACT00`。
 - `DeviceInfoService.loadOverview` 在 `ro.vendor.oplus.market.name` 之后、型号回退之前读取 `ro.oppo.market.name`，复用现有查询。在线刷新概览即可更新名称缓存，品牌和型号仍各自独立。
 - `device_overview_test.dart` 使用真机属性验证商品名、品牌、型号和缓存。概览与侧栏 Widget 测试通过，未启动桌面 App 验收。
+
+## 三星商品名与四列摘要（2026-12-14）
+
+- 三星 SM-F9710 的 `getprop` 缺少商品名。`SamsungProductName.probe` 在概览已有的基础查询中检查 `/system/etc/floating_feature.xml` 是否可读，通过 `grep -m 1` 只取 `SEC_FLOATING_FEATURE_SETTINGS_CONFIG_BRAND_NAME` 所在行，不增加 ADB 请求。
+- `DeviceInfoService.loadOverview` 保留现有商品名属性的优先级。三星设备可从上述 XML 读取出厂名称，不采用用户可修改的 `device_name`。配置不可读、字段残缺或值为占位符时回退到型号。概览和侧栏沿用已有缓存。
+- `_OverviewIdentityCard` 将四列宽度按 10、8、7、7 分配，商品名获得更多空间，型号宽度保持不变。序列号和 Android ID 仍可点击复制完整值。
+- 通过 Wi-Fi 连接真机，禁用旧缓存回退后读到 `Galaxy Z Fold8`、`samsung` 和 `SM-F9710`，按硬件序列号回读名称一致。用 macOS 字体在 916 逻辑像素宽的概览 Widget 上验证商品名和型号均未截断，未启动桌面 App。
