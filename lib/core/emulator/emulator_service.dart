@@ -11,14 +11,12 @@ import '../process/host_platform_service.dart';
 /// 模拟器管理服务，封装 AVD 列表读取、启动和删除。
 class EmulatorService {
   EmulatorService({
-    String? executable,
-    String? avdManagerExecutable,
+    this._executable,
+    this._avdManagerExecutable,
     String? avdHome,
     HostPlatformService? hostPlatformService,
     AdbService? adbService,
-  }) : _executable = executable,
-       _avdManagerExecutable = avdManagerExecutable,
-       avdHome = avdHome ?? _defaultAvdHome(),
+  }) : avdHome = avdHome ?? _defaultAvdHome(),
        _hostPlatformService = hostPlatformService ?? HostPlatformService(),
        _adbService = adbService ?? AdbService();
 
@@ -34,21 +32,23 @@ class EmulatorService {
 
   /// 获取本地所有 AVD 模拟器配置摘要。
   Future<List<AndroidEmulator>> listEmulators() async {
+    final List<String> names;
     try {
       final result = await Process.run(executable, ['-list-avds']);
       if (result.exitCode != 0) {
         return [];
       }
-      final names = result.stdout
+      names = result.stdout
           .toString()
           .split('\n')
           .map((line) => line.trim())
           .where((line) => line.isNotEmpty)
           .toList();
-      return Future.wait(names.map(_loadEmulator));
     } catch (_) {
       return [];
     }
+    // 仅枚举命令失败时返回空列表，配置文件的读取异常继续交给调用方处理。
+    return Future.wait(names.map(_loadEmulator));
   }
 
   /// 读取本机 AVD 配置，用于历史迁移，无需启动 emulator 可执行文件。

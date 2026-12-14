@@ -16,8 +16,8 @@ import 'ios_usb_mirror_service.dart';
 class IosDeviceService {
   IosDeviceService({
     this._bridge,
-    void Function(String message, {String tag, String level})? onLog,
-  }) : _onLog = onLog;
+    this._onLog,
+  });
 
   final RustDalBridge? _bridge;
   RustDalBridge get _nativeBridge => _bridge ?? RustDalBridge.instance;

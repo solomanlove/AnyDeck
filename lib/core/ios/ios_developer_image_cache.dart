@@ -2,7 +2,7 @@ import 'dart:io';
 
 /// 为自动挂载指定可写缓存，避免 GUI 从只读目录启动时写入 ./devimages。
 class IosDeveloperImageCache {
-  IosDeveloperImageCache({Directory? directory}) : _directory = directory;
+  IosDeveloperImageCache({this._directory});
 
   final Directory? _directory;
 

@@ -16,14 +16,12 @@ import 'ios_screenshot_fallback.dart';
 /// 统一封装 go-ios 的短命令、持续流和 JSON 解析。
 class IosCommandService {
   IosCommandService({
-    String? executable,
+    this._executable,
     Directory? developerImageCacheDirectory,
-    void Function(String message, {String tag, String level})? onLog,
-  }) : _executable = executable,
-       _developerImageCache = IosDeveloperImageCache(
+    this._onLog,
+  }) : _developerImageCache = IosDeveloperImageCache(
          directory: developerImageCacheDirectory,
-       ),
-       _onLog = onLog;
+       );
 
   static const _defaultTimeout = Duration(seconds: 15);
   static const _transferTimeout = Duration(minutes: 5);

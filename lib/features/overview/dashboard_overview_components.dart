@@ -6,7 +6,6 @@ class _OverviewHeroCard extends StatelessWidget {
     required this.label,
     required this.child,
     this.onTap,
-    this.tooltip,
     this.trailing,
   });
 
@@ -14,7 +13,6 @@ class _OverviewHeroCard extends StatelessWidget {
   final String label;
   final Widget child;
   final VoidCallback? onTap;
-  final String? tooltip;
   final Widget? trailing;
 
   @override
@@ -47,16 +45,6 @@ class _OverviewHeroCard extends StatelessWidget {
                     if (trailing != null) ...[
                       const SizedBox(width: 6),
                       trailing!,
-                    ] else if (tooltip != null) ...[
-                      const SizedBox(width: 6),
-                      _OverviewInfoTooltip(
-                        message: tooltip!,
-                        child: Icon(
-                          CupertinoIcons.info_circle,
-                          size: 17,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
                     ],
                   ],
                 ),
@@ -78,51 +66,6 @@ class _OverviewHeroCard extends StatelessWidget {
               onTap: onTap,
               child: content,
             ),
-    );
-  }
-}
-
-/// 仅悬浮 info icon 时展示 Android API 对应关系。
-class _OverviewInfoTooltip extends StatelessWidget {
-  const _OverviewInfoTooltip({required this.message, required this.child});
-
-  final String message;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Tooltip(
-      message: message,
-      preferBelow: false,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      margin: const EdgeInsets.all(8),
-      verticalOffset: 24,
-      textStyle: const TextStyle(
-        fontFamily: 'monospace',
-        fontSize: 12,
-        color: Colors.white,
-        height: 1.4,
-      ),
-      decoration: BoxDecoration(
-        color: isDark
-            ? Colors.grey[900]!.withAlpha(242)
-            : Colors.black.withAlpha(217),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withAlpha(31)
-              : Colors.white.withAlpha(51),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(64),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: child,
     );
   }
 }

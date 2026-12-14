@@ -1,12 +1,12 @@
 import 'dart:io';
 
 void main() async {
-  print('=== AdbManage LibChecker Rules Database Downloader ===');
-  print('正在准备下载最新的 rules.db 文件...');
+  stdout.writeln('=== AnyDeck LibChecker Rules Database Downloader ===');
+  stdout.writeln('正在准备下载最新的 rules.db 文件...');
 
   // 使用 JitPack 自动编译的 main-SNAPSHOT 版本 AAR 包，确保能拿到最新的云规则
   const url = 'https://jitpack.io/com/github/LibChecker/LibChecker-Rules-Bundle/main-SNAPSHOT/LibChecker-Rules-Bundle-main-SNAPSHOT.aar';
-  print('JitPack AAR 下载链接: $url');
+  stdout.writeln('JitPack AAR 下载链接: $url');
 
   final tempDir = Directory.systemTemp.createTempSync('adbmanage_rules_download');
   final aarFile = File('${tempDir.path}/rules-bundle.aar');
@@ -15,7 +15,7 @@ void main() async {
 
   try {
     // 1. 下载 AAR 文件 (使用 curl 支持重定向和重试)
-    print('正在从 JitPack 下载 AAR 归档包...');
+    stdout.writeln('正在从 JitPack 下载 AAR 归档包...');
     final downloadResult = await Process.run('curl', [
       '-L',
       '--retry', '3',
@@ -32,7 +32,7 @@ void main() async {
       throw Exception('下载的 AAR 文件无效或过小（大小: ${aarFile.lengthSync()} 字节）');
     }
 
-    print('AAR 下载完成（大小: ${(aarFile.lengthSync() / 1024 / 1024).toStringAsFixed(2)} MB），正在解压提取 rules.db...');
+    stdout.writeln('AAR 下载完成（大小: ${(aarFile.lengthSync() / 1024 / 1024).toStringAsFixed(2)} MB），正在解压提取 rules.db...');
 
     // 2. 解压提取 assets/lcrules/rules.db
     // -j 表示不创建原有目录结构直接输出到目标文件夹
@@ -66,14 +66,14 @@ void main() async {
     }
 
     dbFile.copySync(targetFile.path);
-    print('==================================================');
-    print('【成功】最新 rules.db 数据库文件已就位！');
-    print('保存路径: ${targetFile.absolute.path}');
-    print('文件大小: ${(targetFile.lengthSync() / 1024 / 1024).toStringAsFixed(2)} MB');
-    print('==================================================');
+    stdout.writeln('==================================================');
+    stdout.writeln('【成功】最新 rules.db 数据库文件已就位！');
+    stdout.writeln('保存路径: ${targetFile.absolute.path}');
+    stdout.writeln('文件大小: ${(targetFile.lengthSync() / 1024 / 1024).toStringAsFixed(2)} MB');
+    stdout.writeln('==================================================');
   } catch (e) {
-    print('【错误】下载并解析 rules.db 失败: $e');
-    print('请检查网络状况或重试。');
+    stdout.writeln('【错误】下载并解析 rules.db 失败: $e');
+    stdout.writeln('请检查网络状况或重试。');
     exit(1);
   } finally {
     // 4. 清理临时目录

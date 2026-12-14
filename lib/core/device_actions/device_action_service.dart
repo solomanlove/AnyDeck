@@ -10,12 +10,10 @@ typedef DeviceHarmonyResolver = bool Function(String deviceId);
 class DeviceActionService {
   DeviceActionService(
     this._adb, {
-    HdcService? hdc,
-    DeviceSdkVersionResolver? sdkVersionResolver,
-    DeviceHarmonyResolver? isHarmonyResolver,
-  }) : _hdc = hdc,
-       _sdkVersionResolver = sdkVersionResolver,
-       _isHarmonyResolver = isHarmonyResolver;
+    this._hdc,
+    this._sdkVersionResolver,
+    this._isHarmonyResolver,
+  });
 
   static const int _streamMusic = 3;
   static const int _fallbackMaxMediaVolume = 15;

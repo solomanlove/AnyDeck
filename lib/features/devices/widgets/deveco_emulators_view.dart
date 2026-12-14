@@ -355,40 +355,6 @@ class _DevecoEmulatorsViewState extends ConsumerState<DevecoEmulatorsView> {
     );
   }
 
-  Widget _buildTableHeader(BuildContext context) {
-    final headerStyle = Theme.of(context).textTheme.titleSmall?.copyWith(
-      fontSize: 12,
-      fontWeight: FontWeight.bold,
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
-
-    return Container(
-      height: 48,
-      decoration: BoxDecoration(
-        color: Theme.of(
-          context,
-        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-        border: Border(
-          bottom: BorderSide(
-            color: Theme.of(context).dividerColor.withValues(alpha: 0.5),
-            width: 1,
-          ),
-        ),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 28),
-      child: Row(
-        children: [
-          const SizedBox(width: 20),
-          Expanded(flex: 3, child: Text('模拟器名称', style: headerStyle)),
-          Expanded(flex: 2, child: Text('系统 / API 版本', style: headerStyle)),
-          Expanded(flex: 2, child: Text('设备类型', style: headerStyle)),
-          Expanded(flex: 1, child: Text('状态', style: headerStyle)),
-          SizedBox(width: 48, child: Text('操作', style: headerStyle)),
-        ],
-      ),
-    );
-  }
-
   /// 命令提交后重新读取 CLI 状态，避免按钮根据猜测切换。
   Future<void> _setRunning(String cli, String name, bool running) async {
     if (_changingState) return;

@@ -11,8 +11,7 @@ import 'share_transfer_protocol.dart';
 
 /// 一次原生发送批次；进度严格匹配已确认总量，成功终态优先于迟到取消。
 class ShareBatchTransfer {
-  ShareBatchTransfer(this._process, this.request, {String? coreExecutable})
-      : _coreExecutable = coreExecutable {
+  ShareBatchTransfer(this._process, this.request, {this._coreExecutable}) {
     _result = _run();
     unawaited(_result.then<void>((_) {}, onError: (Object _, StackTrace _) {}));
   }

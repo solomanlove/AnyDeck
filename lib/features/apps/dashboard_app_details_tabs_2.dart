@@ -39,7 +39,7 @@ class _LibsTabState extends State<_LibsTab> {
         });
       }
     } catch (e) {
-      print('初始化 rules.db 数据库错误: $e');
+      debugPrint('初始化 rules.db 数据库错误: $e');
       if (mounted) {
         setState(() {
           _dbLoaded = true;
@@ -197,7 +197,7 @@ class _LibsTabState extends State<_LibsTab> {
           }
         }
       } catch (e) {
-        print('查询 SQLite 数据库失败: $e');
+        debugPrint('查询 SQLite 数据库失败: $e');
       }
     }
 

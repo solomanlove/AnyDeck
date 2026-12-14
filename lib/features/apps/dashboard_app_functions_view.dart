@@ -958,7 +958,7 @@ class _InstalledAppDetailViewAdapterState
         db.dispose();
       }
     } catch (e) {
-      print('加固检测查询数据库失败: $e');
+      debugPrint('加固检测查询数据库失败: $e');
     }
 
     // 2. 数据库未查到或失败，执行本地规则匹配（兜底，包含常见加固 .so 文件）

@@ -17,9 +17,8 @@ part 'share_receive_progress_history.dart';
 class ShareTransferHistory extends ChangeNotifier {
   ShareTransferHistory({
     Future<ShareHistoryDatabase> Function()? open,
-    int maxPendingRecords = 1024,
-  }) : _maxPendingRecords = maxPendingRecords,
-       _open = open ?? ShareHistoryDatabase.openDefault;
+    this._maxPendingRecords = 1024,
+  }) : _open = open ?? ShareHistoryDatabase.openDefault;
   final Future<ShareHistoryDatabase> Function() _open;
   final Map<String, ShareTransferRecord> _cache = {};
   final _changes = StreamController<ShareTransferRecord>.broadcast();

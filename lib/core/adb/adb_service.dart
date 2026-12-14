@@ -11,10 +11,9 @@ import 'screenshot_display_selector.dart';
 /// adb 薄封装，集中处理进程执行和设备列表解析。
 class AdbService {
   AdbService({
-    String? executable,
-    void Function(String message, {String tag, String level})? onLog,
-  })  : _executable = executable,
-        _onLog = onLog;
+    this._executable,
+    this._onLog,
+  });
 
   static final RegExp _deviceLinePattern = RegExp(
     r'^(.*?)\s+(device|offline|unauthorized|recovery|sideload|bootloader|host|no permissions)(?:\s+(.*))?$',

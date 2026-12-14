@@ -42,12 +42,11 @@ class DevicePollingController {
   bool _isPolling = false;
 
   DevicePollingController({
-    required AdbService adbService,
-    IosDeviceService? iosDeviceService,
+    required this._adbService,
+    this._iosDeviceService,
     this.isSubWindow = false,
     this.isDeviceListVisible = true,
-  }) : _adbService = adbService,
-       _iosDeviceService = iosDeviceService {
+  }) {
     if (!isSubWindow && isDeviceListVisible) {
       // 启动时立即执行一次轮询，建立初始状态
       trigger();

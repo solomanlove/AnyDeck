@@ -13,15 +13,30 @@ void main() {
   );
   tearDown(() async => temporary.delete(recursive: true));
 
-  Future<EmulatorService> service(String script) async {
+  Future<EmulatorService> service(String script, {String? avdHome}) async {
     final executable = File('${temporary.path}/fake-emulator');
     await executable.writeAsString('#!/bin/sh\n$script');
     await Process.run('chmod', ['+x', executable.path]);
     return EmulatorService(
       executable: executable.path,
+      avdHome: avdHome,
       adbService: FakeAdbService(),
     );
   }
+
+  test('列举 AVD 失败返回空列表，配置读取错误仍交给调用方', () async {
+    final missing = await service('exit 1', avdHome: temporary.path);
+    expect(await missing.listEmulators(), isEmpty);
+
+    final listed = await service('echo Phone', avdHome: temporary.path);
+    expect((await listed.listEmulators()).single.name, 'Phone');
+    // 用无效 UTF-8 模拟损坏的元数据，区分工具退出错误和后续异步读取错误。
+    await File('${temporary.path}/Phone.ini').writeAsBytes([0xff]);
+    await expectLater(
+      listed.listEmulators(),
+      throwsA(isA<FileSystemException>()),
+    );
+  }, skip: Platform.isWindows);
 
   test('captures missing system image error and real exit code', () async {
     final emulator = await service('''

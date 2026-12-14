@@ -7,8 +7,7 @@ import 'scrcpy_session.dart';
 
 /// 启停 scrcpy 进程，并通过生成的 session id 跟踪。
 class ScrcpyService {
-  ScrcpyService({String? executable})
-    : _executable = executable;
+  ScrcpyService({this._executable});
 
   final String? _executable;
   /// 路径设置只影响后续启动的命令，不中断已有进程或会话。

@@ -145,8 +145,9 @@ extension _HarmonyAppContextMenu on _AppsTabState {
               packageName,
             });
           }
-          if (mounted)
+          if (mounted) {
             _showSnack(context, result.message, isError: !result.isSuccess);
+          }
         }
       case _HarmonyAppAction.refresh:
         await ref
@@ -158,8 +159,9 @@ extension _HarmonyAppContextMenu on _AppsTabState {
   /// 将 HDC 命令结果反馈在当前页面，避免右键操作静默失败。
   Future<void> _showHarmonyResult(Future<AdbResult> task) async {
     final result = await task;
-    if (mounted)
+    if (mounted) {
       _showSnack(context, result.message, isError: !result.isSuccess);
+    }
   }
 
   PopupMenuItem<_HarmonyAppAction> _harmonyMenuItem(

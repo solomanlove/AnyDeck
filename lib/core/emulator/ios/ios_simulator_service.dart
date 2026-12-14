@@ -14,8 +14,8 @@ typedef IosSimulatorCommandRunner = Future<ProcessResult> Function(
 /// 通过 `xcrun simctl` 管理设备，并打开对应的 macOS 模拟器窗口。
 class IosSimulatorService {
   const IosSimulatorService({
-    IosSimulatorCommandRunner runProcess = runBoundedProcess,
-  }) : _runProcess = runProcess;
+    this._runProcess = runBoundedProcess,
+  });
 
   final IosSimulatorCommandRunner _runProcess;
 

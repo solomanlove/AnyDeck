@@ -165,13 +165,13 @@ void main() {
           var theme = buildAppTheme(brightness, themeColor: AppThemeColor.blue);
           final runningHint = l10n.t('navigationServiceRunning');
           String androidHint(int count) => language == 'zh'
-              ? '${count}台安卓模拟器运行中'
+              ? '$count台安卓模拟器运行中'
               : '$count Android ${count == 1 ? 'simulator' : 'simulators'} running';
           String harmonyHint(int count) => language == 'zh'
-              ? '${count}台鸿蒙模拟器运行中'
+              ? '$count台鸿蒙模拟器运行中'
               : '$count HarmonyOS ${count == 1 ? 'simulator' : 'simulators'} running';
           String iosHint(int count) => language == 'zh'
-              ? '${count}台iOS模拟器运行中'
+              ? '$count台iOS模拟器运行中'
               : '$count iOS ${count == 1 ? 'simulator' : 'simulators'} running';
 
           Future<void> pumpRail({bool receiverRunning = false}) async {

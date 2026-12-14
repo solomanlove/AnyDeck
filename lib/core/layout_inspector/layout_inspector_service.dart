@@ -34,10 +34,9 @@ class LayoutInspectorException implements Exception {
 class LayoutInspectorService {
   const LayoutInspectorService(
     this._adb, {
-    HdcService? hdc,
-    bool Function(String deviceId)? isHarmonyResolver,
-  }) : _hdc = hdc,
-       _isHarmonyResolver = isHarmonyResolver;
+    this._hdc,
+    this._isHarmonyResolver,
+  });
 
   static const _screenshotTimeout = Duration(seconds: 15);
 

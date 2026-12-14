@@ -13,9 +13,9 @@ void main() {
 
     final bridge = RustDeviceBridge.instance;
 
-    print('\n--- Testing Camera (kind 0) ---');
+    stdout.writeln('\n--- Testing Camera (kind 0) ---');
     final camHandle = bridge.start(adb, deviceId, jar, 0);
-    print('Camera handle: $camHandle');
+    stdout.writeln('Camera handle: $camHandle');
     expect(camHandle, greaterThan(0));
 
     int camStatus = 0;
@@ -26,7 +26,7 @@ void main() {
       final size = bridge.videoSize(camHandle);
       camW = size >> 32;
       camH = size & 0xffffffff;
-      print('[$i] Camera status: $camStatus, size: ${camW}x$camH');
+      stdout.writeln('[$i] Camera status: $camStatus, size: ${camW}x$camH');
       if (camStatus == 1 && camW > 0 && camH > 0) break;
       if (camStatus >= 2) break;
       await Future.delayed(const Duration(milliseconds: 200));
@@ -35,15 +35,15 @@ void main() {
     await Future.delayed(const Duration(milliseconds: 500));
     bridge.release(camHandle);
 
-    print('\n--- Testing Microphone (kind 1) ---');
+    stdout.writeln('\n--- Testing Microphone (kind 1) ---');
     final micHandle = bridge.start(adb, deviceId, jar, 1);
-    print('Microphone handle: $micHandle');
+    stdout.writeln('Microphone handle: $micHandle');
     expect(micHandle, greaterThan(0));
 
     int micStatus = 0;
     for (int i = 0; i < 30; i++) {
       micStatus = bridge.status(micHandle);
-      print('[$i] Mic status: $micStatus');
+      stdout.writeln('[$i] Mic status: $micStatus');
       if (micStatus == 1) break;
       if (micStatus >= 2) break;
       await Future.delayed(const Duration(milliseconds: 200));
@@ -52,9 +52,9 @@ void main() {
     await Future.delayed(const Duration(milliseconds: 500));
     bridge.release(micHandle);
 
-    print('\n--- Testing Clipboard (kind 2) ---');
+    stdout.writeln('\n--- Testing Clipboard (kind 2) ---');
     final clipHandle = bridge.start(adb, deviceId, jar, 2);
-    print('Clipboard handle: $clipHandle');
+    stdout.writeln('Clipboard handle: $clipHandle');
     expect(clipHandle, greaterThan(0));
 
     int clipStatus = 0;
@@ -62,7 +62,7 @@ void main() {
       clipStatus = bridge.status(clipHandle);
       final rev = bridge.revision(clipHandle);
       final text = bridge.clipboard(clipHandle);
-      print('[$i] Clipboard status: $clipStatus, rev: $rev, text: "$text"');
+      stdout.writeln('[$i] Clipboard status: $clipStatus, rev: $rev, text: "$text"');
       if (clipStatus == 1) break;
       if (clipStatus >= 2) break;
       await Future.delayed(const Duration(milliseconds: 200));
@@ -71,6 +71,6 @@ void main() {
     await Future.delayed(const Duration(milliseconds: 500));
     bridge.release(clipHandle);
 
-    print('FINAL RESULT: camStatus=$camStatus (${camW}x$camH), micStatus=$micStatus, clipStatus=$clipStatus');
+    stdout.writeln('FINAL RESULT: camStatus=$camStatus (${camW}x$camH), micStatus=$micStatus, clipStatus=$clipStatus');
   }, timeout: const Timeout(Duration(seconds: 45)));
 }

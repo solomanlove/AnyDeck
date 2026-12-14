@@ -98,8 +98,7 @@ Future<String?> _regularExecutable(String path) async {
 
 /// 一轮接收监听；接收开始后由核心独立控制传输期限。
 class ShareCoreReceiveSession {
-  ShareCoreReceiveSession(this._process, {String? coreExecutable})
-      : _coreExecutable = coreExecutable {
+  ShareCoreReceiveSession(this._process, {this._coreExecutable}) {
     _errors = drainShareCoreErrors(_process.stderr);
     _output = _process.stdout
         .transform(utf8.decoder)
@@ -184,8 +183,7 @@ Map<String, dynamic> decodeShareCoreEvent(String line) {
 
 /// 单次收发的有界事件流；即时消费进度，只保存最终结果，不缓存全部 stdout。
 class ShareCoreTransfer {
-  ShareCoreTransfer(this._process, this._expectedEvent, {String? coreExecutable})
-      : _coreExecutable = coreExecutable {
+  ShareCoreTransfer(this._process, this._expectedEvent, {this._coreExecutable}) {
     _result = _run();
     // 核心可能在调用方取得会话前快速失败；提前接住错误，result 仍保留原失败语义。
     unawaited(_result.then<void>((_) {}, onError: (Object _, StackTrace _) {}));

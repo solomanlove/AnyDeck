@@ -6,7 +6,7 @@ class HarmonyMirrorOperations {
   Future<T> run<T>(String deviceId, Future<T> Function() action) {
     final previous = _pending[deviceId] ?? Future<void>.value();
     final result = previous.then((_) => action());
-    final settled = result.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    final settled = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
     _pending[deviceId] = settled;
     settled.then((_) {
       if (identical(_pending[deviceId], settled)) _pending.remove(deviceId);

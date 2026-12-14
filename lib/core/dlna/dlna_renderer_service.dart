@@ -30,11 +30,10 @@ class DlnaRendererService extends ChangeNotifier {
     bool discovery = true,
     String? uuid,
     DlnaFallbackPlayer? fallback,
-    Duration stopWindowDelay = const Duration(seconds: 5),
+    this._stopWindowDelay = const Duration(seconds: 5),
   }) : _configuredHttpPort = httpPort,
        _discoveryEnabled = discovery,
-       _configuredUuid = uuid,
-       _stopWindowDelay = stopWindowDelay {
+       _configuredUuid = uuid {
     _fallback =
         fallback ??
         DlnaFallbackPlayer(

@@ -121,22 +121,6 @@ Future<void> _refreshDevices(BuildContext context, WidgetRef ref) async {
   );
 }
 
-/// 重启 ADB server，并在完成后刷新设备流。
-Future<void> _restartAdbServer(BuildContext context, WidgetRef ref) async {
-  _showSnack(context, context.l10n.t('restartingAdb'));
-  final result = await ref.read(deviceRegistryProvider.notifier).restartAdb();
-  if (!context.mounted) {
-    return;
-  }
-  _showSnack(
-    context,
-    result.isSuccess
-        ? context.l10n.t('restartAdbSuccess')
-        : '${context.l10n.t('restartAdbFailed')}: ${result.message}',
-    isError: !result.isSuccess,
-  );
-}
-
 /// 展示 TCP/IP 连接弹窗，供左侧导航和设备列表共同复用。
 Future<void> _showConnectDeviceDialog(
   BuildContext context,
@@ -218,33 +202,6 @@ void _showSnack(BuildContext context, String message, {bool isError = false}) {
 String _joinRemotePath(String base, String name) {
   final normalized = base.endsWith('/') ? base : '$base/';
   return '$normalized$name';
-}
-
-Future<void> _openLocalTerminal(BuildContext context, WidgetRef ref) async {
-  try {
-    final adbPath = ref.read(adbServiceProvider).executable;
-    String dirPath = Directory.current.path;
-    if (adbPath != 'adb') {
-      final adbFile = File(adbPath);
-      if (adbFile.existsSync()) {
-        dirPath = adbFile.parent.path;
-      }
-    }
-
-    final opened = await ref
-        .read(hostPlatformServiceProvider)
-        .openTerminal(dirPath);
-    if (!opened) {
-      throw Exception('Open terminal command failed');
-    }
-    if (context.mounted) {
-      _showSnack(context, '${context.l10n.t('terminalDir')}: $dirPath');
-    }
-  } catch (e) {
-    if (context.mounted) {
-      _showSnack(context, 'Failed to open terminal: $e', isError: true);
-    }
-  }
 }
 
 /// 公共自适应高度的毛玻璃容器卡片，统一风格。

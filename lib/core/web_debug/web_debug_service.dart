@@ -11,7 +11,7 @@ import 'webpage_target.dart';
 /// 鸿蒙设备通过 [isHarmony] 参数分流走 hdc 通道（`hdc shell cat /proc/net/unix`
 /// 发现 socket、`hdc fport` 转发），页面列表仍复用标准 DevTools HTTP 接口。
 class WebDebugService {
-  WebDebugService(this._adb, {HdcService? hdc}) : _hdc = hdc;
+  WebDebugService(this._adb, {this._hdc});
 
   final AdbService _adb;
   final HdcService? _hdc;

@@ -21,11 +21,10 @@ part 'hdc_service_shell.dart';
 /// HDC (HarmonyOS Device Connector) 服务封装，提供与纯血鸿蒙设备的通信指令。
 class HdcService {
   HdcService({
-    String? executable,
+    this._executable,
     this._bridge,
-    void Function(String message, {String tag, String level})? onLog,
-  })  : _executable = executable,
-        _onLog = onLog;
+    this._onLog,
+  });
 
   final String? _executable;
   final RustDalBridge? _bridge;

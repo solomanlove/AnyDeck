@@ -11,12 +11,10 @@ typedef DeviceHarmonyResolver = bool Function(String deviceId);
 class FileManagerService {
   FileManagerService(
     this._adb, {
-    HdcService? hdc,
-    DeviceHarmonyResolver? isHarmonyResolver,
-    Directory? exportTempRoot,
-  }) : _hdc = hdc,
-       _isHarmonyResolver = isHarmonyResolver,
-       _exportTempRoot = exportTempRoot;
+    this._hdc,
+    this._isHarmonyResolver,
+    this._exportTempRoot,
+  });
 
   static const _fileTransferTimeout = Duration(minutes: 5);
   static const _harmonyExportTimeout = Duration(minutes: 30);

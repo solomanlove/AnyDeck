@@ -52,20 +52,16 @@ class HarmonyShareService extends ChangeNotifier {
   /// 离线生命周期测试注入边界，不访问真实网络或启动核心。
   @visibleForTesting
   HarmonyShareService.testing({
-    required ShareCoreClient client,
-    required Future<ShareNetwork> Function() detectNetwork,
-    required Future<Directory?> Function() downloads,
+    required this._client,
+    required this._detectNetwork,
+    required this._downloads,
     this.history,
-    bool nativeBatch = false,
+    this._nativeBatch = false,
     Future<String> Function()? resolveLocalName,
     Future<bool> Function()? resolveDirectMode,
-  }) : _client = client,
-       _detectNetwork = detectNetwork,
-       _downloads = downloads,
-       _resolveLocalName = resolveLocalName ?? (() async => ShareLocalName.defaultName),
+  }) : _resolveLocalName = resolveLocalName ?? (() async => ShareLocalName.defaultName),
        _resolveDirectMode = resolveDirectMode ?? (() async => false),
-       _supported = true,
-       _nativeBatch = nativeBatch {
+       _supported = true {
     history?.addListener(notifyListeners);
   }
   static final instance = HarmonyShareService._();

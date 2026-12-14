@@ -17,14 +17,11 @@ class HostPlatformService {
   HostPlatformService({
     HostProcessStarter? processStarter,
     TargetPlatform? platform,
-    Duration launchTimeout = const Duration(seconds: 15),
-    Duration terminateTimeout = const Duration(seconds: 2),
-    Duration startupGrace = const Duration(milliseconds: 300),
+    this._launchTimeout = const Duration(seconds: 15),
+    this._terminateTimeout = const Duration(seconds: 2),
+    this._startupGrace = const Duration(milliseconds: 300),
   }) : _startProcess = processStarter ?? _startHostProcess,
-       _platform = platform ?? _hostPlatform,
-       _launchTimeout = launchTimeout,
-       _terminateTimeout = terminateTimeout,
-       _startupGrace = startupGrace;
+       _platform = platform ?? _hostPlatform;
 
   final HostProcessStarter _startProcess;
   final TargetPlatform? _platform;

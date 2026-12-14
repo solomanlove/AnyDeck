@@ -4,9 +4,8 @@ import 'dart:io';
 
 /// 显式管理可被远程客户端访问的 HDC Server；默认不启动且仅允许合法 IPv4:Port。
 class HdcRemoteServer {
-  HdcRemoteServer(String executable, {String Function()? executableResolver})
-    : _executable = executable,
-      _executableResolver = executableResolver;
+  HdcRemoteServer(String executable, {this._executableResolver})
+    : _executable = executable;
 
   final String _executable;
   final String Function()? _executableResolver;

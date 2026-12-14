@@ -15,13 +15,11 @@ import 'adb_service.dart';
 /// 隐藏窗口、最小化、切换 Tab 均保持持续监听，退出应用时释放。
 class DeviceDiscoveryTracker {
   DeviceDiscoveryTracker({
-    required AdbService adbService,
-    IosDeviceService? iosDeviceService,
-    HdcService? hdcService,
+    required this._adbService,
+    this._iosDeviceService,
+    this._hdcService,
     this.isSubWindow = false,
-  })  : _adbService = adbService,
-        _iosDeviceService = iosDeviceService,
-        _hdcService = hdcService {
+  }) {
     if (!isSubWindow) {
       _startTracking();
     }

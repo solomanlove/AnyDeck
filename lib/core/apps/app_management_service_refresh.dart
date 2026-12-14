@@ -95,7 +95,7 @@ Stream<List<AdbPackage>> _enrichPackageIcons(
         unawaited(
           service._adb
               .shell(deviceId, 'rm -f $remotePath')
-              .then<void>((_) {}, onError: (Object _, StackTrace __) {}),
+              .then<void>((_) {}, onError: (Object _, StackTrace _) {}),
         );
       }
       if (!active()) return;

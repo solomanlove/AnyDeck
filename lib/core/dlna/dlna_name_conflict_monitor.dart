@@ -16,16 +16,12 @@ class DlnaNameConflictMonitor {
   DlnaNameConflictMonitor({
     required this.uuid,
     required String baseName,
-    required String Function() currentName,
-    required Future<void> Function(String expectedBaseName, String fallbackName)
-    onConflict,
-    ReceiverDescriptionReader? descriptionReader,
+    required this._currentName,
+    required this._onConflict,
+    this._descriptionReader,
     this.requestTimeout = const Duration(seconds: 1),
     this.cacheTtl = const Duration(seconds: 30),
-  }) : _baseName = baseName.trim(),
-       _currentName = currentName,
-       _onConflict = onConflict,
-       _descriptionReader = descriptionReader;
+  }) : _baseName = baseName.trim();
 
   static const _maxDevices = 32;
   static const _maxConcurrent = 2;

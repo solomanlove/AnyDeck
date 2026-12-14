@@ -11,10 +11,9 @@ import 'ios_wda_process.dart';
 class IosWdaHost {
   IosWdaHost({
     IosCommandService? commands,
-    String? forwardExecutable,
+    this._forwardExecutable,
     this.requestTimeout = const Duration(seconds: 8),
-  }) : commands = commands ?? IosCommandService(),
-       _forwardExecutable = forwardExecutable;
+  }) : commands = commands ?? IosCommandService();
   final IosCommandService commands;
   final String? _forwardExecutable;
   /// 既有转发继续运行，新建连接使用最新的 iproxy 路径。

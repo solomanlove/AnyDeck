@@ -75,10 +75,8 @@ class AppMirrorLaunchCoordinator {
     this._adb,
     this._preference, {
     AppMirrorWindowGateway? windows,
-    Future<void> Function(String deviceId, String packageName)?
-    launchHarmonyApp,
-  }) : _windows = windows ?? _DesktopAppMirrorWindowGateway(),
-       _launchHarmonyApp = launchHarmonyApp;
+    this._launchHarmonyApp,
+  }) : _windows = windows ?? _DesktopAppMirrorWindowGateway();
 
   final AdbService _adb;
   final FusionModePreference _preference;

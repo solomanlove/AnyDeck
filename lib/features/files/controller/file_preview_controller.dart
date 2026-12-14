@@ -63,6 +63,7 @@ class FilePreviewController extends Notifier<FilePreviewState> {
     }
 
     final localFile = _previewFile(cacheKey, file.name);
+    final Future<FilePreviewResult> opening;
     _partialFile = localFile;
     try {
       await localFile.parent.create(recursive: true);
@@ -116,7 +117,8 @@ class FilePreviewController extends Notifier<FilePreviewState> {
 
       _partialFile = null;
       _rememberCache(cacheKey, localFile.path);
-      return _openLocalFile(operation, localFile.path);
+      // 沿用下载完成即请求打开的顺序，宿主机响应不延长传输的加载状态。
+      opening = _openLocalFile(operation, localFile.path);
     } on ProcessException catch (error) {
       await _deleteIfExists(localFile);
       return FilePreviewResult(
@@ -136,6 +138,7 @@ class FilePreviewController extends Notifier<FilePreviewState> {
         state = const FilePreviewState();
       }
     }
+    return opening;
   }
 
   /// 取消当前预览并立即终止 ADB pull，残缺缓存不会被保留。

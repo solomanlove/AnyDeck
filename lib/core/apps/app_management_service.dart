@@ -21,7 +21,7 @@ part 'app_management_service_harmony_icon.dart';
 
 /// 基于 adb 和 PackageManager 实现的应用管理能力。
 class AppManagementService {
-  AppManagementService(this._adb, {HdcService? hdc}) : _hdc = hdc;
+  AppManagementService(this._adb, {this._hdc});
 
   static const _cacheSchemaVersion = 4;
   static const _maxMemoryCacheKeys = 12;
