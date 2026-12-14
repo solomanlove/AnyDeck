@@ -242,9 +242,7 @@ class DlnaReceiverCard extends ConsumerStatefulWidget {
 class _DlnaReceiverCardState extends ConsumerState<DlnaReceiverCard> {
   late final _service = widget.service ?? DlnaRendererService.instance;
   bool _isProcessing = false;
-  String? _loadingText;
-  String? _pinLabel;
-  String? _unpinLabel;
+  Locale? _windowLocale;
 
   @override
   void initState() {
@@ -261,19 +259,10 @@ class _DlnaReceiverCardState extends ConsumerState<DlnaReceiverCard> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!Platform.isMacOS) return;
-    final loadingText = context.l10n.t('dlnaLoading');
-    if (_loadingText != loadingText) {
-      _loadingText = loadingText;
-      unawaited(_service.setLoadingText(loadingText).catchError((_) {}));
-    }
-    final pinLabel = context.l10n.t('pinAlwaysOnTop');
-    final unpinLabel = context.l10n.t('unpinAlwaysOnTop');
-    if (_pinLabel != pinLabel || _unpinLabel != unpinLabel) {
-      _pinLabel = pinLabel;
-      _unpinLabel = unpinLabel;
-      unawaited(_service.setPinLabels(pinLabel, unpinLabel).catchError((_) {}));
-    }
+    final locale = context.l10n.locale;
+    if (_windowLocale == locale) return;
+    _windowLocale = locale;
+    unawaited(_service.setWindowLanguage(locale));
   }
 
   void _refresh() {

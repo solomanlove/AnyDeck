@@ -18,10 +18,20 @@ def run_smoke():
     with tempfile.TemporaryDirectory(prefix='anydeck-video-smoke-') as folder:
         sample = Path(folder)
         binary = sample / 'player-smoke'
-        subprocess.run([
+        # 标题栏测试和实际播放器共用相同的 Swift 实现与 Flutter 框架。
+        compiler = [
             'xcrun', 'swiftc', '-F', framework, '-framework', 'FlutterMacOS',
             '-Xlinker', '-rpath', '-Xlinker', framework,
             str(root / 'macos/Runner/DlnaPlayerBridgeService.swift'),
+            str(root / 'macos/Runner/DlnaTitlebarControls.swift'),
+        ]
+        pin_test = sample / 'titlebar-test'
+        subprocess.run(compiler + [
+            str(root / 'test/native/dlna_titlebar_pin_test.swift'), '-o', str(pin_test),
+        ], check=True, timeout=60)
+        subprocess.run([str(pin_test), str(root / 'macos/Runner/Assets.xcassets')],
+                       check=True, timeout=15)
+        subprocess.run(compiler + [
             str(root / 'test/native/airplay_video_player_smoke.swift'), '-o', str(binary),
         ], check=True, timeout=60)
         subprocess.run([

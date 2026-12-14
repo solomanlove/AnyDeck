@@ -120,3 +120,26 @@
 - `URLBase` 现在保留 `Host` 的主机部分并使用本地监听端口。标准客户端提供正确端口时，控制地址与之前一致。请求头缺少端口或携带其他端口时，SCPD、SOAP 和事件订阅的相对路径均解析到实际监听端口。
 - 自动回归通过真实 HTTP 连接读取 `device.xml`，解析 `URLBase` 与 `AVTransport` 的 `controlURL`，覆盖标准 `Host`、无端口、不同端口以及主机名。后面三种输入在旧实现中均解析到 `80`。央视频与其他手机 App 在含本次修复的构建上仍需验证实际出画与控制。
 - 修复后 DLNA Core、DLNA 窗口通道、AirPlay 视频及投屏接收页共 57 项测试通过。定向静态分析保留 6 条已有 info，无新增提示、警告或错误。
+
+## 2026-12-14 电脑端播放与静音控制
+
+在 macOS「投屏接收」中开启 DLNA，手机投放后可在视频标题栏图钉左侧暂停、继续、静音或取消静音。播放窗口聚焦时，空格键切换播放，`M` 切换静音。取消静音恢复播放器音量，不改变系统音量。直播没有新增时移缓存，恢复位置由片源和播放器决定。
+
+### 控制链路
+
+- [DlnaTitlebarControls.swift](../../macos/Runner/DlnaTitlebarControls.swift) 把按钮排在原有的图钉前面。AVPlayer 和 libmpv 共用控件，AirPlay 保留单独的图钉。AppKit 本地按键监听只处理当前窗口，跳过组合键、长按重复、文本输入和窗口附属弹框，在关窗时移除。
+- [DlnaPlayerBridgeService](../../macos/Runner/DlnaPlayerBridgeService.swift) 用弱引用关联两个窗口，通过主引擎的 `any_deck/dlna_player` 发送 `playbackAction`，参数为 `action`、`generation`、`fallback`。主窗口通过 `setPlaybackControls` 返回媒体代次、播放器类型、`enabled`、`paused` 和 `muted`。AVPlayer 等首帧就绪后启用按钮。libmpv 沿用 `setDlnaPin` 安装入口和原有播放器通道。
+- [DlnaRendererPlayback](../../lib/core/dlna/dlna_renderer_playback.dart) 校验当前媒体和播放器，过滤过期或重复动作。[DlnaRendererControl](../../lib/core/dlna/dlna_renderer_control.dart) 串行处理手机和标题栏的播放、暂停、静音请求。换源与停止使旧操作失效。libmpv 启动期间收到的暂停和静音状态会在首帧后补齐。
+- [DlnaRendererService](../../lib/core/dlna/dlna_renderer_service.dart) 通过 `GetTransportInfo`、`GetMute` 和事件订阅提供状态。`RenderingControl` 的 `LastChange` 同时包含 `Volume` 和 `Mute`。手机 App 是否刷新界面取决于它如何处理查询或通知。
+- [DlnaRendererPin.setWindowLanguage](../../lib/core/dlna/dlna_renderer_pin.dart) 从中英文资源读取按钮提示、图钉及加载文案。接收页首次加载与主窗口切换语言时均会更新。无新增依赖、后台进程、轮询或 Provider。
+
+### 定向验证与真机边界
+
+```bash
+script/flutter.sh test --no-pub test/core/dlna test/app/window/dlna test/core/airplay/airplay_video_player_test.dart test/receiver_dashboard_tab_test.dart
+PATH="$PWD/.fvm/flutter_sdk/bin:$PATH" python3 test/native/run_airplay_video_smoke.py
+```
+
+- Flutter 63 项通过，其中 [6 项新增测试](../../test/core/dlna/dlna_playback_controls_test.dart) 使用真实本地 HTTP 连接和模拟播放器，覆盖手机与电脑交替控制、静音事件、首帧等待、切源、旧动作隔离与双语提示。改动 Dart 文件定向分析保留 3 条已有 info。
+- 原生标题栏和播放器测试通过。使用 AppKit 合成按键与模拟焦点、真实 AVPlayer 和本机 MP4/HLS 样片，验证按钮回调、音量保留、窗口隔离、图钉复用和关窗清理。Flutter 消息由测试替身传递。Swift 编译保留已有的 `errorLog()` 弃用警告。
+- 需重新构建并重启 AnyDeck 加载 Swift 变更。本次未启动主程序。真机复测时用央视频直播、点播和实际 libmpv 片源，交替从手机和电脑暂停、继续、静音和取消静音，检查实际声音、直播恢复位置及手机状态。切换片源、关闭窗口、切换明暗模式与语言，确认旧窗口失效且 AirPlay 和其他窗口的快捷键不受影响。

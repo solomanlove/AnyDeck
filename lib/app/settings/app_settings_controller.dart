@@ -190,6 +190,7 @@ class AppSettingsController extends Notifier<AppSettings> with SettingsBroadcast
     await preferences.setString(_languageKey, language.code);
 
     if (ref.read(windowIdProvider).isEmpty) {
+      unawaited(DlnaRendererService.instance.setWindowLanguage(language.locale));
       unawaited(DesktopWindowTitleService.setMenuLanguage(language.code));
       unawaited(DesktopWindowManagerService.updateTrayMenu(language.code));
     }

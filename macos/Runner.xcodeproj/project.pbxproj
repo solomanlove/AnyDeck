@@ -32,6 +32,7 @@
 		D1D0B1000000000000000001 /* HostNetworkBridgeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1D0B1000000000000000002 /* HostNetworkBridgeService.swift */; };
 		BF01B1000000000000000001 /* BluetoothFileExchangeBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF01B1000000000000000002 /* BluetoothFileExchangeBridge.swift */; };
 		D2D0B1000000000000000001 /* DlnaPlayerBridgeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2D0B1000000000000000002 /* DlnaPlayerBridgeService.swift */; };
+		D2D0B2000000000000000001 /* DlnaTitlebarControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2D0B2000000000000000002 /* DlnaTitlebarControls.swift */; };
 		331C80D8294CF71000263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C80D7294CF71000263BE5 /* RunnerTests.swift */; };
 		335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335BBD1A22A9A15E00E9071D /* GeneratedPluginRegistrant.swift */; };
 		33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC10F02044A3C60003C045 /* AppDelegate.swift */; };
@@ -135,6 +136,7 @@
 		D1D0B1000000000000000002 /* HostNetworkBridgeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostNetworkBridgeService.swift; sourceTree = "<group>"; };
 		BF01B1000000000000000002 /* BluetoothFileExchangeBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothFileExchangeBridge.swift; sourceTree = "<group>"; };
 		D2D0B1000000000000000002 /* DlnaPlayerBridgeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DlnaPlayerBridgeService.swift; sourceTree = "<group>"; };
+		D2D0B2000000000000000002 /* DlnaTitlebarControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DlnaTitlebarControls.swift; sourceTree = "<group>"; };
 		08983A45CF8E1CA71E2984B7 /* Pods-RunnerTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.debug.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.debug.xcconfig"; sourceTree = "<group>"; };
 		12DA9A5741F579E9ACC0D6AB /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		331C80D5294CF71000263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -314,6 +316,7 @@
 				D1D0B1000000000000000002 /* HostNetworkBridgeService.swift */,
 				BF01B1000000000000000002 /* BluetoothFileExchangeBridge.swift */,
 				D2D0B1000000000000000002 /* DlnaPlayerBridgeService.swift */,
+				D2D0B2000000000000000002 /* DlnaTitlebarControls.swift */,
 				ACCA00000000000000000500 /* CameraDebugProfile.entitlements */,
 				ACCA00000000000000000501 /* CameraRelease.entitlements */,
 				33E51913231747F40026EE4D /* DebugProfile.entitlements */,
@@ -776,6 +779,7 @@
 				D1D0B1000000000000000001 /* HostNetworkBridgeService.swift in Sources */,
 				BF01B1000000000000000001 /* BluetoothFileExchangeBridge.swift in Sources */,
 				D2D0B1000000000000000001 /* DlnaPlayerBridgeService.swift in Sources */,
+				D2D0B2000000000000000001 /* DlnaTitlebarControls.swift in Sources */,
 				33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */,
 				335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */,
 			);

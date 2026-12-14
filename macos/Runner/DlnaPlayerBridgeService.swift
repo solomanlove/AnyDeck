@@ -31,6 +31,10 @@ final class DlnaPlayerBridgeService: NSObject, NSWindowDelegate {
   private var playbackMuted = false
   private var isAlwaysOnTop = false
   private var pinControl: DlnaTitlebarPinControl?
+  private weak var nativeButtons: DlnaPlaybackButtons?
+  private weak var fallbackButtons: DlnaPlaybackButtons?
+  private var playbackLabels: [String: String] = [:]
+  private var controlState: DlnaPlaybackState?
   private var pinLabel = "Pin window"
   private var unpinLabel = "Unpin window"
   private var windowAppearance: NSAppearance?
@@ -74,6 +78,14 @@ final class DlnaPlayerBridgeService: NSObject, NSWindowDelegate {
         self.requestedRate = Float(max(0, min(4, media["rate"] as? Double ?? 1)))
         self.play(url, generation: generation, alwaysOnTop: media["alwaysOnTop"] as? Bool ?? false)
         result(nil)
+      case "setPlaybackControls":
+        guard self === Self.shared, let state = DlnaPlaybackState(call.arguments) else {
+          result(FlutterError(code: "invalid_controls", message: "DLNA playback state required", details: nil))
+          return
+        }
+        self.controlState = state
+        self.updatePlaybackButtons()
+        result(nil)
       case "setPinLabels":
         guard let labels = call.arguments as? [String: String],
               let pin = labels["pin"], let unpin = labels["unpin"] else {
@@ -82,6 +94,9 @@ final class DlnaPlayerBridgeService: NSObject, NSWindowDelegate {
         }
         self.pinLabel = pin
         self.unpinLabel = unpin
+        self.playbackLabels = labels
+        self.nativeButtons?.updateLabels(labels)
+        self.fallbackButtons?.updateLabels(labels)
         self.updatePinButton()
         result(nil)
       case "show":
@@ -200,7 +215,9 @@ final class DlnaPlayerBridgeService: NSObject, NSWindowDelegate {
       newWindow.delegate = self
       newWindow.center()
       // 两种 DLNA 播放窗口共用标题栏图钉，避免遮挡视频画面。
-      pinControl = DlnaTitlebarPinControl.install(on: newWindow) { [weak self] in
+      pinControl = DlnaTitlebarPinControl.install(
+        on: newWindow, player: self === Self.shared ? .avPlayer : .airPlay
+      ) { [weak self] in
         self?.toggleAlwaysOnTop()
       }
       let view = DlnaPlayerView(frame: frame)
@@ -243,6 +260,7 @@ final class DlnaPlayerBridgeService: NSObject, NSWindowDelegate {
       DispatchQueue.main.async {
         guard let self = self, self.player?.currentItem === item else { return }
         self.playerView?.showVideo()
+        self.updatePlaybackButtons()
       }
     }
     playerView?.player = newPlayer
@@ -260,6 +278,31 @@ final class DlnaPlayerBridgeService: NSObject, NSWindowDelegate {
 
   private func updatePinButton() {
     pinControl?.update(pinned: isAlwaysOnTop, pinLabel: pinLabel, unpinLabel: unpinLabel)
+  }
+
+  /// 两种播放器共用主引擎的 DLNA 通道，不让子窗口直接修改播放状态。
+  func bindPlaybackButtons(_ buttons: DlnaPlaybackButtons, fallback: Bool) {
+    if fallback { fallbackButtons = buttons } else { nativeButtons = buttons }
+    buttons.updateLabels(playbackLabels)
+    buttons.onAction = { [weak self, weak buttons] action, generation in
+      guard let self, let buttons,
+            buttons === (fallback ? self.fallbackButtons : self.nativeButtons) else { return }
+      self.channel?.invokeMethod("playbackAction", arguments: [
+        "action": action, "generation": generation, "fallback": fallback,
+      ])
+    }
+  }
+
+  private func updatePlaybackButtons() {
+    guard let state = controlState else { return }
+    let ready = (playerView?.layer as? AVPlayerLayer)?.isReadyForDisplay == true
+    nativeButtons?.update(
+      generation: state.generation,
+      enabled: state.enabled && !state.fallback && state.generation == mediaGeneration && ready,
+      paused: state.paused, muted: state.muted)
+    fallbackButtons?.update(
+      generation: state.generation, enabled: state.enabled && state.fallback,
+      paused: state.paused, muted: state.muted)
   }
 
   /// 只上报当前媒体的首次失败；日志保留状态码但不泄露签名 URL。
@@ -291,6 +334,7 @@ final class DlnaPlayerBridgeService: NSObject, NSWindowDelegate {
     player = nil
     reportedItem = nil
     playerView?.player = nil
+    updatePlaybackButtons()
   }
 
   /// 切视频时保留原窗口和尺寸，释放上一条媒体后显示加载状态。
@@ -395,53 +439,4 @@ private final class DlnaPlayerView: NSView {
   func showVideo() { loadingBackdrop.isHidden = true }
 
   required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-}
-
-/// 两种 DLNA 播放窗口共用的标题栏图钉，窗口释放时一并回收。
-final class DlnaTitlebarPinControl: NSObject {
-  private static var associationKey: UInt8 = 0
-  private let button = NSButton(frame: NSRect(x: 0, y: 0, width: 28, height: 28))
-  private var onTap: (() -> Void)?
-  private var closeObserver: NSObjectProtocol?
-
-  static func install(on window: NSWindow, onTap: @escaping () -> Void) -> DlnaTitlebarPinControl {
-    if let existing = objc_getAssociatedObject(window, &associationKey) as? DlnaTitlebarPinControl {
-      existing.onTap = onTap
-      return existing
-    }
-    let control = DlnaTitlebarPinControl()
-    control.onTap = onTap
-    control.button.isBordered = false
-    control.button.imagePosition = .imageOnly
-    control.button.target = control
-    control.button.action = #selector(tapped)
-    let accessory = NSTitlebarAccessoryViewController()
-    accessory.view = control.button
-    accessory.layoutAttribute = .right
-    window.addTitlebarAccessoryViewController(accessory)
-    control.closeObserver = NotificationCenter.default.addObserver(
-      forName: NSWindow.willCloseNotification, object: window, queue: .main
-    ) { [weak control] _ in
-      control?.onTap = nil
-    }
-    objc_setAssociatedObject(window, &associationKey, control, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
-    return control
-  }
-
-  func update(pinned: Bool, pinLabel: String, unpinLabel: String) {
-    // 与 Flutter 投屏窗口的 CupertinoIcons.pin / pin_fill 使用同源矢量轮廓。
-    let image = NSImage(named: pinned ? "DlnaPinFilled" : "DlnaPin")
-    image?.isTemplate = true
-    button.image = image
-    button.contentTintColor = pinned ? .systemOrange : .secondaryLabelColor
-    let label = pinned ? unpinLabel : pinLabel
-    button.toolTip = label
-    button.setAccessibilityLabel(label)
-  }
-
-  @objc private func tapped() { onTap?() }
-
-  deinit {
-    if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
-  }
 }

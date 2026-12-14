@@ -7,10 +7,15 @@ final class PlayerTestMessenger: NSObject, FlutterBinaryMessenger {
   private var handlers: [String: FlutterBinaryMessageHandler] = [:]
   private let codec = FlutterStandardMethodCodec.sharedInstance()
   var failures: [String] = []
+  var playbackActions: [[String: Any]] = []
 
   func send(onChannel channel: String, message: Data?) {
     if let message = message {
       let call = codec.decodeMethodCall(message)
+      if call.method == "playbackAction" {
+        precondition(channel == "any_deck/dlna_player")
+        playbackActions.append(call.arguments as! [String: Any])
+      }
       if call.method == "playerFailed" { failures.append(channel); FileHandle.standardError.write(Data("failure=\(String(describing: call.arguments))\n".utf8)) }
     }
   }
@@ -53,6 +58,70 @@ struct AirPlayVideoPlayerSmoke {
     }
   }
 
+  /// 验证真实播放器按钮发出的动作、状态回显与 AirPlay 窗口隔离。
+  static func checkControls(_ messenger: PlayerTestMessenger, _ channel: String) {
+    let window = NSApp.windows.first { $0.title == "DLNA isolation regression" }!
+    let other = NSApp.windows.first { $0.title == "AirPlay native regression" }!
+    // AppKit 可额外插入系统标题栏控件，按按钮的目标对象查找业务控件。
+    func playbackButtons(_ target: NSWindow) -> [NSButton] {
+      for accessory in target.titlebarAccessoryViewControllers {
+        let items = accessory.view.subviews.compactMap { $0 as? NSButton }
+        if items.first?.target is DlnaPlaybackButtons { return items }
+      }
+      return []
+    }
+    precondition(playbackButtons(other).isEmpty)
+    precondition(other.titlebarAccessoryViewControllers.contains { ($0.view as? NSButton)?.target is DlnaTitlebarPinControl })
+    let buttons = playbackButtons(window)
+    precondition(buttons.count == 3)
+    func update(_ paused: Bool, _ muted: Bool, fallback: Bool = false) {
+      messenger.call(channel, "setPlaybackControls", [
+        "generation": 1, "fallback": fallback, "enabled": true, "paused": paused, "muted": muted,
+      ] as [String: Any])
+    }
+    messenger.call(channel, "setPinLabels", [
+      "pin": "Pin", "unpin": "Unpin", "play": "Resume", "pause": "Pause",
+      "mute": "Mute", "unmute": "Unmute",
+    ])
+    update(false, true)
+    precondition(buttons[0].toolTip == "Pause" && buttons[1].toolTip == "Unmute")
+    precondition(buttons[0].isEnabled && buttons[1].isEnabled)
+    buttons[0].performClick(nil)
+    messenger.call(channel, "pause")
+    update(true, true)
+    let player = (window.contentView?.layer as! AVPlayerLayer).player!
+    precondition(player.rate == 0 && buttons[0].toolTip == "Resume")
+    buttons[1].performClick(nil)
+    messenger.call(channel, "setVolume", 0.35)
+    messenger.call(channel, "setMute", false)
+    update(true, false)
+    precondition(!player.isMuted && buttons[1].toolTip == "Mute")
+    buttons[1].performClick(nil)
+    messenger.call(channel, "setMute", true)
+    update(true, true)
+    precondition(player.isMuted && abs(player.volume - 0.35) < 0.001)
+    buttons[0].performClick(nil)
+    messenger.call(channel, "play")
+    update(false, true)
+    wait { player.rate > 0 }
+    precondition(messenger.playbackActions.map { $0["action"] as! String } == ["pause", "unmute", "mute", "play"])
+    precondition(messenger.playbackActions.allSatisfy {
+      $0["generation"] as? Int == 1 && $0["fallback"] as? Bool == false
+    })
+
+    // 复用子窗口的图钉安装入口，切至 libmpv 后旧窗口不能继续控制新播放器。
+    let fallback = NSWindow(contentRect: window.frame, styleMask: [.titled], backing: .buffered, defer: false)
+    fallback.isReleasedWhenClosed = false
+    defer { fallback.close() }
+    _ = DlnaTitlebarPinControl.install(on: fallback) {}
+    update(false, true, fallback: true)
+    precondition(!buttons[0].isEnabled && !buttons[1].isEnabled)
+    let child = playbackButtons(fallback)
+    child[0].performClick(nil)
+    precondition(messenger.playbackActions.last?["fallback"] as? Bool == true)
+    print("PASS: DLNA controls, mute volume, fallback routing and AirPlay isolation")
+  }
+
   static func main() {
     precondition(CommandLine.arguments.count == 3, "Pass local HTTP MP4 and HLS URLs")
     _ = NSApplication.shared
@@ -91,6 +160,7 @@ struct AirPlayVideoPlayerSmoke {
     }
     messenger.call(dlna, "playUrl", ["url": CommandLine.arguments[1], "generation": 1])
     wait { videoReady("DLNA isolation regression") }
+    checkControls(messenger, dlna)
     for title in ["AirPlay native regression", "DLNA isolation regression"] {
       let window = NSApp.windows.first { $0.title == title }!
       precondition(window.appearance?.name == .aqua, "Light theme was not applied to \(title)")

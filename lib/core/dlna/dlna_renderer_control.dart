@@ -2,7 +2,36 @@ part of 'dlna_renderer_service.dart';
 
 /// DLNA SOAP 控制动作与播放器路由。
 extension DlnaRendererControl on DlnaRendererService {
+  /// 手机和标题栏按到达顺序控制同一播放器。换源和停止不排队，旧请求随媒体失效。
+  Future<Map<String, String>?> _serializeControl(
+    Future<Map<String, String>?> Function() operation,
+  ) async {
+    final generation = _mediaGeneration;
+    final previous = _controlOperation;
+    final done = Completer<void>();
+    _controlOperation = done.future;
+    try {
+      if (previous != null) await previous;
+      if (generation != _mediaGeneration) return {};
+      return await operation();
+    } finally {
+      if (identical(_controlOperation, done.future)) _controlOperation = null;
+      done.complete();
+    }
+  }
+
   Future<Map<String, String>?> _dispatch(
+    String action,
+    String body, {
+    String? userAgent,
+  }) {
+    if (action == 'Play' || action == 'Pause' || action == 'SetMute') {
+      return _serializeControl(() => _execute(action, body));
+    }
+    return _execute(action, body, userAgent: userAgent);
+  }
+
+  Future<Map<String, String>?> _execute(
     String action,
     String body, {
     String? userAgent,
@@ -52,7 +81,7 @@ extension DlnaRendererControl on DlnaRendererService {
         if (_transportState == 'PAUSED_PLAYBACK') {
           if (_fallback.isActive) {
             await _fallback.invoke<bool>('dlnaPlay');
-          } else {
+          } else if (!_openingFallback) {
             await DlnaRendererService._player.invokeMethod<void>('play');
           }
         } else if (_dashSource ||
@@ -83,11 +112,13 @@ extension DlnaRendererControl on DlnaRendererService {
         return {};
       case 'Pause':
         _pendingPlatinumPlayGeneration = null;
+        final generation = _mediaGeneration;
         if (_fallback.isActive) {
           await _fallback.invoke<bool>('dlnaPause');
-        } else {
+        } else if (!_openingFallback) {
           await DlnaRendererService._player.invokeMethod<void>('pause');
         }
+        if (generation != _mediaGeneration) return {};
         _transportState = 'PAUSED_PLAYBACK';
         _notifyControlChange();
         unawaited(_notifySubscribers());
@@ -222,14 +253,7 @@ extension DlnaRendererControl on DlnaRendererService {
       case 'SetMute':
         final mute = DlnaProtocol.element(body, 'DesiredMute');
         if (mute != '0' && mute != '1') return null;
-        await DlnaRendererService._player.invokeMethod<void>(
-          'setMute',
-          mute == '1',
-        );
-        if (_fallback.isActive) {
-          await _fallback.invoke<bool>('dlnaSetMute', mute == '1');
-        }
-        return {};
+        return _setMuted(mute == '1');
       case 'GetMute':
         final muted = _fallback.isActive
             ? await _fallback.invoke<bool>('dlnaGetMute') ?? false
@@ -239,6 +263,18 @@ extension DlnaRendererControl on DlnaRendererService {
       default:
         return null;
     }
+  }
+
+  /// 静音独立于音量，保留原生播放器的设置供下一次切源或回退时复用。
+  Future<Map<String, String>> _setMuted(bool value) async {
+    await DlnaRendererService._player.invokeMethod<void>('setMute', value);
+    _muted = value;
+    if (_fallback.isActive) {
+      await _fallback.invoke<bool>('dlnaSetMute', value);
+    }
+    unawaited(_syncPlaybackControls());
+    unawaited(_notifySubscribers(renderingOnly: true));
+    return {};
   }
 
   Future<double> _readPosition() async => _fallback.isActive

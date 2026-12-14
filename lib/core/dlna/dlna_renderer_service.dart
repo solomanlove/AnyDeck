@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show Locale;
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../app/l10n/app_localizations.dart';
 import '../receiver/receiver_identity.dart';
 import '../receiver/receiver_name_probe.dart';
 import '../receiver/receiver_names.dart';
@@ -43,7 +45,7 @@ class DlnaRendererService extends ChangeNotifier {
             _transportState = 'STOPPED';
             _playbackError = detail;
             debugPrint('[DLNA] libmpv playback failed: $detail');
-            notifyListeners();
+            _notifyControlChange();
             unawaited(_notifySubscribers());
           },
           onPinChanged: (pinned) => _alwaysOnTop = pinned,
@@ -62,6 +64,8 @@ class DlnaRendererService extends ChangeNotifier {
             arguments['generation'] as int,
           );
         }
+      } else if (call.method == 'playbackAction') {
+        await _handlePlaybackAction(call.arguments);
       } else if (call.method == 'pinChanged' && call.arguments is bool) {
         _alwaysOnTop = call.arguments as bool;
       }
@@ -107,9 +111,12 @@ class DlnaRendererService extends ChangeNotifier {
   String _baseServerName = DlnaProtocol.serverName;
   bool _starting = false;
   Future<void>? _fallbackOperation;
+  int? _openingFallbackGeneration;
   Future<void>? _playerReset;
   bool _dashSource = false;
   bool _alwaysOnTop = false;
+  bool _muted = false;
+  Future<void>? _controlOperation;
   int _mediaGeneration = 0;
   int? _pendingPlatinumPlayGeneration;
   String _serverName = DlnaProtocol.serverName;
@@ -134,7 +141,10 @@ class DlnaRendererService extends ChangeNotifier {
   String? get playbackError => _playbackError;
   bool get hasActiveMedia => _currentUrl != null;
   void _notifyNameChange() => notifyListeners();
-  void _notifyControlChange() => notifyListeners();
+  void _notifyControlChange() {
+    unawaited(_syncPlaybackControls());
+    notifyListeners();
+  }
 
   /// 用户关窗或 Stop 等待期结束后清除会话；下一次投屏需重新设置媒体地址。
   void _endMediaSession() {
@@ -148,7 +158,7 @@ class DlnaRendererService extends ChangeNotifier {
     _dashSource = false;
     _transportState = 'NO_MEDIA_PRESENT';
     _playbackError = null;
-    notifyListeners();
+    _notifyControlChange();
     unawaited(_notifySubscribers());
   }
 
@@ -420,7 +430,7 @@ class DlnaRendererService extends ChangeNotifier {
     response.add(bytes);
   }
 
-  Future<void> _notifySubscribers() async {
+  Future<void> _notifySubscribers({bool renderingOnly = false}) async {
     final now = DateTime.now();
     _subscriptions.removeWhere(
       (_, subscription) => subscription.expires.isBefore(now),
@@ -430,11 +440,14 @@ class DlnaRendererService extends ChangeNotifier {
       for (final entry in _subscriptions.entries.toList()) {
         try {
           final state = entry.value;
+          if (renderingOnly && !state.path.startsWith('/rendering/')) continue;
           final volume = state.path.startsWith('/rendering/')
               ? await DlnaPlayerBridge.readNumber('getVolume', fallback: 1)
               : 1.0;
           final lastChange = state.path.startsWith('/rendering/')
-              ? '<Event xmlns="urn:schemas-upnp-org:metadata-1-0/RCS/"><InstanceID val="0"><Volume channel="Master" val="${(volume * 100).round()}"/></InstanceID></Event>'
+              ? '<Event xmlns="urn:schemas-upnp-org:metadata-1-0/RCS/"><InstanceID val="0">'
+                    '<Volume channel="Master" val="${(volume * 100).round()}"/>'
+                    '<Mute channel="Master" val="${_muted ? 1 : 0}"/></InstanceID></Event>'
               : '<Event xmlns="urn:schemas-upnp-org:metadata-1-0/AVT/"><InstanceID val="0"><TransportState val="$_transportState"/></InstanceID></Event>';
           final property = state.path.startsWith('/connection/')
               ? '<SinkProtocolInfo>${DlnaProtocol.sinkProtocolInfo}</SinkProtocolInfo>'
