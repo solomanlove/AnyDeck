@@ -45,9 +45,54 @@ struct DlnaTitlebarPinTest {
       precondition(generation == 7)
       actions.append(action)
     }
-    playback.updateLabels(["pause": "暂停播放", "mute": "静音"])
+    playback.updateLabels([
+      "pause": "暂停播放（空格键）", "play": "继续播放（空格键）",
+      "mute": "静音（M）", "unmute": "取消静音（M）",
+    ])
     playback.update(generation: 7, enabled: true, paused: false, muted: false)
-    precondition(buttons[0].toolTip == "暂停播放" && buttons[1].toolTip == "静音")
+    precondition(buttons[0].toolTip == "暂停播放（空格键）" && buttons[1].toolTip == "静音（M）")
+    // 直接派发移入、移出，检查实际显示的提示及布局，不移动系统鼠标。
+    func hover(_ button: NSButton, _ inside: Bool) {
+      precondition(button.trackingAreas.contains {
+        $0.options.contains([.mouseEnteredAndExited, .activeAlways, .inVisibleRect])
+      })
+      let event = NSEvent.enterExitEvent(
+        with: inside ? .mouseEntered : .mouseExited, location: .zero, modifierFlags: [],
+        timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+        trackingNumber: 0, userData: nil)!
+      if inside { button.mouseEntered(with: event) } else { button.mouseExited(with: event) }
+    }
+    func checkHint(_ expected: String?) {
+      let content = window.contentView!
+      content.layoutSubtreeIfNeeded()
+      let hints = content.subviews.compactMap { $0 as? NSVisualEffectView }.filter { $0.material == .toolTip }
+      precondition(hints.count == (expected == nil ? 0 : 1))
+      guard let hint = hints.first else { return }
+      let label = hint.subviews.compactMap { $0 as? NSTextField }.first!
+      precondition(label.stringValue == expected && !hint.isHidden)
+      precondition(content.bounds.contains(hint.frame) && hint.frame.width > 16 && hint.frame.height > 8)
+      precondition(hint.hitTest(NSPoint(x: hint.frame.midX, y: hint.frame.midY)) == nil)
+    }
+    hover(buttons[0], true)
+    checkHint("暂停播放（空格键）")
+    precondition(buttons[0].toolTip == nil)
+    playback.update(generation: 7, enabled: true, paused: true, muted: false)
+    checkHint("继续播放（空格键）")
+    hover(buttons[0], false)
+    checkHint(nil)
+    hover(buttons[1], true)
+    checkHint("静音（M）")
+    playback.update(generation: 7, enabled: true, paused: false, muted: true)
+    checkHint("取消静音（M）")
+    playback.updateLabels([
+      "play": "Resume (Space)", "pause": "Pause (Space)",
+      "mute": "Mute (M)", "unmute": "Unmute (M)",
+    ])
+    checkHint("Unmute (M)")
+    hover(buttons[1], false)
+    checkHint(nil)
+    precondition(actions.isEmpty && taps == 1)
+    playback.update(generation: 7, enabled: true, paused: false, muted: false)
     let images = buttons.prefix(2).map { $0.image! }
     func key(_ text: String, flags: NSEvent.ModifierFlags = [], repeating: Bool = false) {
       let event = NSEvent.keyEvent(
@@ -64,17 +109,19 @@ struct DlnaTitlebarPinTest {
     key(" ")
     key("m")
     precondition(actions == ["pause", "mute"])
-    playback.updateLabels(["play": "Resume", "unmute": "Unmute"])
     playback.update(generation: 7, enabled: true, paused: true, muted: true)
-    precondition(buttons[0].toolTip == "Resume" && buttons[1].toolTip == "Unmute")
+    precondition(buttons[0].toolTip == "Resume (Space)" && buttons[1].toolTip == "Unmute (M)")
     for i in 0...1 {
       precondition(buttons[i].image != nil && buttons[i].image !== images[i])
       buttons[i].performClick(nil)
     }
     precondition(actions == ["pause", "mute", "play", "unmute"])
+    hover(buttons[0], true)
+    checkHint("Resume (Space)")
     window.isReleasedWhenClosed = false
     window.close()
+    checkHint(nil)
     precondition(playback.onAction == nil)
-    print("PASS: DLNA titlebar buttons, pin, labels, reuse and cleanup")
+    print("PASS: DLNA titlebar buttons, hover hints, pin, labels, reuse and cleanup")
   }
 }

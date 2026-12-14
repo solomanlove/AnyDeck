@@ -89,8 +89,8 @@ final class DlnaTitlebarPinControl: NSObject {
 /// 播放、声音和图钉在同一标题栏按固定顺序排列，不覆盖视频内容。
 final class DlnaPlaybackButtons: NSObject {
   let view = NSView(frame: NSRect(x: 0, y: 0, width: 84, height: 28))
-  private let transport = NSButton(frame: NSRect(x: 0, y: 0, width: 28, height: 28))
-  private let sound = NSButton(frame: NSRect(x: 28, y: 0, width: 28, height: 28))
+  private let transport = DlnaPlaybackButton(frame: NSRect(x: 0, y: 0, width: 28, height: 28))
+  private let sound = DlnaPlaybackButton(frame: NSRect(x: 28, y: 0, width: 28, height: 28))
   private var labels: [String: String] = [:]
   private var keyMonitor: Any?
   private var paused = false
@@ -147,12 +147,11 @@ final class DlnaPlaybackButtons: NSObject {
     configure(sound, symbol: muted ? "speaker.slash.fill" : "speaker.wave.2.fill", label: labels[muted ? "unmute" : "mute"])
   }
 
-  private func configure(_ button: NSButton, symbol: String, label: String?) {
+  private func configure(_ button: DlnaPlaybackButton, symbol: String, label: String?) {
     let image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
     button.image = image?.withSymbolConfiguration(.init(pointSize: 14, weight: .medium))
     button.isEnabled = enabled
-    button.toolTip = label
-    button.setAccessibilityLabel(label)
+    button.hintText = label
   }
 
   /// 把意图交给主窗口串行执行，图标只跟随接收服务确认的状态。
@@ -164,9 +163,89 @@ final class DlnaPlaybackButtons: NSObject {
 
   func invalidate() {
     onAction = nil
+    transport.hideHint()
+    sound.hideHint()
     if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
     keyMonitor = nil
   }
 
   deinit { invalidate() }
+}
+
+/// 标题栏移入即显示当前操作和快捷键，浮窗未聚焦时也可以查看。
+private final class DlnaPlaybackButton: NSButton {
+  private var hint: DlnaPlaybackHint?
+  var hintText: String? {
+    didSet {
+      setAccessibilityLabel(hintText)
+      if let hint, let hintText, !hintText.isEmpty {
+        // 手机控制或语言切换时，鼠标不必离开再移入。
+        hint.label.stringValue = hintText
+      } else {
+        hideHint()
+      }
+    }
+  }
+
+  override init(frame frameRect: NSRect) {
+    super.init(frame: frameRect)
+    addTrackingArea(NSTrackingArea(
+      rect: .zero, options: [.inVisibleRect, .mouseEnteredAndExited, .activeAlways],
+      owner: self, userInfo: nil))
+  }
+
+  required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+  override func mouseEntered(with event: NSEvent) {
+    guard hint == nil, let hintText, !hintText.isEmpty, let content = window?.contentView else { return }
+    // 暂停系统的延迟 Tooltip，避免长时间悬停出现两份相同提示。
+    toolTip = nil
+    let bubble = DlnaPlaybackHint(frame: .zero)
+    bubble.label.stringValue = hintText
+    content.addSubview(bubble)
+    NSLayoutConstraint.activate([
+      bubble.topAnchor.constraint(equalTo: content.topAnchor, constant: 6),
+      bubble.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -8),
+      bubble.leadingAnchor.constraint(greaterThanOrEqualTo: content.leadingAnchor, constant: 8),
+    ])
+    hint = bubble
+  }
+
+  override func mouseExited(with event: NSEvent) { hideHint() }
+
+  func hideHint() {
+    hint?.removeFromSuperview()
+    hint = nil
+    toolTip = hintText
+  }
+}
+
+/// 使用系统提示材质适配明暗模式，提示层不接收鼠标事件。
+private final class DlnaPlaybackHint: NSVisualEffectView {
+  let label = NSTextField(labelWithString: "")
+
+  override init(frame frameRect: NSRect) {
+    super.init(frame: frameRect)
+    material = .toolTip
+    blendingMode = .withinWindow
+    state = .active
+    wantsLayer = true
+    layer?.cornerRadius = 6
+    layer?.masksToBounds = true
+    label.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .medium)
+    label.textColor = .labelColor
+    label.lineBreakMode = .byTruncatingTail
+    translatesAutoresizingMaskIntoConstraints = false
+    label.translatesAutoresizingMaskIntoConstraints = false
+    addSubview(label)
+    NSLayoutConstraint.activate([
+      label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+      label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+      label.topAnchor.constraint(equalTo: topAnchor, constant: 4),
+      label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
+    ])
+  }
+
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+  required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }

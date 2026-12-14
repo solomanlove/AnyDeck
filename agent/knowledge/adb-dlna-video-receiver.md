@@ -125,6 +125,8 @@
 
 在 macOS「投屏接收」中开启 DLNA，手机投放后可在视频标题栏图钉左侧暂停、继续、静音或取消静音。播放窗口聚焦时，空格键切换播放，`M` 切换静音。取消静音恢复播放器音量，不改变系统音量。直播没有新增时移缓存，恢复位置由片源和播放器决定。
 
+鼠标移入播放或声音图标，标题栏下方立即显示当前可执行操作和快捷键。`DlnaPlaybackButton` 用 `NSTrackingArea` 监听移入和移出，`DlnaPlaybackHint` 使用系统 Tooltip 材质，不拦截鼠标。悬停时临时关闭系统延迟提示，复用已有中英文文案。手机或电脑切换状态时提示同步更新，移出或关窗即清理。
+
 ### 控制链路
 
 - [DlnaTitlebarControls.swift](../../macos/Runner/DlnaTitlebarControls.swift) 把按钮排在原有的图钉前面。AVPlayer 和 libmpv 共用控件，AirPlay 保留单独的图钉。AppKit 本地按键监听只处理当前窗口，跳过组合键、长按重复、文本输入和窗口附属弹框，在关窗时移除。
@@ -142,4 +144,5 @@ PATH="$PWD/.fvm/flutter_sdk/bin:$PATH" python3 test/native/run_airplay_video_smo
 
 - Flutter 63 项通过，其中 [6 项新增测试](../../test/core/dlna/dlna_playback_controls_test.dart) 使用真实本地 HTTP 连接和模拟播放器，覆盖手机与电脑交替控制、静音事件、首帧等待、切源、旧动作隔离与双语提示。改动 Dart 文件定向分析保留 3 条已有 info。
 - 原生标题栏和播放器测试通过。使用 AppKit 合成按键与模拟焦点、真实 AVPlayer 和本机 MP4/HLS 样片，验证按钮回调、音量保留、窗口隔离、图钉复用和关窗清理。Flutter 消息由测试替身传递。Swift 编译保留已有的 `errorLog()` 弃用警告。
+- 悬停回归使用合成的 AppKit 移入和移出事件，覆盖四种操作提示、中英文切换、鼠标穿透与关窗清理，并在播放 MP4 的 AVPlayer 窗口检查提示可见区域和文字宽度。实际鼠标与 libmpv 视频仍需在主程序中目视确认。
 - 需重新构建并重启 AnyDeck 加载 Swift 变更。本次未启动主程序。真机复测时用央视频直播、点播和实际 libmpv 片源，交替从手机和电脑暂停、继续、静音和取消静音，检查实际声音、直播恢复位置及手机状态。切换片源、关闭窗口、切换明暗模式与语言，确认旧窗口失效且 AirPlay 和其他窗口的快捷键不受影响。

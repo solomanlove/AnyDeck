@@ -74,28 +74,50 @@ struct AirPlayVideoPlayerSmoke {
     precondition(other.titlebarAccessoryViewControllers.contains { ($0.view as? NSButton)?.target is DlnaTitlebarPinControl })
     let buttons = playbackButtons(window)
     precondition(buttons.count == 3)
+    // 在实际 AVPlayerLayer 上方检查悬停提示，图标点击后直接更新操作文案。
+    func hover(_ index: Int, _ inside: Bool) {
+      let event = NSEvent.enterExitEvent(
+        with: inside ? .mouseEntered : .mouseExited, location: .zero, modifierFlags: [],
+        timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+        trackingNumber: 0, userData: nil)!
+      if inside { buttons[index].mouseEntered(with: event) } else { buttons[index].mouseExited(with: event) }
+    }
+    func hintText() -> String? {
+      let content = window.contentView!
+      content.layoutSubtreeIfNeeded()
+      guard let hint = content.subviews.last as? NSVisualEffectView, hint.material == .toolTip else { return nil }
+      let label = hint.subviews.compactMap { $0 as? NSTextField }.first!
+      precondition(!hint.isHidden && !hint.visibleRect.isEmpty && label.frame.width >= label.intrinsicContentSize.width)
+      return label.stringValue
+    }
     func update(_ paused: Bool, _ muted: Bool, fallback: Bool = false) {
       messenger.call(channel, "setPlaybackControls", [
         "generation": 1, "fallback": fallback, "enabled": true, "paused": paused, "muted": muted,
       ] as [String: Any])
     }
     messenger.call(channel, "setPinLabels", [
-      "pin": "Pin", "unpin": "Unpin", "play": "Resume", "pause": "Pause",
-      "mute": "Mute", "unmute": "Unmute",
+      "pin": "Pin", "unpin": "Unpin", "play": "Resume (Space)", "pause": "Pause (Space)",
+      "mute": "Mute (M)", "unmute": "Unmute (M)",
     ])
     update(false, true)
-    precondition(buttons[0].toolTip == "Pause" && buttons[1].toolTip == "Unmute")
     precondition(buttons[0].isEnabled && buttons[1].isEnabled)
+    hover(0, true)
+    precondition(hintText() == "Pause (Space)")
     buttons[0].performClick(nil)
     messenger.call(channel, "pause")
     update(true, true)
     let player = (window.contentView?.layer as! AVPlayerLayer).player!
-    precondition(player.rate == 0 && buttons[0].toolTip == "Resume")
+    precondition(player.rate == 0 && hintText() == "Resume (Space)")
+    hover(0, false)
+    hover(1, true)
+    precondition(hintText() == "Unmute (M)")
     buttons[1].performClick(nil)
     messenger.call(channel, "setVolume", 0.35)
     messenger.call(channel, "setMute", false)
     update(true, false)
-    precondition(!player.isMuted && buttons[1].toolTip == "Mute")
+    precondition(!player.isMuted && hintText() == "Mute (M)")
+    hover(1, false)
+    precondition(hintText() == nil)
     buttons[1].performClick(nil)
     messenger.call(channel, "setMute", true)
     update(true, true)
