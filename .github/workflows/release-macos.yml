@@ -96,7 +96,24 @@ jobs:
           # DAL/定时任务集成用例需要原生库；不依赖 Runner 的历史构建缓存。
           ARCHS="$ANYDECK_TARGET_ARCH" ./script/build_device_bridge.sh
           ./script/flutter.sh analyze --no-pub --no-fatal-infos --no-fatal-warnings
-          ./script/flutter.sh test --no-pub
+          # Intel 上把真实 ADB 大文件传输和通知数据库测试与其它套件隔离，避免争用 CPU。
+          if [ "$ANYDECK_TARGET_ARCH" = x86_64 ]; then
+            serial=()
+            parallel=()
+            while IFS= read -r -d '' file; do
+              case "$file" in
+                test/device_share_adb_integration_test.dart|test/notification_forwarding_test.dart)
+                  serial+=("$file") ;;
+                *) parallel+=("$file") ;;
+              esac
+            done < <(find test -type f -name '*_test.dart' -print0)
+            test "${#serial[@]}" -eq 2
+            test "${#parallel[@]}" -gt 0
+            ./script/flutter.sh test --no-pub --concurrency=1 "${serial[@]}"
+            ./script/flutter.sh test --no-pub "${parallel[@]}"
+          else
+            ./script/flutter.sh test --no-pub
+          fi
       - name: 验证打包与签名回归
         run: python3 -m unittest discover -s test/script -v
       - name: 构建 ad-hoc Release

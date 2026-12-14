@@ -9,6 +9,7 @@
 - Workflow：`.github/workflows/release-macos.yml`。
 - Flutter 版本从 `.fvmrc` 读取；macOS 15 arm64 与 Intel Runner 分别安装本机 OpenSSL、libplist、pkg-config 及对应 Rust target。
 - v1.0.4 起，Intel Runner 复用镜像自带的 Ruby 3，避免 Homebrew 从源码构建 Ruby、LLVM 和 Rust。两个架构都按 `Gemfile.lock` 安装 Bundler 和 CocoaPods，使用 `brew bundle --no-upgrade` 补齐缺失依赖。Intel 构建超时上限为 120 分钟。
+- Intel 先串行运行真实 ADB 传输和通知转发，再并行运行其余所有 Flutter 测试。两次执行均须成功。260 MiB 测试放宽整包传输的等待上限，传输中并发查询的 5 秒限制、字节数和 SHA-256 校验保持不变。
 - 测试前先执行 `flutter build macos --release --config-only --no-pub` 生成干净 Runner 必需的 Flutter/Xcode 配置。
 - `script/build_macos.sh` 复用 Xcode 原生构建阶段及现有 ad-hoc 签名策略。
 - `script/package_macos_release.sh` 调用验证器后生成 DMG、保留权限与符号链接的 ZIP、`SHA256SUMS` 与 `INSTALL-macOS.md`。
