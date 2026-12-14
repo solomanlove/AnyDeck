@@ -30,6 +30,7 @@ final class DlnaTitlebarPinControl: NSObject {
   private static var associationKey: UInt8 = 0
   private let button = NSButton(frame: NSRect(x: 0, y: 0, width: 28, height: 28))
   private var playback: DlnaPlaybackButtons?
+  private var windowTitle: DlnaWindowTitle?
   private var onTap: (() -> Void)?
   private var closeObserver: NSObjectProtocol?
 
@@ -58,10 +59,14 @@ final class DlnaTitlebarPinControl: NSObject {
     }
     accessory.layoutAttribute = .right
     window.addTitlebarAccessoryViewController(accessory)
+    if let playback = control.playback {
+      control.windowTitle = DlnaWindowTitle(window: window, controls: playback.view)
+    }
     control.closeObserver = NotificationCenter.default.addObserver(
       forName: NSWindow.willCloseNotification, object: window, queue: .main
     ) { [weak control] _ in
       control?.onTap = nil
+      control?.windowTitle?.invalidate()
       control?.playback?.invalidate()
     }
     objc_setAssociatedObject(window, &associationKey, control, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
@@ -84,6 +89,68 @@ final class DlnaTitlebarPinControl: NSObject {
   deinit {
     if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
   }
+}
+
+/// 系统标题没有为右侧附件留出宽度。保留完整的 NSWindow.title，
+/// 只让左右附件之间的单行文本在窗口变窄时显示尾部省略号。
+private final class DlnaWindowTitle: NSView {
+  private static let titleFont = NSFont.titleBarFont(ofSize: 0)
+  private static let ellipsisWidth = ceil(("…" as NSString).size(withAttributes: [.font: titleFont]).width)
+  private let label = NSTextField(labelWithString: "")
+  private weak var controls: NSView?
+  private var titleObservation: NSKeyValueObservation?
+
+  init(window: NSWindow, controls: NSView) {
+    self.controls = controls
+    super.init(frame: NSRect(x: 0, y: 0, width: 1, height: controls.frame.height))
+    label.font = Self.titleFont
+    label.textColor = .windowFrameTextColor
+    label.maximumNumberOfLines = 1
+    label.cell?.usesSingleLineMode = true
+    label.lineBreakMode = .byTruncatingTail
+    addSubview(label)
+
+    window.titleVisibility = .hidden
+    let accessory = NSTitlebarAccessoryViewController()
+    accessory.layoutAttribute = .left
+    accessory.view = self
+    window.addTitlebarAccessoryViewController(accessory)
+    // AVPlayer 与 libmpv 都会更新原生窗口名称，统一观察以覆盖运行时改名。
+    titleObservation = window.observe(\.title, options: [.initial, .new]) { [weak self] window, _ in
+      self?.label.stringValue = window.title
+      self?.fitTitle()
+    }
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(fitTitle(_:)), name: NSWindow.didResizeNotification, object: window)
+  }
+
+  @objc private func fitTitle(_ notification: Notification? = nil) {
+    guard let window, let controls, controls.window === window else { return }
+    // 使用附件实际位置，避免假设红绿灯区域宽度或按字符个数裁剪中英文标题。
+    let leading: CGFloat = 4
+    let gap: CGFloat = 6
+    let available = controls.convert(controls.bounds, to: self).minX - leading - gap
+    let size = label.intrinsicContentSize
+    // intrinsicContentSize 不含文本框的左右对齐边距，直接用它会让宽窗口也截断末字。
+    let insets = label.alignmentRectInsets
+    let padding = insets.left + insets.right
+    let width = max(0, min(ceil(size.width) + padding, available))
+    // 连省略号都放不下时隐藏标题，避免露出半个字或挤压播放按钮。
+    label.isHidden = width < min(Self.ellipsisWidth, size.width) + padding
+    setFrameSize(NSSize(width: width + leading, height: bounds.height))
+    label.frame = NSRect(x: leading, y: floor((bounds.height - size.height) / 2),
+                         width: width, height: size.height)
+  }
+
+  // 标题区域保留系统拖窗和双击行为。
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+  func invalidate() {
+    titleObservation = nil
+    NotificationCenter.default.removeObserver(self)
+  }
+
+  required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }
 
 /// 播放、声音和图钉在同一标题栏按固定顺序排列，不覆盖视频内容。
