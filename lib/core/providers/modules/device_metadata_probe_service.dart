@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../adb/adb_service.dart';
 import '../../adb/wireless/adb_wireless_probe.dart';
 import '../../device_info/device_overview.dart';
+import '../../device_info/device_overview_cache.dart';
 import '../../harmony/hdc_service.dart';
 import 'device_registry_storage.dart';
 
@@ -142,25 +143,9 @@ class DeviceMetadataProbeService {
       ip = await fetchDeviceIpAddress(adb, id);
     }
 
-    // 写入 overview 缓存
+    // 只补通道对应的序列号，保留已采集的商品名和完整概览时间。
     if (effectiveSerial.isNotEmpty && effectiveSerial != id) {
-      final prefs = await SharedPreferences.getInstance();
-      final cacheKey = 'devices.overview.$id';
-      final existingJson = prefs.getString(cacheKey);
-      DeviceOverview overview;
-      if (existingJson != null) {
-        try {
-          final decoded = jsonDecode(existingJson) as Map<String, dynamic>;
-          overview = DeviceOverview.fromJson(
-            decoded,
-          ).copyWith(serial: effectiveSerial);
-        } catch (_) {
-          overview = DeviceOverview.fromJson({}).copyWith(serial: effectiveSerial);
-        }
-      } else {
-        overview = DeviceOverview.fromJson({}).copyWith(serial: effectiveSerial);
-      }
-      await prefs.setString(cacheKey, jsonEncode(overview.toJson()));
+      await DeviceOverviewCache().updateIdentity(id, serial: effectiveSerial);
     }
 
     return (

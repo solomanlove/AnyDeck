@@ -13,6 +13,43 @@ final _end = _start.add(const Duration(minutes: 1, seconds: 10));
 
 /// 在真实弹窗校验时间、历史区域以及断开后结束时间的刷新。
 void main() {
+  testWidgets('只更新手机标签不写入型号别名，输入或清空别名仍生效', (tester) async {
+    for (final (before, input, saved) in [
+      (null, null, null),
+      ('SM F9710', null, null),
+      (null, '折叠机', '折叠机'),
+      ('折叠机', '', ''),
+    ]) {
+      final device = RegisteredDevice(
+        id: 'fold',
+        model: 'SM_F9710',
+        customName: before,
+        status: 'device',
+        isOnline: true,
+      );
+      final registry = _Registry(device);
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [deviceRegistryProvider.overrideWith(() => registry)],
+          child: _host(
+            const Locale('zh'),
+            DeviceInfoEditDialog(device: device),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextField);
+      if (input != null) await tester.enterText(fields.first, input);
+      await tester.enterText(fields.at(1), 'QA');
+      await tester.tap(find.text('确认'));
+      await tester.pumpAndSettle();
+      expect(registry.savedAlias, saved);
+      expect(registry.savedTags, ['QA']);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   for (final scenario in [
     (
       locale: const Locale('zh'),
@@ -178,6 +215,7 @@ class _Registry extends DeviceRegistryNotifier {
   _Registry(this.device);
 
   final RegisteredDevice device;
+  String? savedAlias;
   List<String>? savedTags;
 
   @override
@@ -186,7 +224,9 @@ class _Registry extends DeviceRegistryNotifier {
   void replace(List<RegisteredDevice> devices) => state = devices;
 
   @override
-  Future<void> setAlias(String id, String alias) async {}
+  Future<void> setAlias(String id, String alias) async {
+    savedAlias = alias;
+  }
 
   @override
   Future<void> updateTags(String id, List<String> tags) async {

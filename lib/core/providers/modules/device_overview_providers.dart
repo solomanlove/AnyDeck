@@ -361,8 +361,7 @@ final deviceOverviewProvider = StreamProvider.autoDispose
       if (fresh.ipAddress != '-' && fresh.ipAddress.isNotEmpty) {
         _syncDiscoveredIp(ref, deviceId, fresh.ipAddress);
       }
-      ref.invalidate(cachedDeviceOverviewProvider(deviceId));
-      ref.invalidate(_cachedPhysicalDeviceIdentityProvider(fresh.serial));
+      invalidateDeviceIdentity(ref, deviceId, fresh.serial);
       yield fresh;
     });
 
@@ -438,6 +437,12 @@ final _cachedDeviceIdentityProvider = Provider.autoDispose
         manufacturer: physical?.manufacturer ?? local?.manufacturer,
       );
     });
+
+/// 发现阶段补齐商品名或在线概览更新后，同步刷新当前通道和物理设备的订阅。
+void invalidateDeviceIdentity(Ref ref, String id, String serial) {
+  ref.invalidate(cachedDeviceOverviewProvider(id));
+  ref.invalidate(_cachedPhysicalDeviceIdentityProvider(serial));
+}
 
 /// 设备管理只读取缓存。Android 真机复用同一硬件序列号的身份，
 /// 未知序列号、其他平台、模拟器和共享端点沿用各自通道的缓存。

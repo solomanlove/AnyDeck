@@ -1,4 +1,6 @@
 import '../../../app/l10n/app_localizations.dart';
+import '../../../core/ios/ios_device_identity.dart';
+import '../../../core/ios/ios_overview_details.dart';
 import '../../../core/providers/modules/registered_device_model.dart';
 
 /// 当前设备可用的连接通道；文案键供列表、设备墙和读屏说明共用。
@@ -41,14 +43,45 @@ class DeviceListPresentation {
     return tag == null ? device.tags : [tag, ...device.tags];
   }
 
-  static String name(RegisteredDevice device, String? overviewName) {
+  /// ADB 发现、系统属性与旧编辑框分别可能使用下划线、连字符和空格。
+  static bool matchesModel(RegisteredDevice device, String value) {
+    final model = device.model?.trim();
+    if (model == null || model.isEmpty) return false;
+    if (device.isIos) {
+      return value == model || IosModelSpec.byProductType[value]?.name == model;
+    }
+    String normalize(String text) =>
+        text.replaceAll('_', ' ').replaceAll('-', ' ');
+    return normalize(value) == normalize(model);
+  }
+
+  /// 旧编辑框曾把默认型号或 ID 随标签一起存成别名，读取时忽略这些占位值。
+  static String? alias(RegisteredDevice device) {
     final custom = device.customName?.trim() ?? '';
-    if (custom.isNotEmpty) return custom;
+    if (custom.isEmpty || custom == device.id || custom == device.serial) {
+      return null;
+    }
+    return matchesModel(device, custom) ? null : custom;
+  }
+
+  static String name(RegisteredDevice device, String? overviewName) =>
+      alias(device) ?? defaultName(device, overviewName);
+
+  /// iOS 概览的 DeviceName 是手机昵称，列表按 ProductType 展示商品名。
+  static String defaultName(RegisteredDevice device, String? overviewName) {
+    if (device.isIos) {
+      return IosDeviceIdentity.modelName(device.model) ?? device.id;
+    }
     final marketing = overviewName?.trim() ?? '';
-    if (marketing.isNotEmpty && marketing != '-' && marketing != device.id) {
+    if (marketing.isNotEmpty &&
+        marketing != '-' &&
+        marketing.toLowerCase() != 'unknown' &&
+        marketing.toLowerCase() != 'null' &&
+        marketing != device.id &&
+        marketing != device.serial) {
       return marketing;
     }
-    return device.displayName;
+    return device.defaultDisplayName;
   }
 
   static bool matches(

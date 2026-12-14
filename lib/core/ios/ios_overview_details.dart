@@ -53,6 +53,8 @@ class IosModelSpec {
   // 来源：https://support.apple.com/en-us/111952 。未知型号不猜测参数。
   static const byProductType = {
     'iPhone8,1': IosModelSpec('iPhone 6s', 'Apple A9', '750 × 1334', 326),
+    // https://ipsw.me/iPhone9,2/ 与 https://support.apple.com/en-gb/111953
+    'iPhone9,2': IosModelSpec('iPhone 7 Plus', 'Apple A10 Fusion', '1080 × 1920', 401),
     // iPhone X：https://support.apple.com/en-us/111864 。
     'iPhone10,3': IosModelSpec('iPhone X', 'Apple A11 Bionic', '1125 × 2436', 458),
     'iPhone10,6': IosModelSpec('iPhone X', 'Apple A11 Bionic', '1125 × 2436', 458),

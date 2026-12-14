@@ -148,3 +148,11 @@ Dashboard 左侧导航顶部统一承担 App/设备身份入口：未选择设�
 - `DeviceInfoService.loadOverview` 保留现有商品名属性的优先级。三星设备可从上述 XML 读取出厂名称，不采用用户可修改的 `device_name`。配置不可读、字段残缺或值为占位符时回退到型号。概览和侧栏沿用已有缓存。
 - `_OverviewIdentityCard` 将四列宽度按 10、8、7、7 分配，商品名获得更多空间，型号宽度保持不变。序列号和 Android ID 仍可点击复制完整值。
 - 通过 Wi-Fi 连接真机，禁用旧缓存回退后读到 `Galaxy Z Fold8`、`samsung` 和 `SM-F9710`，按硬件序列号回读名称一致。用 macOS 字体在 916 逻辑像素宽的概览 Widget 上验证商品名和型号均未截断，未启动桌面 App。
+
+## 设备列表默认显示商品名（2026-12-14）
+
+- 列表、设备墙、搜索和排序使用 `deviceListNameProvider`。自定义别名优先，其次为商品名、型号和设备 ID。旧编辑框保存的默认型号或 ID 按未设置别名处理，兼容 ADB 型号中的空格、下划线和连字符。编辑框只将别名填入输入框，默认名称作为提示，未改名时跳过别名写入。
+- 设备管理订阅在线 Android 真机且缺少商品名时，`deviceListNameProbeProvider` 等待无线准备完成，先检查同一序列号的缓存。仍缺失时用一次 ADB Shell 查询筛选 `getprop` 属性和三星配置，复用完整概览的 `AndroidDeviceIdentity` 解析。手动刷新可以重试。后台注册表、离线设备、共享设备和模拟器不触发该查询。
+- `DeviceOverviewCache.updateIdentity` 只合并采集到的身份字段，保留完整概览与采集时间。写入后刷新当前通道和物理序列号订阅。仅编辑标签、切换视图或搜索不会重复发起查询。
+- iOS 按 ProductType 匹配已有机型表，未知设备保留型号标识。新增 [iPhone9,2 对应的 iPhone 7 Plus](https://ipsw.me/iPhone9,2/)，规格见 [Apple 技术规格](https://support.apple.com/en-gb/111953)。设备昵称仍用于 iOS 概览。
+- 真机验证覆盖 USB 的 Redmi K40、OPPO R15 和无线的 Galaxy Z Fold8。使用隔离缓存测试列表名称，无需打开概览。回归测试覆盖别名、标签、旧缓存、重新订阅、断开与手动重试。

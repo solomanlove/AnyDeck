@@ -129,6 +129,7 @@ import 'overview/settings/settings_item.dart';
 import 'overview/settings/tool_path_settings_catalog.dart';
 import 'overview/settings/autostart_setting_control.dart';
 import '../app/shortcuts/mirror_shortcut.dart';
+import 'devices/controller/device_list_name_provider.dart';
 import 'devices/model/device_list_presentation.dart';
 import 'devices/model/device_system_version_sort.dart';
 import 'devices/model/device_workspace_view_state.dart';

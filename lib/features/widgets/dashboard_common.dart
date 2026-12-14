@@ -110,6 +110,8 @@ Future<void> _refreshDevices(BuildContext context, WidgetRef ref) async {
   if (!context.mounted) {
     return;
   }
+  // 刷新时重试仍缺少商品名的在线设备，已有名称的列表项不订阅此查询。
+  if (result.isSuccess) ref.invalidate(deviceListNameProbeProvider);
   _showSnack(
     context,
     result.isSuccess

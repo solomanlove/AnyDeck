@@ -26,6 +26,45 @@ void main() {
     expect(DeviceListPresentation.name(device, '-'), 'PNM AN10');
     expect(DeviceListPresentation.name(device, null), 'PNM AN10');
   });
+
+  test('只改标签时旧版自动保存的型号别名不遮挡商品名', () {
+    final redmi = device.copyWith(
+      model: 'M2012K11AC',
+      customName: 'M2012K11AC',
+    );
+    final samsung = device.copyWith(model: 'SM_F9710', customName: 'SM F9710');
+    expect(DeviceListPresentation.name(redmi, 'Redmi K40'), 'Redmi K40');
+    expect(
+      DeviceListPresentation.name(samsung, 'Galaxy Z Fold8'),
+      'Galaxy Z Fold8',
+    );
+    expect(DeviceListPresentation.name(samsung, 'unknown'), 'SM F9710');
+    expect(DeviceListPresentation.name(redmi, '  '), 'M2012K11AC');
+    expect(
+      DeviceListPresentation.name(
+        samsung.copyWith(customName: '折叠机'),
+        'Galaxy Z Fold8',
+      ),
+      '折叠机',
+    );
+  });
+
+  test('iOS 优先识别 ProductType，旧型号别名和手机昵称不遮挡商品名', () {
+    final ios = device.copyWith(
+      isIos: true,
+      model: 'iPhone9,2',
+      customName: 'iPhone9,2',
+    );
+    expect(DeviceListPresentation.name(ios, '手机昵称'), 'iPhone 7 Plus');
+    expect(
+      DeviceListPresentation.name(ios.copyWith(model: 'iPhone 7 Plus'), null),
+      'iPhone 7 Plus',
+    );
+    expect(
+      DeviceListPresentation.name(ios.copyWith(customName: '测试机'), null),
+      '测试机',
+    );
+  });
   test('名称、IP、序列号、型号与备注可搜索，在线筛选与搜索组合生效', () {
     for (final query in ['荣耀', '192.168', 'SERIAL-1', 'PNM_AN10', 'qa']) {
       expect(

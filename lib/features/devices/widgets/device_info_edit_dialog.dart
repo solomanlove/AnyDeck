@@ -53,8 +53,9 @@ class _DeviceInfoEditDialogState extends ConsumerState<DeviceInfoEditDialog> {
   @override
   void initState() {
     super.initState();
+    // 默认名称只作输入提示，编辑标签或备注时不把它固化为用户别名。
     _nameController = TextEditingController(
-      text: widget.device.customName ?? widget.device.displayName,
+      text: DeviceListPresentation.alias(widget.device),
     );
     _remarkController = TextEditingController(
       text: widget.device.remark ?? '',
@@ -90,7 +91,9 @@ class _DeviceInfoEditDialogState extends ConsumerState<DeviceInfoEditDialog> {
       final notifier = ref.read(deviceRegistryProvider.notifier);
 
       // 批量更新别名、标签和备注信息
-      await notifier.setAlias(_editId, name);
+      if (name != (DeviceListPresentation.alias(widget.device) ?? '')) {
+        await notifier.setAlias(_editId, name);
+      }
       await notifier.updateTags(_editId, tags);
       await notifier.updateRemark(_editId, remark);
 
@@ -191,7 +194,12 @@ class _DeviceInfoEditDialogState extends ConsumerState<DeviceInfoEditDialog> {
                 controller: _nameController,
                 autofocus: true,
                 decoration: InputDecoration(
-                  hintText: l10n.t('enterDeviceName'),
+                  hintText: DeviceListPresentation.defaultName(
+                    widget.device,
+                    ref.watch(
+                      cachedDeviceIdentity(widget.device).select((v) => v.name),
+                    ),
+                  ),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 12,

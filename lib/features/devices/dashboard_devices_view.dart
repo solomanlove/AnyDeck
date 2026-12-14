@@ -27,12 +27,7 @@ extension _DeviceListPanelView on _DeviceListPanelState {
         .where((device) => groups.matches(selectedGroupId, device)).toList();
     final names = {
       for (final device in mergedAirPlay.devices)
-        device.id: DeviceListPresentation.name(
-          device,
-          ref.watch(
-            cachedDeviceIdentity(device).select((identity) => identity.name),
-          ),
-        ),
+        device.id: ref.watch(deviceListNameProvider(device)),
     };
     final sortedItems =
         _sortedDevices(

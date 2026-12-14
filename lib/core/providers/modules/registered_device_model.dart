@@ -239,6 +239,11 @@ class RegisteredDevice {
     if (customName != null && customName!.isNotEmpty) {
       return customName!;
     }
+    return defaultDisplayName;
+  }
+
+  /// 忽略已存别名，供商品名缺失时回退到型号或设备 ID。
+  String get defaultDisplayName {
     if (model != null &&
         model!.isNotEmpty &&
         !HdcServiceDeviceInfo.isGenericOrInvalidModel(model)) {
