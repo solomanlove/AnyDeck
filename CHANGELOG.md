@@ -21,6 +21,14 @@ Semantic Versioning while the project is in early development.
 
 - No fixes yet.
 
+## [1.0.4]
+
+- Reorder and hide device tabs separately for each platform. The main sidebar remembers its collapsed state.
+- Restart ADB, HDC and iOS connection services from Diagnostics and review the latest startup checks.
+- Preview APK details with Quick Look in Finder. Save camera photos as JPEGs and open recordings directly from the completion message.
+- Receive files from Xiaomi phones and send files to paired phones over Bluetooth.
+- Fixed device names, foldable display switching and mirroring shortcuts after clicking the video.
+
 ## [1.0.3]
 
 - Added macOS in-app updates for Apple Silicon and Intel. Downloads resume after interruption, verify SHA-256, and wait for confirmation before restarting.

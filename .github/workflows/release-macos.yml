@@ -71,7 +71,8 @@ jobs:
         run: |
           brew bundle --file Brewfile
           brew install ruby
-          export PATH="$(brew --prefix ruby)/bin:$PATH"
+          ruby_prefix=$(brew --prefix ruby)
+          export PATH="$ruby_prefix/bin:$PATH"
           # Rust 直接读取 rust-toolchain.toml，不跟随 Runner 默认版本。
           rust_version=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
           rustup toolchain install "$rust_version" --profile minimal --component rustfmt,clippy
