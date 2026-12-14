@@ -173,6 +173,7 @@ settings get global debug_view_attributes
           'ro.product.marketname',
           'ro.product.vendor.marketname',
           'ro.vendor.oplus.market.name', // ColorOS 的厂商商品名属性
+          'ro.oppo.market.name', // 旧版 ColorOS 在 OPPO 命名空间提供商品名
           'ro.product.model',
         ]),
         brand: _firstValue(properties, [

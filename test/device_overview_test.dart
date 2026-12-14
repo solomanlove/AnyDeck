@@ -440,5 +440,23 @@ void main() {
       expect(overview.name, 'OPPO Find N5');
       expect(overview.model, 'PKH110');
     });
+
+    test('旧版 ColorOS 从 OPPO 属性读取商品名并单独保留型号', () async {
+      final service = DeviceInfoService(
+        StubAdbService(
+          getpropOutput:
+              '[ro.oppo.market.name]: [OPPO R15]\n'
+              '[ro.product.brand]: [OPPO]\n'
+              '[ro.product.model]: [PACT00]\n',
+        ),
+      );
+
+      final overview = await service.loadOverview('oppo-r15');
+
+      expect(overview.name, 'OPPO R15');
+      expect(overview.brand, 'OPPO');
+      expect(overview.model, 'PACT00');
+      expect((await service.loadFromCache('oppo-r15'))?.name, 'OPPO R15');
+    });
   });
 }

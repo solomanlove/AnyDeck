@@ -135,3 +135,9 @@ Dashboard 左侧导航顶部统一承担 App/设备身份入口：未选择设�
 - `DeviceInfoService.loadOverview` 从现有 `getprop` 结果读取 `ro.vendor.oplus.market.name`，分别保存商品名与 `ro.product.model`。Find N5 真机采集得到 `OPPO Find N5` 和 `PKH110`。
 - `_RailIdentity` 通过 `cachedDeviceIdentity` 订阅商品名，用 `DeviceListPresentation.name` 解析文本和 Tooltip。在线刷新概览后，名称同步更新至侧栏、设备列表与设备墙。
 - 通过属性解析和侧栏 Widget 回归测试，覆盖商品名回写及型号保留。
+
+### 旧版 ColorOS 商品名（2026-12-14）
+
+- OPPO R15 真机的 `getprop` 返回 `ro.oppo.market.name=OPPO R15` 和 `ro.product.model=PACT00`。此前漏读前者，导致概览的名称和型号都显示 `PACT00`。
+- `DeviceInfoService.loadOverview` 在 `ro.vendor.oplus.market.name` 之后、型号回退之前读取 `ro.oppo.market.name`，复用现有查询。在线刷新概览即可更新名称缓存，品牌和型号仍各自独立。
+- `device_overview_test.dart` 使用真机属性验证商品名、品牌、型号和缓存。概览与侧栏 Widget 测试通过，未启动桌面 App 验收。
