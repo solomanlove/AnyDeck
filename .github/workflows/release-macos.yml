@@ -26,7 +26,7 @@ jobs:
             runner: macos-15-intel
             rust_target: x86_64-apple-darwin
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    timeout-minutes: ${{ matrix.arch == 'x86_64' && 120 || 60 }}
     env:
       ANYDECK_TARGET_ARCH: ${{ matrix.arch }}
       FLUTTER_XCODE_ARCHS: ${{ matrix.arch }}
@@ -69,10 +69,14 @@ jobs:
           cache: true
       - name: 准备原生依赖
         run: |
-          brew bundle --file Brewfile
-          brew install ruby
-          ruby_prefix=$(brew --prefix ruby)
-          export PATH="$ruby_prefix/bin:$PATH"
+          # Intel 上 Homebrew 已不提供 Ruby 预编译包，复用 Runner 自带的 Ruby 3。
+          brew bundle --file Brewfile --no-upgrade
+          if [ "$ANYDECK_TARGET_ARCH" = arm64 ]; then
+            brew install ruby
+            ruby_prefix=$(brew --prefix ruby)
+            export PATH="$ruby_prefix/bin:$PATH"
+          fi
+          ruby --version
           # Rust 直接读取 rust-toolchain.toml，不跟随 Runner 默认版本。
           rust_version=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
           rustup toolchain install "$rust_version" --profile minimal --component rustfmt,clippy
