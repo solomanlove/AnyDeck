@@ -6,7 +6,8 @@ alwaysApply: true
 # 项目技术基线
 - **开发语言与 SDK**：Flutter stable 3.50.0 / Dart SDK `^3.14.0`；版本以 `.fvmrc` 为准，开发命令使用 `script/flutter.sh`，初始化与检查见 `DEVELOPMENT.md`。
 - **状态管理**：`flutter_riverpod: ^3.3.1` (Notifier/NotifierProvider/FutureProvider)。
-- **路由管理**：`go_router: ^17.2.3`。
+- **路由管理**：`go_router: ^18.0.0`。
+- **UI 与本地化**：应用和测试统一从 `material_ui`、`cupertino_ui` 导入设计组件，窗口保留 `AppLocalizationsDelegate()` 并展开 `GlobalMaterialLocalizations.delegates`。
 - **窗口与系统栏**：
   - `window_manager: ^0.4.3` 用于无边框/隐藏原生标题栏、窗口拖拽、最小化到系统托盘。
   - `desktop_multi_window: ^0.2.0` 用于实现多窗口独立运行（如投屏子窗口、模拟器详情窗口）。

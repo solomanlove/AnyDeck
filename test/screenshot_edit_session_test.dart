@@ -10,7 +10,7 @@ import 'package:any_deck/features/screenshot/editor/model/screenshot_edit.dart';
 import 'package:any_deck/features/screenshot/editor/renderer/screenshot_edit_renderer.dart';
 import 'package:any_deck/features/screenshot/model/screenshot_state.dart';
 import 'package:fake_async/fake_async.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

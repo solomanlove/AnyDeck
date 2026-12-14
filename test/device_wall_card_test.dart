@@ -8,8 +8,7 @@ import 'package:any_deck/app/widget/app_asset_image.dart';
 import 'package:any_deck/features/devices/widgets/device_tag_badge.dart';
 import 'package:any_deck/features/devices/widgets/device_wall_card.dart';
 import 'package:any_deck/features/devices/widgets/device_wall_phone.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 用真实 Theme 检查设备墙的尺寸、选择边界和截图真实性。

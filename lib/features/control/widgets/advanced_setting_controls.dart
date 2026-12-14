@@ -292,7 +292,7 @@ class _AnimationScaleDropdown extends StatelessWidget {
             },
             items: [
               for (final entry in options.entries)
-                DropdownMenuItem<double>(
+                AppDropdownItem<double>(
                   value: entry.key,
                   child: Text(entry.value),
                 ),

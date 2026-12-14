@@ -4,8 +4,7 @@ import 'package:any_deck/core/nearby_share/share_transfer_record.dart';
 import 'package:any_deck/core/nearby_share/share_transfer_history.dart';
 import 'package:any_deck/features/harmony_share/widgets/harmony_share_history_recent.dart';
 import 'package:any_deck/features/harmony_share/widgets/harmony_share_batch_details.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _History extends ShareTransferHistory {

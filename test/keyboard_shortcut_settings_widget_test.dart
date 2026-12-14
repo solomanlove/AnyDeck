@@ -2,7 +2,7 @@ import 'package:any_deck/app/settings/app_settings_controller.dart';
 import 'package:any_deck/app/shortcuts/mirror_shortcut.dart';
 import 'package:any_deck/app/shortcuts/window_shortcut.dart';
 import 'package:any_deck/features/overview/widget/keyboard_shortcut_settings.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

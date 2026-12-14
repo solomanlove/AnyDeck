@@ -13,8 +13,7 @@ import 'package:any_deck/features/ios/ios_apps_tab.dart';
 import 'package:any_deck/features/ios/model/ios_apps_filter.dart';
 import 'package:any_deck/features/ios/widgets/ios_apps_table.dart';
 import 'package:any_deck/features/ios/widgets/ios_apps_toolbar.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -55,9 +54,7 @@ Widget page(String udid, {Brightness brightness = Brightness.light}) =>
       locale: const Locale('en'),
       localizationsDelegates: const [
         AppLocalizationsDelegate(),
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
       theme: ThemeData(brightness: brightness),

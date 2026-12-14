@@ -1,5 +1,5 @@
 import 'package:any_deck/app/theme/app_theme_sizes.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 检查搜索框实际输入装饰的各状态边框；默认复用 Tab 圆角。

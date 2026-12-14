@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/l10n/app_localizations.dart';
@@ -214,7 +214,7 @@ class _DeviceGroupsDialogState extends ConsumerState<DeviceGroupsDialog> {
         ),
         items: [
           for (final entry in groups.groups)
-            DropdownMenuItem(
+            AppDropdownItem(
               value: entry.id,
               child: Text(entry.name, overflow: TextOverflow.ellipsis),
             ),

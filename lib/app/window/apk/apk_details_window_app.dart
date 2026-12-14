@@ -1,6 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../features/apk/apk_details_page.dart';
 import '../../../core/apk/android_package_format.dart';
@@ -30,9 +29,7 @@ class ApkDetailsWindowApp extends ConsumerWidget {
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [
         AppLocalizationsDelegate(),
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ],
       theme: buildAppTheme(Brightness.light, themeColor: settings.themeColor),
       darkTheme: buildAppTheme(Brightness.dark, themeColor: settings.themeColor),

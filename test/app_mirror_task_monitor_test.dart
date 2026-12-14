@@ -4,8 +4,7 @@ import 'package:any_deck/app/window/mirror/widget/fusion_app_on_phone_placeholde
 import 'package:any_deck/core/adb/adb_result.dart';
 import 'package:any_deck/core/adb/adb_service.dart';
 import 'package:any_deck/core/scrcpy/app_mirror_task_monitor.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _packageName = 'com.hihonor.photos';

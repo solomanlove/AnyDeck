@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 设置分类的稳定标识；与本地化名称及持久化设置键独立。
 enum SettingsCategory {

@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 消息来源标签；[label] 为已解析的设备名与短标识，适用于页头和消息卡片。
 /// 使用 MessageDeviceBadge(label: deviceLabel)，长名称省略并通过 Tooltip 展示。

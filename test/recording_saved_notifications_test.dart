@@ -7,7 +7,7 @@ import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/app/widget/recording_saved_notifications.dart';
 import 'package:any_deck/core/process/host_platform_service.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

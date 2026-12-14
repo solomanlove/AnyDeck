@@ -9,9 +9,8 @@ import 'package:any_deck/core/scrcpy/embedded_camera_backend.dart';
 import 'package:any_deck/core/virtual_camera/virtual_camera_controller.dart';
 import 'package:any_deck/features/control/controller/virtual_camera_source.dart';
 import 'package:any_deck/features/control/widgets/virtual_camera_controls.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

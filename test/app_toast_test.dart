@@ -1,7 +1,7 @@
 import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/app/widget/app_toast.dart';
 import 'package:any_deck/features/widgets/dashboard_snack.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

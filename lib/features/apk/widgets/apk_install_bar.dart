@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/widget/app_dropdown.dart';
@@ -70,7 +70,7 @@ class ApkInstallBar extends ConsumerWidget {
                   hint: Text(context.l10n.t('apkChooseDevice')),
                   items: rows
                       .map(
-                        (d) => DropdownMenuItem<String>(
+                        (d) => AppDropdownItem<String>(
                           value: d['id'] as String,
                           enabled: d['online'] == true,
                           child: Text(

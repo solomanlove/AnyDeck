@@ -1,8 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'l10n/app_localizations.dart';
 import 'router/app_router.dart';
@@ -35,9 +34,7 @@ class AnyDeckApp extends ConsumerWidget {
       // 本地化委托
       localizationsDelegates: const [
         AppLocalizationsDelegate(),
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ],
       theme: buildAppTheme(Brightness.light, themeColor: settings.themeColor),// 光明主题
       darkTheme: buildAppTheme(Brightness.dark, themeColor: settings.themeColor),// 暗黑主题

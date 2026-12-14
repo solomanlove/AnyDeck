@@ -2,9 +2,8 @@ import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/core/ios/ios_connection_type.dart';
 import 'package:any_deck/core/providers/modules/registered_device_model.dart';
 import 'package:any_deck/features/devices/widgets/device_connection_indicators.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Wi-Fi 与 USB 图标仅依据 iOS 的真实通道，覆盖两种主题和语言。
@@ -22,9 +21,7 @@ void main() {
               supportedLocales: AppLocalizations.supportedLocales,
               localizationsDelegates: const [
                 AppLocalizationsDelegate(),
-                GlobalMaterialLocalizations.delegate,
-                GlobalWidgetsLocalizations.delegate,
-                GlobalCupertinoLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
               ],
               theme: ThemeData(brightness: brightness),
               home: Scaffold(

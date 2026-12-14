@@ -10,9 +10,8 @@ import 'package:any_deck/features/layout/layout_screen_preview.dart';
 import 'package:any_deck/features/screenshot/model/screenshot_state.dart';
 import 'package:any_deck/features/screenshot/widgets/screenshot_canvas.dart';
 import 'package:any_deck/features/screenshot/widgets/screenshot_toolbar.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 使用真实主题与本地化，动态换色时保留页面组件和选择状态。

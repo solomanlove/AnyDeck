@@ -5,7 +5,7 @@ import 'core/ios/ios_control_gateway.dart';
 import 'dart:ui';
 import 'dart:isolate';
 import 'dart:developer' as developer;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

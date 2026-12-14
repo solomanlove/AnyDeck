@@ -9,7 +9,7 @@ import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/features/devices/controller/device_screen_preview_controller.dart';
 import 'package:any_deck/features/devices/widgets/device_screen_preview.dart';
 import 'package:fake_async/fake_async.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

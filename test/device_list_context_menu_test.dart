@@ -6,7 +6,7 @@ import 'package:any_deck/core/airplay/airplay_server_state.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/features/devices/model/device_context_action.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/device_context_menu_fixture.dart';

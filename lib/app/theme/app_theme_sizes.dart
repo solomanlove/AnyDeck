@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 全局 UI 尺寸规范，仅保存与明暗主题无关的布局、边框和圆角尺寸。
 abstract final class AppThemeSizes {

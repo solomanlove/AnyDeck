@@ -11,10 +11,9 @@ import 'package:any_deck/app/settings/app_settings_controller.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/features/receivers/receiver_dashboard_tab.dart';
 import 'package:any_deck/features/receivers/widgets/receiver_service_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final _identityOverride = receiverIdentityProvider.overrideWith((ref) async =>
@@ -49,9 +48,7 @@ void main() {
             theme: buildAppTheme(Brightness.light),
             localizationsDelegates: const [
               AppLocalizationsDelegate(),
-              GlobalMaterialLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
             ],
             supportedLocales: AppLocalizations.supportedLocales,
             locale: Locale(locale),
@@ -84,9 +81,7 @@ void main() {
           theme: buildAppTheme(Brightness.light),
           localizationsDelegates: const [
             AppLocalizationsDelegate(),
-            GlobalMaterialLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
           ],
           supportedLocales: AppLocalizations.supportedLocales,
           locale: const Locale('zh'),
@@ -156,9 +151,7 @@ void main() {
             child: MaterialApp(
               theme: buildAppTheme(brightness),
               localizationsDelegates: const [AppLocalizationsDelegate(),
-                GlobalMaterialLocalizations.delegate,
-                GlobalCupertinoLocalizations.delegate,
-                GlobalWidgetsLocalizations.delegate],
+                ...GlobalMaterialLocalizations.delegates],
               supportedLocales: AppLocalizations.supportedLocales,
               locale: Locale(locale),
               home: Scaffold(body: SingleChildScrollView(
@@ -200,9 +193,7 @@ void main() {
       child: MaterialApp(
         theme: buildAppTheme(Brightness.light),
         localizationsDelegates: const [AppLocalizationsDelegate(),
-          GlobalMaterialLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate],
+          ...GlobalMaterialLocalizations.delegates],
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('zh'),
         home: Scaffold(body: DlnaReceiverCard(service: service)),
@@ -248,9 +239,7 @@ void main() {
                   ),
                   localizationsDelegates: const [
                     AppLocalizationsDelegate(),
-                    GlobalMaterialLocalizations.delegate,
-                    GlobalCupertinoLocalizations.delegate,
-                    GlobalWidgetsLocalizations.delegate,
+                    ...GlobalMaterialLocalizations.delegates,
                   ],
                   supportedLocales: AppLocalizations.supportedLocales,
                   locale: Locale(locale),
@@ -366,8 +355,7 @@ void main() {
         child: MaterialApp(
           theme: buildAppTheme(Brightness.light),
           localizationsDelegates: const [AppLocalizationsDelegate(),
-            GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate],
+            ...GlobalMaterialLocalizations.delegates],
           supportedLocales: AppLocalizations.supportedLocales,
           locale: const Locale('zh'),
           home: const Scaffold(body: AirPlayReceiverCard()),

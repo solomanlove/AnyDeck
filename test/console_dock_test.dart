@@ -6,9 +6,8 @@ import 'package:any_deck/app/window/console/console_window_panel.dart';
 import 'package:any_deck/core/logging/log_service.dart';
 import 'package:any_deck/features/console/controller/console_dock_controller.dart';
 import 'package:any_deck/features/console/widgets/console_dock.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -48,9 +47,7 @@ Future<ProviderContainer> _pumpDock(
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: const [
           AppLocalizationsDelegate(),
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
         ],
         theme: buildAppTheme(brightness),
         home: Scaffold(

@@ -3,9 +3,8 @@ import 'dart:async';
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/core/apps/package_refresh_progress.dart';
 import 'package:any_deck/features/apps/widgets/package_refresh_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 用可控刷新任务验证真实 Dialog 路由及键盘/遮罩交互。
@@ -20,9 +19,7 @@ Future<void> _mount(
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: const [
       AppLocalizationsDelegate(),
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
+      ...GlobalMaterialLocalizations.delegates,
     ],
     theme: ThemeData(brightness: brightness),
     home: Scaffold(

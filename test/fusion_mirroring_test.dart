@@ -6,7 +6,7 @@ import 'package:any_deck/core/adb/adb_service.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/core/scrcpy/fusion_display_resize.dart';
 import 'package:any_deck/core/scrcpy/fusion_mode_preference.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _AdbFake extends AdbService {

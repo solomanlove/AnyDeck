@@ -15,15 +15,15 @@ import 'package:any_deck/core/providers/host_network_provider.dart';
 import 'package:any_deck/core/receiver/receiver_identity.dart';
 import 'package:any_deck/features/devices/widgets/device_status_avatar.dart';
 import 'package:any_deck/features/devices/widgets/device_tag_badge.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_adb_service.dart';
+import 'support/material_tooltip_finder.dart';
 
 const _devices = [
   RegisteredDevice(
@@ -233,11 +233,11 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.byTooltip(language == 'zh' ? 'USB 已连接' : 'USB connected'),
+          materialTooltip(language == 'zh' ? 'USB 已连接' : 'USB connected'),
           findsOneWidget,
         );
         expect(
-          find.byTooltip(language == 'zh' ? 'TCP/IP 连接' : 'TCP/IP Connection'),
+          materialTooltip(language == 'zh' ? 'TCP/IP 连接' : 'TCP/IP Connection'),
           findsOneWidget,
         );
         expect(fullOverviewReads, 0, reason: '恢复品牌Logo不应启动每台设备的完整硬件探测');

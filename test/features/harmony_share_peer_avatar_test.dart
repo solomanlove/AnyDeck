@@ -10,9 +10,8 @@ import 'package:any_deck/core/nearby_share/share_send_selection.dart';
 import 'package:any_deck/features/harmony_share/widgets/harmony_share_peer_avatar.dart';
 import 'package:any_deck/features/harmony_share/widgets/harmony_share_stage.dart';
 import 'package:any_deck/features/harmony_share/widgets/harmony_share_drop_target.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

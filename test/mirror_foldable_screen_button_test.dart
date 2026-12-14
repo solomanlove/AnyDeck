@@ -10,8 +10,7 @@ import 'package:any_deck/core/adb/adb_service.dart';
 import 'package:any_deck/core/device_actions/device_action_service.dart';
 import 'package:any_deck/core/foldable/foldable_screen_controller.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 一笔本地白板轨迹，点位按视频画面宽高归一化，窗口缩放后仍能对齐。
 class MirrorWhiteboardStroke {

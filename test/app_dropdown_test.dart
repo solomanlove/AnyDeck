@@ -1,7 +1,7 @@
 import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/app/widget/app_dropdown.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,11 +9,11 @@ import 'support/popup_menu_ink_expectations.dart';
 
 const _canvas = Key('dropdownCanvas');
 const _options = [
-  DropdownMenuItem<String?>(value: null, child: Text('全部')),
-  DropdownMenuItem<String?>(value: 'middle', child: Text('中间项')),
-  DropdownMenuItem<String?>(value: 'a', child: Text('已选项')),
-  DropdownMenuItem<String?>(value: 'b', enabled: false, child: Text('禁用项')),
-  DropdownMenuItem<String?>(value: 'c', child: Text('末项')),
+  AppDropdownItem<String?>(value: null, child: Text('全部')),
+  AppDropdownItem<String?>(value: 'middle', child: Text('中间项')),
+  AppDropdownItem<String?>(value: 'a', child: Text('已选项')),
+  AppDropdownItem<String?>(value: 'b', enabled: false, child: Text('禁用项')),
+  AppDropdownItem<String?>(value: 'c', child: Text('末项')),
 ];
 
 /// 使用弹出路由的真实像素验证边角，同时保留空值选项与取消操作的区别。
@@ -125,6 +125,54 @@ void main() {
       await tester.pumpAndSettle();
       expect(selected, <String?>[null]);
       expect(find.byType(ListView), findsNothing);
+      // 普通按钮由外部控制，表单即使没有父级重建也必须显示最新选择。
+      expect(find.text(form ? '全部' : '已选项'), findsOneWidget);
+    });
+
+    testWidgets('$type下拉箭头与菜单保留原有边距', (tester) async {
+      const box = Key('dropdown-bounds');
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(Brightness.light),
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                key: box,
+                width: 220,
+                child: form
+                    ? AppDropdownFormField<String?>(
+                        initialValue: 'a',
+                        items: _options,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          contentPadding: EdgeInsets.symmetric(horizontal: 12),
+                        ),
+                        onChanged: (_) {},
+                      )
+                    : AppDropdownButton<String?>(
+                        value: 'a',
+                        items: _options,
+                        isExpanded: true,
+                        onChanged: (_) {},
+                      ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final bounds = tester.getRect(find.byKey(box));
+      final arrow = tester.getRect(find.byIcon(Icons.arrow_drop_down));
+      final label = tester.getRect(find.text('已选项'));
+      // 描边表单包含 12px 内边距和 4px 的浮动标签预留。
+      final inset = form ? 16.0 : 0.0;
+      expect(bounds.right - arrow.right, inset);
+      expect(label.left - bounds.left, inset + 16);
+      await tester.tap(find.text('已选项'));
+      await tester.pumpAndSettle();
+      final menu = tester.getRect(find.byType(ListView));
+      expect(menu.left, bounds.left);
+      expect(menu.right, bounds.right);
+      expect(tester.getTopLeft(find.text('中间项').last).dx, menu.left + 16);
     });
   }
 }

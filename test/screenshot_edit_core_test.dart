@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 import 'package:any_deck/features/screenshot/editor/controller/screenshot_edit_controller.dart';
 import 'package:any_deck/features/screenshot/editor/model/screenshot_edit.dart';
 import 'package:any_deck/features/screenshot/editor/renderer/screenshot_edit_renderer.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

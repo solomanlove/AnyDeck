@@ -2,8 +2,8 @@ import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/features/devices/model/device_context_action.dart';
 import 'package:any_deck/features/devices/widgets/device_info_edit_dialog.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/device_context_menu_fixture.dart';

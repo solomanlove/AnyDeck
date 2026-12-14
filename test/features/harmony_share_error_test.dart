@@ -9,8 +9,7 @@ import 'package:any_deck/features/harmony_share/harmony_share_dashboard_tab.dart
 import 'package:any_deck/features/harmony_share/widgets/harmony_share_batch_details.dart';
 import 'package:any_deck/features/harmony_share/widgets/harmony_share_format.dart';
 import 'package:any_deck/features/harmony_share/widgets/harmony_share_record_tile.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 使用生产异常的 toString 与公开 IPC 错误信封，不访问网络、手机或用户文件。

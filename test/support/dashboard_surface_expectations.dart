@@ -5,7 +5,7 @@ import 'package:any_deck/app/window/widget/desktop_workspace_surface.dart';
 import 'package:any_deck/features/dashboard_screen.dart';
 import 'package:any_deck/features/devices/widgets/host_network_footer.dart';
 import 'package:any_deck/features/widgets/dashboard_header_bar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -19,15 +19,15 @@ import 'package:any_deck/core/receiver/receiver_identity.dart';
 import 'package:any_deck/features/devices/widgets/device_wall_card.dart';
 import 'package:any_deck/features/devices/widgets/device_tag_badge.dart';
 import 'package:any_deck/features/devices/widgets/host_network_footer.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_adb_service.dart';
+import 'support/material_tooltip_finder.dart';
 
 /// 使用真实 Dashboard 的视图与选择链路，避免通过独立 Widget 代替集成行为。
 class _Registry extends DeviceRegistryNotifier {
@@ -203,7 +203,7 @@ void main() {
         final container = await _pumpDashboard(tester, language: language);
         final router = container.read(appRouterProvider);
         final label = language == 'zh' ? '返回设备管理' : 'Back to devices';
-        final entry = find.byTooltip(label);
+        final entry = materialTooltip(label);
         expect(entry, findsNothing);
         // 从真实设备路由返回，离线设备也应能离开工作区。
         router.go('/devices/workspace-beta/overview');

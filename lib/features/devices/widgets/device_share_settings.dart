@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/widget/app_dropdown.dart';
@@ -43,7 +43,7 @@ class DeviceShareSettings extends StatelessWidget {
           decoration: InputDecoration(labelText: l10n.t('deviceShareLifetime')),
           items: [
             for (final value in DeviceShareLifetime.values)
-              DropdownMenuItem(
+              AppDropdownItem(
                 value: value,
                 child: Text(l10n.t(value.labelKey)),
               ),

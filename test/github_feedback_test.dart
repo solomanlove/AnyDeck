@@ -7,9 +7,8 @@ import 'package:any_deck/features/feedback/controller/feedback_draft_controller.
 import 'package:any_deck/features/feedback/model/feedback_environment.dart';
 import 'package:any_deck/features/feedback/model/github_feedback.dart';
 import 'package:any_deck/features/feedback/widget/github_feedback_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -119,9 +118,7 @@ void main() {
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: [
               AppLocalizationsDelegate(),
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
             ],
             home: Scaffold(body: GithubFeedbackDialog()),
           ),
@@ -190,9 +187,7 @@ void main() {
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: const [
               AppLocalizationsDelegate(),
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
             ],
             theme: language == 'zh' ? ThemeData.light() : ThemeData.dark(),
             home: const Scaffold(body: GithubFeedbackDialog()),

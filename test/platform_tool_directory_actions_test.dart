@@ -9,7 +9,7 @@ import 'package:any_deck/core/process/host_platform_service.dart';
 import 'package:any_deck/core/process/tool_path_resolver.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/features/devices/controller/platform_tools_controller.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

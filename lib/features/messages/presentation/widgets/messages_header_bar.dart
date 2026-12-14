@@ -1,8 +1,8 @@
 import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/app/widget/app_dropdown.dart';
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/l10n/app_localizations.dart';
@@ -210,7 +210,7 @@ class MessagesHeaderBar extends ConsumerWidget {
                       ),
                     ),
                     items: [
-                      DropdownMenuItem<String?>(
+                      AppDropdownItem<String?>(
                         value: null,
                         child: Text(
                           context.l10n.t('allAppsMsg'),
@@ -218,7 +218,7 @@ class MessagesHeaderBar extends ConsumerWidget {
                         ),
                       ),
                       ...packages.map((p) {
-                        return DropdownMenuItem<String?>(
+                        return AppDropdownItem<String?>(
                           value: p.name,
                           child: Text(
                             p.label?.isNotEmpty == true

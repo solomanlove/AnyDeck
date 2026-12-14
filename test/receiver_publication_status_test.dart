@@ -6,8 +6,7 @@ import 'package:any_deck/core/airplay/airplay_server_service.dart';
 import 'package:any_deck/core/airplay/airplay_server_state.dart';
 import 'package:any_deck/features/receivers/receiver_dashboard_tab.dart';
 import 'package:any_deck/features/receivers/widgets/receiver_service_card.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -44,9 +43,7 @@ void main() {
                   theme: buildAppTheme(brightness),
                   localizationsDelegates: const [
                     AppLocalizationsDelegate(),
-                    GlobalMaterialLocalizations.delegate,
-                    GlobalCupertinoLocalizations.delegate,
-                    GlobalWidgetsLocalizations.delegate,
+                    ...GlobalMaterialLocalizations.delegates,
                   ],
                   supportedLocales: AppLocalizations.supportedLocales,
                   locale: Locale(locale),

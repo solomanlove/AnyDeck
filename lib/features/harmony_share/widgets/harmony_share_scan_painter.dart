@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 扫描装饰绘制；phase 驱动重绘而不重建设备卡片，静止时保留基础轨道。
 class HarmonyShareScanPainter extends CustomPainter {

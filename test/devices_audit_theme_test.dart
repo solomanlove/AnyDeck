@@ -14,9 +14,8 @@ import 'package:any_deck/features/devices/model/device_context_action.dart';
 import 'package:any_deck/features/devices/widgets/deveco_emulators_view.dart';
 import 'package:any_deck/features/devices/widgets/device_connection_indicators.dart';
 import 'package:any_deck/features/devices/widgets/ios_simulators_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

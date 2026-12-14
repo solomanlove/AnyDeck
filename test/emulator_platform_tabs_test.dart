@@ -3,7 +3,7 @@ import 'package:any_deck/features/devices/widgets/emulator_platform_tabs.dart';
 import 'package:any_deck/features/overview/model/platform_distribution_type.dart';
 import 'package:any_deck/features/overview/widget/platform_version_switcher.dart';
 import 'package:any_deck/features/widgets/dashboard_header_bar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 选中项使用浅色白底/深色面板底，文字保持足够对比度且不使用品牌色底。

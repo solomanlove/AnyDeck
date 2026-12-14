@@ -17,6 +17,14 @@
 - Flutter 构建调用统一入口，两份 Rust 构建均使用 `--locked`。IDE 使用相同 SDK 与 bundle 环境，仅写入忽略目录并保留运行参数。
 - CI 读取仓库版本文件，保留双架构、私有制品和发布验证。本次不触发远端 workflow 或发布新版本。
 
+## Material 与 Cupertino 独立包迁移
+
+2026-12-14，保留 Flutter 3.50.0 和锁文件中的 `material_ui 1.11.1`、`cupertino_ui 1.1.7`，应用和测试直接依赖这两个包。主窗口与原有本地化子窗口在 `AppLocalizationsDelegate()` 后展开 `GlobalMaterialLocalizations.delegates`，其中已包含 Material、Cupertino 和 Widgets 三类委托。
+
+- `go_router` 18 识别独立包的 `MaterialApp`，主窗口测试断言页面仍为 `MaterialPage`。关闭重复语义朗读的提示由 [materialTooltip](../../test/support/material_tooltip_finder.dart) 直接匹配组件文案。
+- [公共下拉组件](../../lib/app/widget/app_dropdown.dart) 适配 `dropdown_button2` 4 的 `DropdownItem` 与 `valueListenable`。普通按钮由父级传值，表单保留本地选择。选项自身承载水平留白，表单外框负责悬停与按压，避免箭头移位或反馈消失。
+- 更新后执行 `script/flutter.sh pub get --enforce-lockfile` 并热重启。使用 `script/flutter.sh analyze --no-pub` 和 `script/flutter.sh test --no-pub test/app_dropdown_test.dart test/widget_test.dart test/theme_window_wiring_test.dart test/device_batch_toolbar_test.dart` 检查两种语言、明暗主题、路由和菜单几何与交互。
+
 ## 兼容边界
 
 新基线不自动应用 3.47.2 的 Flutter tools 补丁；环境检查拒绝未管理的 tools/engine 修改。旧脚本保留用于历史版本排查。

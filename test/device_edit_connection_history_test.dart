@@ -2,8 +2,7 @@ import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/features/devices/widgets/device_connection_history.dart';
 import 'package:any_deck/features/devices/widgets/device_info_edit_dialog.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -181,9 +180,7 @@ Widget _host(Locale locale, Widget body) => MaterialApp(
   supportedLocales: const [Locale('zh'), Locale('en')],
   localizationsDelegates: const [
     AppLocalizationsDelegate(),
-    GlobalMaterialLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,
   ],
   theme: ThemeData(
     brightness: locale.languageCode == 'en'

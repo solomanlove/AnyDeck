@@ -6,8 +6,7 @@ import 'package:any_deck/app/window/mirror/mirror_device_info_overlay.dart';
 import 'package:any_deck/core/device_info/device_overview.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/core/scrcpy/mirror_transport_type.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,9 +22,7 @@ Widget _app(
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: const [
       AppLocalizationsDelegate(),
-      GlobalMaterialLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
+      ...GlobalMaterialLocalizations.delegates,
     ],
     home: Scaffold(
       body: Align(alignment: Alignment.topLeft, child: child),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 /// macOS AVPlayer 通道返回的数值可能编码为 int 或 double，统一转换给协议层。

@@ -7,9 +7,8 @@ import 'package:any_deck/app/widget/app_dropdown.dart';
 import 'package:any_deck/features/overview/settings/settings_item.dart';
 import 'package:any_deck/features/overview/settings/settings_workspace.dart';
 import 'package:any_deck/features/widgets/dashboard_header_bar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 只替换设置业务控件，检验真实导航、搜索定位和滚动恢复。

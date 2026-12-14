@@ -13,9 +13,8 @@ import 'package:any_deck/features/overview/widget/ios_version_distribution_view.
 import 'package:any_deck/features/overview/widget/platform_version_distribution_shell_view.dart';
 import 'package:any_deck/features/overview/widget/platform_version_switcher.dart';
 import 'package:any_deck/features/overview/widget/system_versions_page.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

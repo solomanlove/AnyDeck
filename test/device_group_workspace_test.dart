@@ -1,6 +1,6 @@
 import 'package:any_deck/core/device_groups/device_groups_controller.dart';
 import 'package:any_deck/features/devices/widgets/device_wall_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/device_context_menu_fixture.dart';

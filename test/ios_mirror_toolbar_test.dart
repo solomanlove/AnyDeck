@@ -3,9 +3,8 @@ import 'package:any_deck/app/window/mirror/ios_mirror_toolbar.dart';
 import 'package:any_deck/app/window/mirror/mirror_toolbar_button.dart';
 import 'package:any_deck/features/control/whiteboard/mirror_whiteboard_controller.dart';
 import 'package:any_deck/core/ios/ios_control_provider.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -46,9 +45,7 @@ void main() {
               supportedLocales: AppLocalizations.supportedLocales,
               localizationsDelegates: const [
                 AppLocalizationsDelegate(),
-                GlobalMaterialLocalizations.delegate,
-                GlobalWidgetsLocalizations.delegate,
-                GlobalCupertinoLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
               ],
               theme: ThemeData(brightness: brightness),
               home: Scaffold(
@@ -163,9 +160,7 @@ void main() {
         child: const MaterialApp(
           localizationsDelegates: [
             AppLocalizationsDelegate(),
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
           ],
           home: Scaffold(
             body: IosMirrorToolbar(

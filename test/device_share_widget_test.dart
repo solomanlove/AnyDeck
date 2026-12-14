@@ -4,7 +4,7 @@ import 'package:any_deck/core/device_share/joined_device_share.dart';
 import 'package:any_deck/features/devices/widgets/device_share_dialog.dart';
 import 'package:any_deck/features/devices/model/device_context_action.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_adb_service.dart';

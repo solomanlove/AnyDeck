@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Dashboard 表格通用排序图标，统一各 Tab 的排序状态视觉。
 class DashboardSortIcon extends StatelessWidget {

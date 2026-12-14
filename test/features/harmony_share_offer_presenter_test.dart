@@ -5,8 +5,7 @@ import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/core/nearby_share/harmony_share_service.dart';
 import 'package:any_deck/core/nearby_share/harmony_share_incoming_notifications.dart';
 import 'package:any_deck/features/harmony_share/controller/harmony_share_offer_presenter.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/harmony_share_notification_fakes.dart';

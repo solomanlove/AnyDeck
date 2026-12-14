@@ -1,5 +1,5 @@
 import 'dart:ui';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 公共自适应高度的毛玻璃容器卡片，提供统一的半透明模糊、圆角及边框视觉质感。
 ///

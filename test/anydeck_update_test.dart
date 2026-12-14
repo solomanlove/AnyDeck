@@ -9,7 +9,7 @@ import 'package:any_deck/core/update/app_update_controller.dart';
 import 'package:any_deck/core/update/update_download_store.dart';
 import 'package:any_deck/features/developer/widget/settings_developer_entry.dart';
 import 'package:any_deck/features/widgets/dashboard_update_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:any_deck/app/settings/app_settings_controller.dart';

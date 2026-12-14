@@ -64,7 +64,7 @@ void _deviceTabNavigationCases() {
       await tester.pumpAndSettle();
       expect(rail(0), findsNothing);
       expect(rail(2).hitTestable(), findsOneWidget);
-      expect(find.byTooltip('返回设备管理').hitTestable(), findsOneWidget);
+      expect(materialTooltip('返回设备管理').hitTestable(), findsOneWidget);
       // 最小窗口保留唯一入口，右键不能隐藏最后一项。
       for (final id in container.read(provider).visible.skip(1)) {
         await container.read(provider.notifier).setVisible(id, false);

@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -144,29 +144,29 @@ void showMirrorSettingsDialog({
                       icon: const Icon(CupertinoIcons.chevron_down, size: 16),
                       style: dropdownStyle,
                       items: [
-                        DropdownMenuItem(
+                        AppDropdownItem(
                           value: 2000000,
                           child: Text(context.l10n.t('bitrate2Mbps')),
                         ),
-                        DropdownMenuItem(
+                        AppDropdownItem(
                           value: 4000000,
                           child: Text(context.l10n.t('bitrate4Mbps')),
                         ),
-                        DropdownMenuItem(
+                        AppDropdownItem(
                           value: 8000000,
                           child: Text(context.l10n.t('bitrate8Mbps')),
                         ),
-                        DropdownMenuItem(
+                        AppDropdownItem(
                           value: 16000000,
                           child: Text(context.l10n.t('bitrate16Mbps')),
                         ),
-                        DropdownMenuItem(
+                        AppDropdownItem(
                           value: 32000000,
                           child: Text(context.l10n.t('bitrate32Mbps')),
                         ),
                         // 保留旧版本或外部设置写入的值，避免下拉框因缺少当前值而断言。
                         if (!_knownMirrorBitrates.contains(selectedBitrate))
-                          DropdownMenuItem(
+                          AppDropdownItem(
                             value: selectedBitrate,
                             child: Text('${selectedBitrate / 1000000} Mbps'),
                           ),
@@ -193,29 +193,29 @@ void showMirrorSettingsDialog({
                       icon: const Icon(CupertinoIcons.chevron_down, size: 16),
                       style: dropdownStyle,
                       items: [
-                        DropdownMenuItem(
+                        AppDropdownItem(
                           value: 0,
                           child: Text(context.l10n.t('sizeOriginal')),
                         ),
-                        DropdownMenuItem(
+                        AppDropdownItem(
                           value: 720,
                           child: const Text('720p (1280x720)'),
                         ),
-                        DropdownMenuItem(
+                        AppDropdownItem(
                           value: 1080,
                           child: const Text('1080p (1920x1080, 默认)'),
                         ),
-                        DropdownMenuItem(
+                        AppDropdownItem(
                           value: 1440,
                           child: const Text('1440p (2K / 2560x1440)'),
                         ),
-                        const DropdownMenuItem(
+                        const AppDropdownItem(
                           value: 1920,
                           child: Text('1920 px'),
                         ),
                         // 自定义尺寸也要有唯一选项，打开设置时保持原值。
                         if (!_knownMirrorMaxSizes.contains(selectedMaxSize))
-                          DropdownMenuItem(
+                          AppDropdownItem(
                             value: selectedMaxSize,
                             child: Text('$selectedMaxSize px'),
                           ),

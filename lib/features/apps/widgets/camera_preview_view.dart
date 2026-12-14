@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/l10n/app_localizations.dart';
@@ -63,16 +63,16 @@ class CameraPreviewView extends ConsumerWidget {
                       AppDropdownButton<CameraPreviewMode>(
                         value: effectiveMode,
                         items: [
-                          DropdownMenuItem(
+                          AppDropdownItem(
                             value: CameraPreviewMode.back,
                             child: Text(context.l10n.t('cameraBack')),
                           ),
-                          DropdownMenuItem(
+                          AppDropdownItem(
                             value: CameraPreviewMode.front,
                             child: Text(context.l10n.t('cameraFront')),
                           ),
                           if (concurrentSupported)
-                            DropdownMenuItem(
+                            AppDropdownItem(
                               value: CameraPreviewMode.dual,
                               child: Text(context.l10n.t('cameraDual')),
                             ),

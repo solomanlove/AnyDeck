@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 图片编辑工具；pan 将鼠标拖动交回截图画布，其余工具使用原图像素坐标。
 enum ScreenshotEditTool { pan, rectangle, ellipse, pen, mosaic, cover }

@@ -8,8 +8,7 @@ import 'package:any_deck/features/apps/controller/usage_report_controller.dart';
 import 'package:any_deck/features/apps/controller/usage_report_view_controller.dart';
 import 'package:any_deck/features/apps/widgets/location_map_view.dart';
 import 'package:any_deck/features/dashboard_screen.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -77,9 +76,7 @@ void main() {
               supportedLocales: AppLocalizations.supportedLocales,
               localizationsDelegates: const [
                 AppLocalizationsDelegate(),
-                GlobalMaterialLocalizations.delegate,
-                GlobalCupertinoLocalizations.delegate,
-                GlobalWidgetsLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
               ],
               home: const Scaffold(body: UsageReportDialog(deviceId: 'test')),
             ),

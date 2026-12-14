@@ -3,9 +3,8 @@ import 'dart:io';
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/features/harmony_share/widgets/harmony_bluetooth_send_panel.dart';
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 系统文件选择框替身，仅提供本次测试创建的真实文件。

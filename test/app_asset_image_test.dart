@@ -1,6 +1,6 @@
 import 'package:any_deck/app/theme/app_icon.dart';
 import 'package:any_deck/app/widget/app_asset_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 使用真实资源验证矢量解码、位图兼容和异步加载失败的回退。

@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/ios/ios_control_gateway.dart';
 import '../../core/device_share/device_share_provider.dart';
 import '../shortcuts/window_shortcut.dart';

@@ -4,8 +4,7 @@ import 'package:any_deck/core/mcp/models/mcp_audit_response_summary.dart';
 import 'package:any_deck/features/mcp/controller/mcp_audit_log_controller.dart';
 import 'package:any_deck/features/mcp/models/mcp_audit_log_entry.dart';
 import 'package:any_deck/features/mcp/presentation/widgets/mcp_audit_logs_viewer.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

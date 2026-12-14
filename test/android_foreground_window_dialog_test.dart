@@ -1,8 +1,7 @@
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/core/adb/adb_result.dart';
 import 'package:any_deck/features/widgets/android_foreground_window_dialog.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 检查控制页与投屏共用的弹窗在成功、空结果和失败时的可见文案。

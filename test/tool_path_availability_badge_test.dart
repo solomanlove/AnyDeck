@@ -5,8 +5,7 @@ import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/core/process/tool_path_settings.dart';
 import 'package:any_deck/features/overview/widget/tool_path_availability_badge.dart';
 import 'package:any_deck/features/overview/widget/tool_path_setting_field.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 使用真实主题和文案验证环境提示，不调用系统安装器或任何工具命令。

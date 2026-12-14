@@ -9,7 +9,7 @@ import 'package:any_deck/core/scrcpy/host_recording_backend.dart';
 import 'package:any_deck/core/scrcpy/screen_record_provider.dart';
 import 'package:any_deck/features/screenshot/controller/screenshot_record_runner.dart';
 import 'package:any_deck/features/screenshot/model/screenshot_state.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

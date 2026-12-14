@@ -16,8 +16,7 @@ import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/features/messages/presentation/controller/messages_controller.dart';
 import 'package:any_deck/features/messages/presentation/messages_tab.dart';
 import 'package:any_deck/features/messages/presentation/widgets/messages_list_view.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -123,9 +122,7 @@ Widget _app(Widget child, {ThemeData? theme}) => MaterialApp(
   supportedLocales: AppLocalizations.supportedLocales,
   localizationsDelegates: const [
     AppLocalizationsDelegate(),
-    GlobalMaterialLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,
   ],
   theme: theme,
   home: Scaffold(body: child),

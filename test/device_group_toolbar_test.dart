@@ -2,8 +2,7 @@ import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/features/devices/model/device_workspace_view_state.dart';
 import 'package:any_deck/features/devices/widgets/device_list_filters.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 分组工具栏使用真实文本布局验证组合宽度，不启动设备发现或桌面应用。

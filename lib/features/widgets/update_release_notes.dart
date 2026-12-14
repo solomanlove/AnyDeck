@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 展示官方 Release 正文，保留标题、列表与代码块的层次，并支持选中复制。
 /// [notes] 来自发布元数据，仅作为文本展示。

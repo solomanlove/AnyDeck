@@ -5,13 +5,13 @@ import 'package:any_deck/core/providers/modules/registered_device_model.dart';
 import 'package:any_deck/features/devices/model/device_list_presentation.dart';
 import 'package:any_deck/features/devices/widgets/device_connection_indicators.dart';
 import 'package:any_deck/features/devices/widgets/device_wall_card.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/device_context_menu_fixture.dart';
+import 'support/material_tooltip_finder.dart';
 
 const _statusRegionKey = Key('connection-status-region');
 const _android = RegisteredDevice(
@@ -79,7 +79,7 @@ void main() {
                 findsNothing,
               );
               expect(
-                find.descendant(of: card, matching: find.byTooltip(full)),
+                find.descendant(of: card, matching: materialTooltip(full)),
                 findsOneWidget,
               );
               expect(
@@ -129,7 +129,7 @@ void main() {
           for (var i = 0; i < _androidLabels.length; i++) {
             final label = find.text(_androidLabels[i]);
             expect(label, findsOneWidget);
-            expect(find.byTooltip(fullLabels[i]), findsOneWidget);
+            expect(materialTooltip(fullLabels[i]), findsOneWidget);
             _expectCompleteLabel(tester, label, region);
             final rect = tester.getRect(label);
             expect(rect.center.dy, closeTo(centerY, .1));
@@ -179,7 +179,7 @@ void main() {
     final labels = [
       for (final key in _androidFullKeys.take(3))
         tester.getRect(
-          find.byTooltip(AppLocalizations(const Locale('zh')).t(key)),
+          materialTooltip(AppLocalizations(const Locale('zh')).t(key)),
         ),
     ];
     expect(fullWidth, greaterThan(singleWidth));
@@ -257,7 +257,7 @@ void main() {
     expect(find.text('Wi-Fi'), findsOneWidget);
     expect(find.text('TCP/IP'), findsNothing);
     final copy = AppLocalizations(const Locale('zh'));
-    expect(find.byTooltip(copy.t('connectionTcp')), findsNothing);
+    expect(materialTooltip(copy.t('connectionTcp')), findsNothing);
     expect(
       find.bySemanticsLabel(
         '${copy.t('deviceWorkspaceUsbConnected')}, '
@@ -288,11 +288,11 @@ void main() {
       'deviceWorkspaceAirplay',
     ].map(copy.t).toList();
     for (final label in full) {
-      expect(find.byTooltip(label), findsOneWidget);
+      expect(materialTooltip(label), findsOneWidget);
     }
     expect(find.bySemanticsLabel(full.join(', ')), findsOneWidget);
     expect(find.text('TCP/IP'), findsNothing);
-    expect(find.byTooltip(copy.t('connectionWirelessDebug')), findsNothing);
+    expect(materialTooltip(copy.t('connectionWirelessDebug')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -383,13 +383,13 @@ void main() {
           'connectionWirelessDebug',
           'airplayServer',
         ]) {
-          expect(find.byTooltip(copy.t(key)), findsOneWidget);
+          expect(materialTooltip(copy.t(key)), findsOneWidget);
         }
         expect(
-          find.byTooltip(copy.t('deviceWorkspaceUsbConnected')),
+          materialTooltip(copy.t('deviceWorkspaceUsbConnected')),
           findsNothing,
         );
-        expect(find.byTooltip(copy.t('deviceWorkspaceAirplay')), findsNothing);
+        expect(materialTooltip(copy.t('deviceWorkspaceAirplay')), findsNothing);
         for (final icon in [
           Icons.usb,
           CupertinoIcons.link,

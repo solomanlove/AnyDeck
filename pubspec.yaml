@@ -20,8 +20,11 @@ dependencies:
   flutter:
     sdk: flutter
 
+  # 主窗口、子窗口和下拉菜单共用同一套 UI 与本地化类型。
+  material_ui: ^1.11.1
+  cupertino_ui: ^1.1.7
   # 可配置列表内边距和外框裁切的表单下拉菜单。
-  dropdown_button2: ^2.3.9
+  dropdown_button2: ^4.0.0
   cupertino_icons: ^1.0.8
   lucide_icons_flutter: ^4.0.1
   ffi: ^2.1.3
@@ -30,16 +33,13 @@ dependencies:
   # 状态管理
   flutter_riverpod: ^3.3.1
   # 路由
-  go_router: ^17.2.3
+  go_router: ^18.0.0
   # 本地存储
   shared_preferences: ^2.5.5
   # 文件拖拽
   desktop_drop: ^0.7.1
   # 文件选择器
   file_selector: ^1.1.0
-  # 国际化
-  flutter_localizations:
-    sdk: flutter
   # 拼音
   lpinyin: ^2.0.3
   # 二维码

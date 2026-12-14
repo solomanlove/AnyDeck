@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/l10n/app_localizations.dart';
@@ -120,7 +120,7 @@ class _DeviceShareDialogState extends ConsumerState<DeviceShareDialog> {
                   ),
                   items: [
                     for (final address in addresses)
-                      DropdownMenuItem(value: address, child: Text(address)),
+                      AppDropdownItem(value: address, child: Text(address)),
                   ],
                   onChanged: _busy
                       ? null

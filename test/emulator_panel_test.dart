@@ -9,9 +9,8 @@ import 'package:any_deck/core/emulator/ios/ios_simulator_providers.dart';
 import 'package:any_deck/core/providers/modules/emulator_terminal_providers.dart';
 import 'package:any_deck/features/dashboard_screen.dart';
 import 'package:any_deck/features/widgets/dashboard_table_header.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -53,9 +52,7 @@ Widget _app(Widget child, {String language = 'zh', bool dark = false}) {
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: const [
       AppLocalizationsDelegate(),
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
+      ...GlobalMaterialLocalizations.delegates,
     ],
     theme: dark ? ThemeData.dark() : ThemeData.light(),
     home: Scaffold(body: child),

@@ -1,7 +1,26 @@
 import 'package:dropdown_button2/dropdown_button2.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme_sizes.dart';
+
+const _itemPadding = EdgeInsets.symmetric(horizontal: 16);
+const _itemStyle = MenuItemStyleData(padding: EdgeInsets.zero);
+
+/// 普通按钮和表单共用的菜单项。用 [value] 绑定选项值，[child] 展示内容，
+/// [enabled] 控制是否允许选择，列表中可包含表示“全部”的空值项。
+class AppDropdownItem<T> extends DropdownItem<T> {
+  const AppDropdownItem({
+    super.key,
+    super.value,
+    super.enabled,
+    required super.child,
+  });
+
+  // 将两侧留白放在选项内，避免 dropdown_button2 4 把右侧留白加到箭头外面。
+  @override
+  Widget build(BuildContext context) =>
+      Padding(padding: _itemPadding, child: super.build(context));
+}
 
 /// 选项占满菜单宽度，首尾的 Hover 和按压由同一层外框裁切。
 DropdownStyleData _menuStyle(BorderRadius radius, Color? background) =>
@@ -46,8 +65,8 @@ class AppDropdownSurface extends StatelessWidget {
 class AppDropdownButton<T> extends DropdownButton2<T> {
   AppDropdownButton({
     super.key,
-    required super.items,
-    required super.value,
+    required List<AppDropdownItem<T>> items,
+    required this.value,
     required super.onChanged,
     super.isExpanded,
     super.style,
@@ -56,31 +75,102 @@ class AppDropdownButton<T> extends DropdownButton2<T> {
     Color? dropdownColor,
     BorderRadius borderRadius = AppThemeSizes.radiusLarge,
   }) : super(
+         items: items,
+         // 普通按钮的选中值由父组件控制，重建时传入只读快照即可。
+         valueListenable: AlwaysStoppedAnimation<T?>(value),
          buttonStyleData: ButtonStyleData(padding: buttonPadding),
+         menuItemStyleData: _itemStyle,
          iconStyleData: IconStyleData(icon: icon),
          dropdownStyleData: _menuStyle(borderRadius, dropdownColor),
        );
+
+  final T? value;
 }
 
 /// 表单下拉选择器。用 [initialValue] 初始化字段，[items] 可含禁用项或空值项。
 /// [onChanged] 接收选中的值，[hint] 与 [decoration] 提供占位文案和表单外观。
 /// [isDense]、[isExpanded]、[icon] 和 [style] 控制按钮，[borderRadius] 控制菜单。
-class AppDropdownFormField<T> extends DropdownButtonFormField2<T> {
-  AppDropdownFormField({
+class AppDropdownFormField<T> extends StatefulWidget {
+  const AppDropdownFormField({
     super.key,
-    required super.items,
-    required T? initialValue,
-    required super.onChanged,
-    super.hint,
-    super.decoration,
-    super.isDense,
-    super.isExpanded,
-    super.style,
-    Widget icon = const Icon(Icons.arrow_drop_down),
-    BorderRadius borderRadius = AppThemeSizes.radiusLarge,
-  }) : super(
-         value: initialValue,
-         iconStyleData: IconStyleData(icon: icon),
-         dropdownStyleData: _menuStyle(borderRadius, null),
-       );
+    required this.items,
+    required this.initialValue,
+    required this.onChanged,
+    this.hint,
+    this.decoration,
+    this.isDense = true,
+    this.isExpanded = false,
+    this.style,
+    this.icon = const Icon(Icons.arrow_drop_down),
+    this.borderRadius = AppThemeSizes.radiusLarge,
+  });
+
+  final List<AppDropdownItem<T>> items;
+  final T? initialValue;
+  final ValueChanged<T?>? onChanged;
+  final Widget? hint;
+  final InputDecoration? decoration;
+  final bool isDense;
+  final bool isExpanded;
+  final TextStyle? style;
+  final Widget icon;
+  final BorderRadius borderRadius;
+
+  @override
+  State<AppDropdownFormField<T>> createState() =>
+      _AppDropdownFormFieldState<T>();
+}
+
+class _AppDropdownFormFieldState<T> extends State<AppDropdownFormField<T>> {
+  // 表单自行保留选择，只有外部初始值变化时才覆盖用户已选的内容。
+  late final _selection = ValueNotifier<T?>(widget.initialValue);
+
+  @override
+  void didUpdateWidget(AppDropdownFormField<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialValue != widget.initialValue) {
+      _selection.value = widget.initialValue;
+    }
+  }
+
+  @override
+  void dispose() {
+    _selection.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onChanged != null && widget.items.isNotEmpty;
+    final border =
+        widget.decoration?.border ?? InputDecorationTheme.of(context).border;
+    // 新版表单不再自带水波纹。外层只绘制 Hover 和按压反馈，点击、语义与焦点交给表单。
+    return InkWell(
+      canRequestFocus: false,
+      enableFeedback: false,
+      borderRadius: border is OutlineInputBorder ? border.borderRadius : null,
+      excludeFromSemantics: true,
+      onTapDown: enabled ? (_) {} : null,
+      child: DropdownButtonFormField2<T>(
+        items: widget.items,
+        valueListenable: _selection,
+        onChanged: enabled
+            ? (value) {
+                _selection.value = value;
+                widget.onChanged?.call(value);
+              }
+            : null,
+        hint: widget.hint == null
+            ? null
+            : Padding(padding: _itemPadding, child: widget.hint),
+        decoration: widget.decoration,
+        isDense: widget.isDense,
+        isExpanded: widget.isExpanded,
+        style: widget.style,
+        iconStyleData: IconStyleData(icon: widget.icon),
+        menuItemStyleData: _itemStyle,
+        dropdownStyleData: _menuStyle(widget.borderRadius, null),
+      ),
+    );
+  }
 }

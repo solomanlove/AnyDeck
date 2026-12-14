@@ -1,5 +1,5 @@
 // 主窗口标题区的侧栏切换按钮。
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 

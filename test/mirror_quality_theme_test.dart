@@ -4,8 +4,7 @@ import 'package:any_deck/app/settings/app_settings_controller.dart';
 import 'package:any_deck/app/settings/mirror_quality_preset.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/features/overview/widget/mirror_quality_presets.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

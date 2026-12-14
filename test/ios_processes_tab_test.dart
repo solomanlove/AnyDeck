@@ -14,9 +14,8 @@ import 'package:any_deck/features/ios/widgets/ios_process_tile.dart';
 import 'package:any_deck/features/ios/widgets/ios_processes_table.dart';
 import 'package:any_deck/features/ios/widgets/ios_processes_toolbar.dart';
 import 'package:any_deck/features/widgets/dashboard_table_header.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -38,9 +37,7 @@ Widget _page(
     locale: Locale(language),
     localizationsDelegates: const [
       AppLocalizationsDelegate(),
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
+      ...GlobalMaterialLocalizations.delegates,
     ],
     supportedLocales: AppLocalizations.supportedLocales,
     theme: ThemeData(brightness: brightness),

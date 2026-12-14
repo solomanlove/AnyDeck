@@ -6,9 +6,8 @@ import 'package:any_deck/features/mcp/controller/mcp_server_controller.dart';
 import 'package:any_deck/features/mcp/presentation/widgets/mcp_config_snippet_card.dart';
 import 'package:any_deck/features/mcp/presentation/widgets/mcp_server_status_card.dart';
 import 'package:any_deck/features/mcp/presentation/widgets/mcp_tools_toggle_list.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

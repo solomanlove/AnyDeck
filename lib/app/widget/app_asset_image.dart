@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 /// 统一加载本地 SVG 与位图资源，适用于品牌 Logo 等混合格式图片。

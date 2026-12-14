@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 快捷操作卡片项组件。
 /// 用于展示单项快捷指令，包含图标、标题、副标题说明与悬浮交互状态。

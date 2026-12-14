@@ -12,8 +12,7 @@ import 'package:any_deck/features/apps/widgets/camera_preview_view.dart';
 import 'package:any_deck/features/apps/widgets/device_clipboard_view.dart';
 import 'package:any_deck/features/apps/widgets/microphone_controls.dart';
 import 'package:any_deck/features/overview/settings/desktop_extension_settings.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -182,9 +181,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: const [
             AppLocalizationsDelegate(),
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
           ],
           home: const Scaffold(
             body: SingleChildScrollView(child: DesktopExtensionSettings()),
@@ -232,9 +229,7 @@ void main() {
                 supportedLocales: AppLocalizations.supportedLocales,
                 localizationsDelegates: const [
                   AppLocalizationsDelegate(),
-                  GlobalMaterialLocalizations.delegate,
-                  GlobalWidgetsLocalizations.delegate,
-                  GlobalCupertinoLocalizations.delegate,
+                  ...GlobalMaterialLocalizations.delegates,
                 ],
                 home: const Scaffold(
                   body: SizedBox(
@@ -288,9 +283,7 @@ void main() {
               supportedLocales: AppLocalizations.supportedLocales,
               localizationsDelegates: const [
                 AppLocalizationsDelegate(),
-                GlobalMaterialLocalizations.delegate,
-                GlobalWidgetsLocalizations.delegate,
-                GlobalCupertinoLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
               ],
               home: const Scaffold(
                 body: SizedBox(

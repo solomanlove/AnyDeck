@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 一个轻量级、高性能的动态液态渐变背景。
 /// 底层使用 3 个缓慢做简谐运动（振荡和绕轨）的彩色径向渐变大球，

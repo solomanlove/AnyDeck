@@ -14,8 +14,7 @@ import 'package:any_deck/features/mcp/presentation/widgets/mcp_server_status_car
 import 'package:any_deck/features/mcp/presentation/widgets/mcp_tools_toggle_list.dart';
 import 'package:any_deck/features/messages/presentation/widgets/message_item_card.dart';
 import 'package:any_deck/features/overview/widget/receiver_name_setting_field.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

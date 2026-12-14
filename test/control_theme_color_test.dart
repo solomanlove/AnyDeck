@@ -8,9 +8,8 @@ import 'package:any_deck/core/scrcpy/fusion_mode_preference.dart';
 import 'package:any_deck/features/apps/widgets/fusion_mode_setting_row.dart';
 import 'package:any_deck/features/control/recorder/controller/mouse_track_recorder_controller.dart';
 import 'package:any_deck/features/control/recorder/widgets/mirror_mouse_recorder_button.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 与明暗主题无关的品牌基础色；业务 UI 优先通过 [ColorScheme] 获取语义颜色。
 abstract final class AppPalette {

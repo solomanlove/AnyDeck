@@ -8,8 +8,7 @@ import 'package:any_deck/core/scrcpy/embedded_scrcpy_service.dart';
 import 'package:any_deck/core/scrcpy/mirror_transport_devices_provider.dart';
 import 'package:any_deck/core/adb/discovered_device.dart';
 import 'package:any_deck/core/scrcpy/mirror_transport_type.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -76,9 +75,7 @@ Future<void> _pumpHost(WidgetTester tester, ProviderContainer container) async {
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: const [
           AppLocalizationsDelegate(),
-          GlobalMaterialLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
         ],
         home: AndroidMirrorTransportHost(
           deviceId: 'phone',

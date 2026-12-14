@@ -98,7 +98,7 @@ class _BatchScheduleDialogState extends ConsumerState<_BatchScheduleDialog> {
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                   items: [1, 2, 5, 10, 30, 60].map((m) {
-                    return DropdownMenuItem<int>(value: m, child: Text('$m 分钟后'));
+                    return AppDropdownItem<int>(value: m, child: Text('$m 分钟后'));
                   }).toList(),
                   onChanged: (val) {
                     if (val != null) setState(() => _delayMinutes = val);
@@ -123,10 +123,10 @@ class _BatchScheduleDialogState extends ConsumerState<_BatchScheduleDialog> {
               ),
             ),
             items: const [
-              DropdownMenuItem(value: 'screenshot', child: Text('批量截图')),
-              DropdownMenuItem(value: 'install', child: Text('批量安装APP')),
-              DropdownMenuItem(value: 'push', child: Text('批量推送文件')),
-              DropdownMenuItem(value: 'script', child: Text('批量执行脚本')),
+              AppDropdownItem(value: 'screenshot', child: Text('批量截图')),
+              AppDropdownItem(value: 'install', child: Text('批量安装APP')),
+              AppDropdownItem(value: 'push', child: Text('批量推送文件')),
+              AppDropdownItem(value: 'script', child: Text('批量执行脚本')),
             ],
             onChanged: (val) {
               if (val != null) setState(() => _selectedAction = val);

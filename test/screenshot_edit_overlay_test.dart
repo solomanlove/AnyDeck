@@ -4,7 +4,7 @@ import 'package:any_deck/features/screenshot/editor/controller/screenshot_edit_c
 import 'package:any_deck/features/screenshot/editor/model/screenshot_edit.dart';
 import 'package:any_deck/features/screenshot/editor/widgets/screenshot_edit_overlay.dart';
 import 'package:any_deck/features/screenshot/widgets/screenshot_canvas.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

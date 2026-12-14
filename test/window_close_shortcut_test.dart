@@ -4,7 +4,7 @@ import 'package:any_deck/app/shortcuts/window_shortcut.dart';
 import 'package:any_deck/app/window/mirror/mirror_toolbar_button.dart';
 import 'package:any_deck/app/window/window_close_shortcut.dart';
 import 'package:any_deck/app/window/window_shortcut_bridge.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

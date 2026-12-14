@@ -23,10 +23,9 @@ import 'package:any_deck/features/harmony_share/widgets/harmony_share_batch_deta
 import 'package:any_deck/features/harmony_share/widgets/harmony_share_storage_warning.dart';
 import 'package:any_deck/features/harmony_share/widgets/harmony_share_outbox_panel.dart';
 import 'package:any_deck/core/nearby_share/share_transfer_rate.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 视觉 fixture 不接触用户数据库。

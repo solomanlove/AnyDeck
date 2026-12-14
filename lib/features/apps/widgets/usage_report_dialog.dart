@@ -101,7 +101,7 @@ class UsageReportDialog extends ConsumerWidget {
                 value: snapshot,
                 items: state.history.usage
                     .map(
-                      (item) => DropdownMenuItem(
+                      (item) => AppDropdownItem(
                         value: item,
                         child: Text(
                           DateTime.fromMillisecondsSinceEpoch(

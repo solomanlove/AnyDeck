@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 投屏异常类型分类枚举
 enum MirrorErrorType {

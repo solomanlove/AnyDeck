@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/gestures.dart';
 import 'package:any_deck/app/router/app_router.dart';
 import 'package:any_deck/features/overview/controller/device_tabs_controller.dart';
@@ -7,9 +7,9 @@ import 'package:any_deck/features/overview/model/platform_distribution_type.dart
 import 'package:any_deck/app/theme/app_navigation_icons.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/app/l10n/app_localizations.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:any_deck/features/processes/processes_tab.dart';
 import 'support/dashboard_test_environment.dart';
+import 'support/material_tooltip_finder.dart';
 import 'package:any_deck/app/any_deck_app.dart';
 import 'package:any_deck/core/adb/discovered_device.dart';
 import 'package:any_deck/core/apps/adb_package.dart';
@@ -66,6 +66,11 @@ void main() {
     expect(find.byKey(const ValueKey('app-identity-labels')), findsOneWidget);
     expect(find.text('设备管理'), findsWidgets);
     expect(find.text('选择设备'), findsNothing);
+    // GoRouter 应识别新 MaterialApp，且两个组件库都使用应用选定的中文。
+    final context = tester.element(find.byType(DashboardScreen));
+    expect(ModalRoute.of(context)?.settings, isA<MaterialPage<void>>());
+    expect(MaterialLocalizations.of(context).cancelButtonLabel, '取消');
+    expect(CupertinoLocalizations.of(context).cancelButtonLabel, '取消');
   });
 
   _deviceTabNavigationCases();
@@ -76,7 +81,7 @@ void main() {
     // 为固定返回入口多留 44px 后，原本能完整展开的工具仍应全部可见。
     await _pumpDashboard(tester, size: const Size(1200, 944));
 
-    expect(find.byTooltip('返回设备管理').hitTestable(), findsOneWidget);
+    expect(materialTooltip('返回设备管理').hitTestable(), findsOneWidget);
     expect(_railIcon(AppNavigationIcons.overview), findsOneWidget);
     expect(_railIcon(AppNavigationIcons.control), findsOneWidget);
     expect(_railIcon(AppNavigationIcons.apps), findsOneWidget);
@@ -124,7 +129,7 @@ void main() {
 
     expect(_railIcon(AppNavigationIcons.overview), findsOneWidget);
     expect(_railIcon(AppNavigationIcons.control), findsOneWidget);
-    expect(find.byTooltip('返回设备管理').hitTestable(), findsOneWidget);
+    expect(materialTooltip('返回设备管理').hitTestable(), findsOneWidget);
     expect(_railIcon(AppNavigationIcons.apps), findsNothing);
     expect(_railIcon(AppNavigationIcons.files), findsNothing);
     expect(_railIcon(AppNavigationIcons.logs), findsNothing);
@@ -219,7 +224,7 @@ void main() {
     await _pumpDashboard(tester, size: const Size(1200, 460));
 
     expect(_railIcon(AppNavigationIcons.overview), findsOneWidget);
-    expect(find.byTooltip('返回设备管理').hitTestable(), findsOneWidget);
+    expect(materialTooltip('返回设备管理').hitTestable(), findsOneWidget);
     expect(_railIcon(AppNavigationIcons.control), findsNothing);
     expect(_railIcon(AppNavigationIcons.apps), findsNothing);
     expect(_railIcon(AppNavigationIcons.files), findsNothing);

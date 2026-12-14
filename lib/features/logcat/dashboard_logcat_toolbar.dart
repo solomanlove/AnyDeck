@@ -262,7 +262,7 @@ class _CompactDropdown<T> extends StatelessWidget {
         ),
         items: items.entries
             .map(
-              (entry) => DropdownMenuItem<T>(
+              (entry) => AppDropdownItem<T>(
                 value: entry.key,
                 child: Text(
                   entry.value,

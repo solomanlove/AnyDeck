@@ -8,9 +8,8 @@ import 'package:any_deck/core/notifications/mac_notification_bridge.dart';
 import 'package:any_deck/core/notifications/notification_providers.dart';
 import 'package:any_deck/features/harmony_share/widgets/harmony_share_settings_dialog.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

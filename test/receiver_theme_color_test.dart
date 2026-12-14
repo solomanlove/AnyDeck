@@ -8,9 +8,8 @@ import 'package:any_deck/core/dlna/dlna_player_bridge.dart';
 import 'package:any_deck/core/dlna/dlna_renderer_service.dart';
 import 'package:any_deck/features/receivers/receiver_dashboard_tab.dart';
 import 'package:any_deck/features/receivers/widgets/receiver_service_card.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
