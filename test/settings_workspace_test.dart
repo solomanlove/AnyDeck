@@ -359,6 +359,9 @@ void main() {
     final start = tester.getTopLeft(general).dx;
     expect(back, findsNothing);
     expect(tester.getSize(tabs).height, 44);
+    // 箭头隐藏时，首尾文字与窄屏正文的 16px 边距对齐。
+    final firstLabel = find.descendant(of: general, matching: find.byType(Text));
+    expect(tester.getTopLeft(firstLabel).dx, 16);
     await tester.sendEventToBinding(
       PointerScrollEvent(
         position: tester.getCenter(tabs),
@@ -399,6 +402,8 @@ void main() {
     expect(about.hitTestable(), findsOneWidget);
     expect(next, findsNothing);
     expect(find.text('about control'), findsOneWidget);
+    final lastLabel = find.descendant(of: about, matching: find.byType(Text));
+    expect(tester.getTopRight(lastLabel).dx, 420 - 16);
 
     tester.view.physicalSize = const Size(900, 800);
     await tester.pumpAndSettle();

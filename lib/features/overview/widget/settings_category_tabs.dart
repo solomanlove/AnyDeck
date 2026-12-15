@@ -32,6 +32,7 @@ class _SettingsCategoryTabsState extends State<SettingsCategoryTabs> {
   final _scroll = ScrollController(keepScrollOffset: false);
   final _keys = <SettingsCategory, GlobalKey>{};
   static const _duration = Duration(milliseconds: 180);
+  static const _arrowWidth = 32.0;
   bool _before = false;
   bool _after = false;
 
@@ -90,33 +91,32 @@ class _SettingsCategoryTabsState extends State<SettingsCategoryTabs> {
   }
 
   Widget _arrow(bool forward) {
-    final visible = forward ? _after : _before;
-    return SizedBox(
-      width: 32,
-      child: visible
-          ? IconButton(
-              key: ValueKey(
-                forward ? 'settings-tabs-next' : 'settings-tabs-back',
-              ),
-              tooltip: forward
-                  ? MaterialLocalizations.of(context).nextPageTooltip
-                  : MaterialLocalizations.of(context).previousPageTooltip,
-              padding: EdgeInsets.zero,
-              icon: Icon(forward ? Icons.chevron_right : Icons.chevron_left),
-              onPressed: () {
-                final position = _scroll.position;
-                final step = position.viewportDimension * 0.8;
-                _scroll.animateTo(
-                  (position.pixels + (forward ? step : -step)).clamp(
-                    0.0,
-                    position.maxScrollExtent,
-                  ),
-                  duration: _duration,
-                  curve: Curves.easeOut,
-                );
-              },
-            )
-          : null,
+    return Positioned(
+      left: forward ? null : 0,
+      right: forward ? 0 : null,
+      top: 0,
+      bottom: 0,
+      width: _arrowWidth,
+      child: IconButton(
+        key: ValueKey(forward ? 'settings-tabs-next' : 'settings-tabs-back'),
+        tooltip: forward
+            ? MaterialLocalizations.of(context).nextPageTooltip
+            : MaterialLocalizations.of(context).previousPageTooltip,
+        padding: EdgeInsets.zero,
+        icon: Icon(forward ? Icons.chevron_right : Icons.chevron_left),
+        onPressed: () {
+          final position = _scroll.position;
+          final step = position.viewportDimension * 0.8;
+          _scroll.animateTo(
+            (position.pixels + (forward ? step : -step)).clamp(
+              0.0,
+              position.maxScrollExtent,
+            ),
+            duration: _duration,
+            curve: Curves.easeOut,
+          );
+        },
+      ),
     );
   }
 
@@ -126,10 +126,10 @@ class _SettingsCategoryTabsState extends State<SettingsCategoryTabs> {
     final opaque = colors.surface;
     return SizedBox(
       height: AppThemeSizes.navigationItemHeight,
-      child: Row(
+      // 箭头覆盖在滚动区上方，显隐时不占位，也不改变滚动范围。
+      child: Stack(
         children: [
-          _arrow(false),
-          Expanded(
+          Positioned.fill(
             child: Listener(
               onPointerSignal: _onSignal,
               child: NotificationListener<ScrollMetricsNotification>(
@@ -141,15 +141,19 @@ class _SettingsCategoryTabsState extends State<SettingsCategoryTabs> {
                 },
                 child: ShaderMask(
                   blendMode: BlendMode.dstIn,
-                  shaderCallback: (bounds) => LinearGradient(
-                    colors: [
-                      _before ? Colors.transparent : opaque,
-                      opaque,
-                      opaque,
-                      _after ? Colors.transparent : opaque,
-                    ],
-                    stops: const [0, 0.04, 0.96, 1],
-                  ).createShader(bounds),
+                  shaderCallback: (bounds) {
+                    // 箭头下方完全透明，向内渐显，避免图标与文字重叠。
+                    final edge = (_arrowWidth / bounds.width).clamp(0.0, 0.45);
+                    return LinearGradient(
+                      colors: [
+                        _before ? Colors.transparent : opaque,
+                        opaque,
+                        opaque,
+                        _after ? Colors.transparent : opaque,
+                      ],
+                      stops: [edge, edge + 0.04, 0.96 - edge, 1 - edge],
+                    ).createShader(bounds);
+                  },
                   child: ScrollConfiguration(
                     behavior: ScrollConfiguration.of(context)
                         .copyWith(scrollbars: false),
@@ -157,6 +161,8 @@ class _SettingsCategoryTabsState extends State<SettingsCategoryTabs> {
                       key: const ValueKey('settings-tabs'),
                       controller: _scroll,
                       scrollDirection: Axis.horizontal,
+                      // 加上 Tab 内部的 12px，首尾文字与正文对齐。
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: Row(
                         children: [
                           for (final category in widget.categories)
@@ -169,7 +175,8 @@ class _SettingsCategoryTabsState extends State<SettingsCategoryTabs> {
               ),
             ),
           ),
-          _arrow(true),
+          if (_before) _arrow(false),
+          if (_after) _arrow(true),
         ],
       ),
     );

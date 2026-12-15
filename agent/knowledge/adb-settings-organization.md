@@ -44,7 +44,7 @@ UI 状态由 Workspace 持有，Controller / ScrollController 随销毁释放；
 
 ### 窄窗口分类栏
 
-`widget/settings_category_tabs.dart` 固定在搜索栏下方，高度 44px。选中项使用主题主色和 2px 下划线，搜索期间取消高亮。「关于」保留更新提示点。两侧箭头按可滚动方向显示，每次移动可见宽度的 80%。横向手势由 Flutter 处理，普通鼠标纵向滚轮仅在分类栏内映射为横滚。
+`widget/settings_category_tabs.dart` 固定在搜索栏下方，高度 44px。选中项使用主题主色和 2px 下划线，搜索期间取消高亮。「关于」保留更新提示点。首尾文字距对应边缘 16px，与正文卡片对齐。两侧箭头按可滚动方向叠加显示，隐藏时不占位，每次移动视口宽度的 80%。横向手势由 Flutter 处理，普通鼠标纵向滚轮仅在分类栏内映射为横滚。
 
 切换分类、跳转搜索结果或视口尺寸变化时，用分类栏自己的 ScrollPosition 定位选中项，避免移动正文。宽窄布局共享 SettingsWorkspace 的分类、搜索和正文滚动记录。
 
