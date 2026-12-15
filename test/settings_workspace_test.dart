@@ -343,6 +343,24 @@ void main() {
     }
   }
 
+  for (final scale in [1.0, 1.6]) {
+    testWidgets('窄屏选中线跟随文字高度且与正文留出间距 $scale', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(_harness('zh', Brightness.light));
+      final tab = find.byKey(const ValueKey('settings-tab-general'));
+      final label = find.descendant(of: tab, matching: find.byType(Text));
+      final indicator = find.descendant(
+        of: tab,
+        matching: find.byType(Container),
+      );
+      final bottom = tester.getBottomLeft(indicator).dy;
+      // 扣除下划线自身的 2px，检查文字行框与线条间距。
+      expect(bottom - 2 - tester.getBottomLeft(label).dy, closeTo(2, 0.01));
+      expect(bottom, lessThan(tester.getBottomLeft(tab).dy));
+    });
+  }
+
   testWidgets('窄屏滚轮和箭头只移动 Tab，搜索与缩放保持目标分类可见', (tester) async {
     tester.view.physicalSize = const Size(420, 800);
     tester.view.devicePixelRatio = 1;

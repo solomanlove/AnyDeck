@@ -199,35 +199,38 @@ class _SettingsCategoryTabsState extends State<SettingsCategoryTabs> {
           },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Container(
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    width: 2,
-                    color: selected ? colors.primary : Colors.transparent,
-                  ),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 8,
-                children: [
-                  Text(
-                    context.l10n.t(category.labelKey),
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: selected
-                          ? colors.primary
-                          : colors.onSurfaceVariant,
+            // 下划线跟随文字行高，保留整行点击区域和原有文字中心。
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      width: 2,
+                      color: selected ? colors.primary : Colors.transparent,
                     ),
                   ),
-                  if (category == SettingsCategory.about &&
-                      widget.newVersion != null)
-                    UpdateNoticeDot(version: widget.newVersion!),
-                ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 8,
+                  children: [
+                    Text(
+                      context.l10n.t(category.labelKey),
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: selected
+                            ? colors.primary
+                            : colors.onSurfaceVariant,
+                      ),
+                    ),
+                    if (category == SettingsCategory.about &&
+                        widget.newVersion != null)
+                      UpdateNoticeDot(version: widget.newVersion!),
+                  ],
+                ),
               ),
             ),
           ),
