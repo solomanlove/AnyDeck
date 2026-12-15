@@ -156,3 +156,13 @@ Dashboard 左侧导航顶部统一承担 App/设备身份入口：未选择设�
 - `DeviceOverviewCache.updateIdentity` 只合并采集到的身份字段，保留完整概览与采集时间。写入后刷新当前通道和物理序列号订阅。仅编辑标签、切换视图或搜索不会重复发起查询。
 - iOS 按 ProductType 匹配已有机型表，未知设备保留型号标识。新增 [iPhone9,2 对应的 iPhone 7 Plus](https://ipsw.me/iPhone9,2/)，规格见 [Apple 技术规格](https://support.apple.com/en-gb/111953)。设备昵称仍用于 iOS 概览。
 - 真机验证覆盖 USB 的 Redmi K40、OPPO R15 和无线的 Galaxy Z Fold8。使用隔离缓存测试列表名称，无需打开概览。回归测试覆盖别名、标签、旧缓存、重新订阅、断开与手动重试。
+
+## 启动默认显示在线设备
+
+设备面板创建时，`_DeviceListPanelState._filter` 初始化为 `DeviceStatusFilter.online`。设备墙和列表共用该筛选，不改变设备注册表或 ADB 扫描。查看离线设备或启动未运行的模拟器时，可切换到「全部」或「离线」。空结果页清除筛选仍显示全部设备。
+
+运行以下测试验证启动筛选、手动切换和离线模拟器入口。
+
+```sh
+script/flutter.sh test --no-pub test/dashboard_device_responsive_test.dart test/device_list_filters_test.dart
+```

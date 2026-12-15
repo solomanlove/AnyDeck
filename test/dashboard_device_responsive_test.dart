@@ -61,6 +61,17 @@ void main() {
       addTearDown(tester.view.reset);
       await _pumpDashboard(tester);
       expect(tester.takeException(), isNull);
+      // 启动仅显示在线设备，切到全部后再校验双卡布局。
+      expect(
+        find.byKey(const ValueKey('device-wall-responsive-alpha')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('device-wall-responsive-beta')),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(const Key('deviceFilter-all')));
+      await tester.pumpAndSettle();
       final footer = tester.getRect(find.byKey(const Key('hostNetworkFooter')));
       final filters = tester.getRect(find.byType(DeviceListFilters));
       // 用实际滚动视口与状态栏的两个交点，同时校验左右和底部边界。
@@ -165,10 +176,13 @@ void main() {
           find.byKey(const ValueKey('device-status-inline-responsive-alpha')),
           findsOneWidget,
         );
-        expect(
-          find.text(AppLocalizations(Locale(language)).t('deviceWorkspaceReconnect')),
-          findsOneWidget,
+        final reconnect = find.text(
+          AppLocalizations(Locale(language)).t('deviceWorkspaceReconnect'),
         );
+        expect(reconnect, findsNothing);
+        await tester.tap(find.byKey(const Key('deviceFilter-all')));
+        await tester.pumpAndSettle();
+        expect(reconnect, findsOneWidget);
         // 大字号下标题允许省略，但刷新与连接入口仍须有界且可打开菜单。
         final bar = tester.getRect(find.byType(DashboardHeaderBar));
         final connect = tester.getRect(
@@ -339,7 +353,8 @@ Future<ProviderContainer> _pumpDashboard(
   Map<String, DiscoveredDevice> Function()? emulatorConnections,
   List<DiscoveredDevice> discovered = const [],
 }) async {
-  SharedPreferences.setMockInitialValues({});
+  // 隔离首页更新检查，避免系统代理查询的计时器跨越测试边界。
+  SharedPreferences.setMockInitialValues({'settings.automaticUpdates': false});
   // 像素采样进入真实异步，使用内存共享服务隔离磁盘与 UDP 初始化。
   final adb = FakeAdbService();
   final sharing = DeviceShareService(adb);

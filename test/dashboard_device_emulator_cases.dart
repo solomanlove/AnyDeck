@@ -181,6 +181,9 @@ Future<ProviderContainer> _pumpEmulatorWorkspace(
     confirmed: confirmed,
   );
   await tester.pumpAndSettle();
+  // 未启动的模拟器只在全部或离线筛选下可见。
+  await tester.tap(find.byKey(const Key('deviceFilter-all')));
+  await tester.pumpAndSettle();
   if (listMode) {
     await tester.tap(find.byKey(const Key('deviceView-list')));
     await tester.pumpAndSettle();

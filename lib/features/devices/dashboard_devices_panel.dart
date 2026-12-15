@@ -11,7 +11,7 @@ class _DeviceListPanel extends ConsumerStatefulWidget {
 class _DeviceListPanelState extends ConsumerState<_DeviceListPanel> {
   final _searchController = TextEditingController();
   String _query = '';
-  DeviceStatusFilter _filter = DeviceStatusFilter.all;
+  DeviceStatusFilter _filter = DeviceStatusFilter.online;
   String? _groupId;
   DeviceViewMode _viewMode = DeviceViewMode.wall;
   bool _batchMode = false;
