@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/window/virtual_camera_tray_menu.dart';
 import 'package:any_deck/core/adb/discovered_device.dart';
@@ -241,7 +242,7 @@ void main() {
     await tap(tester, preview);
     final camera = cameras.single;
     camera.release = Completer<void>();
-    tester.widget<SwitchListTile>(share).onChanged!(true);
+    tester.widget<CompactSwitchTile>(share).onChanged!(true);
     await tester.pump();
     expect(named('configure'), isEmpty);
     expect(named('openOutputPreview'), isEmpty);
@@ -277,12 +278,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(camera.stopped, isTrue);
     expect(named('configure').single.arguments['front'], isTrue);
-    expect(tester.widget<SwitchListTile>(share).value, isTrue);
+    expect(tester.widget<CompactSwitchTile>(share).value, isTrue);
     expectFrame(tester, 95);
     final stop = (await menu.items()).first;
     stop.onClick!(stop);
     await tester.pumpAndSettle();
-    expect(tester.widget<SwitchListTile>(share).value, isFalse);
+    expect(tester.widget<CompactSwitchTile>(share).value, isFalse);
     expect(named('closeOutputPreview'), hasLength(1));
     expect(cameras, hasLength(1));
     await leave(tester);

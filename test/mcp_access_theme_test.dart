@@ -1,3 +1,4 @@
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/core/mcp/models/mcp_server_config.dart';
@@ -231,7 +232,7 @@ void main() {
       }
 
       final legacy = find.descendant(
-        of: find.byType(SwitchListTile),
+        of: find.byType(CompactSwitchTile),
         matching: find.byType(Switch),
       );
       await tester.tap(switches.at(1));

@@ -28,7 +28,7 @@ extension _SettingsTabMedia on _SettingsTab {
             activeTrackColor: Theme.of(context).colorScheme.primary,
             value: settings.scrcpyAlwaysOnTop,
             onChanged: (val) => controller.setScrcpyAlwaysOnTop(val),
-          ),
+          ).compactSwitch(),
         ),
       ),
       SettingsItem(
@@ -45,7 +45,7 @@ extension _SettingsTabMedia on _SettingsTab {
             activeTrackColor: Theme.of(context).colorScheme.primary,
             value: settings.mirrorControlsAlwaysVisible,
             onChanged: (val) => controller.setMirrorControlsAlwaysVisible(val),
-          ),
+          ).compactSwitch(),
         ),
       ),
       SettingsItem(
@@ -63,7 +63,7 @@ extension _SettingsTabMedia on _SettingsTab {
             activeTrackColor: Theme.of(context).colorScheme.primary,
             value: settings.mirrorInputSync,
             onChanged: controller.setMirrorInputSync,
-          ),
+          ).compactSwitch(),
         ),
       ),
       SettingsItem(
@@ -80,7 +80,7 @@ extension _SettingsTabMedia on _SettingsTab {
             activeTrackColor: Theme.of(context).colorScheme.primary,
             value: settings.autoPowerOffScreen,
             onChanged: (val) => controller.setAutoPowerOffScreen(val),
-          ),
+          ).compactSwitch(),
         ),
       ),
       SettingsItem(
@@ -97,7 +97,7 @@ extension _SettingsTabMedia on _SettingsTab {
             activeTrackColor: Theme.of(context).colorScheme.primary,
             value: settings.autoIdentifyForegroundApp,
             onChanged: (val) => controller.setAutoIdentifyForegroundApp(val),
-          ),
+          ).compactSwitch(),
         ),
       ),
       SettingsItem(
@@ -145,7 +145,7 @@ extension _SettingsTabMedia on _SettingsTab {
             activeTrackColor: Theme.of(context).colorScheme.primary,
             value: settings.mirrorAudioEnabled,
             onChanged: (val) => controller.setMirrorAudioEnabled(val),
-          ),
+          ).compactSwitch(),
         ),
       ),
       SettingsItem(
@@ -163,7 +163,7 @@ extension _SettingsTabMedia on _SettingsTab {
             activeTrackColor: Theme.of(context).colorScheme.primary,
             value: settings.iosMirrorAudioEnabled,
             onChanged: (val) => controller.setIosMirrorAudioEnabled(val),
-          ),
+          ).compactSwitch(),
         ),
       ),
       SettingsItem(
@@ -233,7 +233,7 @@ extension _SettingsTabMedia on _SettingsTab {
             activeTrackColor: Theme.of(context).colorScheme.primary,
             value: settings.forceHostRecording,
             onChanged: (val) => controller.setForceHostRecording(val),
-          ),
+          ).compactSwitch(),
         ),
       ),
       SettingsItem(

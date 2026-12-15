@@ -1,3 +1,4 @@
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/features/harmony_share/widgets/harmony_share_name_editor.dart';
@@ -52,7 +53,7 @@ void main() {
         final l10n = AppLocalizations(Locale(language));
         expect(find.text(l10n.t('harmonyShareDirectMode')), findsNothing);
         expect(find.text(l10n.t('harmonyShareDirectModeHint')), findsNothing);
-        expect(find.byType(SwitchListTile), findsOneWidget);
+        expect(find.byType(CompactSwitchTile), findsOneWidget);
         expect(find.byType(TextField), findsOneWidget);
         await tester.ensureVisible(
           find.text(l10n.t('harmonyShareChooseDirectory')),
@@ -73,7 +74,7 @@ void main() {
         );
         await tester.pump();
         expect(
-          tester.widgetList<SwitchListTile>(find.byType(SwitchListTile))
+          tester.widgetList<CompactSwitchTile>(find.byType(CompactSwitchTile))
               .every((tile) => tile.onChanged == null),
           isTrue,
         );

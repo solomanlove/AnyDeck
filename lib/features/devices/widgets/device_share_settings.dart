@@ -1,3 +1,4 @@
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/l10n/app_localizations.dart';
@@ -55,7 +56,7 @@ class DeviceShareSettings extends StatelessWidget {
                 },
         ),
         const SizedBox(height: 8),
-        SwitchListTile.adaptive(
+        CompactSwitchTile(
           contentPadding: EdgeInsets.zero,
           title: Text(l10n.t('deviceShareAutoPrepare')),
           subtitle: Text(

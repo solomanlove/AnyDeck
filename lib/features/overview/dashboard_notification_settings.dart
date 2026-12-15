@@ -38,7 +38,7 @@ extension _SettingsTabNotificationSection on _SettingsTab {
               }
               await controller.setDeviceConnectNotification(val);
             },
-          ),
+          ).compactSwitch(),
         ),
 
         // 2. 消息通知正文预览
@@ -50,7 +50,7 @@ extension _SettingsTabNotificationSection on _SettingsTab {
             activeTrackColor: Theme.of(context).colorScheme.primary,
             value: settings.notificationBodyPreview,
             onChanged: (val) => controller.setNotificationBodyPreview(val),
-          ),
+          ).compactSwitch(),
         ),
 
         // 3. 系统级通知权限状态与快捷引导

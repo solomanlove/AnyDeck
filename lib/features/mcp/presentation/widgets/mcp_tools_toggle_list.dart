@@ -1,3 +1,4 @@
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/app/l10n/app_localizations.dart';
 
@@ -255,7 +256,7 @@ class _McpToolsToggleListState extends ConsumerState<McpToolsToggleList> {
                           onChanged: (val) {
                             controller.toggleTool(tool.name, val);
                           },
-                        ),
+                        ).compactSwitch(),
                       ],
                     ),
                   );

@@ -1,3 +1,4 @@
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,7 +85,7 @@ class _HarmonyWirelessAdvancedState
       title: Text(context.l10n.t('harmonyAdvanced')),
       subtitle: Text(context.l10n.t('harmonyAdvancedDesc')),
       children: [
-        SwitchListTile.adaptive(
+        CompactSwitchTile(
           contentPadding: EdgeInsets.zero,
           title: Text(context.l10n.t('harmonyRemoteServer')),
           subtitle: Text(context.l10n.t('harmonyRemoteServerDesc')),

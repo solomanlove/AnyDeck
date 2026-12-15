@@ -1,3 +1,4 @@
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/l10n/app_localizations.dart';
@@ -65,7 +66,7 @@ class HarmonyShareSettingsPanel extends StatelessWidget {
             nameEditor!,
             const Divider(),
           ],
-          SwitchListTile.adaptive(
+          CompactSwitchTile(
             contentPadding: EdgeInsets.zero,
             title: Text(l10n.t('harmonyShareNotifications')),
             subtitle: Text(l10n.t('harmonyShareNotificationsHint')),

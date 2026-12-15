@@ -1,3 +1,4 @@
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -76,7 +77,7 @@ class _FusionModeSettingRowState extends ConsumerState<FusionModeSettingRow> {
             onChanged: available
                 ? (value) => _save(mode!.physicalDeviceKey!, value)
                 : null,
-          ),
+          ).compactSwitch(),
         ],
       ),
     );

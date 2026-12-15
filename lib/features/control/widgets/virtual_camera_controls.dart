@@ -1,3 +1,4 @@
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -97,7 +98,7 @@ class VirtualCameraControls extends ConsumerWidget {
     return SettingsSectionCard(
       title: l10n.t('virtualCameraTitle'),
       children: [
-        SwitchListTile.adaptive(
+        CompactSwitchTile(
           key: const ValueKey('virtual-camera-enable'),
           activeTrackColor: colors.primary,
           activeThumbColor: colors.onPrimary,

@@ -278,7 +278,7 @@ extension _SettingsTabCatalog on _SettingsTab {
                   }
                 }
               },
-            ),
+            ).compactSwitch(),
           ),
         ),
       ),

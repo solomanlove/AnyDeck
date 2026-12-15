@@ -1,3 +1,4 @@
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/l10n/tables/app_l10n_virtual_camera.dart';
 import 'package:any_deck/app/widget/app_dropdown.dart';
@@ -196,7 +197,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
+        tester.widget<CompactSwitchTile>(find.byType(CompactSwitchTile)).onChanged,
         isNull,
       );
       await tester.pumpWidget(const SizedBox.shrink());
@@ -226,8 +227,8 @@ void main() {
         final messages = locale == 'zh' ? virtualCameraZh : virtualCameraEn;
         expect(find.text(messages[error]!), findsOneWidget);
         expect(find.text(messages['virtualCameraFailed']!), findsNothing);
-        final toggle = tester.widget<SwitchListTile>(
-          find.byType(SwitchListTile),
+        final toggle = tester.widget<CompactSwitchTile>(
+          find.byType(CompactSwitchTile),
         );
         expect(toggle.value, isTrue);
         expect(toggle.onChanged, isNotNull);
@@ -285,7 +286,7 @@ void main() {
           greaterThanOrEqualTo(2),
         );
         expect(
-          tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
+          tester.widget<CompactSwitchTile>(find.byType(CompactSwitchTile)).onChanged,
           isNull,
         );
         activation = 'ready';
@@ -336,8 +337,8 @@ void main() {
           find.byKey(const ValueKey('virtual-camera-enable')),
         );
         await tester.pumpAndSettle();
-        final toggle = tester.widget<SwitchListTile>(
-          find.byType(SwitchListTile),
+        final toggle = tester.widget<CompactSwitchTile>(
+          find.byType(CompactSwitchTile),
         );
         expect(toggle.value, true);
         toggle.onChanged!(false);
@@ -365,7 +366,7 @@ void main() {
     );
     expect(find.text('安装摄像头扩展'), findsNothing);
     expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
+      tester.widget<CompactSwitchTile>(find.byType(CompactSwitchTile)).onChanged,
       isNull,
     );
     await tester.tap(find.text('卸载摄像头扩展'));
@@ -390,7 +391,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
+      tester.widget<CompactSwitchTile>(find.byType(CompactSwitchTile)).onChanged,
       isNull,
     );
     await tester.pumpWidget(const SizedBox());
@@ -417,14 +418,14 @@ void main() {
       findsOneWidget,
     );
     expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
+      tester.widget<CompactSwitchTile>(find.byType(CompactSwitchTile)).onChanged,
       isNull,
     );
     await tester.tap(open);
     await tester.pumpAndSettle();
     expect(open, findsOneWidget);
     expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
+      tester.widget<CompactSwitchTile>(find.byType(CompactSwitchTile)).onChanged,
       isNull,
     );
     await tester.pumpWidget(const SizedBox.shrink());
@@ -487,7 +488,7 @@ void main() {
       findsNothing,
     );
     expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
+      tester.widget<CompactSwitchTile>(find.byType(CompactSwitchTile)).onChanged,
       isNull,
     );
     await tester.pumpWidget(const SizedBox.shrink());

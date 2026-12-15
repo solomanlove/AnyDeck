@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/settings/app_settings.dart';
 import 'package:any_deck/app/settings/app_settings_controller.dart';
@@ -190,12 +191,12 @@ void main() {
     response = PlatformException(code: 'authorization_failed');
     await tester.pumpWidget(host('zh', Brightness.light, enabled: false));
     await tester.pumpAndSettle();
-    final notifications = find.widgetWithText(SwitchListTile, AppLocalizations(const Locale('zh')).t('harmonyShareNotifications'));
+    final notifications = find.widgetWithText(CompactSwitchTile, AppLocalizations(const Locale('zh')).t('harmonyShareNotifications'));
     await tester.ensureVisible(notifications);
     await tester.tap(notifications);
     await tester.pumpAndSettle();
     expect(
-      tester.widget<SwitchListTile>(notifications).value,
+      tester.widget<CompactSwitchTile>(notifications).value,
       isTrue,
     );
     expect(

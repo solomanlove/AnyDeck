@@ -1,3 +1,4 @@
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -225,7 +226,7 @@ class AppPermissionsPanel extends ConsumerWidget {
                                         );
                                       }
                                     },
-                            )
+                            ).compactSwitch()
                           : Tooltip(
                               message: l10n.t(
                                 permission.isFixed

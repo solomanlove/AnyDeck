@@ -1,3 +1,4 @@
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 
@@ -254,14 +255,11 @@ class ScreenshotToolbar extends StatelessWidget {
             ),
             const SizedBox(width: 6),
           ],
-          Transform.scale(
-            scale: 0.75,
-            child: CupertinoSwitch(
-              value: state.isLayoutAnalysis,
-              activeTrackColor: activeColor,
-              onChanged: canToggle ? onToggleLayoutAnalysis : null,
-            ),
-          ),
+          CupertinoSwitch(
+            value: state.isLayoutAnalysis,
+            activeTrackColor: activeColor,
+            onChanged: canToggle ? onToggleLayoutAnalysis : null,
+          ).compactSwitch(),
         ],
       ),
     );

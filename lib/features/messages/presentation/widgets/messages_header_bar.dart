@@ -1,3 +1,4 @@
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/app/widget/app_dropdown.dart';
 
@@ -105,7 +106,7 @@ class MessagesHeaderBar extends ConsumerWidget {
                             ref.invalidate(forwardingEnabledProvider(serial));
                           }
                         : null,
-                  ),
+                  ).compactSwitch(),
                 ],
               ),
               const SizedBox(width: 16),

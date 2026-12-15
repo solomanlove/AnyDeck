@@ -54,6 +54,10 @@
 - 主题检查切换主色后的通用交互和中性区域、右侧底栏及侧栏分区。核对实际绘制的背景、文字、图标及选中态。 [Dashboard 响应式测试](../../test/dashboard_device_responsive_test.dart)、[主窗口导航测试](../../test/dashboard_shell_navigation_test.dart)、[批量栏测试](../../test/device_batch_toolbar_test.dart)。
 - 布局检查中英文、长文本、宽窄窗口和放大字号下的高度、溢出、换行或指定区域滚动。验证入口可读且仍可点按。 [模拟器搜索测试](../../test/emulator_search_fields_test.dart)、[系统版本布局测试](../../test/platform_version_distribution_layout_test.dart)、[Android 控制页布局测试](../../test/android_control_layout_test.dart)。
 
-## 尚待确认的尺寸
+## 开关尺寸
 
-「调整设备管理工具栏布局」会话有一条缩小截图中开关、保持颜色的要求。该轮附件未能读取，目标控件和具体尺寸待确认。MCP 开关统一样式见上文主题配色规则。
+独立的 `CupertinoSwitch`、`Switch` 和 `Switch.adaptive` 调用 `.compactSwitch()`。设置列表使用 `CompactSwitchTile`，仅缩放尾部开关，保留标题、说明、整行点击和禁用状态。截图工具栏沿用相同比例，避免重复缩放。
+
+[公共组件](../../lib/app/widget/compact_switch.dart) 读取 `AppThemeSizes.switchScale`（0.75），通过 `Transform.scale` 居中绘制，设置 `transformHitTests: false` 保留原点击范围。主题配色、布局占位和回调不变。
+
+运行 `script/flutter.sh test test/device_tab_editor_test.dart test/mcp_switch_style_test.dart` 验证手机标签页开关缩放与边缘点击、跨平台颜色和状态切换。人工复查设置页与投屏窗口的开关比例和对齐。

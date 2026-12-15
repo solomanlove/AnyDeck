@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 /// 全局 UI 尺寸规范，仅保存与明暗主题无关的布局、边框和圆角尺寸。
 abstract final class AppThemeSizes {
+  /// 开关只缩放绘制尺寸，保留原有布局和点击区域。
+  static const double switchScale = 0.75;
+
   static const double borderWidth = 1;
   static const double strongBorderWidth = 1.5;
 

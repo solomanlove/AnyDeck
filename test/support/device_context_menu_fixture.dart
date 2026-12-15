@@ -213,7 +213,9 @@ class _Settings extends AppSettingsController {
   final String path;
 
   @override
-  AppSettings build() => AppSettings(screenshotSavePath: path);
+  // 设备共享测试只验证本地交互，避免首页更新检查启动系统代理查询。
+  AppSettings build() =>
+      AppSettings(screenshotSavePath: path, automaticUpdates: false);
 }
 
 /// 菜单测试只记录显式截图；设备墙自动采集由工作区集成测试单独覆盖。

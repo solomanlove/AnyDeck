@@ -1,3 +1,4 @@
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:any_deck/app/widget/app_dropdown.dart';
 import 'package:any_deck/core/device_share/device_share_invitation.dart';
 import 'package:any_deck/core/device_share/device_share_models.dart';
@@ -129,7 +130,7 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.text(label).last);
           await tester.pumpAndSettle();
-          await tester.tap(find.byType(SwitchListTile));
+          await tester.tap(find.byType(CompactSwitchTile));
           await tester.pumpAndSettle();
           await tester.tap(find.widgetWithText(FilledButton, '开始共享'));
           await tester.pumpAndSettle();

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -77,7 +78,7 @@ class McpConfigSnippetCard extends ConsumerWidget {
                           ),
                           onChanged: (v) =>
                               controller.setPlatformEnabled(entry.key, v),
-                        ),
+                        ).compactSwitch(),
                         Text(context.l10n.t('mcpEndpointEnabled')),
                         OutlinedButton.icon(
                           icon: const Icon(Icons.copy, size: 16),
@@ -109,7 +110,7 @@ class McpConfigSnippetCard extends ConsumerWidget {
                 ),
               ),
             const Divider(height: 24),
-            SwitchListTile.adaptive(
+            CompactSwitchTile(
               contentPadding: EdgeInsets.zero,
               activeThumbColor: colors.onPrimary,
               activeTrackColor: colors.primary,

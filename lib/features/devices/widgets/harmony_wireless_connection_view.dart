@@ -1,3 +1,4 @@
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -115,7 +116,7 @@ class _HarmonyWirelessConnectionViewState
             onConnect: _connect,
             onRemove: ref.read(harmonyWirelessConnectionProvider.notifier).removeHistory,
           ),
-          SwitchListTile.adaptive(
+          CompactSwitchTile(
             contentPadding: EdgeInsets.zero,
             title: Text(context.l10n.t('harmonyAutoReconnect')),
             subtitle: Text(context.l10n.t('harmonyAutoReconnectDesc')),

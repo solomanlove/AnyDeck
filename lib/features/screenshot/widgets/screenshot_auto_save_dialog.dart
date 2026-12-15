@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -194,7 +195,7 @@ class _ScreenshotAutoSaveDialogState
                           _autoSave = val;
                         });
                       },
-                    ),
+                    ).compactSwitch(),
                   ],
                 ),
               ),

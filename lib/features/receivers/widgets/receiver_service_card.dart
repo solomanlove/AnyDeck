@@ -1,3 +1,4 @@
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_theme.dart';
@@ -109,7 +110,7 @@ class ReceiverServiceCard extends StatelessWidget {
                         activeTrackColor: theme.colorScheme.primary,
                         value: value,
                         onChanged: onChanged,
-                      ),
+                      ).compactSwitch(),
                   ],
                 ),
                 const SizedBox(height: 20),

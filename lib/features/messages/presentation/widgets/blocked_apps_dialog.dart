@@ -1,3 +1,4 @@
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -125,7 +126,7 @@ class _BlockedAppsDialogState extends ConsumerState<BlockedAppsDialog> {
                                 blockedAppsProvider(widget.serial),
                               );
                             },
-                          ),
+                          ).compactSwitch(),
                         );
                       },
                     ),

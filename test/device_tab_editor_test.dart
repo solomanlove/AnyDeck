@@ -84,7 +84,15 @@ void main() {
     final container = await _pumpSettings(tester);
     await _openTabs(tester);
     expect(find.text('已显示 12 / 12'), findsOneWidget);
-    await tester.tap(_toggle(1));
+    // 轨道缩至 75%，原来点击区域的边缘仍能切换。
+    final toggle = _toggle(1);
+    final box = tester.renderObject<RenderBox>(toggle);
+    final transform = box.getTransformTo(null);
+    expect(transform.entry(0, 0), closeTo(0.75, 0.001));
+    expect(transform.entry(1, 1), closeTo(0.75, 0.001));
+    await tester.tapAt(
+      tester.getCenter(toggle) - Offset(box.size.width * 0.44, 0),
+    );
     await tester.pumpAndSettle();
     expect(container.read(deviceTabsProvider(android)).hidden, {1});
     final grip = find.descendant(
