@@ -24,13 +24,15 @@ final iosDeviceServiceProvider = Provider<IosDeviceService>((ref) {
 
 /// iOS 应用、文件、日志、进程、截图与自动化命令入口。
 final iosCommandServiceProvider = Provider<IosCommandService>((ref) {
-  return IosCommandService(
+  final service = IosCommandService(
     onLog: (message, {tag = 'ios', level = 'I'}) {
       ref
           .read(logHistoryProvider.notifier)
           .log(message, tag: tag, level: level);
     },
   );
+  ref.onDispose(service.disposeScreenshotTunnel);
+  return service;
 });
 
 /// 原生采集尺寸与诊断数据，低频更新，不携带像素。

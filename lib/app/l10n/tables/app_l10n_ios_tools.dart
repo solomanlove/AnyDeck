@@ -1,5 +1,7 @@
 /// iOS go-ios 工具模块文案表。新增 key 时必须同时补齐 zh/en。
 const iosToolsZh = {
+  'iosScreenshotTunnelFailed':
+      '无法建立 iPhone 截图通道。请用 USB 连接，解锁并信任此电脑，确认已开启开发者模式后重试。',
   'iosStartControl': '启用控制',
   'iosCancelControl': '取消控制',
   'iosWdaProxyMissing': '缺少 USB 转发工具 iproxy，请安装 libusbmuxd 后重试。',
@@ -172,6 +174,8 @@ const iosToolsZh = {
 };
 
 const iosToolsEn = {
+  'iosScreenshotTunnelFailed':
+      'Could not connect to the iPhone screenshot tunnel. Connect via USB, unlock the phone, trust this computer, enable Developer Mode and retry.',
   'iosStartControl': 'Enable control',
   'iosCancelControl': 'Cancel control',
   'iosWdaProxyMissing': 'USB proxy iproxy is missing. Install libusbmuxd and retry.',

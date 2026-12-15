@@ -7,6 +7,7 @@ import 'package:any_deck/core/adb/adb_result.dart';
 import 'package:any_deck/core/ios/ios_command_service.dart';
 import 'package:any_deck/core/ios/ios_screenshot_capture.dart';
 import 'package:any_deck/core/ios/ios_screenshot_fallback.dart';
+import 'package:any_deck/core/ios/ios_screenshot_tunnel.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _success = AdbResult(exitCode: 0, stdout: '', stderr: '');
@@ -47,7 +48,119 @@ class _ScreenshotRunner {
   }
 }
 
+// 真机返回的同一条错误同时包含镜像建议，必须优先处理 Tunnel。
+const _missingTunnel = AdbResult(
+  exitCode: 1,
+  stdout: '{"level":"WARN","msg":"go-ios agent is not running"}',
+  stderr: '{"level":"ERROR","err":"iOS 27 needs an active tunnel '
+      '(InvalidService DVTSecureSocketProxy. Have you mounted the Developer Image?)"}',
+);
+const _ready = AdbResult(
+  exitCode: 0,
+  stdout: '[{"udid":"device-a","rsdPort":1234}]',
+  stderr: '',
+);
+
 void main() {
+  test('已有目标 Tunnel 时重试一次，不误挂载镜像', () async {
+    final runner = _ScreenshotRunner()..results.addAll([_missingTunnel, _ready]);
+    final capture = IosScreenshotCapture(
+      runner.run,
+      tunnel: IosScreenshotTunnel(runner.run, () => throw StateError('重复启动')),
+    );
+    expect(await capture.capture('device-a'), isNotEmpty);
+    expect(runner.calls[1], ['tunnel', 'ls', '--udid=device-a']);
+    expect(runner.calls.map((args) => args.first), [
+      'screenshot', 'tunnel', 'screenshot',
+    ]);
+  });
+
+  test('自动预览不启动 Tunnel，重试仍缺 Tunnel 时停止恢复', () async {
+    final runner = _ScreenshotRunner()
+      ..results.addAll([_missingTunnel, _missingTunnel, _ready, _missingTunnel]);
+    final capture = IosScreenshotCapture(
+      runner.run,
+      tunnel: IosScreenshotTunnel(runner.run, () => throw StateError('重复启动')),
+    );
+    await expectLater(
+      capture.capture('device-a', allowDeveloperImageMount: false),
+      throwsA(isA<IosTunnelException>()),
+    );
+    expect(runner.calls, hasLength(1));
+    await expectLater(
+      capture.capture('device-a'),
+      throwsA(isA<IosTunnelException>()),
+    );
+    expect(runner.calls, hasLength(4));
+  });
+
+  test('通道恢复后仍缺镜像时单独恢复一次', () async {
+    final runner = _ScreenshotRunner()
+      ..results.addAll([_missingTunnel, _ready, _missingImage, _success]);
+    final capture = IosScreenshotCapture(
+      runner.run,
+      tunnel: IosScreenshotTunnel(runner.run, () => throw StateError('重复启动')),
+    );
+    expect(await capture.capture('device-a'), isNotEmpty);
+    expect(runner.calls.map((args) => args.first), [
+      'screenshot', 'tunnel', 'screenshot', 'image', 'screenshot',
+    ]);
+  });
+
+  test('忽略日志、空列表及其他手机的 Tunnel', () {
+    expect(IosScreenshotTunnel.containsDevice(
+      '{"udid":"device-a"}\n[]\n[{"udid":"device-ab"}]', 'device-a',
+    ), isFalse);
+  });
+
+  test('启动失败后释放互斥，下一次可复用外部通道', () async {
+    final runner = _ScreenshotRunner()..results.addAll([
+      _missingTunnel,
+      const AdbResult(exitCode: 1, stdout: '', stderr: 'connection refused'),
+      _missingTunnel,
+      _ready,
+    ]);
+    final capture = IosScreenshotCapture(
+      runner.run,
+      tunnel: IosScreenshotTunnel(runner.run, () => '/missing/anydeck/ios'),
+    );
+    await expectLater(
+      capture.capture('device-a'),
+      throwsA(isA<IosTunnelException>()),
+    );
+    expect(await capture.capture('device-a'), isNotEmpty);
+    expect(runner.calls, hasLength(5));
+  });
+
+  test('服务未运行时按需启动 userspace，等待目标设备并清理进程目录', () async {
+    if (Platform.isWindows) return;
+    final dir = await Directory.systemTemp.createTemp('anydeck_test_');
+    addTearDown(() => dir.delete(recursive: true));
+    final cli = File('${dir.path}/ios');
+    await cli.writeAsString(r'''#!/bin/sh
+echo "$@" > "$0.args"
+echo "$PWD" > "$0.dir"
+exec sleep 30
+''');
+    await Process.run('chmod', ['+x', cli.path]);
+    final runner = _ScreenshotRunner()..results.addAll([
+      _missingTunnel,
+      const AdbResult(exitCode: 1, stdout: '', stderr: 'connection refused'),
+      const AdbResult(exitCode: 0, stdout: '[]', stderr: ''),
+      _ready,
+    ]);
+    final capture = IosScreenshotCapture(
+      runner.run,
+      tunnel: IosScreenshotTunnel(runner.run, () => cli.path),
+    );
+    expect(await capture.capture('device-a'), isNotEmpty);
+    expect(runner.calls, hasLength(5));
+    final args = await File('${cli.path}.args').readAsString();
+    expect(args, contains('tunnel start --userspace --udid=device-a'));
+    final path = await File('${cli.path}.dir').readAsString();
+    expect(await Directory(path.trim()).exists(), isFalse);
+  });
+
   test('Instruments 截图超时只回退一次，不误挂载镜像', () async {
     final runner = _ScreenshotRunner()..results.add(const AdbResult(
       exitCode: 1, stdout: '',

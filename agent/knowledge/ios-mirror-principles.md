@@ -149,7 +149,7 @@ iOS 在线设备开放“控制、应用、进程、文件、日志、截图”�
 - 失败重试前删除旧输出；最终检查截图文件存在且非空，成功或异常均清理临时目录。
 - 命令退出码为 0 时同时检查 stdout/stderr 中的 ERROR/FATAL JSON。截图错误优先提取 `err`/`error`/`msg`，避免 stdout 的 WARN 遮蔽 stderr 的真正原因；原始 stdout/stderr 仍保留在 `AdbResult` 中。
 
-当前连接设备经 `ios list --details` 确认为 iOS 15.8.8。`go-ios agent is not running ... ios17+` 为通用警告，不能仅根据这条 WARN 判断当前设备必须启动 tunnel。iOS 17+ 的开发服务仍需环境中已有可用 tunnel，自动启动该服务不在本次修复范围。[go-ios 官方说明](https://github.com/danielpaulus/go-ios)
+当前连接设备经 `ios list --details` 确认为 iOS 15.8.8。`go-ios agent is not running ... ios17+` 为通用警告，不能仅根据这条 WARN 判断当前设备必须启动 tunnel。后续 iOS 截图按需启动 Tunnel 的实现见第 12 节。[go-ios 官方说明](https://github.com/danielpaulus/go-ios)
 
 ### 验证与回归边界
 
@@ -238,3 +238,12 @@ flutter test --dart-define=IOS_OVERVIEW_UDID=<UDID> test/ios_overview_service_te
 ```
 
 相关 12 个文件针对性 analyze 通过。额外检查 `dashboard_screen.dart` 时存在原有 `liquid_glass_background.dart` 未使用 import 警告，本次未改动。2026-10-05 已验证设备原始命令可读出上述身份、存储、CPU、接口字段；2026-10-06 收尾时 `ios list --details` 为空，因此新服务真机用例未执行。未启动桌面项目；真机刷新、离线显示及 iOS 17+ 环境仍待设备验收。
+
+## 12. iOS 截图 Tunnel 按需恢复（2026-12-15）
+
+1. 先执行截图，仅当错误明确要求活动 Tunnel 时进入恢复。优先级高于同条错误中的 `InvalidService` 和镜像建议。设备墙自动预览单独运行时不启动进程或挂载镜像，手动请求加入后可恢复。
+2. `ios tunnel ls --udid=<UDID>` 查询通道。检测到服务未运行时，使用配置的 go-ios 执行 `ios tunnel start --userspace --udid=<UDID> --pair-record-path=<临时目录>`，无需 sudo。已有服务返回空数组时仅等待。每次查询限时 2 秒，以 12 秒为轮询窗口，按 UDID 精确匹配。
+3. 通道就绪后重试一次截图。若此时明确缺少镜像，再走原有镜像恢复一次。失败时截图页提供 USB 连接、信任电脑与开发者模式提示，并保留刷新入口。
+4. 同一命令服务内并发恢复共用启动任务。最后一个恢复请求结束或 Provider 销毁时回收自建进程和临时目录，不停止外部服务。后续独立截图可能需要重新建立通道。
+
+定向测试覆盖目标识别、自动启动、重试上限、镜像恢复、进程清理和页面提示。macOS、go-ios 1.3.2、iOS 27.2.1 的 Network 真机可启动 userspace 服务，但列表持续为空，实测返回超时。USB 真机成功截图和纯 Wi-Fi 通道就绪仍待验证。

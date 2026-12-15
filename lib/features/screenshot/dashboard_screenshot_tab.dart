@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/l10n/app_localizations.dart';
 import '../../core/adb/discovered_device.dart';
+import '../../core/ios/ios_screenshot_tunnel.dart';
 import '../../core/providers/app_providers.dart';
 import '../layout/layout_hierarchy_tree.dart';
 import '../layout/layout_properties_table.dart';
@@ -132,6 +133,9 @@ class _DashboardScreenshotTabState
       );
     }
 
+    // 已有画面时仍提示刷新失败，避免把旧截图误认为实时画面。
+    final tunnelFailed = widget.device.isIos &&
+        (state.error?.startsWith(IosTunnelException.prefix) ?? false);
     if (state.error != null && !state.hasImage && !state.isLoading) {
       return Center(
         child: Padding(
@@ -146,7 +150,9 @@ class _DashboardScreenshotTabState
               ),
               const SizedBox(height: 16),
               Text(
-                state.error!,
+                tunnelFailed
+                    ? context.l10n.t('iosScreenshotTunnelFailed')
+                    : state.error!,
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.red),
               ),
@@ -170,6 +176,11 @@ class _DashboardScreenshotTabState
 
     return Column(
       children: [
+        if (tunnelFailed && !state.isLoading)
+          Text(
+            context.l10n.t('iosScreenshotTunnelFailed'),
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
         // 1. 顶部公共控制工具栏
         ScreenshotToolbar(
           device: widget.device,

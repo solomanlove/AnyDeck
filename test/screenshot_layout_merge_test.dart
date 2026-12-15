@@ -11,6 +11,7 @@ import 'package:any_deck/core/adb/discovered_device.dart';
 import 'package:any_deck/core/harmony/hdc_service.dart';
 import 'package:any_deck/core/ios/ios_command_service.dart';
 import 'package:any_deck/core/ios/ios_mirror_service.dart';
+import 'package:any_deck/core/ios/ios_screenshot_tunnel.dart';
 import 'package:any_deck/core/layout_inspector/layout_inspector_service.dart';
 import 'package:any_deck/core/layout_inspector/layout_node.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
@@ -99,7 +100,12 @@ class _TestIosCommandService extends IosCommandService {
   final Uint8List bytes;
 
   @override
-  Future<Uint8List> captureScreenshot(String udid) async => bytes;
+  Future<Uint8List> captureScreenshot(String udid) async {
+    if (failTunnel) throw const IosTunnelException('timeout');
+    return bytes;
+  }
+
+  bool failTunnel = false;
 }
 
 class _TestHdcService extends HdcService {
@@ -214,6 +220,33 @@ void main() {
 
       notifier.select(9);
       expect(container.read(selectedToolTabProvider), 9);
+    });
+
+    testWidgets('iOS 通道失败显示中文操作提示并允许刷新', (tester) async {
+      fakeIos.failTunnel = true;
+      await tester.pumpWidget(
+        _wrapTestWidget(
+          const DashboardScreenshotTab(device: _mockIosDevice),
+          overrides: [
+            deviceOnlineProvider(_mockIosDevice.id).overrideWithValue(true),
+            iosCommandServiceProvider.overrideWithValue(fakeIos),
+            deviceRegistryProvider.overrideWith(
+              () => _TestDeviceRegistryNotifier([
+                RegisteredDevice(
+                  id: _mockIosDevice.id,
+                  status: 'device',
+                  isOnline: true,
+                  serial: _mockIosDevice.id,
+                  isIos: true,
+                ),
+              ]),
+            ),
+          ],
+        ),
+      );
+      await tester.pump();
+      expect(find.textContaining('无法建立 iPhone 截图通道'), findsOneWidget);
+      expect(find.text('刷新'), findsOneWidget);
     });
 
     testWidgets('Layout analysis toggle visibility per platform', (

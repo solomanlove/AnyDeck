@@ -12,6 +12,7 @@ import 'ios_process_info.dart';
 import 'ios_process_parser.dart';
 import 'ios_screenshot_capture.dart';
 import 'ios_screenshot_fallback.dart';
+import 'ios_screenshot_tunnel.dart';
 
 /// 统一封装 go-ios 的短命令、持续流和 JSON 解析。
 class IosCommandService {
@@ -31,8 +32,14 @@ class IosCommandService {
   String get executable => _executable ?? _resolveBinary();
   final IosDeveloperImageCache _developerImageCache;
   final void Function(String message, {String tag, String level})? _onLog;
+  late final _tunnel = IosScreenshotTunnel(run, () => executable);
+
+  /// 中止仍在等待 iPhone 配对的截图会话。
+  void disposeScreenshotTunnel() => _tunnel.dispose();
+
   late final _screenshotCapture = IosScreenshotCapture(
     run,
+    tunnel: _tunnel,
     fallback: Platform.isMacOS
         ? (udid) => captureIosScreenshotFallback(
             udid,
