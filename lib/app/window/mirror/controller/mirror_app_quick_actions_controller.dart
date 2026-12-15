@@ -7,6 +7,7 @@ import '../../../../core/adb/adb_service.dart';
 import '../../../../core/apps/adb_package.dart';
 import '../../../../core/providers/app_providers.dart';
 import '../../../../core/scrcpy/embedded_scrcpy_service.dart';
+import '../../../../features/apps/controller/app_data_action.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../settings/app_settings_controller.dart';
 import '../../../widget/app_toast.dart';
@@ -278,45 +279,20 @@ class MirrorAppQuickActionsController {
     }
   }
 
-  /// 备份应用数据到电脑
-  Future<void> backupAppData() async {
-    final directory = await getDirectoryPath();
-    if (directory == null) return;
+  /// 备份应用数据到电脑。
+  Future<void> backupAppData() => _runDataAction(restore: false);
 
-    _toast('正在备份应用数据...');
-    final service = ref.read(appDataBackupServiceProvider);
-    final result = await service.backupData(
-      deviceId,
-      _packageName,
-      directory,
-      displayName: _displayName,
-      versionName: package.versionName,
-    );
-    if (result.isSuccess) {
-      _toast('数据备份成功: ${result.stdout}');
-    } else {
-      _toast('备份失败: ${result.message}', isError: true);
-    }
-  }
+  /// 从电脑恢复应用数据。
+  Future<void> restoreAppData() => _runDataAction(restore: true);
 
-  /// 从电脑恢复应用数据
-  Future<void> restoreAppData() async {
-    final file = await openFile(
-      acceptedTypeGroups: const [
-        XTypeGroup(label: 'App data backup', extensions: ['ab', 'tar']),
-      ],
-    );
-    if (file == null) return;
-
-    _toast('正在恢复应用数据...');
-    final service = ref.read(appDataBackupServiceProvider);
-    final result = await service.restoreData(deviceId, _packageName, file.path);
-    if (result.isSuccess) {
-      _toast('数据恢复成功');
-    } else {
-      _toast('恢复失败: ${result.message}', isError: true);
-    }
-  }
+  /// 快捷菜单点击后即关闭，在文件选择前读取服务，后续弹窗依托窗口 Navigator。
+  Future<void> _runDataAction({required bool restore}) => runAppDataAction(
+    Navigator.of(context, rootNavigator: true).context,
+    service: ref.read(appDataBackupServiceProvider),
+    deviceId: deviceId,
+    package: package,
+    restore: restore,
+  );
 
   /// 开启此应用的虚拟副屏独立投屏
   Future<void> openAppMirroring() async {

@@ -5,6 +5,7 @@ import 'tables/app_l10n_feedback.dart';
 import 'tables/app_l10n_devices_control.dart';
 import 'tables/app_l10n_android_control.dart';
 import 'tables/app_l10n_apps_files_logcat.dart';
+import 'tables/app_l10n_app_data.dart';
 import 'tables/app_l10n_overview_terminal_emulators.dart';
 import 'tables/app_l10n_tools_mirror.dart';
 import 'tables/app_l10n_ios_tools.dart';
@@ -45,6 +46,7 @@ const localizedValues = {
     ...devicesControlZh,
     ...androidControlZh,
     ...appsFilesLogcatZh,
+    ...appDataZh,
     ...overviewTerminalEmulatorsZh,
     ...toolsMirrorZh,
     ...iosToolsZh,
@@ -74,6 +76,7 @@ const localizedValues = {
     ...devicesControlEn,
     ...androidControlEn,
     ...appsFilesLogcatEn,
+    ...appDataEn,
     ...overviewTerminalEmulatorsEn,
     ...toolsMirrorEn,
     ...iosToolsEn,

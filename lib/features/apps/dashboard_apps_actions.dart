@@ -226,34 +226,13 @@ Future<void> _backupAppData(
   WidgetRef ref,
   String deviceId,
   AdbPackage package,
-) async {
-  final directory = await getDirectoryPath();
-  if (directory == null || !context.mounted) {
-    return;
-  }
-
-  _showSnack(context, context.l10n.t('backupAppDataRunning'));
-  final service = ref.read(appDataBackupServiceProvider);
-  final result = await service.backupData(
-    deviceId,
-    package.name,
-    directory,
-    displayName: package.displayName,
-    versionName: package.versionName,
-  );
-
-  if (!context.mounted) {
-    return;
-  }
-  final message = result.isSuccess
-      ? context.l10n
-            .t('backupAppDataSuccess')
-            .replaceAll('{path}', result.stdout)
-      : context.l10n
-            .t('backupAppDataFailed')
-            .replaceAll('{error}', result.message);
-  _showSnack(context, message, isError: !result.isSuccess);
-}
+) => runAppDataAction(
+  context,
+  service: ref.read(appDataBackupServiceProvider),
+  deviceId: deviceId,
+  package: package,
+  restore: false,
+);
 
 Future<void> _restoreAppData(
   BuildContext context,
@@ -271,28 +250,13 @@ Future<void> _restoreAppData(
     return;
   }
 
-  final file = await openFile(
-    acceptedTypeGroups: const [
-      XTypeGroup(label: 'App data backup', extensions: ['ab', 'tar']),
-    ],
+  await runAppDataAction(
+    context,
+    service: ref.read(appDataBackupServiceProvider),
+    deviceId: deviceId,
+    package: package,
+    restore: true,
   );
-  if (file == null || !context.mounted) {
-    return;
-  }
-
-  _showSnack(context, context.l10n.t('restoreAppDataRunning'));
-  final service = ref.read(appDataBackupServiceProvider);
-  final result = await service.restoreData(deviceId, package.name, file.path);
-
-  if (!context.mounted) {
-    return;
-  }
-  final message = result.isSuccess
-      ? context.l10n.t('restoreAppDataSuccess')
-      : context.l10n
-            .t('restoreAppDataFailed')
-            .replaceAll('{error}', result.message);
-  _showSnack(context, message, isError: !result.isSuccess);
 }
 
 /// `/` 及其子目录的远程文件浏览器。

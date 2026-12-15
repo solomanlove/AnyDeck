@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
@@ -11,6 +12,7 @@ import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/core/scrcpy/fusion_mode_preference.dart';
 import 'package:any_deck/features/apps/widgets/apps_alphabet_sidebar.dart';
 import 'package:any_deck/features/dashboard_screen.dart';
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +26,24 @@ const _device = DiscoveredDevice(id: 'menu-device', status: 'device');
 const _first = AdbPackage(name: 'com.example.first', label: '应用甲');
 const _second = AdbPackage(name: 'com.example.second', label: '应用乙');
 const _success = AdbResult(exitCode: 0, stdout: 'Success', stderr: '');
+
+/// 只在点击恢复确认后返回测试文件，避免弹出系统文件框。
+class _BackupPicker extends FileSelectorPlatform {
+  _BackupPicker(this.path);
+
+  final String path;
+  int calls = 0;
+
+  @override
+  Future<XFile?> openFile({
+    List<XTypeGroup>? acceptedTypeGroups,
+    String? initialDirectory,
+    String? confirmButtonText,
+  }) async {
+    calls++;
+    return XFile(path);
+  }
+}
 
 /// 记录真实服务生成的命令，禁止 Widget test 访问设备。
 class _RecordingAdb extends FakeAdbService {
@@ -268,6 +288,46 @@ void main() {
     expect(adb.commands, [
       [_device.id, 'pm', 'clear', _second.name],
     ]);
+  });
+
+  testWidgets('右键恢复先确认再选文件，任务结束自动关闭进度框', (tester) async {
+    final (_, adb, _) = await _mount(tester);
+    final directory = Directory.systemTemp.createTempSync('anydeck-restore-');
+    final file = File('${directory.path}/test.ab')..writeAsBytesSync([1]);
+    final previous = FileSelectorPlatform.instance;
+    final picker = _BackupPicker(file.path);
+    FileSelectorPlatform.instance = picker;
+    addTearDown(() {
+      FileSelectorPlatform.instance = previous;
+      directory.deleteSync(recursive: true);
+    });
+
+    await _rightClick(tester, _second.label!);
+    await _choose(tester, '恢复应用数据');
+    expect(find.textContaining('当前应用数据可能被覆盖'), findsOneWidget);
+    await _choose(tester, '取消');
+    expect(picker.calls, 0);
+    expect(adb.commands, isEmpty);
+
+    await _rightClick(tester, _second.label!);
+    await _choose(tester, '恢复应用数据');
+    adb.pending = Completer<AdbResult>();
+    await tester.tap(find.widgetWithText(FilledButton, '确认'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(picker.calls, 1);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.text('正在检查设备…'), findsOneWidget);
+    expect(adb.commands, [
+      [_device.id, 'getprop', 'ro.build.version.sdk'],
+    ]);
+
+    adb.pending!.complete(_success);
+    await tester.pumpAndSettle();
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.text('应用数据已恢复'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(tester.takeException(), isNull);
   });
 
   for (final enabled in [true, false]) {

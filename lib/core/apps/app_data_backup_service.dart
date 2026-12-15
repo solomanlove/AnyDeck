@@ -4,6 +4,7 @@ import 'dart:io';
 
 import '../adb/adb_result.dart';
 import '../adb/adb_service.dart';
+import 'app_data_progress.dart';
 
 /// 应用数据备份门面，按 Android 版本和权限能力选择可行的数据导出/恢复路径。
 class AppDataBackupService {
@@ -20,11 +21,13 @@ class AppDataBackupService {
     String directory, {
     String? displayName,
     String? versionName,
+    AppDataProgressCallback? onProgress,
   }) async {
     if (!_isSafePackageName(packageName)) {
       return const AdbResult(exitCode: 2, stdout: '', stderr: '包名不合法，已取消备份');
     }
 
+    onProgress?.call(const AppDataProgress(AppDataStage.checking));
     final sdk = await _readSdkVersion(deviceId);
     final useLegacyBackup = sdk != null && sdk <= 30;
     final extension = useLegacyBackup ? 'ab' : 'tar';
@@ -37,12 +40,13 @@ class AppDataBackupService {
     );
 
     if (useLegacyBackup) {
+      onProgress?.call(const AppDataProgress(AppDataStage.legacy));
       final legacyResult = await _legacyBackup(
         deviceId,
         packageName,
         localPath,
       );
-      if (_isUsableLocalFile(localPath)) {
+      if (legacyResult.isSuccess && _isUsableLocalFile(localPath)) {
         return AdbResult(
           exitCode: 0,
           stdout: localPath,
@@ -61,13 +65,15 @@ class AppDataBackupService {
         packageName,
         fallbackPath,
         sdk,
+        onProgress,
       );
-      return fallbackResult.isSuccess
+      // 旧命令退出码为零但未生成文件时，不能覆盖 tar 备份的失败结果。
+      return fallbackResult.isSuccess || legacyResult.isSuccess
           ? fallbackResult
           : _appendSystemHint(legacyResult, sdk);
     }
 
-    return _backupDataAsTar(deviceId, packageName, localPath, sdk);
+    return _backupDataAsTar(deviceId, packageName, localPath, sdk, onProgress);
   }
 
   Future<AdbResult> _backupDataAsTar(
@@ -75,11 +81,14 @@ class AppDataBackupService {
     String packageName,
     String localPath,
     int? sdk,
+    AppDataProgressCallback? onProgress,
   ) async {
-    final runAsResult = await _backupWithRunAs(
+    final runAsResult = await _streamTar(
       deviceId,
       packageName,
       localPath,
+      restoring: false,
+      onProgress: onProgress,
     );
     if (runAsResult.isSuccess && _isUsableLocalFile(localPath)) {
       return AdbResult(
@@ -89,7 +98,12 @@ class AppDataBackupService {
       );
     }
 
-    final rootResult = await _backupWithRoot(deviceId, packageName, localPath);
+    final rootResult = await _backupWithRoot(
+      deviceId,
+      packageName,
+      localPath,
+      onProgress,
+    );
     if (rootResult.isSuccess && _isUsableLocalFile(localPath)) {
       return AdbResult(
         exitCode: 0,
@@ -109,8 +123,9 @@ class AppDataBackupService {
   Future<AdbResult> restoreData(
     String deviceId,
     String packageName,
-    String localPath,
-  ) async {
+    String localPath, {
+    AppDataProgressCallback? onProgress,
+  }) async {
     if (!_isSafePackageName(packageName)) {
       return const AdbResult(exitCode: 2, stdout: '', stderr: '包名不合法，已取消恢复');
     }
@@ -118,22 +133,31 @@ class AppDataBackupService {
       return AdbResult(exitCode: 2, stdout: '', stderr: '备份文件不存在: $localPath');
     }
 
+    onProgress?.call(const AppDataProgress(AppDataStage.checking));
     final sdk = await _readSdkVersion(deviceId);
     if (localPath.toLowerCase().endsWith('.ab')) {
+      onProgress?.call(const AppDataProgress(AppDataStage.legacy));
       final result = await _legacyRestore(deviceId, localPath);
       return result.isSuccess ? result : _appendSystemHint(result, sdk);
     }
 
-    final runAsResult = await _restoreWithRunAs(
+    final runAsResult = await _streamTar(
       deviceId,
       packageName,
       localPath,
+      restoring: true,
+      onProgress: onProgress,
     );
     if (runAsResult.isSuccess) {
       return runAsResult;
     }
 
-    final rootResult = await _restoreWithRoot(deviceId, packageName, localPath);
+    final rootResult = await _restoreWithRoot(
+      deviceId,
+      packageName,
+      localPath,
+      onProgress,
+    );
     if (rootResult.isSuccess) {
       return rootResult;
     }
@@ -182,51 +206,14 @@ class AppDataBackupService {
     ], timeout: _operationTimeout);
   }
 
-  Future<AdbResult> _backupWithRunAs(
-    String deviceId,
-    String packageName,
-    String localPath,
-  ) {
-    return _runStdoutToFile([
-      '-s',
-      deviceId,
-      'exec-out',
-      'run-as',
-      packageName,
-      'tar',
-      '-C',
-      '/data/data/$packageName',
-      '-cf',
-      '-',
-      '.',
-    ], localPath);
-  }
-
-  Future<AdbResult> _restoreWithRunAs(
-    String deviceId,
-    String packageName,
-    String localPath,
-  ) {
-    return _runFileToStdin([
-      '-s',
-      deviceId,
-      'exec-in',
-      'run-as',
-      packageName,
-      'tar',
-      '-C',
-      '/data/data/$packageName',
-      '-xf',
-      '-',
-    ], localPath);
-  }
-
   Future<AdbResult> _backupWithRoot(
     String deviceId,
     String packageName,
     String localPath,
+    AppDataProgressCallback? onProgress,
   ) async {
     final remotePath = _remoteTarPath(packageName);
+    onProgress?.call(const AppDataProgress(AppDataStage.rootArchive));
     final tarResult = await _adb.shellArgs(deviceId, [
       'su',
       '-c',
@@ -236,68 +223,152 @@ class AppDataBackupService {
       return tarResult;
     }
 
-    final pullResult = await _adb.run([
-      '-s',
-      deviceId,
-      'pull',
-      remotePath,
-      localPath,
-    ], timeout: _operationTimeout);
-    await _adb.shellArgs(deviceId, ['rm', '-f', remotePath]);
-    return pullResult;
+    try {
+      onProgress?.call(const AppDataProgress(AppDataStage.rootDownload));
+      return await _adb.run([
+        '-s',
+        deviceId,
+        'pull',
+        remotePath,
+        localPath,
+      ], timeout: _operationTimeout);
+    } finally {
+      onProgress?.call(const AppDataProgress(AppDataStage.finishing));
+      await _adb.shellArgs(deviceId, ['rm', '-f', remotePath]);
+    }
   }
 
   Future<AdbResult> _restoreWithRoot(
     String deviceId,
     String packageName,
     String localPath,
+    AppDataProgressCallback? onProgress,
   ) async {
     final remotePath = _remoteTarPath(packageName);
-    final pushResult = await _adb.run([
-      '-s',
-      deviceId,
-      'push',
-      localPath,
-      remotePath,
-    ], timeout: _operationTimeout);
-    if (!pushResult.isSuccess) {
-      return pushResult;
-    }
+    try {
+      onProgress?.call(const AppDataProgress(AppDataStage.rootUpload));
+      final pushResult = await _adb.run([
+        '-s',
+        deviceId,
+        'push',
+        localPath,
+        remotePath,
+      ], timeout: _operationTimeout);
+      if (!pushResult.isSuccess) {
+        return pushResult;
+      }
 
-    final ownerResult = await _adb.shellArgs(deviceId, [
-      'su',
-      '-c',
-      'stat -c %u:%g /data/data/$packageName',
-    ]);
-    final owner = ownerResult.stdout.trim();
-    final chownCommand = ownerResult.isSuccess && owner.isNotEmpty
-        ? ' && chown -R $owner /data/data/$packageName'
-        : '';
-    final restoreResult = await _adb.shellArgs(deviceId, [
-      'su',
-      '-c',
-      'tar -C /data/data/$packageName -xf $remotePath$chownCommand && restorecon -R /data/data/$packageName',
-    ], timeout: _operationTimeout);
-    await _adb.shellArgs(deviceId, ['rm', '-f', remotePath]);
-    return restoreResult;
+      onProgress?.call(const AppDataProgress(AppDataStage.rootExtract));
+      final ownerResult = await _adb.shellArgs(deviceId, [
+        'su',
+        '-c',
+        'stat -c %u:%g /data/data/$packageName',
+      ]);
+      final owner = ownerResult.stdout.trim();
+      final chownCommand = ownerResult.isSuccess && owner.isNotEmpty
+          ? ' && chown -R $owner /data/data/$packageName'
+          : '';
+      return await _adb.shellArgs(deviceId, [
+        'su',
+        '-c',
+        'tar -C /data/data/$packageName -xf $remotePath$chownCommand && restorecon -R /data/data/$packageName',
+      ], timeout: _operationTimeout);
+    } finally {
+      // 上传中断也可能留下部分数据，只清理本次恢复的临时文件。
+      onProgress?.call(const AppDataProgress(AppDataStage.finishing));
+      await _adb.shellArgs(deviceId, ['rm', '-f', remotePath]);
+    }
   }
 
-  Future<AdbResult> _runStdoutToFile(
-    List<String> args,
-    String localPath,
-  ) async {
+  /// 两个方向共用同一条带背压的二进制管道，只计数，不缓存或解码 tar。
+  Future<AdbResult> _streamTar(
+    String deviceId,
+    String packageName,
+    String localPath, {
+    required bool restoring,
+    required AppDataProgressCallback? onProgress,
+  }) async {
     Process? process;
-    IOSink? sink;
+    var active = true;
     try {
-      process = await Process.start(_adb.executable, args);
-      sink = File(localPath).openWrite();
-      final stdoutFuture = process.stdout.pipe(sink);
-      final stderrFuture = process.stderr.transform(utf8.decoder).join();
-      final exitCode = await process.exitCode.timeout(_operationTimeout);
-      await stdoutFuture;
-      final stderr = await stderrFuture;
-      return AdbResult(exitCode: exitCode, stdout: localPath, stderr: stderr);
-    } on TimeoutException {
+      final file = File(localPath);
+      final total = restoring ? await file.length() : null;
+      final stage = restoring
+          ? AppDataStage.restoreStream
+          : AppDataStage.backupStream;
+      onProgress?.call(AppDataProgress(stage, totalBytes: total));
+      process = await _adb.start([
+        '-s',
+        deviceId,
+        restoring ? 'exec-in' : 'exec-out',
+        'run-as',
+        packageName,
+        'tar',
+        '-C',
+        '/data/data/$packageName',
+        restoring ? '-xf' : '-cf',
+        '-',
+        if (!restoring) '.',
+      ]);
+      final source = restoring ? file.openRead() : process.stdout;
+      final sink = restoring ? process.stdin : file.openWrite();
+      final elapsed = Stopwatch()..start();
+      var transferred = 0;
+
+      // 首块即时反馈，后续每 100 ms 至多刷新一次。末块交给收尾阶段展示。
+      final counted = source.map((chunk) {
+        final first = transferred == 0;
+        transferred += chunk.length;
+        if (active &&
+            (total == null || transferred < total) &&
+            (first || elapsed.elapsedMilliseconds >= 100)) {
+          elapsed.reset();
+          onProgress?.call(
+            AppDataProgress(
+              stage,
+              transferredBytes: transferred,
+              totalBytes: total,
+            ),
+          );
+        }
+        return chunk;
+      });
+
+      Future<void> transfer() async {
+        try {
+          await sink.addStream(counted);
+        } finally {
+          await sink.close();
+        }
+        if (active) {
+          onProgress?.call(
+            AppDataProgress(
+              AppDataStage.finishing,
+              transferredBytes: transferred,
+              totalBytes: total,
+            ),
+          );
+        }
+      }
+
+      // 管道错误与进程异常都必须上报，避免只凭 adb 的退出码提示恢复成功。
+      final exit = process.exitCode;
+      final errors = process.stderr.transform(utf8.decoder).join();
+      await Future.wait<void>([
+        exit,
+        errors,
+        if (restoring) process.stdout.drain<void>(),
+        transfer(),
+      ], eagerError: true).timeout(_operationTimeout);
+      final code = await exit;
+      return AdbResult(
+        exitCode: code,
+        stdout: code != 0 ? '' : (restoring ? '命令执行完成' : localPath),
+        stderr: await errors,
+      );
+    } catch (error) {
+      // 超时后管道可能仍有尾部事件，禁止覆盖下一次 Root 尝试的进度。
+      active = false;
       process?.kill();
       await process?.exitCode.timeout(
         const Duration(seconds: 2),
@@ -306,48 +377,16 @@ class AppDataBackupService {
           return 124;
         },
       );
-      await sink?.close();
-      return const AdbResult(exitCode: 124, stdout: '', stderr: '应用数据备份超时');
-    } on ProcessException catch (error) {
-      await sink?.close();
-      return AdbResult(exitCode: 127, stdout: '', stderr: error.message);
-    } catch (error) {
-      await sink?.close();
-      return AdbResult(exitCode: 1, stdout: '', stderr: error.toString());
-    }
-  }
-
-  Future<AdbResult> _runFileToStdin(List<String> args, String localPath) async {
-    Process? process;
-    try {
-      process = await Process.start(_adb.executable, args);
-      final stderrFuture = process.stderr.transform(utf8.decoder).join();
-      
-      // 异步进行管道写入，防止阻塞整体超时流程
-      final pipeFuture = File(localPath).openRead().pipe(process.stdin);
-      
-      // 等待写入和进程退出，应用整体超时保护
-      await Future.wait([
-        pipeFuture.catchError((_) => null), // 忽略管道写入异常（如进程中途退出）
-        process.exitCode,
-      ]).timeout(_operationTimeout);
-
-      final exitCode = await process.exitCode;
-      final stderr = await stderrFuture;
-      return AdbResult(exitCode: exitCode, stdout: '命令执行完成', stderr: stderr);
-    } on TimeoutException {
-      process?.kill();
-      await process?.exitCode.timeout(
-        const Duration(seconds: 2),
-        onTimeout: () {
-          process?.kill(ProcessSignal.sigkill);
-          return 124;
-        },
-      );
-      return const AdbResult(exitCode: 124, stdout: '', stderr: '应用数据恢复超时');
-    } on ProcessException catch (error) {
-      return AdbResult(exitCode: 127, stdout: '', stderr: error.message);
-    } catch (error) {
+      if (error is TimeoutException) {
+        return AdbResult(
+          exitCode: 124,
+          stdout: '',
+          stderr: restoring ? '应用数据恢复超时' : '应用数据备份超时',
+        );
+      }
+      if (error is ProcessException) {
+        return AdbResult(exitCode: 127, stdout: '', stderr: error.message);
+      }
       return AdbResult(exitCode: 1, stdout: '', stderr: error.toString());
     }
   }
@@ -368,8 +407,9 @@ class AppDataBackupService {
     required String action,
   }) {
     final hint = _systemVersionHint(sdk);
+    final code = fallback.isSuccess ? primary.exitCode : fallback.exitCode;
     return AdbResult(
-      exitCode: fallback.exitCode == 0 ? primary.exitCode : fallback.exitCode,
+      exitCode: code == 0 ? 1 : code,
       stdout: '',
       stderr:
           '$action应用数据失败。\nrun-as: ${primary.message}\nroot: ${fallback.message}\n$hint',
