@@ -31,6 +31,7 @@ import 'core/process/tool_path_resolver.dart';
 import 'core/logging/app_log_capture.dart';
 import 'core/logging/app_log_recorder.dart';
 import 'features/overview/controller/dashboard_sidebar_controller.dart';
+import 'features/devices/controller/quick_start_controller.dart';
 import 'features/overview/controller/device_tabs_controller.dart';
 
 /// 应用入口，ProviderScope 负责承载全局 Riverpod 依赖图。
@@ -226,7 +227,11 @@ Future<void> _startApplication(List<String> args) async {
   }
 
   await DesktopWindowManagerService.initialize();
-  final container = ProviderContainer();
+  // 在设备注册表合并本次发现之前，固定启动时的历史状态。
+  final quickStart = QuickStartController(preferences);
+  final container = ProviderContainer(
+    overrides: [quickStartProvider.overrideWith(() => quickStart)],
+  );
   DesktopWindowManagerService.setProviderContainer(container);
   // 预热主窗口全局日志服务，确保跨窗口通道处理方法在主窗口提前就绪
   container.read(logHistoryProvider);

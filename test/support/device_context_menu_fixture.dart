@@ -27,6 +27,8 @@ import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/core/providers/host_network_provider.dart';
 import 'package:any_deck/core/scrcpy/host_recording_backend.dart';
 import 'package:any_deck/features/dashboard_screen.dart';
+import 'package:any_deck/features/devices/controller/quick_start_controller.dart';
+import 'package:any_deck/core/environment/connection_environment_service.dart';
 import 'package:any_deck/features/devices/controller/device_screen_preview_controller.dart';
 import 'package:any_deck/features/devices/model/device_context_action.dart';
 import 'package:material_ui/material_ui.dart';
@@ -294,6 +296,9 @@ Future<void> withDeviceMenu(
   DeviceMenuHdc? hdcService,
   HostPlatformService? hostPlatform,
   HostRecordingBackend Function(String, String)? hostRecordingFactory,
+  Map<String, Object>? quickStartPrefs,
+  ConnectionEnvironmentNotifier Function()? environment,
+  AdbEnvironmentNotifier Function()? adbEnvironment,
   bool enableAutomaticPreviews = false,
   Size windowSize = const Size(1200, 900),
   HostNetworkInfo network = const HostNetworkInfo(),
@@ -301,7 +306,8 @@ Future<void> withDeviceMenu(
   tester.view.physicalSize = windowSize;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues(quickStartPrefs ?? {});
+  final preferences = quickStartPrefs == null ? null : await SharedPreferences.getInstance();
   final directory = Directory.systemTemp.createTempSync('anydeck-device-menu-');
   final adb = adbService ?? DeviceMenuAdb();
   final hdc = hdcService ?? DeviceMenuHdc();
@@ -327,7 +333,10 @@ Future<void> withDeviceMenu(
       selectedDeviceProvider.overrideWith(_Selection.new),
       selectedToolTabProvider.overrideWith(_Tab.new),
       hostNetworkProvider.overrideWith(() => _HostNetwork(network)),
-      adbEnvironmentProvider.overrideWith(_ReadyAdb.new),
+      if (preferences != null)
+        quickStartProvider.overrideWith(() => QuickStartController(preferences)),
+      if (environment != null) connectionEnvironmentProvider.overrideWith(environment),
+      adbEnvironmentProvider.overrideWith(adbEnvironment ?? _ReadyAdb.new),
       airplaySessionProvider.overrideWith(() => _AirPlay(airplay)),
       emulatorListProvider.overrideWith((ref) async => []),
       emulatorConnectionsProvider.overrideWith((ref) async => {}),

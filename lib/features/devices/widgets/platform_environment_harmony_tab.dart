@@ -16,7 +16,7 @@ extension _HarmonyEnvironmentTab on _PlatformEnvironmentGuideDialogState {
             context,
             isReady: isReady,
             readyText:
-                '纯血鸿蒙 HDC 工具链已就绪\n版本: ${info?.version ?? ""}\n路径: ${info?.executablePath ?? ""}',
+                '${info?.version ?? ""}\n${info?.executablePath ?? ""}',
             missingText: context.l10n.t('harmonyEnvDesc'),
           ),
           const SizedBox(height: 14),
@@ -93,7 +93,7 @@ extension _HarmonyEnvironmentTab on _PlatformEnvironmentGuideDialogState {
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
               icon: const Icon(CupertinoIcons.refresh, size: 14),
-              label: const Text('重新检测 HDC'),
+              label: Text(context.l10n.t('adbRecheck')),
               onPressed: () async {
                 final result = await ref
                     .read(connectionEnvironmentProvider.notifier)
@@ -101,7 +101,7 @@ extension _HarmonyEnvironmentTab on _PlatformEnvironmentGuideDialogState {
                 if (context.mounted) {
                   AppToast.show(
                     context,
-                    result.isReady ? '纯血鸿蒙 HDC 环境已就绪！' : '仍未检测到可用 HDC',
+                    context.l10n.t(result.isReady ? 'envReady' : 'envMissing'),
                     type: result.isReady
                         ? AppToastType.success
                         : AppToastType.warning,

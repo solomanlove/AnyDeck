@@ -49,6 +49,22 @@ extension _DeviceListPanelView on _DeviceListPanelState {
                   ),
             )
             .toList();
+    // 只在未筛选的主视图展示教程，离线历史、AirPlay 和批量操作保留原布局。
+    final start = ref.watch(quickStartProvider);
+    final eligible = !_batchMode && _query.trim().isEmpty &&
+        selectedGroupId == null && _filter != DeviceStatusFilter.offline;
+    final showGuide = eligible && start.pending && sortedItems.isEmpty &&
+        mergedAirPlay.devices.every((device) => !device.isOnline);
+    final connected = eligible && start.connectedId != null
+        ? sortedItems.where((d) => d.id == start.connectedId && d.isOnline).firstOrNull
+        : null;
+    final recommendation = connected == null
+        ? null
+        : _recommend(
+            connected,
+            names[connected.id] ?? connected.displayName,
+            mergedAirPlay.sessionByDeviceId[connected.id],
+          );
     final selectable = sortedItems
         .where((device) => !device.id.startsWith('airplay-'))
         .toList();
@@ -61,6 +77,9 @@ extension _DeviceListPanelView on _DeviceListPanelState {
             ? _buildSelectionBar(context, selectable, checked)
             : null;
         final content = _buildDeviceListContent(
+          guide: showGuide
+              ? _guide(QuickStartState.waitingDevice(items), discoveryError)
+              : null,
           context: context,
           discoveryError: discoveryError,
           sortedItems: sortedItems,
@@ -101,6 +120,14 @@ extension _DeviceListPanelView on _DeviceListPanelState {
                 onSearchChanged: _changeQuery,
               ),
             ),
+            if (recommendation != null)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: constraints.hasBoundedHeight
+                      ? constraints.maxHeight * 0.35 : double.infinity,
+                ),
+                child: recommendation,
+              ),
             if (selectionBar != null &&
                 (_viewMode == DeviceViewMode.wall || sortedItems.isEmpty))
               selectionBar,
@@ -150,6 +177,7 @@ extension _DeviceListPanelView on _DeviceListPanelState {
   }
 
   Widget _buildDeviceListContent({
+    required Widget? guide,
     required BuildContext context,
     required Object? discoveryError,
     required List<RegisteredDevice> sortedItems,
@@ -159,6 +187,7 @@ extension _DeviceListPanelView on _DeviceListPanelState {
     required bool hasBoundedHeight,
     required Widget? selectionBar,
   }) {
+    if (guide != null) return guide;
     if (discoveryError != null && sortedItems.isEmpty) {
       return Center(
         child: _PanelMessage(

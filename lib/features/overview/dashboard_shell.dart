@@ -208,6 +208,21 @@ class _ContentTitleBar extends ConsumerWidget {
       subtitle: context.l10n.t('deviceWorkspaceSubtitle'),
       padding: padding,
       actions: [
+        if (ref.watch(windowIdProvider).isEmpty)
+          if (MediaQuery.sizeOf(context).width >= 900)
+            TextButton.icon(
+              key: const Key('quickStartHelp'),
+              onPressed: () => _showQuickStartHelp(context, ref),
+              icon: const Icon(Icons.help_outline, size: 17),
+              label: Text(context.l10n.t('startHelp')),
+            )
+          else
+            IconButton(
+              key: const Key('quickStartHelp'),
+              tooltip: context.l10n.t('startHelp'),
+              onPressed: () => _showQuickStartHelp(context, ref),
+              icon: const Icon(Icons.help_outline, size: 18),
+            ),
         // 刷新使用中性细描边，窄窗口保留图标与完整 Tooltip。
         Tooltip(
           message: context.l10n.t('refreshDevices'),

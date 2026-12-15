@@ -1,7 +1,10 @@
 part of '../dashboard_screen.dart';
 
 class _DeviceWirelessConnectionDialog extends ConsumerStatefulWidget {
-  const _DeviceWirelessConnectionDialog();
+  const _DeviceWirelessConnectionDialog({this.harmony = false});
+
+  /// 从鸿蒙教程进入时不启动 Android 配对发现。
+  final bool harmony;
 
   @override
   ConsumerState<_DeviceWirelessConnectionDialog> createState() =>
@@ -27,7 +30,8 @@ class _DeviceWirelessConnectionDialogState extends ConsumerState<_DeviceWireless
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _generateQrCredentials();
-    _startMdnsDiscovery();
+    _selectedPlatform = widget.harmony ? 1 : 0;
+    if (!widget.harmony) _startMdnsDiscovery();
   }
 
   @override

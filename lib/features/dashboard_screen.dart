@@ -148,6 +148,7 @@ import 'devices/widgets/host_network_footer.dart';
 import 'devices/widgets/device_subnet_warning.dart';
 import 'devices/widgets/harmony_wireless_connection_view.dart';
 import 'devices/widgets/platform_environment_guide_dialog.dart';
+import 'devices/widgets/quick_start_guide.dart';
 import 'widgets/dashboard_table_header.dart';
 import 'widgets/dashboard_header_bar.dart';
 import 'devices/widgets/emulator_empty_state.dart';

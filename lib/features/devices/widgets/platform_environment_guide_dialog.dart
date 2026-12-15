@@ -72,7 +72,7 @@ class _PlatformEnvironmentGuideDialogState
 
     // 打开弹窗时静默重新探测所有环境
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(connectionEnvironmentProvider.notifier).checkAll();
+      if (mounted) ref.read(connectionEnvironmentProvider.notifier).checkAll();
     });
   }
 
@@ -87,8 +87,11 @@ class _PlatformEnvironmentGuideDialogState
     final theme = Theme.of(context);
     final envMap = ref.watch(connectionEnvironmentProvider);
     final isDark = theme.brightness == Brightness.dark;
+    final narrow = MediaQuery.sizeOf(context).width < 680;
+    final adbBusy = ref.watch(adbEnvironmentProvider.select((info) => info.isBusy));
 
     return AlertDialog(
+      insetPadding: narrow ? const EdgeInsets.all(12) : null,
       titlePadding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
       contentPadding: const EdgeInsets.symmetric(horizontal: 24),
       actionsPadding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
@@ -128,6 +131,7 @@ class _PlatformEnvironmentGuideDialogState
             ),
             child: TabBar(
               controller: _tabController,
+              labelPadding: narrow ? const EdgeInsets.symmetric(horizontal: 4) : null,
               indicatorSize: TabBarIndicatorSize.tab,
               dividerColor: Colors.transparent,
               indicator: BoxDecoration(
@@ -146,9 +150,16 @@ class _PlatformEnvironmentGuideDialogState
               labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
               unselectedLabelStyle: const TextStyle(fontSize: 12),
               tabs: [
-                _buildTabItem(context, 'Android (ADB)', envMap[TargetPlatformType.android]),
-                _buildTabItem(context, '纯血鸿蒙 (HDC)', envMap[TargetPlatformType.harmony]),
-                _buildTabItem(context, '苹果 iOS (go-ios)', envMap[TargetPlatformType.ios]),
+                for (final platform in TargetPlatformType.values)
+                  _buildTabItem(
+                    context,
+                    context.l10n.t(narrow ? 'startPlatform_${platform.name}' : switch (platform) {
+                      TargetPlatformType.android => 'platformAndroidTab',
+                      TargetPlatformType.harmony => 'platformHarmonyTab',
+                      TargetPlatformType.ios => 'platformIosTab',
+                    }),
+                    envMap[platform],
+                  ),
               ],
             ),
           ),
@@ -170,10 +181,10 @@ class _PlatformEnvironmentGuideDialogState
         TextButton.icon(
           icon: const Icon(CupertinoIcons.refresh, size: 15),
           label: Text(context.l10n.t('recheckAll')),
-          onPressed: () {
+          onPressed: adbBusy ? null : () {
             ref.read(connectionEnvironmentProvider.notifier).checkAll();
             ref.read(adbEnvironmentProvider.notifier).check();
-            AppToast.show(context, '正在重新检测全端环境...');
+            AppToast.show(context, context.l10n.t('startChecking'));
           },
         ),
         FilledButton(
@@ -204,7 +215,7 @@ class _PlatformEnvironmentGuideDialogState
             ),
           ),
           const SizedBox(width: 6),
-          Text(title),
+          Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
         ],
       ),
     );
@@ -225,14 +236,14 @@ class _PlatformEnvironmentGuideDialogState
           _buildStatusBanner(
             context,
             isReady: isReady,
-            readyText: 'ADB 调试桥环境已就绪\n${adbEnv.version}\n路径: ${adbEnv.adbPath}',
+            readyText: '${adbEnv.version}\n${adbEnv.adbPath}',
             missingText: context.l10n.t('adbEnvironmentMissingDesc'),
           ),
           const SizedBox(height: 14),
 
           // 一键下载 Google 官方 Platform-Tools
           if (!isReady) ...[
-            _buildSectionHeader(context, '方式一：一键下载官方 Platform-Tools（推荐）'),
+            _buildSectionHeader(context, context.l10n.t('adbOneClickDownload')),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.all(12),
@@ -252,7 +263,7 @@ class _PlatformEnvironmentGuideDialogState
                   FilledButton.icon(
                     icon: const Icon(CupertinoIcons.cloud_download, size: 16),
                     label: Text(context.l10n.t('adbOneClickDownloadAction')),
-                    onPressed: () {
+                    onPressed: adbEnv.isBusy ? null : () {
                       ref.read(adbEnvironmentProvider.notifier).downloadAndInstall();
                     },
                   ),
@@ -263,17 +274,18 @@ class _PlatformEnvironmentGuideDialogState
           ],
 
           // 方式二：终端 Homebrew 安装
-          _buildSectionHeader(context, '方式二：通过 Homebrew 或包管理器安装'),
-          const SizedBox(height: 8),
-          _buildCodeBlock(context, 'brew install android-platform-tools'),
-          const SizedBox(height: 14),
+          if (Platform.isMacOS) ...[
+            _buildSectionHeader(context, context.l10n.t('adbManualInstallGuide')),
+            const SizedBox(height: 8),
+            _buildCodeBlock(context, 'brew install android-platform-tools'),
+            const SizedBox(height: 14),
+          ],
 
           // 手机端连接指南
-          _buildSectionHeader(context, '真机 USB 调试开启指引：'),
+          _buildSectionHeader(context, context.l10n.t('startDebug')),
           const SizedBox(height: 6),
-          _buildGuideStep('1. 进入手机「设置 -> 关于手机」，连击“版本号”开启开发者选项；'),
-          _buildGuideStep('2. 返回「设置 -> 系统和更新 -> 开发者选项」，开启「USB 调试」；'),
-          _buildGuideStep('3. 用数据线连接电脑，在手机屏幕弹出框中勾选“始终允许此电脑进行调试”。'),
+          _buildGuideStep(context.l10n.t('startHelp_android')),
+          _buildGuideStep(context.l10n.t('startAllow')),
         ],
       ),
     );
@@ -293,7 +305,7 @@ class _PlatformEnvironmentGuideDialogState
           _buildStatusBanner(
             context,
             isReady: isReady,
-            readyText: '苹果 iOS (go-ios) 工具链已就绪\n版本: ${info?.version ?? ""}\n路径: ${info?.executablePath ?? ""}',
+            readyText: '${info?.version ?? ""}\n${info?.executablePath ?? ""}',
             missingText: context.l10n.t('iosEnvDesc'),
           ),
           const SizedBox(height: 14),
@@ -341,7 +353,7 @@ class _PlatformEnvironmentGuideDialogState
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
               icon: const Icon(CupertinoIcons.refresh, size: 14),
-              label: const Text('重新检测 iOS 工具'),
+              label: Text(context.l10n.t('adbRecheck')),
               onPressed: () async {
                 final result = await ref
                     .read(connectionEnvironmentProvider.notifier)
@@ -349,7 +361,7 @@ class _PlatformEnvironmentGuideDialogState
                 if (context.mounted) {
                   AppToast.show(
                     context,
-                    result.isReady ? '苹果 iOS (go-ios) 环境已就绪！' : '仍未检测到可用 go-ios',
+                    context.l10n.t(result.isReady ? 'envReady' : 'envMissing'),
                     type: result.isReady ? AppToastType.success : AppToastType.warning,
                   );
                 }
