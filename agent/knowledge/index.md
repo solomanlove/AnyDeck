@@ -29,6 +29,7 @@
 | `adb-mirror-whiteboard` | 投屏白板本地标注 | active | 录屏下方的画笔入口、颜色/撤销/清空、Texture 透明画布、设备输入阻断、窗口生命周期及回归边界 | `app/window/mirror/`, `features/control/` |
 | `adb-settings-manual-removal` | 设置页说明书入口移除 | active | 记录设置页“软件说明书”入口、弹框和专用文案的移除范围及回归验证 | `features/overview/`, `features/widgets/`, `app/l10n/` |
 | `adb-settings-organization` | 设置分类导航与全局搜索 | active | 宽屏分类侧栏、窄屏横向滚动 Tab 的首尾边距与选中线位置、标题栏右侧直接跨分类搜索、多词/按键定位、公共导航样式与搜索框圆角、快捷键外置分组标题与右对齐、下拉菜单边缘对齐与按钮水波纹圆角、窄窗口与设置保存回归边界 | `features/overview/settings/`, `features/overview/`, `app/l10n/` |
+| [adb-macos-virtual-microphone](adb-macos-virtual-microphone.md) | 手机麦克风扩展 | Android RAW 采集、macOS HAL 驱动安装、按 UID 识别、共享与监听互斥、断线和回归验证 | `macos/Microphone/`, `lib/core/virtual_microphone/`, `rust/device_bridge/` |
 | `adb-macos-feature-authorization` | macOS 功能入口授权 | active | 电脑扩展页管理摄像头安装、更新与批准，登录项在开机自启行处理。包含回焦状态刷新与授权验证边界 | `core/virtual_camera/`, `app/settings/`, `features/overview/settings/`, `macos/Runner/` |
 | `adb-svg-assets` | SVG 与位图资源加载 | active | 本地 SVG/PNG 公共组件、平台 Logo 的尺寸/明暗适配、服务菜单/诊断/无线连接/版本详情复用、品牌图片与错误回退 | `app/widget/`, `features/developer/`, `features/devices/`, `features/overview/` |
 | `adb-ui-theme-system` | UI Theme 统一机制 | active | 统一品牌色、Light/Dark 语义色、边框、搜索框与 Tab 共用圆角及顶部轻提示，记录概览电量与 Root 灰色标记、投屏快捷操作图标回退及静态提示清理、轻提示 Overlay 清理与回归，并明确固定业务色和 Painter 注入边界 | `app/theme/`, `app/widget/`, `app/window/`, `features/` |

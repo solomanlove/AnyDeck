@@ -19,7 +19,9 @@ pub fn run(
         .map_err(|e| e.to_string())?
         .as_nanos() as u64
         ^ id;
-    let mut transport = Transport::start(adb, serial, jar, kind, token, &s.stopped)?;
+    // 共享和监听使用相同的手机麦克风采集参数，输出端互斥。
+    let source = if kind == 6 { 1 } else { kind };
+    let mut transport = Transport::start(adb, serial, jar, source, token, &s.stopped)?;
     let address = SocketAddr::from(([127, 0, 0, 1], transport.port));
     let deadline = Instant::now() + Duration::from_secs(15);
     let mut socket = loop {
@@ -46,7 +48,7 @@ pub fn run(
         std::thread::sleep(Duration::from_millis(100));
     };
     let result = match kind {
-        1 | 4 => audio(&mut socket, s),
+        1 | 4 | 6 => audio(&mut socket, s, kind == 6),
         2 => clipboard(&mut socket, s),
         _ => camera(&mut socket, s),
     };
@@ -55,7 +57,7 @@ pub fn run(
     result
 }
 
-fn audio(socket: &mut TcpStream, s: &Session) -> Result<(), String> {
+fn audio(socket: &mut TcpStream, s: &Session, share: bool) -> Result<(), String> {
     let mut header = [0; 4];
     stream::read(socket, &mut header, &s.stopped).map_err(|e| e.to_string())?;
     if header != [0, b'r', b'a', b'w'] {
@@ -63,6 +65,12 @@ fn audio(socket: &mut TcpStream, s: &Session) -> Result<(), String> {
     }
     let mut pcm = [0; 3840];
     stream::read(socket, &mut pcm, &s.stopped).map_err(|e| e.to_string())?;
+    if share {
+        #[cfg(target_os = "macos")]
+        return crate::microphone::share(socket, s, &mut pcm);
+        #[cfg(not(target_os = "macos"))]
+        return Err("Unsupported microphone host".into());
+    }
     let mut player = PcmPlayback::with_output(Player::new()?, Player::new);
     player.write(&pcm, s.muted.load(Ordering::Acquire));
     s.status.store(1, Ordering::Release);

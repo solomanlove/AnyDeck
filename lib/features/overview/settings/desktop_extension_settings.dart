@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/widget/app_dropdown.dart';
 import '../../../app/widget/settings_group.dart';
+import '../../../core/scrcpy/device_capture_compatibility.dart';
 import '../../../core/virtual_camera/virtual_camera_controller.dart';
 import '../../apps/widgets/microphone_controls.dart';
 import '../../control/controller/virtual_camera_source.dart';
 import '../../control/widgets/virtual_camera_controls.dart';
+import '../../control/widgets/virtual_microphone_controls.dart';
 import 'settings_item.dart';
 
 /// 将两个手机功能及常用操作加入设置搜索，进入分类后才订阅设备状态。
@@ -28,6 +30,8 @@ SettingsItem desktopExtensionSettingsItem(BuildContext context) {
         'virtualCameraPreviewTitle',
         'cameraBack',
         'cameraFront',
+        'micInstall',
+        'micShareHint',
         'microphoneStart',
         'microphoneMute',
       ])
@@ -38,7 +42,7 @@ SettingsItem desktopExtensionSettingsItem(BuildContext context) {
   );
 }
 
-/// 设置中的手机摄像头与本机麦克风监听，共用设备选择器。
+/// 设置中的手机摄像头与麦克风共享及监听，共用设备选择器。
 /// 直接嵌入设置卡片即可，选择设备只决定操作对象，采集由用户手动开启。
 class DesktopExtensionSettings extends ConsumerWidget {
   const DesktopExtensionSettings({super.key});
@@ -131,6 +135,8 @@ class DesktopExtensionSettings extends ConsumerWidget {
         SettingsSectionCard(
           title: l10n.t('desktopPhoneMicrophone'),
           children: [
+            if (ref.watch(captureHostSupportedProvider))
+              VirtualMicrophoneControls(deviceId: deviceId),
             if (deviceId != null)
               MicrophoneControls(deviceId: deviceId)
             else

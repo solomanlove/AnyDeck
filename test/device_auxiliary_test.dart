@@ -2,11 +2,14 @@ import 'dart:async';
 
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/widget/app_dropdown.dart';
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:any_deck/core/adb/discovered_device.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/core/scrcpy/auxiliary_backend.dart';
 import 'package:any_deck/core/scrcpy/device_capture_compatibility.dart';
 import 'package:any_deck/core/virtual_camera/virtual_camera_controller.dart';
+import 'package:any_deck/core/virtual_microphone/microphone_controller.dart';
+import 'package:any_deck/core/virtual_microphone/microphone_driver.dart';
 import 'package:any_deck/features/apps/controller/device_auxiliary_controller.dart';
 import 'package:any_deck/features/apps/widgets/camera_preview_view.dart';
 import 'package:any_deck/features/apps/widgets/device_clipboard_view.dart';
@@ -66,6 +69,113 @@ void main() {
           auxiliaryBackendFactoryProvider.overrideWithValue((_, _) => fake),
         ],
       );
+
+  test('未安装或未加载驱动时不启动手机录音', () async {
+    for (final status in [MicDriver.missing, MicDriver.restart]) {
+      final fake = AuxiliaryFake();
+      final scope = ProviderContainer(
+        overrides: [
+          captureHostSupportedProvider.overrideWithValue(true),
+          captureSdkProvider('phone').overrideWith((_) async => 31),
+          deviceOnlineProvider('phone').overrideWith((_) => true),
+          micDriverProvider.overrideWith((_) async => status),
+          sharedMicFactoryProvider.overrideWithValue((_) => fake),
+        ],
+      );
+      scope.listen(micDriverProvider, (_, _) {});
+      scope.listen(captureSdkProvider('phone'), (_, _) {});
+      await scope.read(micDriverProvider.future);
+      await scope.read(captureSdkProvider('phone').future);
+      await scope.read(sharedMicProvider.notifier).start('phone');
+      expect(fake.starts, 0);
+      scope.dispose();
+      await fake.texts.close();
+    }
+  });
+
+  test('共享启动期间关闭，迟到的启动结果不能重新打开麦克风', () async {
+    final fake = AuxiliaryFake()..pending = Completer<void>();
+    final scope = ProviderContainer(
+      overrides: [
+        captureHostSupportedProvider.overrideWithValue(true),
+        captureSdkProvider('phone').overrideWith((_) async => 30),
+        deviceOnlineProvider('phone').overrideWith((_) => true),
+        micDriverProvider.overrideWith((_) async => MicDriver.ready),
+        sharedMicFactoryProvider.overrideWithValue((_) => fake),
+      ],
+    );
+    addTearDown(scope.dispose);
+    addTearDown(fake.texts.close);
+    scope.listen(micDriverProvider, (_, _) {});
+    scope.listen(captureSdkProvider('phone'), (_, _) {});
+    await scope.read(micDriverProvider.future);
+    await scope.read(captureSdkProvider('phone').future);
+    final controller = scope.read(sharedMicProvider.notifier);
+    final starting = controller.start('phone');
+    expect(fake.starts, 1);
+    await controller.stop();
+    fake.pending!.complete();
+    await starting;
+    expect(scope.read(sharedMicProvider).id, isNull);
+    expect(fake.stops, 1);
+  });
+
+  testWidgets('共享与监听互斥，离开设置继续采集，异常退出释放会话', (tester) async {
+    final fake = AuxiliaryFake();
+    addTearDown(fake.texts.close);
+    final visible = ValueNotifier(true);
+    addTearDown(visible.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          discoveredDevicesProvider.overrideWith(
+            (_) => Stream.value(const [
+              DiscoveredDevice(id: 'phone', status: 'device'),
+            ]),
+          ),
+          virtualCameraHostProvider.overrideWithValue(false),
+          captureHostSupportedProvider.overrideWithValue(true),
+          captureSdkProvider('phone').overrideWith((_) async => 30),
+          deviceOnlineProvider('phone').overrideWith((_) => true),
+          micDriverProvider.overrideWith((_) async => MicDriver.ready),
+          sharedMicFactoryProvider.overrideWithValue((_) => fake),
+        ],
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizationsDelegate(),
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: Scaffold(
+            body: ValueListenableBuilder<bool>(
+              valueListenable: visible,
+              builder: (_, show, _) => show
+                  ? const SingleChildScrollView(child: DesktopExtensionSettings())
+                  : const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final toggle = find.byKey(const ValueKey('virtual-microphone-enable'));
+    expect(fake.starts, 0);
+    expect(tester.widget<CompactSwitchTile>(toggle).onChanged, isNotNull);
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(fake.starts, 1);
+    expect(tester.widget<CompactSwitchTile>(toggle).value, isTrue);
+    final monitor = find.widgetWithText(FilledButton, '开启麦克风');
+    expect(tester.widget<FilledButton>(monitor).onPressed, isNull);
+    visible.value = false;
+    await tester.pumpAndSettle();
+    expect(fake.cancelled, isFalse);
+    fake.exit.complete();
+    await tester.pumpAndSettle();
+    expect(fake.stops, 1);
+  });
 
   test('Android 10 和未知版本不启动麦克风', () async {
     for (final sdk in [29, null]) {

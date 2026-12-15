@@ -5,6 +5,7 @@ import '../../../app/l10n/app_localizations.dart';
 import '../../../app/widget/settings_group.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/scrcpy/device_capture_compatibility.dart';
+import '../../../core/virtual_microphone/microphone_controller.dart';
 import '../controller/device_auxiliary_controller.dart';
 import 'capture_compatibility_view.dart';
 
@@ -22,6 +23,7 @@ class MicrophoneControls extends ConsumerWidget {
     final sdk = ref.watch(captureSdkProvider(deviceId)).value;
     final supported =
         ref.watch(captureHostSupportedProvider) && (sdk ?? 0) >= 30;
+    final sharing = ref.watch(sharedMicProvider.select((s) => s.id == deviceId));
     final online = ref.watch(deviceOnlineProvider(deviceId));
     final l10n = context.l10n;
     final theme = Theme.of(context);
@@ -54,7 +56,9 @@ class MicrophoneControls extends ConsumerWidget {
                   )
                 else
                   FilledButton.tonalIcon(
-                    onPressed: online && supported ? controller.start : null,
+                    onPressed: online && supported && !sharing
+                        ? controller.start
+                        : null,
                     icon: const Icon(Icons.mic_outlined),
                     label: Text(l10n.t('microphoneStart')),
                   ),

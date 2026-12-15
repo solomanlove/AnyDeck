@@ -2,6 +2,12 @@
 use std::{env, path::Path};
 
 fn main() {
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+        println!("cargo:rerun-if-changed=native/microphone.c");
+        println!("cargo:rustc-link-lib=framework=CoreAudio");
+        println!("cargo:rustc-link-lib=framework=CoreFoundation");
+        cc::Build::new().file("native/microphone.c").compile("anydeck_mic");
+    }
     println!("cargo:rerun-if-changed=native/uxplay_bridge.c");
     println!("cargo:rerun-if-changed=native/uxplay_media_callbacks.h");
     println!("cargo:rerun-if-changed=native/uxplay_publication.h");
