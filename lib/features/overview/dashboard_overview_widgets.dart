@@ -175,35 +175,51 @@ class _OverviewIdentityCard extends ConsumerWidget {
     return _OverviewSurface(
       child: LayoutBuilder(
         builder: (context, constraints) {
+          final chips = [
+            if (device.isIos)
+              _OverviewStatusChip(isOnline: device.isOnline)
+            else
+              _OverviewBatteryChip(
+                battery: device.isOnline ? overview.battery : null,
+              ),
+            if (!device.isIos && !device.isHarmony)
+              _OverviewRootChip(
+                status: device.isOnline
+                    ? ref.watch(deviceRootStatusProvider(device.id))
+                    : null,
+              ),
+          ];
           final status = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (device.isIos)
-                _OverviewStatusChip(isOnline: device.isOnline)
-              else
-                _OverviewBatteryChip(
-                  battery: device.isOnline ? overview.battery : null,
-                ),
-              if (!device.isIos && !device.isHarmony) ...[
-                const SizedBox(height: 8),
-                _OverviewRootChip(
-                  status: device.isOnline
-                      ? ref.watch(deviceRootStatusProvider(device.id))
-                      : null,
-                ),
-              ],
-            ],
+            spacing: 8,
+            children: chips,
           );
           if (constraints.maxWidth < 720) {
+            final fields = _OverviewIdentityGrid(items: items);
+            // 两列仍有足够空间时，状态栏与两排字段并列。
+            if (constraints.maxWidth >= 600) {
+              return Row(
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 180),
+                    child: status,
+                  ),
+                  const SizedBox(height: 96, child: VerticalDivider(width: 25)),
+                  Expanded(child: fields),
+                ],
+              );
+            }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                status,
-                const SizedBox(height: 14),
-                for (var index = 0; index < items.length; index++) ...[
-                  if (index > 0) const Divider(height: 17),
-                  _OverviewIdentityItem(data: items[index]),
-                ],
+                Row(
+                  spacing: 8,
+                  children: [
+                    for (final chip in chips) Flexible(child: chip),
+                  ],
+                ),
+                const Divider(height: 17),
+                fields,
               ],
             );
           }

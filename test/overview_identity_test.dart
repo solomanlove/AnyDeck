@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// 验证产品名称与硬件型号独立展示、复制及旧缓存兼容，不启动设备查询。
 void main() {
-  for (final width in [1000.0, 800.0, 600.0]) {
+  for (final width in [1000.0, 800.0, 700.0, 600.0, 420.0]) {
     for (final language in ['zh', 'en']) {
       testWidgets('产品名称与型号同时展示 $width $language', (tester) async {
         await _pumpOverview(tester, width: width, language: language);
@@ -24,11 +24,27 @@ void main() {
         expect(find.text(language == 'zh' ? '型号' : 'Model'), findsOneWidget);
         final namePosition = tester.getTopLeft(name);
         final modelPosition = tester.getTopLeft(model);
+        expect(namePosition.dx, lessThan(modelPosition.dx));
+        expect(namePosition.dy, closeTo(modelPosition.dy, 1));
+        final serial = tester.getTopLeft(find.text('test-serial'));
+        final id = tester.getTopLeft(find.text('test-android-id'));
+        expect(serial.dy, closeTo(id.dy, 1));
         if (width >= 800) {
-          expect(namePosition.dx, lessThan(modelPosition.dx));
-          expect(namePosition.dy, closeTo(modelPosition.dy, 1));
+          expect(serial.dy, closeTo(namePosition.dy, 1));
         } else {
-          expect(namePosition.dy, lessThan(modelPosition.dy));
+          // 紧凑布局两列上下对齐，状态在中等宽度靠左、更窄时置顶。
+          expect(serial.dy, greaterThan(namePosition.dy));
+          expect(serial.dx, closeTo(namePosition.dx, 1));
+          expect(id.dx, closeTo(modelPosition.dx, 1));
+          final battery = tester.getRect(find.text('--%'));
+          if (width == 700) {
+            expect(battery.right, lessThan(namePosition.dx));
+          } else {
+            final root = find.text(language == 'zh' ? '未 Root' : 'Unrooted');
+            expect(tester.getBottomLeft(root).dy, lessThan(namePosition.dy));
+            expect(battery.right, lessThan(tester.getTopLeft(root).dx));
+            expect(battery.bottom, lessThan(namePosition.dy));
+          }
         }
         expect(tester.takeException(), isNull);
       });
@@ -64,7 +80,7 @@ void main() {
     addTearDown(
       () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
     );
-    await _pumpOverview(tester);
+    await _pumpOverview(tester, width: 600);
 
     await tester.tap(find.text('PNM-AN10'));
     await tester.pumpAndSettle();
@@ -80,7 +96,7 @@ void main() {
 
   for (final model in [null, '', '   ']) {
     testWidgets('型号缺失时保留产品名称 $model', (tester) async {
-      await _pumpOverview(tester, model: model);
+      await _pumpOverview(tester, width: 600, model: model);
 
       expect(find.text('荣耀Magic V6'), findsOneWidget);
       expect(find.text('HONOR'), findsOneWidget);

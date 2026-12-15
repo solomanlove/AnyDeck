@@ -252,6 +252,33 @@ class _OverviewBadge extends StatelessWidget {
   }
 }
 
+/// 紧凑摘要按原顺序每排展示两个字段，奇数项时最后一项独占整排。
+class _OverviewIdentityGrid extends StatelessWidget {
+  const _OverviewIdentityGrid({required this.items});
+
+  final List<_OverviewIdentityData> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (var i = 0; i < items.length; i += 2) ...[
+          if (i > 0) const Divider(height: 17),
+          Row(
+            children: [
+              Expanded(child: _OverviewIdentityItem(data: items[i])),
+              if (i + 1 < items.length) ...[
+                const SizedBox(height: 40, child: VerticalDivider(width: 17)),
+                Expanded(child: _OverviewIdentityItem(data: items[i + 1])),
+              ],
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 class _OverviewIdentityData {
   const _OverviewIdentityData({
     required this.icon,

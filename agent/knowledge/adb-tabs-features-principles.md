@@ -31,6 +31,10 @@
 - 系统版本卡按内容自然撑高，取消原先 272px 最小高度，收紧厂商系统下方留白；详情卡使用固定比例的 label 列和左对齐 value 列，保证不同长度参数的起点一致。禁止通过 `IntrinsicHeight` 包裹内部含 `LayoutBuilder` 的组件，否则 Flutter intrinsic size 计算会抛异常并导致 Overview 空白。
 - 容量卡按内容导航：点击存储容量、已用比例或进度条切换到文件 Tab（index 3）；点击内存卡对应内容切换到进程管理 Tab（index 6）。标题及卡片空白区域不触发跳转。
 
+### 概览顶部摘要窄窗布局
+- `_OverviewIdentityCard` 按卡片内部可用宽度布局。720 px 起沿用横排，600 至不足 720 px 时状态靠左、右侧信息分两排，不足 600 px 时状态并排置顶，信息再占最多两排。
+- `_OverviewIdentityGrid` 按平台实际字段两两分组，末尾单项铺满整排。继续用 `_OverviewIdentityItem` 复制原值，不增加设备查询。布局与复制回归见 `test/overview_identity_test.dart`。
+
 ### 产品名称与型号展示（2026-10-30）
 - 需求：Android 概览同时保留产品名称与硬件型号，例如“荣耀Magic V6”和“PNM-AN10”，不能仅显示产品名称而遗漏型号。
 - 实现：`dashboard_overview_widgets.dart` 的 `_OverviewIdentityCard` 复用 HarmonyOS 已有的独立型号项，将展示范围扩展到 Android；产品名称与品牌保留原位置，型号使用现有 `model` 中英文标签，并复用身份项的主题样式、响应式布局和点击复制交互。
