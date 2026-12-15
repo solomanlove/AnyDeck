@@ -3,10 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/theme/app_theme_colors.dart';
 import '../../../app/theme/app_theme_sizes.dart';
-import '../../../app/widget/app_dropdown.dart';
 import '../../../app/widget/app_navigation_item.dart';
 import '../../../app/widget/settings_group.dart';
 import '../../widgets/update_notice_dot.dart';
+import '../widget/settings_category_tabs.dart';
 import '../widget/settings_search_header.dart';
 import 'settings_item.dart';
 
@@ -16,7 +16,7 @@ export '../../../app/widget/settings_group.dart'
 /// 设置分类导航与全局搜索，不修改设置值。
 ///
 /// items 提供目录和原有控件；默认以标准设置卡片分组，可用 cardBuilder 替换分组外观。
-/// 可用宽度不足 900px 时改用分类下拉框，各分类保留独立滚动位置。
+/// 可用宽度不足 900px 时改用横向滚动 Tab，各分类保留独立滚动位置。
 class SettingsWorkspace extends StatefulWidget {
   const SettingsWorkspace({
     super.key,
@@ -141,36 +141,11 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (narrow)
-              Padding(
-                padding: contentPadding,
-                child: AppDropdownFormField<SettingsCategory>(
-                  key: ValueKey('settings-category-${_category.name}'),
-                  initialValue: _category,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: l10n.t('settingsCategory'),
-                    border: const OutlineInputBorder(),
-                  ),
-                  items: [
-                    for (final category in categories)
-                      AppDropdownItem(
-                        value: category,
-                        child: category == SettingsCategory.about && widget.newVersion != null
-                            ? Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(l10n.t(category.labelKey)),
-                                  const SizedBox(width: 8),
-                                  UpdateNoticeDot(version: widget.newVersion!),
-                                ],
-                              )
-                            : Text(l10n.t(category.labelKey)),
-                      ),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) _selectCategory(value);
-                  },
-                ),
+              SettingsCategoryTabs(
+                categories: categories,
+                selected: _query.isEmpty ? _category : null,
+                onSelected: _selectCategory,
+                newVersion: widget.newVersion,
               )
             else
               Padding(

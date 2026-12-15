@@ -1,13 +1,11 @@
-import 'dart:ui' show PointerDeviceKind;
-
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/l10n/tables/app_l10n_settings.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
-import 'package:any_deck/app/widget/app_dropdown.dart';
 import 'package:any_deck/features/overview/settings/settings_item.dart';
 import 'package:any_deck/features/overview/settings/settings_workspace.dart';
 import 'package:any_deck/features/widgets/dashboard_header_bar.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind, PointerScrollEvent;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -345,7 +343,74 @@ void main() {
     }
   }
 
-  testWidgets('分类独立保留滚动位置，宽窄切换与下拉导航保留状态', (tester) async {
+  testWidgets('窄屏滚轮和箭头只移动 Tab，搜索与缩放保持目标分类可见', (tester) async {
+    tester.view.physicalSize = const Size(420, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_harness('en', Brightness.dark));
+    await tester.pumpAndSettle();
+
+    final tabs = find.byKey(const ValueKey('settings-tabs'));
+    final next = find.byKey(const ValueKey('settings-tabs-next'));
+    final back = find.byKey(const ValueKey('settings-tabs-back'));
+    final general = find.byKey(const ValueKey('settings-tab-general'));
+    final content = find.text('general control');
+    final origin = tester.getTopLeft(content);
+    final start = tester.getTopLeft(general).dx;
+    expect(back, findsNothing);
+    expect(tester.getSize(tabs).height, 44);
+    await tester.sendEventToBinding(
+      PointerScrollEvent(
+        position: tester.getCenter(tabs),
+        scrollDelta: const Offset(0, 100),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final offset = tester.getTopLeft(general).dx;
+    expect(offset, lessThan(start));
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(general).dx, lessThan(offset));
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(general).dx, closeTo(offset, 1));
+    expect(tester.getTopLeft(content), origin);
+
+    await tester.sendEventToBinding(
+      PointerScrollEvent(
+        position: tester.getCenter(tabs),
+        scrollDelta: const Offset(-80, 0),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(general).dx, closeTo(start - 20, 1));
+    await tester.tap(general);
+    await tester.pumpAndSettle();
+    expect(back, findsNothing);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('settings-search')),
+      'about',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('settings-result-about')));
+    await tester.pumpAndSettle();
+    final about = find.byKey(const ValueKey('settings-tab-about'));
+    expect(about.hitTestable(), findsOneWidget);
+    expect(next, findsNothing);
+    expect(find.text('about control'), findsOneWidget);
+
+    tester.view.physicalSize = const Size(900, 800);
+    await tester.pumpAndSettle();
+    expect(tabs, findsNothing);
+    expect(find.byKey(const ValueKey('settings-nav-general')), findsOneWidget);
+    tester.view.physicalSize = const Size(400, 800);
+    await tester.pumpAndSettle();
+    expect(about.hitTestable(), findsOneWidget);
+    expect(next, findsNothing);
+  });
+
+  testWidgets('分类独立保留滚动位置，宽窄切换与横向 Tab 导航保留状态', (tester) async {
     tester.view.physicalSize = const Size(1200, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -373,9 +438,10 @@ void main() {
       find.byKey(const ValueKey('settings-category-navigation')),
       findsNothing,
     );
-    await tester.tap(find.byType(AppDropdownFormField<SettingsCategory>));
+    final receivers = find.byKey(const ValueKey('settings-tab-receivers'));
+    await tester.ensureVisible(receivers);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Cast receiving').last);
+    await tester.tap(receivers);
     await tester.pumpAndSettle();
     expect(find.text('receivers control'), findsOneWidget);
     tester.view.physicalSize = const Size(1200, 800);

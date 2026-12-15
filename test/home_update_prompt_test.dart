@@ -262,8 +262,8 @@ void main() {
         await tester.tap(find.byTooltip('Settings'));
         await tester.pumpAndSettle();
         if (width < 1000) {
-          await tester.tap(
-            find.byKey(const ValueKey('settings-category-general')),
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('settings-tab-about')),
           );
           await tester.pumpAndSettle();
           await tester.tap(find.byType(UpdateNoticeDot).last);

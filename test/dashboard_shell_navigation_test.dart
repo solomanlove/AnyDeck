@@ -4,7 +4,6 @@ import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/router/app_router.dart';
 import 'package:any_deck/app/router/dashboard_route.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
-import 'package:any_deck/app/widget/app_dropdown.dart';
 import 'package:any_deck/app/widget/app_navigation_item.dart';
 import 'package:any_deck/app/settings/app_settings_controller.dart';
 import 'package:any_deck/app/settings/desktop_autostart_service.dart';
@@ -352,10 +351,10 @@ void main() {
     tester.view.physicalSize = const Size(900, 900);
     await tester.pumpAndSettle();
     for (final category in workspace.items.map((item) => item.category).toSet()) {
-      await tester.tap(find.byType(AppDropdownFormField<SettingsCategory>));
+      final tab = find.byKey(ValueKey('settings-tab-${category.name}'));
+      await tester.ensureVisible(tab);
       await tester.pumpAndSettle();
-      final label = AppLocalizations(const Locale('zh')).t(category.labelKey);
-      await tester.tap(find.text(label).last);
+      await tester.tap(tab);
       await tester.pumpAndSettle();
       expect(
         find.byKey(ValueKey('settings-content-${category.name}')),
@@ -510,7 +509,10 @@ void main() {
         tester.view.physicalSize = const Size(1200, 900);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
-        SharedPreferences.setMockInitialValues({});
+        // 导航测试不发起首页更新查询，避免留下网络超时定时器。
+        SharedPreferences.setMockInitialValues({
+          'settings.automaticUpdates': false,
+        });
         final container = ProviderContainer(
           overrides: [
             adbServiceProvider.overrideWithValue(FakeAdbService()),
@@ -566,13 +568,10 @@ void main() {
             .map((item) => item.category)
             .toSet();
         for (final category in categories) {
-          await tester.tap(
-            find.byType(AppDropdownFormField<SettingsCategory>),
-          );
+          final tab = find.byKey(ValueKey('settings-tab-${category.name}'));
+          await tester.ensureVisible(tab);
           await tester.pumpAndSettle();
-          final categoryLabel = AppLocalizations(Locale(language))
-              .t(category.labelKey);
-          await tester.tap(find.text(categoryLabel).last);
+          await tester.tap(tab);
           await tester.pumpAndSettle();
           if (category == SettingsCategory.shortcuts) {
             _expectShortcutSections(tester, language);
