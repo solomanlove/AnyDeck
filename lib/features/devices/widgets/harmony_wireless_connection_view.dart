@@ -54,22 +54,26 @@ class _HarmonyWirelessConnectionViewState
     final device = _selectedUsbDevice;
     if (device == null) return;
     setState(() => _isChangingMode = true);
-    final hdc = ref.read(hdcServiceProvider);
-    final result = enabled
-        ? await hdc.enableTcpMode(device.preferredCommandId, port: 5555)
-        : await hdc.disableTcpMode(device.preferredCommandId);
-    if (!mounted) return;
-    setState(() => _isChangingMode = false);
-    if (result.isSuccess && enabled) {
-      final ip =
-          device.wifiIp ?? await hdc.getDeviceIp(device.preferredCommandId);
-      if (ip != null) {
-        _addressController.text = '$ip:5555';
-        final expectedSerial = await hdc.getDeviceSerial(
-          device.preferredCommandId,
-        );
-        await _connect(null, expectedSerial);
+    try {
+      final key = device.preferredCommandId;
+      final notifier = ref.read(harmonyWirelessConnectionProvider.notifier);
+      if (!enabled) {
+        await notifier.closeTcp(key);
+        return;
       }
+      // tmode 可能使 USB 短暂离线，先保存当前手机的真实地址和身份。
+      final hdc = ref.read(hdcServiceProvider);
+      final ip = await hdc.getDeviceIp(key);
+      final expectedSerial = await hdc.getDeviceSerial(key);
+      if (!mounted) return;
+      final result = await hdc.enableTcpMode(key, port: 5555);
+      if (!mounted || !result.isSuccess || ip == null || expectedSerial == null) {
+        return;
+      }
+      _addressController.text = '$ip:5555';
+      await _connect(null, expectedSerial);
+    } finally {
+      if (mounted) setState(() => _isChangingMode = false);
     }
   }
 
@@ -124,6 +128,15 @@ class _HarmonyWirelessConnectionViewState
             onChanged: ref
                 .read(harmonyWirelessConnectionProvider.notifier)
                 .setAutoReconnect,
+          ),
+          CompactSwitchTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.l10n.t('harmonyAutoUsb')),
+            subtitle: Text(context.l10n.t('harmonyAutoUsbDesc')),
+            value: state.autoUsb,
+            onChanged: state.autoReconnect
+                ? ref.read(harmonyWirelessConnectionProvider.notifier).setAutoUsb
+                : null,
           ),
           if (state.messageKey != null || state.error != null)
             _StatusBanner(state: state),
@@ -279,7 +292,7 @@ class _EndpointSection extends StatelessWidget {
   final String emptyText;
   final List<HarmonyWirelessEndpoint> endpoints;
   final String? busyAddress;
-  final Future<void> Function(String address) onConnect;
+  final Future<void> Function(String address, String? serial) onConnect;
   final Future<void> Function(String address)? onRemove;
 
   @override
@@ -306,7 +319,7 @@ class _EndpointSection extends StatelessWidget {
                         : const Icon(CupertinoIcons.wifi, size: 15),
                     label: Text(endpoint.address),
                     onPressed: busyAddress == null
-                        ? () => onConnect(endpoint.address)
+                        ? () => onConnect(endpoint.address, endpoint.deviceSerial)
                         : null,
                     onDeleted: onRemove == null
                         ? null

@@ -5,6 +5,7 @@ import '../../core/providers/modules/device_tracking_providers.dart';
 import 'adb_snapshot_bridge.dart';
 import '../../core/network/host_network_service.dart';
 import '../../core/providers/modules/adb_reconnect_provider.dart';
+import '../../core/providers/modules/harmony_wireless_connection_provider.dart';
 import '../../core/providers/modules/adb_wireless_connection_provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,6 +49,9 @@ class DesktopWindowManagerService {
     if (container != null && container.read(adbReconnectProvider.exists)) {
       container.read(adbReconnectProvider.notifier).stop();
     }
+    if (container != null && container.read(harmonyWirelessConnectionProvider.exists)) {
+      container.read(harmonyWirelessConnectionProvider.notifier).stop();
+    }
     if (container != null && container.read(adbWirelessConnectionProvider.exists)) {
       container.read(adbWirelessConnectionProvider.notifier).shutdown();
     }
@@ -90,6 +94,7 @@ class DesktopWindowManagerService {
   static void setProviderContainer(ProviderContainer container) {
     _providerContainer = container;
     container.read(adbReconnectProvider.notifier).bindEvents(HostNetworkService.events);
+    HarmonyWirelessNotifier.attach(container, HostNetworkService.events);
     unawaited(_snapshots.start(container).catchError((Object error) {
       debugPrint('ADB snapshot bridge: $error');
     }));

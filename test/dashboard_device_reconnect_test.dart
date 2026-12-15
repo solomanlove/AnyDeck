@@ -48,6 +48,7 @@ void main() {
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
           SharedPreferences.setMockInitialValues({
+            'settings.automaticUpdates': false,
             'harmony.wireless.autoReconnect': false,
           });
           final adb = _Adb();
@@ -98,6 +99,9 @@ void main() {
               ),
             ),
           );
+          await tester.pumpAndSettle();
+          // 设备页默认仅显示在线设备，先进入离线筛选再验证重连入口。
+          await tester.tap(find.byKey(const Key('deviceFilter-offline')));
           await tester.pumpAndSettle();
           if (listMode) {
             await tester.tap(find.byKey(const Key('deviceView-list')));
