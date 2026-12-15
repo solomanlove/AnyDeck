@@ -1,26 +1,27 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/providers/app_providers.dart';
-import '../../../core/scrcpy/embedded_scrcpy_service.dart';
-import '../../../core/scrcpy/scrcpy_keycode_helper.dart';
+import '../../../features/control/controller/mirror_input_controller.dart';
+import '../../../features/control/whiteboard/mirror_whiteboard_controller.dart';
+import '../../../features/control/widgets/mirror_keyboard_input.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
-import '../../widget/app_toast.dart';
 import 'mirror_toolbar_button.dart';
 import 'mirror_window_controller.dart';
 
-/// 将电脑剪贴板文本输入目标设备；controller 决定平台控制通道。
+/// 将电脑剪贴板文本输入 [deviceId] 对应的手机。
+/// 在投屏工具栏传入窗口 [controller] 决定平台通道，绘制 [whiteboard] 时暂停输入。
 class MirrorClipboardInputButton extends ConsumerWidget {
   const MirrorClipboardInputButton({
     super.key,
     required this.deviceId,
     required this.controller,
+    this.whiteboard,
   });
 
   final String deviceId;
   final MirrorWindowController controller;
+  final MirrorWhiteboardController? whiteboard;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -33,47 +34,25 @@ class MirrorClipboardInputButton extends ConsumerWidget {
           color: Theme.of(context).appColors.toolbarForeground,
         ),
       ),
-      tooltip: context.l10n.t('getClipboardInput'),
+      tooltip: context.l10n.t(
+        controller.isIos || controller.isHarmony
+            ? 'getClipboardInput'
+            : 'mirrorAndroidTextInput',
+      ),
       shortcut: MirrorShortcut.inputClipboard,
       onPressed: () async {
-        final clipboardData = await Clipboard.getData(Clipboard.kTextPlain);
-        if (clipboardData != null &&
-            clipboardData.text != null &&
-            clipboardData.text!.isNotEmpty) {
-          final text = clipboardData.text!;
-          final success = controller.isIos
-              ? await ref.read(iosControlProvider(deviceId).notifier).perform(
-                  'text',
-                  {'text': text},
-                )
-              : (controller.isHarmony
-                    ? (await ref
-                              .read(hdcServiceProvider)
-                              .inputText(deviceId, text))
-                          .isSuccess
-                    : await ref
-                          .read(embeddedScrcpyServiceProvider)
-                          .sendControl(
-                            deviceId: deviceId,
-                            controlMessage:
-                                ScrcpyKeycodeHelper.serializeTextEvent(text),
-                          ));
-          if (!success && context.mounted) {
-            AppToast.show(
-              context,
-              context.l10n.t('sendClipboardFailed'),
-              isError: true,
-            );
-          }
-        } else {
-          if (context.mounted) {
-            AppToast.show(
-              context,
-              context.l10n.t('clipboardEmpty'),
-              type: AppToastType.warning,
-            );
-          }
-        }
+        final input = MirrorInputController(
+          ref,
+          deviceId,
+          isIos: controller.isIos,
+          isHarmony: controller.isHarmony,
+          whiteboard: whiteboard,
+        );
+        final notice = await input.paste(
+          isCurrent: () =>
+              context.mounted && (ModalRoute.isCurrentOf(context) ?? true),
+        );
+        if (context.mounted) showMirrorInputNotice(context, notice);
       },
     );
   }

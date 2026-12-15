@@ -3,14 +3,13 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/device_info/device_display_frame.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/scrcpy/embedded_scrcpy_service.dart';
-import '../../core/scrcpy/scrcpy_keycode_helper.dart';
 import '../../app/settings/app_settings_controller.dart';
+import 'controller/mirror_input_controller.dart';
 import 'embedded_scrcpy_geometry.dart';
 import 'embedded_scrcpy_texture_surface.dart';
 import '../../core/ios/ios_mirror_service.dart';
@@ -18,9 +17,11 @@ import '../../core/harmony/harmony_mirror_service.dart';
 import 'ios_mirror_viewer.dart';
 import 'recorder/controller/mouse_track_recorder_controller.dart';
 import 'recorder/widgets/mouse_track_overlay.dart';
+import 'widgets/mirror_keyboard_input.dart';
 import 'whiteboard/mirror_whiteboard_canvas.dart';
 import 'whiteboard/mirror_whiteboard_controller.dart';
 
+/// 显示 [deviceId] 的投屏画面并转发输入，支持全屏 ESC、尺寸回调和本地白板。
 class EmbeddedScrcpyViewer extends ConsumerStatefulWidget {
   const EmbeddedScrcpyViewer({
     super.key,
@@ -65,47 +66,12 @@ class _EmbeddedScrcpyViewerState extends ConsumerState<EmbeddedScrcpyViewer> {
   // Track the last pan offset for trackpad scrolling
   Offset _lastPanOffset = Offset.zero;
 
-  late final FocusNode _focusNode;
-  late final TextEditingController _textController;
-
-  /// 是否正在拦截 ESC 按键的抬起事件
-  bool _interceptingEscape = false;
-
-  /// 判断当前设备是否为鸿蒙设备（支持 widget 显式传入、前缀匹配、投屏激活态或设备注册表）
-  bool get _isHarmony =>
-      widget.isHarmony ||
-      widget.deviceId.startsWith('harmony:') ||
-      ref.read(activeHarmonyMirrorProvider(widget.deviceId)) != null ||
-      ref.read(harmonyMirrorServiceProvider).isActive(widget.deviceId) ||
-      ref.read(deviceRegistryProvider).any(
-        (d) => d.id == widget.deviceId && d.isHarmony,
-      );
-
-  @override
-  void initState() {
-    super.initState();
-    _focusNode = FocusNode(
-      debugLabel: 'embedded_scrcpy_viewer',
-      onKeyEvent: (node, event) {
-        return _handleKeyEvent(event);
-      },
-    );
-    _textController = TextEditingController();
-    _textController.addListener(_onTextChanged);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        _focusNode.requestFocus();
-      }
-    });
-  }
+  late MirrorInputController _input;
 
   @override
   void dispose() {
     _autoPowerOffTimer?.cancel();
     _sizePollTimer?.cancel();
-    _textController.removeListener(_onTextChanged);
-    _textController.dispose();
-    _focusNode.dispose();
     super.dispose();
   }
 
@@ -143,7 +109,7 @@ class _EmbeddedScrcpyViewerState extends ConsumerState<EmbeddedScrcpyViewer> {
       try {
         var changed = false;
         var hasVideoSize = false;
-        final size = _isHarmony
+        final size = _input.isHarmony
             ? ref.read(harmonyMirrorServiceProvider).getVideoSize(widget.deviceId)
             : ref.read(embeddedScrcpyServiceProvider).getVideoSize(widget.deviceId);
         if (size != null && size['width']! > 0 && size['height']! > 0) {
@@ -162,7 +128,7 @@ class _EmbeddedScrcpyViewerState extends ConsumerState<EmbeddedScrcpyViewer> {
 
         // 解码帧尺寸是渲染和触控的 source-of-truth；仅在首帧尚未到达且非鸿蒙设备时
         // 每秒读取一次 displayFrame 作为占位比例，避免持续执行 dumpsys display。
-        if (!_isHarmony && !hasVideoSize && _sizePollTick % 10 == 0) {
+        if (!_input.isHarmony && !hasVideoSize && _sizePollTick % 10 == 0) {
           final displayFrame = await DeviceDisplayFrame.read(
             ref.read(adbServiceProvider),
             widget.deviceId,
@@ -200,14 +166,7 @@ class _EmbeddedScrcpyViewerState extends ConsumerState<EmbeddedScrcpyViewer> {
     _sizePollTimer?.cancel();
     _sizePollTimer = null;
 
-    if (textureId != null) {
-      _startSizePolling();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          _focusNode.requestFocus();
-        }
-      });
-    }
+    if (textureId != null) _startSizePolling();
   }
 
   List<int>? _mapPointerToVideo(PointerEvent event, String? resolution) {
@@ -274,24 +233,6 @@ class _EmbeddedScrcpyViewerState extends ConsumerState<EmbeddedScrcpyViewer> {
     return buffer.buffer.asUint8List(0, 21);
   }
 
-  void _sendControlMessage(Uint8List message, {String? tag}) {
-    if (widget.whiteboard?.active ?? false) return;
-    final future = _isHarmony
-        ? ref.read(harmonyMirrorServiceProvider).sendControl(
-            deviceId: widget.deviceId,
-            controlMessage: message,
-          )
-        : ref.read(embeddedScrcpyServiceProvider).sendControl(
-            deviceId: widget.deviceId,
-            controlMessage: message,
-          );
-    future.then((success) {
-      if (tag != null) {
-        debugPrint('[EmbeddedScrcpy] sendControl $tag success = $success');
-      }
-    });
-  }
-
   void _sendTouchEvent(PointerEvent event, int action, String? resolution) {
     final mapped = _mapPointerToVideo(event, resolution);
     if (mapped == null) return;
@@ -321,7 +262,7 @@ class _EmbeddedScrcpyViewerState extends ConsumerState<EmbeddedScrcpyViewer> {
       buttons: 0,
     );
 
-    _sendControlMessage(message, tag: 'Touch');
+    _input.sendControl(message, tag: 'Touch');
   }
 
   void _sendScrollEvent(PointerScrollEvent event, String? resolution) {
@@ -362,112 +303,11 @@ class _EmbeddedScrcpyViewerState extends ConsumerState<EmbeddedScrcpyViewer> {
       vScroll: vScroll,
     );
 
-    _sendControlMessage(message, tag: 'Scroll');
-  }
-
-  KeyEventResult _handleKeyEvent(KeyEvent event) {
-    if (widget.whiteboard?.active ?? false) return KeyEventResult.ignored;
-    if (_textController.value.composing.isValid) {
-      return KeyEventResult.ignored;
-    }
-
-    final key = event.logicalKey;
-
-    // 检查是否为 Command+V (Mac) 或 Control+V (其他 OS) 的粘贴快捷键
-    final isV = key == LogicalKeyboardKey.keyV;
-    final isPaste =
-        isV &&
-        (HardwareKeyboard.instance.isMetaPressed ||
-            HardwareKeyboard.instance.isControlPressed);
-
-    if (isPaste) {
-      if (event is KeyDownEvent) {
-        Clipboard.getData(Clipboard.kTextPlain).then((clipboardData) {
-          if (clipboardData != null &&
-              clipboardData.text != null &&
-              clipboardData.text!.isNotEmpty) {
-            final text = clipboardData.text!;
-            final message = ScrcpyKeycodeHelper.serializeTextEvent(text);
-            _sendControlMessage(message, tag: 'Command/Control+V Paste');
-          }
-        });
-      }
-      return KeyEventResult.handled;
-    }
-
-    // 如果按键为 ESC 且处于全屏，拦截所有事件（按下、抬起等）防止其发送给 Android 设备或导致状态不同步
-    if (key == LogicalKeyboardKey.escape) {
-      if (event is KeyDownEvent) {
-        if (widget.isFullScreen) {
-          _interceptingEscape = true;
-          widget.onEscapePressed?.call();
-          return KeyEventResult.handled;
-        }
-      } else if (event is KeyUpEvent) {
-        if (_interceptingEscape) {
-          _interceptingEscape = false;
-          return KeyEventResult.handled;
-        }
-      }
-    }
-
-    int? action;
-    if (event is KeyDownEvent) {
-      action = 0;
-    } else if (event is KeyUpEvent) {
-      action = 1;
-    } else if (event is KeyRepeatEvent) {
-      action = 2;
-    }
-
-    if (action == null) return KeyEventResult.ignored;
-
-    final androidKeycode = ScrcpyKeycodeHelper.getAndroidKeycode(key);
-
-    if (androidKeycode != null) {
-      final keyboard = HardwareKeyboard.instance;
-      final hasModifiers =
-          keyboard.isControlPressed ||
-          keyboard.isAltPressed ||
-          keyboard.isMetaPressed;
-
-      if (ScrcpyKeycodeHelper.isControlKey(key) || hasModifiers) {
-        final metaState = ScrcpyKeycodeHelper.getAndroidMetaState(event);
-        final message = ScrcpyKeycodeHelper.serializeKeyCodeEvent(
-          action: action,
-          keycode: androidKeycode,
-          repeat: action == 2 ? 1 : 0,
-          metaState: metaState,
-        );
-        _sendControlMessage(message, tag: 'KeyCode');
-        return KeyEventResult.handled;
-      }
-    }
-
-    return KeyEventResult.ignored;
-  }
-
-  void _onTextChanged() {
-    if (widget.whiteboard?.active ?? false) {
-      if (_textController.text.isNotEmpty) _textController.clear();
-      return;
-    }
-    final value = _textController.value;
-    if (value.composing.isValid) {
-      return;
-    }
-
-    final text = value.text;
-    if (text.isNotEmpty) {
-      final message = ScrcpyKeycodeHelper.serializeTextEvent(text);
-      _sendControlMessage(message, tag: 'Text');
-      _textController.value = TextEditingValue.empty;
-    }
+    _input.sendControl(message, tag: 'Scroll');
   }
 
   void _handlePointerDown(PointerDownEvent event, String? resolution) {
     if (widget.whiteboard?.active ?? false) return;
-    _focusNode.requestFocus();
 
     final settings = ref.read(appSettingsProvider);
     stdout.writeln('[AutoPowerOff] Pointer down. autoPowerOffScreen=${settings.autoPowerOffScreen}, isScreenOff=${ref.read(screenPowerOffProvider(widget.deviceId))}');
@@ -563,7 +403,7 @@ class _EmbeddedScrcpyViewerState extends ConsumerState<EmbeddedScrcpyViewer> {
       vScroll: vScroll,
     );
 
-    _sendControlMessage(message, tag: 'PanScroll');
+    _input.sendControl(message, tag: 'PanScroll');
   }
 
   @override
@@ -589,7 +429,14 @@ class _EmbeddedScrcpyViewerState extends ConsumerState<EmbeddedScrcpyViewer> {
     final isHarmony = widget.isHarmony ||
         widget.deviceId.startsWith('harmony:') ||
         ref.watch(activeHarmonyMirrorProvider(widget.deviceId)) != null ||
+        ref.read(harmonyMirrorServiceProvider).isActive(widget.deviceId) ||
         registeredDevices.any((d) => d.id == widget.deviceId && d.isHarmony);
+    _input = MirrorInputController(
+      ref,
+      widget.deviceId,
+      isHarmony: isHarmony,
+      whiteboard: widget.whiteboard,
+    );
 
     final textureId = isHarmony
         ? ref.watch(activeHarmonyMirrorProvider(widget.deviceId))
@@ -615,26 +462,12 @@ class _EmbeddedScrcpyViewerState extends ConsumerState<EmbeddedScrcpyViewer> {
     return Container(
       color: const Color(0xff121212),
       alignment: Alignment.center,
-      child: Stack(
+      child: MirrorKeyboardInput(
+        key: ValueKey((widget.deviceId, textureId)),
+        input: _input,
+        isFullScreen: widget.isFullScreen,
+        onEscapePressed: widget.onEscapePressed,
         children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: 0.0,
-                child: TextField(
-                  controller: _textController,
-                  focusNode: _focusNode,
-                  autofocus: true,
-                  maxLines: 1,
-                  decoration: const InputDecoration(
-                    border: InputBorder.none,
-                    counterText: '',
-                  ),
-                  keyboardType: TextInputType.text,
-                ),
-              ),
-            ),
-          ),
           EmbeddedScrcpyTextureSurface(
             key: ValueKey('$textureId:${_videoWidth}x$_videoHeight'),
             textureKey: _textureKey,

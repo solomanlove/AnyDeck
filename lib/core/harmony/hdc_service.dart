@@ -127,11 +127,11 @@ class HdcService {
     List<String> args, {
     Duration timeout = const Duration(seconds: 15),
   }) async {
-    final cmdStr = 'hdc ${args.join(' ')}';
+    final cmdStr = _hdcLogCommand(args);
     Process? process;
     try {
       process = await Process.start(executable, args);
-      _onLog?.call(cmdStr, tag: 'hdc', level: 'I');
+      if (cmdStr != null) _onLog?.call(cmdStr, tag: 'hdc', level: 'I');
       final stdoutFuture = process.stdout.transform(utf8.decoder).join();
       final stderrFuture = process.stderr.transform(utf8.decoder).join();
       final exitCode = await process.exitCode.timeout(timeout);
@@ -147,7 +147,7 @@ class HdcService {
         stdout: isHdcError ? '' : stdoutStr,
         stderr: isHdcError ? stdoutStr : stderrStr,
       );
-      if (!result.isSuccess && result.stderr.isNotEmpty) {
+      if (cmdStr != null && !result.isSuccess && result.stderr.isNotEmpty) {
         _onLog?.call('Command failed: ${result.stderr.trim()}', tag: 'hdc', level: 'E');
       }
       return result;
@@ -162,7 +162,7 @@ class HdcService {
       );
       return _timeoutResult(cmdStr, timeout);
     } on ProcessException catch (error) {
-      if (await isToolPathAvailable('hdc', error.executable)) {
+      if (cmdStr != null && await isToolPathAvailable('hdc', error.executable)) {
         _onLog?.call('Process error: ${error.message}', tag: 'hdc', level: 'E');
       }
       return AdbResult(exitCode: 127, stdout: '', stderr: error.message);

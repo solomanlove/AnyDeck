@@ -193,6 +193,12 @@ class ScrcpyKeycodeHelper {
     return buffer.buffer.asUint8List(0, 14);
   }
 
+  /// Android 端的 INJECT_TEXT 逐字映射键码，只用于 300 字节内的可打印 ASCII。
+  /// 中文、混排、换行及更长的内容需要整段粘贴，避免部分字符丢失或触发回车。
+  static bool canInjectText(String text) =>
+      text.length <= 300 &&
+      text.codeUnits.every((unit) => unit >= 0x20 && unit <= 0x7e);
+
   /// Serialize text event to bytes
   /// Format:
   /// - 1 byte: type = 1
@@ -212,8 +218,13 @@ class ScrcpyKeycodeHelper {
 
   /// scrcpy 4.0 SET_CLIPBOARD：写入手机剪贴板；[paste] 同时触发粘贴键。
   static Uint8List serializeSetClipboard(String text, {bool paste = false}) {
+    // 先排除明显超限的内容，避免为超大剪贴板再分配完整的 UTF-8 副本。
+    const maxBytes = (1 << 18) - 14;
+    if (text.length > maxBytes) {
+      throw ArgumentError('Clipboard text exceeds 256 KiB');
+    }
     final textBytes = utf8.encode(text);
-    if (textBytes.length > (1 << 18) - 14) {
+    if (textBytes.length > maxBytes) {
       throw ArgumentError('Clipboard text exceeds 256 KiB');
     }
     final buffer = ByteData(14 + textBytes.length);

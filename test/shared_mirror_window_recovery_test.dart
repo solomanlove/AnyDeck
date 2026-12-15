@@ -13,6 +13,7 @@ import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/core/scrcpy/embedded_scrcpy_service.dart';
 import 'package:any_deck/core/scrcpy/mirror_stream_health.dart';
 import 'package:any_deck/core/scrcpy/mirror_transport_devices_provider.dart';
+import 'package:any_deck/core/scrcpy/scrcpy_keycode_helper.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -27,11 +28,17 @@ const _shared = '127.0.0.1:5559';
 
 /// 保留真实窗口和投屏 Notifier，只替换设备、原生窗口及视频像素边界。
 class _WindowMirrors extends TransportMirrors {
+  final controls = <Uint8List>[];
+
   @override
   Future<bool> sendControl({
     required String deviceId,
     required Uint8List controlMessage,
-  }) async => true;
+  }) async {
+    expect(deviceId, _shared);
+    controls.add(controlMessage);
+    return true;
+  }
 
   @override
   Map<String, int>? getVideoSize(String deviceId) =>
@@ -197,10 +204,10 @@ void main() {
     await openWindow(tester);
     addTearDown(AppToast.dismiss);
     await tester.pump(const Duration(milliseconds: 200));
-    // 走真实画面的鼠标事件，让隐藏输入框按桌面默认行为失焦。
+    // 走真实画面的鼠标事件，点击手机输入框后仍须保留电脑输入法连接。
     await tester.tap(find.byType(Texture), kind: PointerDeviceKind.mouse);
     await tester.pump();
-    expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
+    expect(tester.testTextInput.hasAnyClients, isTrue);
     final modifiers = [
       defaultTargetPlatform == TargetPlatform.macOS
           ? LogicalKeyboardKey.metaLeft
@@ -226,14 +233,136 @@ void main() {
       builder: (_) => const AlertDialog(content: Text('modal')),
     );
     await tester.pump();
+    mirrors.controls.clear();
+    tester.testTextInput.enterText('弹窗期间不转发');
+    await tester.pump();
     await press(LogicalKeyboardKey.keyO);
     expect(container.read(screenPowerOffProvider(_shared)), isTrue);
+    expect(mirrors.controls, isEmpty);
     Navigator.of(context).pop();
     await dialog;
     await tester.pump();
+    // 主动释放输入焦点后仍由祖先 FocusScope 处理窗口快捷键。
+    FocusManager.instance.primaryFocus!.unfocus();
+    await tester.pump();
+    expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
     await press(LogicalKeyboardKey.keyO);
     expect(container.read(screenPowerOffProvider(_shared)), isFalse);
   }, variant: TargetPlatformVariant.desktop());
+
+  testWidgets('投屏选词期间不发拼音，确认后只发一次整段中文，英文与退格仍可用', (tester) async {
+    await openWindow(tester);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byType(Texture), kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    expect(tester.testTextInput.hasAnyClients, isTrue);
+    expect(mirrors.controls.map((bytes) => bytes.first), [2, 2]);
+    mirrors.controls.clear();
+    for (final pinyin in ['ni', 'nihao']) {
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: pinyin,
+          selection: TextSelection.collapsed(offset: pinyin.length),
+          composing: TextRange(start: 0, end: pinyin.length),
+        ),
+      );
+      await tester.pump();
+    }
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+    expect(mirrors.controls, isEmpty);
+    tester.testTextInput.enterText('你好，AnyDeck🙂');
+    await tester.pump();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+    expect(mirrors.controls, [
+      ScrcpyKeycodeHelper.serializeSetClipboard('你好，AnyDeck🙂', paste: true),
+    ]);
+    expect(tester.testTextInput.editingState?['text'], isEmpty);
+    mirrors.controls.clear();
+    tester.testTextInput.enterText('Abc 123');
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    expect(mirrors.controls, [
+      ScrcpyKeycodeHelper.serializeTextEvent('Abc 123'),
+      for (final action in [0, 1])
+        ScrcpyKeycodeHelper.serializeKeyCodeEvent(
+          action: action,
+          keycode: 67,
+          repeat: 0,
+          metaState: 0,
+        ),
+    ]);
+  }, variant: TargetPlatformVariant.desktop());
+
+  testWidgets('投屏粘贴快捷键和 T 按钮均完整粘贴电脑剪贴板中的中文', (tester) async {
+    await openWindow(tester);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byType(Texture), kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    const text = '中文 A\n第二行';
+    var reads = 0;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.getData') {
+        reads++;
+        return {'text': text};
+      }
+      expect(call.method, isNot('Clipboard.setData'));
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    final modifier = defaultTargetPlatform == TargetPlatform.macOS
+        ? LogicalKeyboardKey.metaLeft
+        : LogicalKeyboardKey.controlLeft;
+    await pressShortcut(tester, LogicalKeyboardKey.keyV, modifiers: [modifier]);
+    await tester.tap(find.text('T'));
+    await tester.pump();
+    expect(reads, 2);
+    final paste = ScrcpyKeycodeHelper.serializeSetClipboard(text, paste: true);
+    expect(mirrors.controls.where((b) => b[0] == 9 || b[0] == 1), [
+      paste,
+      paste,
+    ]);
+  }, variant: TargetPlatformVariant.desktop());
+
+  testWidgets('开启白板时丢弃未确认的拼音并暂停粘贴，退出后点击手机继续输入', (tester) async {
+    await openWindow(tester);
+    await tester.pump(const Duration(milliseconds: 200));
+    final toggle = find.byKey(const ValueKey('mirror-whiteboard-toggle'));
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'ce',
+        composing: TextRange(start: 0, end: 2),
+        selection: TextSelection.collapsed(offset: 2),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(toggle, kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    expect(tester.testTextInput.hasAnyClients, isFalse);
+    var reads = 0;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.getData') reads++;
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await tester.tap(find.text('T'));
+    await tester.pump();
+    expect(reads, 0);
+    expect(mirrors.controls, isEmpty);
+    await tester.tap(toggle, kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    await tester.tap(find.byType(Texture), kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    tester.testTextInput.enterText('测试');
+    await tester.pump();
+    expect(
+      mirrors.controls.last,
+      ScrcpyKeycodeHelper.serializeSetClipboard('测试', paste: true),
+    );
+  });
 
   testWidgets('共享手机在真实投屏窗口拥塞降档后恢复，关闭窗口释放新会话', (tester) async {
     await openWindow(tester);

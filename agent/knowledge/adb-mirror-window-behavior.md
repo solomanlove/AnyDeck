@@ -147,6 +147,24 @@ flutter test test/mirror_transport_resolver_test.dart test/android_mirror_transp
 - 悬浮层使用 `IgnorePointer`，不能拦截投屏画面的点击、拖拽、右键返回或中键 Home；hover 状态只由设备名称的 `MouseRegion.onEnter/onExit` 更新，避免鼠标移动造成高频 rebuild。
 - 信息卡颜色取自 `ThemeData.colorScheme`，字段名复用 l10n 的 `memory`、`storage` 和 `reading`，保证子窗口的 Dark/Light Mode 与中英文切换一致。
 
+## 投屏中使用电脑中文输入法
+
+在投屏画面内点击手机 App 的输入框，将电脑切换到中文输入法，输入拼音并确认候选词。也可以从电脑复制文字后按 `⌘V` / `Ctrl+V`，或点击工具栏的 `T`。直接打字不读取或改写电脑剪贴板。Android 端的中文输入会覆盖手机剪贴板，禁止粘贴的输入框可能不接受文字。
+
+### 输入链路
+
+- `EmbeddedScrcpyViewer` 原先把视频和隐藏输入框分开，桌面鼠标点击会触发输入框外部失焦。现在 `MirrorKeyboardInput` 以设备 ID 和 Texture ID 区分会话，用同一 `TextFieldTapRegion` 包住画面和输入框。组词时在点击处附近显示拼音，预编辑层不拦截鼠标。
+- `TextEditingValue.composing` 有效且未折叠时不发送文字。选词按键和对应的抬起事件留给电脑输入法。提交后清空本地输入框，失焦或再次点按画面时丢弃未确认内容和过期的剪贴板读取结果。自定义快捷键仍由窗口先匹配，弹窗期间和绘制白板时暂停向手机输入。
+- `MirrorInputController` 复用当前会话。Android 内置 scrcpy 4.0 的 `INJECT_TEXT` 会调用 `KeyCharacterMap.getEvents` 逐字生成按键，无法可靠表示汉字。至多 300 字节的可打印 ASCII 仍走该通道。中文、混合文本、Emoji、换行和长文本使用一条 `SET_CLIPBOARD` 消息，保留原文，UTF-8 上限为 256 KiB 减 14 字节。无需启用剪贴板同步、安装手机输入法或额外执行 ADB 命令。
+- Android 7（API 24）起可请求自动粘贴。已知系统较旧时只写入手机剪贴板并提示长按粘贴。子窗口没有 SDK 缓存时设置粘贴标志，由手机端判断。控制通道写入成功无法证明目标 App 已接受粘贴，不能自动重试。
+- HarmonyOS 的 sidecar 将 type 9 用于通知栏，文字复用 `HdcService.inputText` 的 `uitest uiInput text`，旧系统仅对 ASCII 尝试 `uinput -K -t`。等待上一次键入时合并后续提交，HDC 命令日志、失败回显和超时日志隐藏正文。iOS 的独立投屏与 WDA 输入路径保持不变。
+
+### 回归验证
+
+- `test/shared_mirror_window_recovery_test.dart` 在 macOS、Windows、Linux 平台配置下挂载投屏窗口，检查点击后聚焦、组合输入、退格、粘贴快捷键、工具栏、弹窗与窗口快捷键。白板用例检查切换时丢弃拼音和恢复后重新输入。
+- `test/mirror_keyboard_input_test.dart` 覆盖预编辑位置与明暗主题、取消组词、重复选词、旧系统和 SDK 未知、长度边界、发送失败、异步粘贴过期、HarmonyOS 顺序和 HDC 日志。测试使用模拟输入法、设备和控制通道。
+- 真机待验收。在 Android 整机和单 App 副屏、HarmonyOS 普通输入框分别用系统拼音输入“你好，AnyDeck🙂”，再连续选相同的词、退格及粘贴多行内容。核对候选窗位置、手机剪贴板、禁止粘贴的场景、切换窗口及断线重连后的输入目标。
+
 ## 手机剪贴板入口
 
 - Android 投屏工具栏的剪贴板图标打开独立 Dialog，复用 `DeviceClipboardView`；使用统计弹窗移除原剪贴板 Tab。原有 `T` 按钮仍负责电脑文本输入手机。

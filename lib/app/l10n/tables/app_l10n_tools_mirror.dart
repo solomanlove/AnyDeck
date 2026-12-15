@@ -249,8 +249,10 @@ const toolsMirrorZh = {
   'bitrate32Mbps': '32 Mbps (极清/高带宽)',
   'sizeOriginal': '原始大小 (无限制)',
   'getClipboardInput': '获取剪切板并输入文本',
-  'sendClipboardFailed': '发送剪切板文本失败，请确保投屏运行中',
+  'mirrorAndroidTextInput': '点击手机输入框即可用电脑输入法选词。中文会覆盖手机剪贴板。\n粘贴电脑剪贴板文本',
   'clipboardEmpty': '剪切板为空或获取失败',
+  'mirrorTextInputFailed': '输入文本失败，请检查投屏连接',
+  'mirrorPasteManually': '已发送至手机剪贴板，请长按输入框粘贴',
   'mirrorClipboardAutoSync': '自动同步',
   'mirrorClipboardMac': 'Mac',
   'mirrorClipboardComputer': '电脑',
@@ -566,9 +568,12 @@ const toolsMirrorEn = {
   'bitrate32Mbps': '32 Mbps (Ultra HD / High Bandwidth)',
   'sizeOriginal': 'Original (No Limit)',
   'getClipboardInput': 'Get clipboard and input text',
-  'sendClipboardFailed':
-      'Failed to send clipboard text, make sure mirroring is active',
+  'mirrorAndroidTextInput':
+      'Click a phone text field to type in Chinese. This overwrites the phone’s clipboard.\nPaste from computer',
   'clipboardEmpty': 'Clipboard is empty or could not be read',
+  'mirrorTextInputFailed': 'Could not send text. Check the mirror connection.',
+  'mirrorPasteManually':
+      'Text sent to the phone clipboard. Long-press the field to paste.',
   'mirrorClipboardAutoSync': 'Auto sync',
   'mirrorClipboardMac': 'Mac',
   'mirrorClipboardComputer': 'Computer',

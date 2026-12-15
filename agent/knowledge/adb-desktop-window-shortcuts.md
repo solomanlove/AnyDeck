@@ -97,8 +97,8 @@
 
 ## 6. 点击投屏画面后的快捷键
 
-- `EmbeddedScrcpyViewer` 用隐藏的 TextField 接收设备输入。鼠标点击 Texture 时，Flutter 会按输入框外部点击处理，焦点可能退到当前页面的 FocusScope。此时 `MirrorShortcutScope` 通过 `LocalShortcutHandler.includeScopeFocus` 继续匹配投屏操作，无需强制输入框重新聚焦。
-- `test/shared_mirror_window_recovery_test.dart` 在三种桌面平台配置下挂载 `MirrorWindowApp`，点击画面后检查截图目标、剪贴板内容与息屏状态。弹窗即使不请求焦点也会暂停操作，关闭后可再次切换亮屏。设备和剪贴板使用测试替身。
+- `EmbeddedScrcpyViewer` 通过 `MirrorKeyboardInput` 让画面和电脑输入法共用点击区域。点击 Texture 保留输入焦点，未配置为快捷键的普通字符由输入法处理。主动释放输入焦点后，`MirrorShortcutScope` 仍通过 `LocalShortcutHandler.includeScopeFocus` 匹配当前窗口的操作。详见[投屏中使用电脑中文输入法](adb-mirror-window-behavior.md#投屏中使用电脑中文输入法)。
+- `test/shared_mirror_window_recovery_test.dart` 在三种桌面平台配置下挂载 `MirrorWindowApp`，检查点击后的输入法连接、选词和粘贴报文、截图目标、剪贴板内容与息屏状态。弹窗即使不请求焦点也会暂停操作，关闭后可再次切换亮屏。设备和剪贴板使用测试替身。
 
 ## macOS 全局唤起与回归
 

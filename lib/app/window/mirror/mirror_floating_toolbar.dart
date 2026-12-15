@@ -279,6 +279,7 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
             MirrorClipboardInputButton(
               deviceId: widget.deviceId,
               controller: widget.controller,
+              whiteboard: widget.whiteboard,
             ),
             if (!widget.controller.isHarmony && !widget.controller.isIos)
               MirrorClipboardButton(
