@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/services.dart';
-
 import '../network/host_network_info.dart';
 import '../network/host_network_service.dart';
 
@@ -15,7 +13,6 @@ class DeviceShareNetworkWatch {
   });
   final HostNetworkService service;
   final Duration interval;
-  static const _events = EventChannel('any_deck/host_network/events');
 
   Stream<HostNetworkInfo> watch() {
     late StreamController<HostNetworkInfo> controller;
@@ -48,7 +45,7 @@ class DeviceShareNetworkWatch {
         unawaited(read());
         timer = Timer.periodic(interval, (_) => unawaited(read()));
         if (Platform.isMacOS) {
-          subscription = _events.receiveBroadcastStream().listen((_) {
+          subscription = HostNetworkService.events.listen((_) {
             debounce?.cancel();
             debounce = Timer(
               const Duration(milliseconds: 150),

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +11,7 @@ import '../shortcuts/keyboard_shortcut_binding.dart';
 import '../shortcuts/local_shortcut_handler.dart';
 import '../shortcuts/window_shortcut.dart';
 import '../widget/app_toast.dart';
+import 'desktop_window_manager_service.dart';
 import 'window_shortcut_bridge.dart';
 
 /// 独立窗口的可配置快捷键范围；关闭只影响当前窗口，设置和退出委托主窗口。
@@ -128,9 +128,7 @@ class _MainWindowCloseShortcutState
           if (widget.onQuit != null) {
             widget.onQuit!();
           } else {
-            await windowManager.setPreventClose(false);
-            await windowManager.destroy();
-            exit(0);
+            await DesktopWindowManagerService.quit();
           }
       }
     } catch (_) {

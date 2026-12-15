@@ -55,7 +55,7 @@
 
 - USB 投屏的 `adb shell` server 进程异常退出后，立即重新执行 `adb devices -l`，使用同一手机当前已在线的其他 transport 恢复投屏。传统 TCP/IP 与 Android TLS/mDNS 无线调试均支持，不等待子窗口已停用的设备心跳，也不读取旧 IP 直接重连。
 - `core/scrcpy/mirror_transport_resolver.dart` 保存初始硬件身份：USB 使用设备序列号，网络连接在宿主创建时通过现有 `AdbWirelessProbe.serial` 读取 `ro.serialno / ro.boot.serialno`。候选必须处于 `device` 状态并回读到同一硬件序列号，不能按型号、列表顺序或历史 IP 猜测身份。
-- 排除本轮已失败的连接，候选优先 USB、普通 TCP、TLS/mDNS；mDNS 名称中的空格保持完整。每次恢复都重新查询列表，支持 Wi-Fi 动态端口变化。列表查询最多 3 秒，单候选属性查询最多 2 秒，新列表与候选扫描共享 6 秒预算；网络初始身份读取独立进行。
+- 排除本轮已失败的连接，候选优先 USB、TLS/mDNS、普通 TCP；mDNS 名称中的空格保持完整。每次恢复都重新查询列表，支持 Wi-Fi 动态端口变化。列表查询最多 3 秒，单候选属性查询最多 2 秒，新列表与候选扫描共享 6 秒预算；网络初始身份读取独立进行。
 - 没有同设备在线替代连接时结束恢复并展示原有停止/失败界面。不自动启用无线调试，不调用 `adb connect` 连接历史地址，不增加常驻 ADB 轮询。
 
 ### 会话与窗口生命周期
@@ -84,14 +84,14 @@ flutter test test/mirror_transport_resolver_test.dart \
 
 ### 实时优选与当前通道标签（2026-10-29）
 
-- 原实现只在异常断线时重新选路；现在健康的 TCP/Wi-Fi 投屏也监听设备事件。USB 重新上线并通过同机硬件身份校验后自动优先切回 USB；Wi-Fi 投屏期间普通 TCP 上线也会升级，顺序为 USB → TCP → Wi-Fi。同级或更低优先级连接变化不会重建健康会话。
-- `mirror_transport_devices_provider.dart` 主窗口复用已有 `DeviceDiscoveryTracker`，每个投屏子 Isolate 共享一条仅 ADB 的 `track-devices -l` 事件流，先提供当前快照，再推送变化。不启用子窗口心跳、iOS/HDC 轮询或高频列表命令；订阅释放后关闭监听。Tracker 还会终止窗口关闭后才启动完成的迟到进程。
+- 原实现只在异常断线时重新选路；现在健康的 TCP/Wi-Fi 投屏也监听设备事件。USB 重新上线并通过同机硬件身份校验后自动优先切回 USB；传统 TCP 投屏期间同机 TLS 上线也会升级，顺序为 USB → Wi-Fi → TCP。同级或更低优先级连接变化不会重建健康会话。
+- `mirror_transport_devices_provider.dart` 主窗口复用 DeviceDiscoveryTracker，投屏子窗口通过 AdbSnapshotBridge 订阅 Android 快照。主窗口直接订阅 ADB Server，子窗口不创建本地 ADB Tracker，最后一个消费者释放时退订。详见[连接与恢复](adb-wifi-connection-principles.md)。
 - 连接变化做 350ms 防抖，优选探测直接使用事件快照，只查询高优先级候选的序列号；断线恢复仍重新查询实时列表。事件快照中的 iOS/HarmonyOS 不参与 Android 候选选择。选择期间出现新事件会重新评估，迟到结果或已主动停止的会话不能触发切换。
 - 坏 USB 启动失败后可以回退原健康 TCP，不会在 USB 与 TCP 间不断抢占；只有该 USB 真正离线后再次上线，才解除本轮失败限制。所有通道切换均等待旧会话释放，再按新 ID 重建画面和操作，属于短暂重连，不是正在使用的 ADB socket 原地迁移。
 - `mirror_transport_type.dart` 统一优先级与显示类型，沿用项目对 USB、传统 TCP 和 TLS/mDNS/动态端口无线调试的识别约定。设备信息悬浮卡的名称右侧显示 `USB 投屏 / TCP 投屏 / Wi-Fi 投屏`；标签取自当前会话绑定的 `deviceId`，不使用注册表中可能不同的 preferred ID。概览加载中、读取失败时也能显示，iOS/HarmonyOS 不猜测 Android 通道。
 - `widget/mirror_device_name_heading.dart` 复用名称与通道标题，长名称省略时保留完整标签；使用 Theme ColorScheme、共享圆角及中英文字符串。无新增设置项或跨窗口 MethodChannel，主题与语言继续沿用原有同步。
 - 102 项相关测试通过，覆盖 USB→TCP→USB 及标签同步、Wi-Fi→TCP、同级不切换、身份不匹配、坏 USB 回退、主动停止、优选中关窗、共享事件流与迟到进程回收、中英文/明暗主题/窄卡片及概览异常；14 个变更 Dart 文件定向 analyze 无问题。全量 analyze 仍为其他文件的 39 项既有 warning/info。
-- 只读验证还确认本机 `adb track-devices -l` 的初始输出使用 4 字节十六进制长度头，当前 Tracker 的事件解析与实际 CLI 输出一致。未启动或重建桌面 App，实际 USB 热插拔的画面恢复、短暂加载及标签位置仍待窗口验收。
+- 历史 CLI 验证确认 `adb track-devices -l` 使用 4 字节十六进制长度头，现已改为直接读取 ADB Server 帧。未启动或重建桌面 App，实际 USB 热插拔的画面恢复、短暂加载及标签位置仍待窗口验收。
 - 同机只读优选验证：以三星当前 TCP `192.168.1.244:5555` 作为会话通道，传入最新设备快照，约 1550ms 后返回更优的 USB `R5GL6378JMH`，类型为 `usb`；只执行查询和序列号校验，没有切换用户正在运行的真实投屏。
 
 ```bash

@@ -26,7 +26,7 @@ class AdbWirelessConnectionNotifier
   Map<String, AdbWirelessState> build() {
     _isMain = ref.read(windowIdProvider).isEmpty;
     _coordinator = AdbWirelessCoordinator(
-      ref.read(adbServiceProvider),
+      ref.watch(adbServiceProvider),
       onState: (value) {
         if (ref.mounted) {
           final next = {...state}..remove(value.deviceId);
@@ -96,6 +96,13 @@ class AdbWirelessConnectionNotifier
       connections: device.connections,
     );
   }
+
+  /// 后台恢复只连接已授权端点，不通过 USB 重启 adbd。
+  Future<AdbWirelessResult> reconnect(String serial, String? ip, bool Function() wanted) =>
+      _coordinator.connect(key: serial, serial: serial, ip: ip, stillWanted: wanted);
+
+  void invalidateAddresses() => _coordinator.invalidateAddresses();
+  void shutdown() => _coordinator.dispose();
 
   Future<void> waitForPreparation(String id) =>
       _coordinator.waitForPreparation(id);

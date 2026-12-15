@@ -54,8 +54,11 @@ import '../app/window/mirror/app_mirror_launch_coordinator.dart';
 import '../core/scrcpy/fusion_mode_preference.dart';
 import 'apps/widgets/fusion_mode_setting_row.dart';
 import '../app/window/window_close_shortcut.dart';
+import '../app/window/desktop_window_manager_service.dart';
 import '../core/update/app_update_controller.dart';
 import '../core/adb/discovered_device.dart';
+import '../core/adb/wireless/adb_mdns_discovery.dart';
+import '../core/providers/modules/adb_reconnect_provider.dart';
 import '../core/notifications/notification_click_target.dart';
 import '../core/adb/adb_result.dart';
 import '../core/apps/adb_package.dart';
@@ -443,7 +446,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
   @override
   void onWindowFocus() {
-    ref.read(devicePollingControllerProvider).trigger();
+    DesktopWindowManagerService.setBackground(false);
   }
 
   Future<void> _handleWindowMethodCall(MethodCall call) async {
@@ -467,17 +470,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     }
   }
 
-  Future<void> _exitApp() async {
-    await ref.read(deviceShareServiceProvider).dispose();
-    // 退出应用，先解除关闭拦截，然后销毁窗口并退出进程
-    await windowManager.setPreventClose(false);
-    await windowManager.destroy();
-    exit(0);
-  }
+  Future<void> _exitApp() => DesktopWindowManagerService.quit();
 
   @override
   void onWindowClose() async {
     // 点击关闭按钮默认最小化（隐藏窗口到系统托盘）
+    DesktopWindowManagerService.setBackground(true);
     await windowManager.hide();
   }
 

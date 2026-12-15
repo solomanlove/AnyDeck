@@ -15,6 +15,7 @@ extension _DeviceListContextMenu on _DeviceListPanelState {
     if (overlay == null) return;
     final localPosition = overlay.globalToLocal(position);
     final theme = Theme.of(context);
+    final reconnecting = ref.read(adbReconnectProvider).contains(reconnectIdentity(device));
     _deviceContextMenuOpen = true;
     try {
       final action = await showMenu<DeviceContextAction>(
@@ -56,7 +57,10 @@ extension _DeviceListContextMenu on _DeviceListPanelState {
                   children: [
                     Icon(_deviceContextActionIcon(action), size: 16),
                     const SizedBox(width: 8),
-                    Flexible(child: Text(context.l10n.t(action.labelKey))),
+                    Flexible(child: Text(context.l10n.t(
+                      action == DeviceContextAction.reconnect && reconnecting
+                          ? 'adbStopReconnect' : action.labelKey,
+                    ))),
                   ],
                 ),
               ),
@@ -108,6 +112,7 @@ extension _DeviceListContextMenu on _DeviceListPanelState {
         DeviceContextAction.edit => CupertinoIcons.pencil,
         DeviceContextAction.share => Icons.share_outlined,
         DeviceContextAction.wireless => CupertinoIcons.link,
+        DeviceContextAction.reconnect => Icons.autorenew,
         DeviceContextAction.disconnect => CupertinoIcons.bolt_slash,
       };
 

@@ -95,7 +95,9 @@ Future<void> _runAdbAction(
   if (!context.mounted) {
     return;
   }
-  _showSnack(context, result.message, isError: !result.isSuccess);
+  final message = result is AdbWirelessResult
+      ? context.l10n.t(result.messageKey) : result.message;
+  _showSnack(context, message, isError: !result.isSuccess);
 }
 
 Future<void> _syncAdbStateAfterResult(WidgetRef ref, AdbResult result) async {

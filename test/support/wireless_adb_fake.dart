@@ -13,6 +13,7 @@ class WirelessAdbFake extends AdbService {
   final ports = <String, String>{};
   final ips = <String, String>{};
   String mdns = '';
+  String pairSuffix = '';
   bool enableSucceeds = true;
   bool tcpStarts = true;
   bool restartDropsTls = true;
@@ -43,7 +44,7 @@ class WirelessAdbFake extends AdbService {
   }) async {
     calls.add(List.of(args));
     if (args.first == 'mdns') return ok(mdns);
-    if (args.first == 'pair') return ok('Successfully paired to ${args[1]}');
+    if (args.first == 'pair') return ok('Successfully paired to ${args[1]}$pairSuffix');
     if (args.first == 'connect') {
       if (reachable.contains(args[1])) {
         online.add(args[1]);

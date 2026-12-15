@@ -54,6 +54,23 @@ const _harmonyDevice = DiscoveredDevice(
 );
 
 void main() {
+  test('后台无设备时 HDC 降至 30 秒，返回前台立即恢复', () {
+    fakeAsync((clock) {
+      final hdc = _HarmonyDevices();
+      final tracker = DeviceDiscoveryTracker(adbService: _UnavailableAdb(), hdcService: hdc);
+      clock.flushMicrotasks();
+      tracker.setBackground(true);
+      clock.elapse(const Duration(seconds: 29));
+      expect(hdc.calls, 1);
+      clock.elapse(const Duration(seconds: 1));
+      expect(hdc.calls, 2);
+      tracker.setBackground(false);
+      clock.elapse(const Duration(seconds: 2));
+      expect(hdc.calls, 4);
+      tracker.dispose();
+    });
+  });
+
   test('HDC 自动发现插拔，仅变化时发布，ADB 失败不阻塞，退出停止检测', () {
     fakeAsync((clock) {
       final hdc = _HarmonyDevices();

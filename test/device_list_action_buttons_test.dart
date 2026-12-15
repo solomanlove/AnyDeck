@@ -13,6 +13,8 @@ Finder _row(RegisteredDevice device) =>
     find.byKey(ValueKey('device-row-${device.id}'));
 
 Future<void> _showList(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('deviceFilter-all')));
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('deviceView-list')));
   await tester.pumpAndSettle();
 }
@@ -94,6 +96,10 @@ void main() {
                   !device.id.startsWith('emulator-');
               expect(
                 deviceMenuAction(DeviceContextAction.share),
+                localAndroid ? findsOneWidget : findsNothing,
+              );
+              expect(
+                deviceMenuAction(DeviceContextAction.reconnect),
                 localAndroid ? findsOneWidget : findsNothing,
               );
               expect(

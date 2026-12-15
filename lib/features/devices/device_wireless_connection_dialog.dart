@@ -40,7 +40,7 @@ class _DeviceWirelessConnectionDialogState extends ConsumerState<_DeviceWireless
   }
 
   void _generateQrCredentials() {
-    final rand = Random();
+    final rand = Random.secure();
     const chars =
         'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     final randomString = List.generate(
@@ -58,27 +58,20 @@ class _DeviceWirelessConnectionDialogState extends ConsumerState<_DeviceWireless
 
   void _startMdnsDiscovery() {
     _pairingTimer?.cancel();
-    _pairingTimer = Timer.periodic(const Duration(milliseconds: 1500), (
-      timer,
-    ) async {
-      if (_isPairing) return;
-      final adb = ref.read(adbServiceProvider);
-      final result = await adb.run(['mdns', 'services']);
-      if (!mounted) return;
-
-      if (result.isSuccess) {
-        final lines = result.stdout.split('\n');
-        for (final line in lines) {
-          if (line.contains('_adb-tls-pairing._tcp') && line.contains(_ssid)) {
-            final parts = line.split(RegExp(r'\s+'));
-            if (parts.length >= 3) {
-              final pairingAddress = parts[2].trim();
-              timer.cancel();
-              _performPairAndConnect(pairingAddress, _password);
-              break;
-            }
-          }
-        }
+    // 单次计时器串行查询；切换标签或关窗后丢弃迟到的发现结果。
+    final discovery = AdbMdnsDiscovery(ref.read(adbServiceProvider));
+    late final Timer request;
+    _pairingTimer = request = Timer(const Duration(milliseconds: 1500), () async {
+      final endpoints = await discovery.discover(pairing: true);
+      if (!mounted || request != _pairingTimer || _isPairing ||
+          _selectedPlatform != 0 || _tabController.index != 0) {
+        return;
+      }
+      final target = endpoints.where((e) => e.name == _ssid).firstOrNull;
+      if (target == null) {
+        _startMdnsDiscovery();
+      } else {
+        await _performPairAndConnect(target.address, _password);
       }
     });
   }
@@ -100,7 +93,6 @@ class _DeviceWirelessConnectionDialogState extends ConsumerState<_DeviceWireless
       if (result.isSuccess) {
         _statusMessage = result is AdbWirelessResult
             ? context.l10n.t(result.messageKey) : context.l10n.t('pairSuccess');
-        if (result is AdbWirelessResult && result.messageKey == 'wirelessTlsFallback') return;
         Future.delayed(const Duration(milliseconds: 1000), () {
           if (mounted) {
             Navigator.of(context).pop();
@@ -126,6 +118,7 @@ class _DeviceWirelessConnectionDialogState extends ConsumerState<_DeviceWireless
       return;
     }
     _pairingTimer?.cancel();
+    _pairingTimer = null;
     await _performPairAndConnect(address, code);
   }
 

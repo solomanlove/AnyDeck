@@ -49,7 +49,7 @@ class MirrorTransportResolver {
           .whereType<DiscoveredDevice>()
           .toList();
     }
-    int priority(String id) => MirrorTransportType.fromDeviceId(id).index;
+    int priority(String id) => MirrorTransportType.fromDeviceId(id).priority;
     final candidates = devices
         .where(
           (device) =>

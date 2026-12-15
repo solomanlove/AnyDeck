@@ -5,7 +5,7 @@ import '../adb_service.dart';
 import 'adb_wireless_probe.dart';
 import 'adb_wireless_state.dart';
 
-/// 主窗口无线连接编排：USB 自动准备、TCP 优先、目标 mDNS 回退。
+/// 主窗口无线连接编排：USB 只读探测、TLS 优先、传统 TCP 兼容。
 /// 同设备合并请求，所有设备任务串行执行，避免重启风暴和并发 ADB 进程。
 class AdbWirelessCoordinator {
   AdbWirelessCoordinator(
@@ -116,7 +116,7 @@ class AdbWirelessCoordinator {
     return job;
   }
 
-  /// 元数据探测等读取操作等待本机重启结束，不与 tcpip 重启竞争。
+  /// 元数据探测复用 USB 身份和地址读取的完成时机。
   Future<void> waitForPreparation(String id) async {
     await _preparations[id];
   }
@@ -129,23 +129,18 @@ class AdbWirelessCoordinator {
 
   Future<AdbWirelessResult> _prepareWirelessOverUsb(String id) async {
     _ips.remove(id);
+    _serials.remove(id);
     if (!await probe.online(id)) {
       return const AdbWirelessResult('wirelessAuthorize');
     }
-    _serials[id] = await probe.serial(id) ?? id;
-    _emit(id, 'wirelessPreparing', busy: true);
-    final enabled = await _enable(id);
-    if (!enabled) return const AdbWirelessResult('wirelessEnableFailed');
-    final watch = Stopwatch()..start();
-    while (!_disposed && watch.elapsed < readyTimeout) {
-      if (await probe.online(id, timeout: _remaining(watch))) {
-        final ip = await probe.ip(id, remaining: () => _remaining(watch));
-        if (ip != null) {
-          _ips[id] = ip;
-          return const AdbWirelessResult('wirelessReady', success: true);
-        }
-      }
-      await Future<void>.delayed(pollDelay);
+    final identity = await probe.serial(id);
+    if (identity == null) return const AdbWirelessResult('wirelessIdentityUnknown');
+    _serials[id] = identity;
+    // 插线只查一次地址，避免没有 Wi-Fi 的设备阻塞其他设备的操作。
+    final ip = await probe.ip(id);
+    if (ip != null) {
+      _ips[id] = ip;
+      return const AdbWirelessResult('wirelessReady', success: true);
     }
     return const AdbWirelessResult('wirelessNoIp');
   }
@@ -163,7 +158,12 @@ class AdbWirelessCoordinator {
     final result = await probe.run(['-s', source, 'tcpip', '5555']);
     if (!result.isSuccess) return false;
     await Future<void>.delayed(restartDelay);
-    return !_disposed;
+    final watch = Stopwatch()..start();
+    while (!_disposed && watch.elapsed < readyTimeout) {
+      if (await probe.online(source, timeout: _remaining(watch))) return true;
+      await Future<void>.delayed(pollDelay);
+    }
+    return false;
   }
 
   Duration _remaining(Stopwatch watch) {
@@ -181,11 +181,12 @@ class AdbWirelessCoordinator {
     String? source,
     String? ip,
     List<String> connections = const [],
+    bool Function()? stillWanted,
   }) async {
     // 等待自动准备完成后再连接，同期点击合并为一个连接任务。
-    final preparing = _preparations[source];
+    final preparing = _preparations[source ?? key];
     if (preparing != null) await preparing;
-    return _schedule(key, () => _connect(key, serial, source, ip, connections));
+    return _schedule(key, () => _connect(key, serial, source, ip, connections, stillWanted));
   }
 
   Future<AdbWirelessResult> _connect(
@@ -194,133 +195,86 @@ class AdbWirelessCoordinator {
     String? source,
     String? ip,
     List<String> connections,
+    bool Function()? stillWanted,
   ) async {
+    bool cancelled() => _disposed || !(stillWanted?.call() ?? true);
+    if (cancelled()) return const AdbWirelessResult('wirelessCancelled');
     serial ??= _serials[source] ?? _serials[key];
-    ip = wirelessIpv4(ip) ?? _ips[source] ?? _ips[key];
+    ip = wirelessIpv4(ip) ?? (stillWanted == null ? _ips[source] ?? _ips[key] : null);
+    String? usb;
     if (source != null && await probe.online(source)) {
       final actual = await probe.serial(source);
-      final usbFallback = serial == source && isPhysicalUsbId(source);
-      if (actual == null ||
-          (serial != null && actual != serial && !usbFallback)) {
+      final alias = serial == source && isPhysicalUsbId(source) &&
+          (_serials[source] == null || _serials[source] == actual);
+      if (actual == null || (serial != null && actual != serial && !alias)) {
         return const AdbWirelessResult('wirelessIdentityMismatch');
       }
       serial = actual;
       if (isPhysicalUsbId(source)) {
-        await _prepareWirelessOverUsb(source);
-        ip = _ips[source];
+        usb = source;
+        ip = await probe.ip(source);
       } else {
         ip = await probe.ip(source) ?? ip;
       }
     }
-    if (serial != null) _serials[key] = serial;
-    if (ip != null) _ips[key] = ip;
-    if (serial == null) {
+    if (serial == null || !DiscoveredDevice.hasUsableId(serial)) {
       return const AdbWirelessResult('wirelessIdentityUnknown');
     }
-    _emit(key, 'wirelessConnecting', busy: true);
-    if (ip != null && await probe.connect('$ip:5555', serial)) {
-      return _finishTcp(key, '$ip:5555', serial, connections);
+    _serials[key] = serial;
+    if (ip != null) _ips[key] = ip;
+    const tls = AdbWirelessResult('wirelessTlsConnected', success: true);
+    const tcp = AdbWirelessResult('wirelessConnected', success: true);
+    // 复用已在线且身份匹配的 TLS，绝不为切换端口重启它。
+    for (final id in {...connections, ?source}.where(isWirelessTlsId)) {
+      if (cancelled()) return const AdbWirelessResult('wirelessCancelled');
+      if (await probe.online(id) && await probe.serial(id) == serial) {
+        final activeIp = await probe.ip(id) ?? ip;
+        if (activeIp != null) _ips[key] = activeIp;
+        return tls;
+      }
     }
-    _emit(key, 'wirelessDiscovering', busy: true);
-    // 身份不明时不能只凭旧 IP 自动重启局域网中的另一部手机。
-    if (source != null &&
-        isWirelessTlsId(source) &&
-        await probe.online(source)) {
-      return _switchTlsToTcpWithFallback(key, source, serial, ip, connections);
-    }
-    for (var i = 0; i < 3 && !_disposed; i++) {
-      final attempted = <String>{};
-      final endpoints =
-          (await probe.discover()).where((e) => e.matches(serial, ip)).toList()
-            ..sort((a, b) => (a.isTls ? 1 : 0).compareTo(b.isTls ? 1 : 0));
+    final attempts = stillWanted == null ? 3 : 1;
+    for (var i = 0; i < attempts && !cancelled(); i++) {
+      _emit(key, 'wirelessDiscovering', busy: true);
+      final endpoints = (await probe.discover())
+          .where((e) => e.matches(serial, ip)).toList()
+        ..sort((a, b) => (b.isTls ? 1 : 0).compareTo(a.isTls ? 1 : 0));
+      final tried = <String>{};
+      _emit(key, 'wirelessConnecting', busy: true);
       for (final endpoint in endpoints) {
-        if (!attempted.add(endpoint.address)) continue;
-        if (!await probe.connect(endpoint.address, serial)) continue;
-        _ips[key] = endpoint.ip;
-        if (!endpoint.isTls) {
-          return _finishTcp(key, endpoint.address, serial, connections);
+        if (cancelled()) return const AdbWirelessResult('wirelessCancelled');
+        if (!tried.add(endpoint.address)) continue;
+        if (await probe.connect(endpoint.address, serial, stillWanted: stillWanted)) {
+          _ips[key] = endpoint.ip;
+          return endpoint.isTls ? tls : tcp;
         }
-        return _switchTlsToTcpWithFallback(key, endpoint.address, serial, endpoint.ip, [
-          ...connections,
-          endpoint.address,
-          '${endpoint.name}.${endpoint.type}',
-        ]);
       }
-      if (i < 2) await Future<void>.delayed(const Duration(seconds: 1));
-    }
-    // 兜底校验：检查目标设备在此期间是否已成功接入 TCP 5555
-    if (ip != null && await probe.online('$ip:5555')) {
-      final actual = await probe.serial('$ip:5555');
-      if (actual == null || actual == serial) {
-        return _finishTcp(key, '$ip:5555', serial, connections);
+      if (cancelled()) return const AdbWirelessResult('wirelessCancelled');
+      if (i == 0 && ip != null) {
+        // 仅用户主动点击且 USB 身份仍一致时允许开启传统端口。
+        if (usb != null && stillWanted == null) {
+          if (await probe.serial(usb) != serial) {
+            return const AdbWirelessResult('wirelessIdentityMismatch');
+          }
+          if (!await _enable(usb)) return const AdbWirelessResult('wirelessEnableFailed');
+          if (await probe.serial(usb) != serial) {
+            return const AdbWirelessResult('wirelessIdentityMismatch');
+          }
+          ip = await probe.ip(usb) ?? ip;
+          tried.remove('$ip:5555');
+        }
+        if (tried.add('$ip:5555') &&
+            await probe.connect('$ip:5555', serial, stillWanted: stillWanted)) {
+          _ips[key] = ip;
+          return tcp;
+        }
       }
+      if (i + 1 < attempts) await Future<void>.delayed(const Duration(seconds: 1));
     }
     return const AdbWirelessResult('wirelessUnavailable');
   }
 
-  Future<AdbWirelessResult> _switchTlsToTcpWithFallback(
-    String key,
-    String source,
-    String serial,
-    String? ip,
-    List<String> connections,
-  ) async {
-    // 必须在重启 adbd 前保存地址，TLS 通道可能立即消失。
-    ip = await probe.ip(source) ?? ip;
-    if (ip == null) {
-      return const AdbWirelessResult('wirelessTlsFallback', success: true);
-    }
-    _ips[key] = ip;
-    _emit(key, 'wirelessSwitching', busy: true);
-    if (await _enable(source)) {
-      final watch = Stopwatch()..start();
-      while (!_disposed && watch.elapsed < readyTimeout) {
-        final address = '$ip:5555';
-        await probe.run(['connect', address], timeout: _remaining(watch));
-        if (watch.elapsed < readyTimeout &&
-            await probe.online(address, timeout: _remaining(watch)) &&
-            await probe.serial(address, remaining: () => _remaining(watch)) ==
-                serial) {
-          return _finishTcp(key, address, serial, [...connections, source]);
-        }
-        await Future<void>.delayed(pollDelay);
-      }
-    }
-    // 切换失败时恢复已授权 TLS；重启后的动态端口可能已改变。
-    if (await probe.connect(source, serial)) {
-      return const AdbWirelessResult('wirelessTlsFallback', success: true);
-    }
-    for (final endpoint in await probe.discover()) {
-      if (endpoint.isTls &&
-          endpoint.matches(serial, ip) &&
-          await probe.connect(endpoint.address, serial)) {
-        _ips[key] = endpoint.ip;
-        return const AdbWirelessResult('wirelessTlsFallback', success: true);
-      }
-    }
-    return const AdbWirelessResult('wirelessSwitchFailed');
-  }
-
-  Future<AdbWirelessResult> _finishTcp(
-    String key,
-    String address,
-    String? serial,
-    List<String> connections,
-  ) async {
-    final fresh = await probe.ip(address);
-    if (fresh != null) _ips[key] = fresh;
-    // 只断开同一手机的 TLS transport；不关闭手机设置或修改共享 ADB Server。
-    for (final id in connections.toSet()) {
-      if (id != address &&
-          isWirelessTlsId(id) &&
-          serial != null &&
-          await probe.online(id) &&
-          await probe.serial(id) == serial) {
-        await probe.run(['disconnect', id]);
-      }
-    }
-    return const AdbWirelessResult('wirelessConnected', success: true);
-  }
+  void invalidateAddresses() => _ips.clear();
 
   /// 配对后使用发现的 TLS 连接端口，绝不把配对端口当作连接端口。
   Future<AdbWirelessResult> pairAndConnect(String address, String code) => _schedule(
@@ -337,21 +291,24 @@ class AdbWirelessCoordinator {
           ip == null) {
         return AdbWirelessResult('wirelessPairFailed', detail: result.message);
       }
+      // 新版 adb 会返回配对 GUID，同 IP 下也只使用对应服务实例。
+      final guid = RegExp(r'\[guid=([^\]]+)\]').firstMatch(result.stdout)?.group(1);
       for (var i = 0; i < 5 && !_disposed; i++) {
         for (final endpoint in await probe.discover()) {
-          if (!endpoint.isTls || endpoint.ip != ip) continue;
+          if (!endpoint.isTls || endpoint.ip != ip || endpoint.address == address) {
+            continue;
+          }
+          if (guid != null && endpoint.name != guid &&
+              !endpoint.name.startsWith('$guid (')) {
+            continue;
+          }
           if (!await probe.connect(endpoint.address, null)) continue;
           final serial = await probe.serial(endpoint.address);
           if (serial == null) continue;
-          final connected = await _connect(
-            serial,
-            serial,
-            endpoint.address,
-            ip,
-            [endpoint.address, '${endpoint.name}.${endpoint.type}'],
-          );
-          _emit(serial, connected.messageKey, failed: !connected.isSuccess);
-          return connected;
+          _ips[serial] = ip;
+          _serials[serial] = serial;
+          _emit(serial, 'wirelessTlsConnected');
+          return const AdbWirelessResult('wirelessTlsConnected', success: true);
         }
         await Future<void>.delayed(const Duration(seconds: 1));
       }

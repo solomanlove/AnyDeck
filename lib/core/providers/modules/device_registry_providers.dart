@@ -17,6 +17,7 @@ import 'device_tracking_providers.dart';
 import 'registered_device_model.dart';
 import 'service_providers.dart';
 import 'adb_wireless_connection_provider.dart';
+import 'adb_reconnect_provider.dart';
 import 'device_data_cleaner.dart';
 import 'harmony_wireless_connection_provider.dart';
 import 'harmony_device_ip_provider.dart';
@@ -72,7 +73,7 @@ class DeviceRegistryNotifier extends Notifier<List<RegisteredDevice>>
   final Set<String> _attemptedFetchIds = {};
   bool _isDisposed = false;
 
-  /// Android 设备列表的统一入口，离线历史设备也经过 TCP 优先与 mDNS 回退。
+  /// Android 设备列表的统一入口，离线历史设备也经过 TLS 优先与 TCP 回退。
   Future<AdbResult> connectPreferredAdbWireless(RegisteredDevice device) async {
     final result = await ref
         .read(adbWirelessConnectionProvider.notifier)
@@ -376,6 +377,13 @@ class DeviceRegistryNotifier extends Notifier<List<RegisteredDevice>>
     final isHarmony = state.any((device) =>
         device.isHarmony &&
         (device.id == address || device.connections.contains(address)));
+    if (!isHarmony && ref.read(adbReconnectProvider.exists)) {
+      final device = state.where((d) => d.id == address || d.connections.contains(address)).firstOrNull;
+      final serial = device == null ? null : reconnectIdentity(device);
+      if (serial != null) {
+        await ref.read(adbReconnectProvider.notifier).setEnabled(serial, false);
+      }
+    }
     final result = isHarmony
         ? await ref.read(harmonyWirelessConnectionProvider.notifier).disconnect(address)
         : await DeviceConnectionActions.disconnectNetworkDevice(
@@ -409,7 +417,6 @@ class DeviceRegistryNotifier extends Notifier<List<RegisteredDevice>>
   /// 主动刷新设备列表，并立即同步到设备注册表
   Future<AdbResult> refreshDevices() async {
     try {
-      ref.read(devicePollingControllerProvider).trigger();
       await _refreshDiscoveredDevicesAndRegistry();
       return const AdbResult(
         exitCode: 0,
@@ -452,7 +459,6 @@ class DeviceRegistryNotifier extends Notifier<List<RegisteredDevice>>
 
   Future<void> _tryRefreshDeviceRegistry() async {
     try {
-      ref.read(devicePollingControllerProvider).trigger();
       await _refreshDiscoveredDevicesAndRegistry();
     } catch (_) {}
   }

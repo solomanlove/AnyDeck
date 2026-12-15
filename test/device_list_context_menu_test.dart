@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:any_deck/core/airplay/airplay_server_state.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
+import 'package:any_deck/core/providers/modules/adb_reconnect_provider.dart';
 import 'package:any_deck/features/devices/model/device_context_action.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
@@ -101,8 +102,21 @@ void main() {
     });
   }
 
+  testWidgets('设备菜单按物理身份开启和关闭无线自动重连', (tester) async {
+    await withDeviceMenu(tester, (fixture) async {
+      await _rightClick(tester, deviceMenuTarget.displayName);
+      await _choose(tester, '开启无线自动重连');
+      expect(fixture.container.read(adbReconnectProvider), {deviceMenuTarget.id});
+      await _rightClick(tester, deviceMenuTarget.displayName);
+      await _choose(tester, '关闭无线自动重连');
+      expect(fixture.container.read(adbReconnectProvider), isEmpty);
+    });
+  });
+
   testWidgets('离线设备禁用截图等联网操作，保留信息与编辑', (tester) async {
     await withDeviceMenu(tester, (fixture) async {
+      await tester.tap(find.byKey(const Key('deviceFilter-offline')));
+      await tester.pumpAndSettle();
       await _rightClick(tester, deviceMenuOffline.displayName);
       final entries = tester.widgetList<PopupMenuItem<DeviceContextAction>>(
         find.byType(PopupMenuItem<DeviceContextAction>),
@@ -110,7 +124,7 @@ void main() {
       expect(
         entries.where((entry) => entry.enabled).map((entry) => entry.value),
         [DeviceContextAction.overview, DeviceContextAction.edit,
-          DeviceContextAction.wireless],
+          DeviceContextAction.wireless, DeviceContextAction.reconnect],
       );
       await _choose(tester, '截图', settle: false);
       expect(fixture.adb.captures, isEmpty);
@@ -167,7 +181,7 @@ void main() {
       expect(fixture.host.savedFor, isEmpty);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       await _rightClick(tester, deviceMenuAndroid.displayName);
-      expect(find.byWidgetPredicate((w) => w is PopupMenuEntry<DeviceContextAction>), findsNWidgets(11));
+      expect(find.byWidgetPredicate((w) => w is PopupMenuEntry<DeviceContextAction>), findsNWidgets(12));
     });
   });
 

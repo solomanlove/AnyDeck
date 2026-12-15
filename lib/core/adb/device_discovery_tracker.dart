@@ -1,17 +1,17 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 
 import '../harmony/hdc_service.dart';
 import '../ios/ios_command_service.dart';
 import '../ios/ios_device_service.dart';
 import 'adb_result.dart';
+import 'adb_track_session.dart';
 import 'discovered_device.dart';
 import 'adb_service.dart';
 
 /// 主窗口常驻的设备发现聚合器，汇总 ADB、HDC 与 iOS 设备。
-/// ADB 使用 `adb track-devices -l` 监听，HDC 与 iOS 定时检测并支持主动刷新。
+/// ADB 使用 `host:track-devices-l` 监听，HDC 与 iOS 定时检测并支持主动刷新。
 /// 隐藏窗口、最小化、切换 Tab 均保持持续监听，退出应用时释放。
 class DeviceDiscoveryTracker {
   DeviceDiscoveryTracker({
@@ -19,6 +19,7 @@ class DeviceDiscoveryTracker {
     this._iosDeviceService,
     this._hdcService,
     this.isSubWindow = false,
+    this.createSession = AdbTrackSession.new,
   }) {
     if (!isSubWindow) {
       _startTracking();
@@ -33,7 +34,18 @@ class DeviceDiscoveryTracker {
   final _streamController =
       StreamController<List<DiscoveredDevice>>.broadcast();
 
-  Process? _trackProcess;
+  final AdbTrackSession Function() createSession;
+  AdbTrackSession? _session;
+  Timer? _stable;
+  bool _background = false;
+  int _failures = 0;
+  int restarts = 0;
+  int frames = 0;
+  bool tracking = false;
+  int retrySeconds = 0;
+  String? lastError;
+  bool _running = false;
+  bool _refreshPending = false;
   Timer? _reconnectTimer;
   Timer? _iosPollTimer;
   Timer? _harmonyPollTimer;
@@ -57,115 +69,81 @@ class DeviceDiscoveryTracker {
     // HDC 独立启动，避免 ADB/iOS 初始化失败或慢查询阻塞鸿蒙设备发现。
     _startHarmonyPolling();
 
-    // 先同步拉取一次初始设备列表，避免等待 track-devices 首个事件有延迟
-    try {
-      _androidDevices = await _adbService.listDevices();
-      await _pollIosDevices();
-      _publish();
-    } catch (e) {
-      debugPrint('[DeviceDiscoveryTracker] initial listDevices error: $e');
-    }
-
-    _startAdbTrackProcess();
+    unawaited(_track());
+    await refreshIosDevices();
     _startIosPolling();
   }
 
-  void _startAdbTrackProcess() async {
+  /// 唤醒和网络切换时合并刷新，始终等旧会话结束后再启动。
+  void recover() {
     if (_isDisposed || isSubWindow) return;
-
-    try {
-      final process = await _adbService.start(['track-devices', '-l']);
-      // 子窗口可能在启动命令返回前关闭，迟到的监听进程也必须回收。
-      if (_isDisposed) {
-        process.kill();
-        return;
-      }
-      _trackProcess = process;
-
-      // 缓冲区用于处理 TCP/管道分包和粘包
-      var buffer = '';
-
-      process.stdout.transform(utf8.decoder).listen(
-        (chunk) {
-          buffer += chunk;
-
-          while (true) {
-            if (buffer.isEmpty) break;
-
-            // 忽略类似 "* daemon started successfully *" 的 adb 服务端提示行
-            if (buffer.startsWith('*')) {
-              final newlineIndex = buffer.indexOf('\n');
-              if (newlineIndex != -1) {
-                buffer = buffer.substring(newlineIndex + 1);
-                continue;
-              } else {
-                break;
-              }
-            }
-
-            // ADB track-devices 协议规定每个批次以 4 字节十六进制字符开头表示数据长度
-            if (buffer.length < 4) break;
-
-            final lenStr = buffer.substring(0, 4);
-            final length = int.tryParse(lenStr, radix: 16);
-            if (length == null) {
-              // 遇到异常非十六进制前缀，跳到下一行继续尝试
-              final newlineIndex = buffer.indexOf('\n');
-              if (newlineIndex != -1) {
-                buffer = buffer.substring(newlineIndex + 1);
-                continue;
-              } else {
-                buffer = '';
-                break;
-              }
-            }
-
-            // 检查当前缓冲区是否已收齐该批次的完整数据
-            if (buffer.length < 4 + length) {
-              break;
-            }
-
-            final payload = buffer.substring(4, 4 + length);
-            buffer = buffer.substring(4 + length);
-
-            final lines = payload.split('\n');
-            final devices = <DiscoveredDevice>[];
-            for (final line in lines) {
-              final trimmed = line.trim();
-              if (trimmed.isEmpty) continue;
-              final device = _adbService.parseDeviceLine(trimmed);
-              if (device != null) {
-                devices.add(device);
-              }
-            }
-
-            _androidDevices = List.unmodifiable(devices);
-            _publish();
-          }
-        },
-        onError: (err) {
-          debugPrint('[DeviceDiscoveryTracker] track-devices stream error: $err');
-          _scheduleRestart();
-        },
-        onDone: () {
-          debugPrint('[DeviceDiscoveryTracker] track-devices process finished');
-          _scheduleRestart();
-        },
-      );
-    } catch (e) {
-      debugPrint('[DeviceDiscoveryTracker] failed to start track-devices: $e');
-      _scheduleRestart();
+    _reconnectTimer?.cancel();
+    if (_running) {
+      _refreshPending = true;
+      _session?.close();
+    } else {
+      unawaited(_track());
     }
   }
 
-  void _scheduleRestart() {
-    if (_isDisposed || isSubWindow) return;
-    _trackProcess?.kill();
-    _trackProcess = null;
-    _reconnectTimer?.cancel();
-    _reconnectTimer = Timer(const Duration(seconds: 2), () {
-      _startAdbTrackProcess();
-    });
+  Future<void> _track() async {
+    if (_running || _isDisposed) return;
+    _running = true;
+    retrySeconds = 0;
+    try {
+      // CLI 只负责启动服务和初始快照，兼容自定义工具路径。
+      final initial = await _adbService.listDevices();
+      if (_isDisposed || _refreshPending) return;
+      _androidDevices = initial;
+      _publish();
+      final session = _session = createSession();
+      await session.listen((payload) {
+        if (_isDisposed || _refreshPending) return;
+        tracking = true;
+        frames++;
+        lastError = null;
+        _stable ??= Timer(const Duration(seconds: 30), () => _failures = 0);
+        _androidDevices = List.unmodifiable(payload.split('\n')
+            .map((line) => _adbService.parseDeviceLine(line.trim()))
+            .whereType<DiscoveredDevice>());
+        _publish();
+      });
+    } catch (error) {
+      if (!_isDisposed && !_refreshPending) {
+        lastError = error.runtimeType.toString();
+        debugPrint('[DeviceDiscoveryTracker] $lastError');
+      }
+    } finally {
+      _session?.close();
+      _session = null;
+      _stable?.cancel();
+      _stable = null;
+      tracking = false;
+      _running = false;
+      if (!_isDisposed) {
+        if (_refreshPending) {
+          _refreshPending = false;
+          unawaited(_track());
+        } else {
+          const delays = [2, 4, 8, 16, 32, 60];
+          retrySeconds = delays[_failures];
+          if (_failures < delays.length - 1) _failures++;
+          _reconnectTimer = Timer(Duration(seconds: retrySeconds), () {
+            restarts++;
+            unawaited(_track());
+          });
+        }
+      }
+    }
+  }
+
+  /// 后台无对应设备时降低辅助平台检测频率，ADB 保持事件驱动。
+  void setBackground(bool value) {
+    if (_background == value || isSubWindow || _isDisposed) return;
+    _background = value;
+    _startIosPolling();
+    _startHarmonyPolling();
+    if (!value) unawaited(refreshIosDevices());
   }
 
   void _startIosPolling() {
@@ -173,8 +151,9 @@ class DeviceDiscoveryTracker {
     if (_isDisposed || isSubWindow || _restartingIos || _iosDeviceService == null) {
       return;
     }
-    _iosPollTimer = Timer.periodic(const Duration(seconds: 5), (_) async {
+    _iosPollTimer = Timer(Duration(seconds: _background && _iosDevices.isEmpty ? 30 : 5), () async {
       await refreshIosDevices();
+      _startIosPolling();
     });
   }
 
@@ -232,13 +211,20 @@ class DeviceDiscoveryTracker {
     }
   }
 
-  /// HDC 无设备事件流，每 2 秒检测一次；隐藏窗口和切换 Tab 后仍持续检测。
+  /// HDC 没有事件流，前台每 2 秒检测，后台无设备时降频。
   void _startHarmonyPolling() {
     if (_isDisposed || isSubWindow || _hdcService == null) return;
     _harmonyPollTimer?.cancel();
-    unawaited(refreshHarmonyDevices());
-    _harmonyPollTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+    if (!_background) unawaited(refreshHarmonyDevices());
+    _scheduleHarmony();
+  }
+
+  void _scheduleHarmony() {
+    if (_isDisposed) return;
+    _harmonyPollTimer?.cancel();
+    _harmonyPollTimer = Timer(Duration(seconds: _background && _harmonyDevices.isEmpty ? 30 : 2), () {
       unawaited(refreshHarmonyDevices());
+      _scheduleHarmony();
     });
   }
 
@@ -293,12 +279,15 @@ class DeviceDiscoveryTracker {
   }
 
   void dispose() {
+    if (_isDisposed) return;
     _isDisposed = true;
     _reconnectTimer?.cancel();
     _iosPollTimer?.cancel();
     _harmonyPollTimer?.cancel();
-    _trackProcess?.kill();
-    _trackProcess = null;
+    _stable?.cancel();
+    _session?.close();
+    tracking = false;
+    retrySeconds = 0;
     _streamController.close();
   }
 }

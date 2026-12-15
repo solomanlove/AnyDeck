@@ -29,6 +29,7 @@ void main() {
         DeviceContextAction.overview,
         DeviceContextAction.edit,
         DeviceContextAction.wireless,
+        DeviceContextAction.reconnect,
       ],
     );
     expect(DeviceContextAction.share.isEnabledFor(deviceMenuAndroid), isTrue);

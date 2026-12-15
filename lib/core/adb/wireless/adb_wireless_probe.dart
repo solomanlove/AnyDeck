@@ -1,4 +1,6 @@
 import '../adb_result.dart';
+import '../discovered_device.dart';
+import 'adb_mdns_discovery.dart';
 import '../adb_service.dart';
 import 'adb_wireless_state.dart';
 
@@ -27,10 +29,7 @@ class AdbWirelessProbe {
         property,
       ], timeout: remaining?.call());
       final value = result.stdout.trim();
-      if (result.isSuccess &&
-          value.isNotEmpty &&
-          value != 'unknown' &&
-          value != '-') {
+      if (result.isSuccess && DiscoveredDevice.hasUsableId(value)) {
         return value;
       }
     }
@@ -91,20 +90,21 @@ class AdbWirelessProbe {
   }
 
   Future<List<AdbMdnsEndpoint>> discover() async {
-    final result = await run(['mdns', 'services']);
-    return result.isSuccess ? AdbMdnsEndpoint.parse(result.stdout) : [];
+    if (cancelled) return [];
+    return AdbMdnsDiscovery(adb).discover();
   }
 
   /// connect 的退出码不能证明 transport 可用，必须回读状态并校验身份。
-  Future<bool> connect(String address, String? expectedSerial) async {
+  Future<bool> connect(String address, String? expectedSerial, {bool Function()? stillWanted}) async {
     final wasOnline = await online(address);
+    if (stillWanted?.call() == false) return false;
     if (!wasOnline) {
       await run(['connect', address], timeout: const Duration(seconds: 8));
     }
     if (!await online(address)) return false;
     final actual = await serial(address);
     final matches =
-        actual != null && (expectedSerial == null || actual == expectedSerial);
+        stillWanted?.call() != false && actual != null && (expectedSerial == null || actual == expectedSerial);
     if (!matches && !wasOnline) await run(['disconnect', address]);
     return matches;
   }

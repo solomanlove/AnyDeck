@@ -120,6 +120,7 @@ class _Fixture {
     overrides: [
       adbEnvironmentProvider.overrideWith(_Environment.new),
       adbServiceProvider.overrideWithValue(adb),
+      adbTrackSessionFactoryProvider.overrideWithValue(() => throw StateError('test ADB unavailable')),
       hdcServiceProvider.overrideWithValue(hdc),
       iosDeviceServiceProvider.overrideWithValue(devices),
       iosCommandServiceProvider.overrideWithValue(ios),
@@ -170,6 +171,10 @@ void main() {
           find.byKey(ValueKey('diagnostic-details-${service.name}')),
         );
         await tester.pumpAndSettle();
+        if (service == DiagnosticService.adb) {
+          expect(find.textContaining('mDNS'), findsOneWidget);
+          expect(find.textContaining('{frames}'), findsNothing);
+        }
         final button = find.text(language == 'zh' ? zh : en);
         expect(button, findsOneWidget);
         expect(guide, findsOneWidget);

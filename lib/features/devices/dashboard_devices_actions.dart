@@ -115,6 +115,14 @@ extension _DeviceListPanelActions on _DeviceListPanelState {
       case DeviceContextAction.wireless:
         await _runAdbAction(context, ref, ref.read(deviceRegistryProvider.notifier)
             .connectPreferredAdbWireless(device));
+      case DeviceContextAction.reconnect:
+        final serial = reconnectIdentity(device);
+        if (serial == null) return;
+        final enabled = !ref.read(adbReconnectProvider).contains(serial);
+        await ref.read(adbReconnectProvider.notifier).setEnabled(serial, enabled);
+        if (context.mounted) {
+          _showSnack(context, context.l10n.t(enabled ? 'adbReconnectOn' : 'adbReconnectOff'));
+        }
       case DeviceContextAction.disconnect:
         for (final id in device.connections.where((id) =>
             id.contains(':') || id.contains('.'))) {

@@ -94,7 +94,7 @@ void main() {
   late StreamController<List<DiscoveredDevice>> deviceEvents;
   setUp(() {
     adb = TransportAdb()
-      ..devices = '$_tcp device\n$_tls device'
+      ..devices = '$_tcp device'
       ..serials.addAll({_tcp: 'phone', _tls: 'phone'});
     mirrors = TransportMirrors();
     deviceEvents = StreamController<List<DiscoveredDevice>>.broadcast();
@@ -205,12 +205,13 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('新通道启动也失败时尝试剩余 TLS，所有通道失败不循环重试', (tester) async {
+  testWidgets('TLS 启动失败时尝试剩余 TCP，所有通道失败不循环重试', (tester) async {
+    adb.devices = '$_tcp device\n$_tls device';
     mirrors.failStart.addAll({_tcp, _tls});
     await _pumpHost(tester, container);
     mirrors.processes['phone']!.ended.complete(1);
     await tester.pumpAndSettle();
-    expect(mirrors.starts.map((start) => start.id), ['phone', _tcp, _tls]);
+    expect(mirrors.starts.map((start) => start.id), ['phone', _tls, _tcp]);
     expect(mirrors.textures, isEmpty);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -245,6 +246,7 @@ void main() {
     await _pumpHost(tester, container);
     mirrors.processes['phone']!.ended.complete(1);
     await tester.pumpAndSettle();
+    adb.devices = '$_tls device';
     mirrors.processes[_tcp]!.ended.complete(1);
     await tester.pumpAndSettle();
     expect(mirrors.starts.map((start) => start.id), ['phone', _tcp, _tls]);
@@ -356,28 +358,28 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('Wi-Fi 投屏期间 TCP 上线自动升级，同级连接增加不反复切换', (tester) async {
-    adb.devices = '$_tls device';
+  testWidgets('TCP 投屏期间 TLS 上线自动升级，同级连接增加不反复切换', (tester) async {
+    adb.devices = '$_tcp device';
     await _pumpHost(tester, container);
     mirrors.processes['phone']!.ended.complete(1);
     await tester.pumpAndSettle();
-    expect(find.text('Wi-Fi 投屏'), findsOneWidget);
-    deviceEvents.add(const [DiscoveredDevice(id: _tls, status: 'device')]);
+    expect(find.text('TCP 投屏'), findsOneWidget);
+    deviceEvents.add(const [DiscoveredDevice(id: _tcp, status: 'device')]);
     await tester.pump();
-    adb.devices = '$_tls device\n$_tcp device';
+    adb.devices = '$_tcp device\n$_tls device';
     deviceEvents.add(const [
-      DiscoveredDevice(id: _tls, status: 'device'),
       DiscoveredDevice(id: _tcp, status: 'device'),
+      DiscoveredDevice(id: _tls, status: 'device'),
     ]);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
-    expect(mirrors.starts.map((start) => start.id), ['phone', _tls, _tcp]);
-    expect(find.text('TCP 投屏'), findsOneWidget);
+    expect(mirrors.starts.map((start) => start.id), ['phone', _tcp, _tls]);
+    expect(find.text('Wi-Fi 投屏'), findsOneWidget);
     deviceEvents.add(const [
-      DiscoveredDevice(id: _tls, status: 'device'),
       DiscoveredDevice(id: _tcp, status: 'device'),
-      DiscoveredDevice(id: '192.168.1.9:5555', status: 'device'),
+      DiscoveredDevice(id: _tls, status: 'device'),
+      DiscoveredDevice(id: '192.168.1.9:37001', status: 'device'),
     ]);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));

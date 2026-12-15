@@ -5,6 +5,7 @@ import '../../harmony/harmony_mirror_service.dart';
 import '../../ios/ios_mirror_service.dart';
 import '../../scrcpy/embedded_scrcpy_service.dart';
 import '../../adb/discovered_device.dart';
+import '../../adb/adb_track_session.dart';
 import '../../adb/device_discovery_tracker.dart';
 import '../../adb/device_polling_controller.dart';
 import 'dashboard_state_providers.dart';
@@ -35,6 +36,9 @@ final devicePollingControllerProvider =
       return controller;
     });
 
+/// 测试可替换 Socket，避免连接真实 ADB Server。
+final adbTrackSessionFactoryProvider = Provider<AdbTrackSession Function()>((ref) => AdbTrackSession.new);
+
 /// 主窗口常驻的跨平台设备发现 Provider。
 ///
 /// 聚合 ADB 事件流、HDC/iOS 自动检测及主动刷新结果，退出应用时释放资源。
@@ -45,6 +49,7 @@ final deviceDiscoveryTrackerProvider = Provider<DeviceDiscoveryTracker>((ref) {
   final isSub = ref.watch(windowIdProvider).isNotEmpty;
 
   final tracker = DeviceDiscoveryTracker(
+    createSession: ref.watch(adbTrackSessionFactoryProvider),
     adbService: adbService,
     iosDeviceService: iosService,
     hdcService: hdcService,

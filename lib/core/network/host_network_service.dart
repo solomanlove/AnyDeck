@@ -6,6 +6,11 @@ import 'host_network_info.dart';
 
 /// 读取电脑网络信息；macOS 使用 CoreWLAN，不执行需要 sudo 的诊断命令。
 class HostNetworkService {
+  /// 网络路径、SSID 和 Mac 唤醒共用一个广播订阅。
+  static final Stream<dynamic> events = Platform.isMacOS
+      ? const EventChannel('any_deck/host_network/events').receiveBroadcastStream()
+      : const Stream.empty();
+
   static const _channel = MethodChannel('any_deck/host_network');
   static const _timeout = Duration(seconds: 5);
 

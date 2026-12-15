@@ -39,6 +39,7 @@ class AdbMdnsEndpoint {
   final String name;
   final String type;
   final String address;
+  bool get isPairing => type == '_adb-tls-pairing._tcp';
   bool get isTls => type == '_adb-tls-connect._tcp';
   String get ip => address.substring(0, address.lastIndexOf(':'));
 
@@ -49,12 +50,14 @@ class AdbMdnsEndpoint {
 
   static List<AdbMdnsEndpoint> parse(String output) {
     final pattern = RegExp(
-      r'^(.+?)\s+(_adb(?:-tls-connect)?\._tcp)\.?\s+(\d+\.\d+\.\d+\.\d+:\d+)\s*$',
+      r'^(.+?)\s+(_adb(?:-tls-(?:connect|pairing))?\._tcp)\.?\s+(\d+\.\d+\.\d+\.\d+:\d+)\s*$',
     );
     return [
       for (final line in output.split('\n'))
         if (pattern.firstMatch(line.trim()) case final match?)
-          AdbMdnsEndpoint(match[1]!, match[2]!, match[3]!),
+          if (wirelessIpv4(match[3]!.split(':').first) != null)
+            if ((int.tryParse(match[3]!.split(':').last) ?? 0) case >= 1 && <= 65535)
+              AdbMdnsEndpoint(match[1]!, match[2]!, match[3]!),
     ];
   }
 }

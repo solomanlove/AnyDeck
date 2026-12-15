@@ -54,7 +54,7 @@ class AdbService {
     List<String> args, {
     Duration timeout = const Duration(seconds: 15),
   }) async {
-    final cmdStr = 'adb ${args.join(' ')}';
+    final cmdStr = args.firstOrNull == 'pair' ? 'adb pair ***' : 'adb ${args.join(' ')}';
     _onLog?.call(cmdStr, tag: 'adb', level: 'I');
     Process? process;
     try {

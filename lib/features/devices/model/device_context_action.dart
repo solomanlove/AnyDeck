@@ -1,4 +1,5 @@
 import '../../../core/providers/modules/registered_device_model.dart';
+import '../../../core/providers/modules/adb_reconnect_provider.dart';
 
 /// 设备右键菜单动作与平台能力；不创建连接或执行设备命令。
 enum DeviceContextAction {
@@ -13,6 +14,7 @@ enum DeviceContextAction {
   edit('editDeviceInfo'),
   share('deviceShare'),
   wireless('wirelessConnect'),
+  reconnect('adbAutoReconnect'),
   disconnect('disconnect');
 
   const DeviceContextAction(this.labelKey, {this.toolSlug});
@@ -30,6 +32,7 @@ enum DeviceContextAction {
           !device.isShared &&
           !device.id.startsWith('emulator-');
     }
+    if (this == reconnect) return reconnectIdentity(device) != null;
     if (this == disconnect) {
       return device.isOnline &&
           !device.isIos &&
@@ -45,7 +48,7 @@ enum DeviceContextAction {
         device.isOnline &&
         (!device.isIos || device.iosConnectionTypes.isNotEmpty);
     return switch (this) {
-      overview || edit || wireless => true,
+      overview || edit || wireless || reconnect => true,
       mirror =>
         hasAirPlaySession ||
             (connected && (!device.isIos || device.hasUsbConnection)),

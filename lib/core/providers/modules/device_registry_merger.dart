@@ -208,7 +208,7 @@ class DeviceRegistryMerger {
           ),
         );
       } else {
-        // 排序规则：在线优先，USB 优先，其次传统 TCP/IP 5555 端口优先
+        // 排序规则：在线优先，USB 优先，无线优先 TLS
         candidates.sort((a, b) {
           if (a.isOnline && !b.isOnline) return -1;
           if (!a.isOnline && b.isOnline) return 1;
@@ -224,6 +224,9 @@ class DeviceRegistryMerger {
           if (aIsUsb && !bIsUsb) return -1;
           if (!aIsUsb && bIsUsb) return 1;
 
+          if (a.hasWifiDebuggingConnection != b.hasWifiDebuggingConnection) {
+            return a.hasWifiDebuggingConnection ? -1 : 1;
+          }
           final aIsTcp = a.hasTcpConnection;
           final bIsTcp = b.hasTcpConnection;
           if (aIsTcp && !bIsTcp) return -1;

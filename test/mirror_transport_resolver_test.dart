@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/mirror_transport_fakes.dart';
 
 void main() {
-  test('通道识别与优先级一致：USB、TCP、Wi-Fi', () {
+  test('通道识别与优先级一致：USB、Wi-Fi、TCP', () {
     expect(MirrorTransportType.fromDeviceId('phone'), MirrorTransportType.usb);
     expect(
       MirrorTransportType.fromDeviceId('192.168.1.8:5555'),
@@ -22,12 +22,12 @@ void main() {
       MirrorTransportType.wifi,
     );
     expect(
-      MirrorTransportType.usb.index,
-      lessThan(MirrorTransportType.tcp.index),
+      MirrorTransportType.usb.priority,
+      lessThan(MirrorTransportType.wifi.priority),
     );
     expect(
-      MirrorTransportType.tcp.index,
-      lessThan(MirrorTransportType.wifi.index),
+      MirrorTransportType.wifi.priority,
+      lessThan(MirrorTransportType.tcp.priority),
     );
   });
 
@@ -129,14 +129,14 @@ void main() {
     expect(await resolver.resolve(excluded: {tcp}), 'phone');
   });
 
-  test('普通 TCP 和 TLS 均在线时优先普通 TCP', () async {
+  test('普通 TCP 和 TLS 均在线时优先 TLS', () async {
     const tls = 'adb-phone-xyz._adb-tls-connect._tcp';
     final adb = TransportAdb()
       ..devices = '$tls device\n192.168.1.8:5555 device'
       ..serials.addAll({tls: 'phone', '192.168.1.8:5555': 'phone'});
     final resolver = MirrorTransportResolver(adb, 'phone');
     addTearDown(resolver.dispose);
-    expect(await resolver.resolve(excluded: {'phone'}), '192.168.1.8:5555');
+    expect(await resolver.resolve(excluded: {'phone'}), tls);
   });
 
   test('DHCP 地址复用、相同型号或未知硬件身份不能切到其他手机', () async {

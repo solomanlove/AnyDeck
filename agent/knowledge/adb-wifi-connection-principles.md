@@ -1,25 +1,21 @@
 # ADB over Wi-Fi 调试连接原理与集成机制
 
-## 1. 当前设备行连接流程（2026-09-30）
+## 1. AnyDeck 设备管理与无线恢复（2026-12-15）
 
-Android 实体手机的 USB 自动准备、设备行连接 icon、二维码 / 配对码连接统一接入 `AdbWirelessCoordinator`。通用手动地址弹窗和 HarmonyOS HDC 保留原有入口。
-
-| 场景 | 执行过程 |
+| 场景 | 行为 |
 | --- | --- |
-| USB 授权上线 | `get-state` 确認 `device` → 获取物理 serial → 检查 `service.adb.tcp.port` → 未监听 5555 时执行 `tcpip 5555` → 等待 2 秒 → 就绪检测与实时 IP 探测 → icon 可点击 |
-| 点击连接 icon | 等待本机自动准备完成 → 在线 USB 刷新监听及 IP / 在线网络通道刷新 IP → `connect IP:5555` → 回读 `get-state` 和物理 serial |
-| TCP 连接失败 | 显示 mDNS 查找进度 → 发现目标手机 → 优先 `_adb._tcp`，再尝试 `_adb-tls-connect._tcp` → 连接后校验硬件身份 |
-| 已通过 TLS 连通 | 先保存实时 Wi-Fi IP → 开启传统 5555 监听 → 等待 2 秒 → 重试 TCP 连接 → 在线和身份确认后刷新 IP、断开已知的同机 TLS transport |
-| 切换 TCP 失败 | 尝试恢复原 TLS 地址；若动态端口改变，重新读取 mDNS 并校验目标身份 → 展示“暂时使用无线调试连接”或恢复失败提示 |
-| 配对码 / QR | 配对成功后最多 5 轮查找该 IP 的 TLS **连接端口** → 同一 TCP 优先编排；不把配对端口或 5555 当成 TLS 连接端口 |
+| Android 实体 USB 授权上线 | 只读身份与 Wi-Fi 地址。短暂拔线保留 15 秒去重窗口，不自动重启 adbd |
+| 用户点击无线连接 | 优先复用同机 TLS，按需查询 mDNS，先尝试 TLS 再尝试传统 TCP。可用 USB 经再次校验后允许开启 5555，已有监听则跳过重启 |
+| 配对码或二维码 | 配对成功后最多 5 轮查找同 IP 的 TLS 连接服务。若 adb 返回 GUID，同时匹配实例名。保留 TLS，不使用配对端口建立连接 |
+| 设备右键菜单 | 自动重连默认关闭，按硬件身份启用。手动断开、关闭开关或删除设备时取消重试并清除授权 |
+| Mac 唤醒、网络路径或 SSID 变化 | 复用主窗口网络事件，合并 1 秒内的变化。唤醒后允许同网段传统地址，切网后放弃旧地址，重建 Tracker 并重新发现 |
+| 后台无设备 | ADB 保持事件订阅。iOS 和 HDC 各自在没有设备时降至 30 秒一次，显示窗口后立即刷新，恢复 5 秒和 2 秒间隔 |
 
-- 2 秒为工程默认等待值，不是 Android 的固定保证。服务已经监听 5555 时跳过重启和初始等待。
-- 重启后准备 / 切换的检测窗口为 10 秒，轮询间隔 500ms；普通探测命令超时 3 秒，就绪检测单次不超过 2 秒且受剩余预算限制；配对命令超时 15 秒。整条含发现、恢复流程会比 10 秒长。
-- USB 上线只准备监听和 IP，不自动建立 TCP transport；点击 icon 才连接。
-- mDNS 回退只在此次连接操作内进行，最多 3 轮，不增加永久轮询进程。传统 ADB Server 自身的自动发现机制独立存在。
-- 只有在线 Android 实体 USB 才自动准备；排除 iOS、HDC、`emulator-*`、`unauthorized` 和 `offline`。
-- 主窗口独占准备操作；子窗口不会重启 `adbd`。各设备任务进入串行队列，同设备并发点击合并处理。
-- `adbd` 重启可能造成短暂离线，USB 离线采用 15 秒去重宽限；长时间断开后允许再次准备。元数据探测等待正在进行的 USB 准备结束。
+- `AdbReconnectController` 通过 SharedPreferences 的 `adb.wireless.reconnect.serials` 存储启用的身份集合，排除 IP、共享设备、模拟器、iOS 和 HDC。断线后分别等待 2、5、10、30、60 秒，五轮失败后休眠，网络变化、唤醒、重新启用或重新上线后再断开可重启退避。后台不执行 tcpip。
+- `AdbMdnsDiscovery` 按 AdbService 合并在途请求，网络变化作废旧结果。二维码页面每轮结束后等待 1.5 秒，关窗与切换标签丢弃迟到结果。普通连接最多 3 轮，自动重连每轮只查询一次。
+- `AdbTrackSession` 通过 `adb devices -l` 引导后的 ADB Server 订阅 `host:track-devices-l`，默认连接 127.0.0.1:5037，解析 4 字节十六进制长度和 UTF-8 负载。支持 TCP、localfilesystem 端点。握手和首帧限时 5 秒，空闲时无心跳。异常后按 2、4、8、16、32、60 秒退避，连续稳定 30 秒重置。服务端不支持订阅时每轮仍使用 CLI 快照。
+- 主窗口通过 `any_deck/adb_snapshots` 接受投屏窗口订阅，回调只发送 Android 设备字段和快照版本。托盘隐藏保留 Tracker，正式退出先停止重试和 Tracker，再释放快照通道、设备共享和 iOS 控制宿主，不关闭共享 ADB Server。
+- 服务诊断展开 ADB 详情可查看监听状态、退避与错误类型、事件和重启次数、mDNS 结果、重连成功数和网络恢复次数。统计仅留在内存，不持久化配对码。Swift 改动需重新构建并重启 App。
 
 ## 2. IP、身份与连接判定
 
@@ -61,31 +57,31 @@ adb -s <device_id> shell ip -o -4 addr show
 ### 2.2 身份与 mDNS
 
 - 优先 `ro.serialno`，其次 `ro.boot.serialno`；USB transport ID 与硬件 serial 不同的设备也可连接。
-- mDNS 实例解析支持名称中的空格，例如 `adb-PHONE-abc (2)`；只解析传统连接和 TLS 连接服务，忽略配对服务。
+- mDNS 实例解析支持名称中的空格，例如 `adb-PHONE-abc (2)`；统一解析传统、TLS 连接与配对服务，按用途隔离。
 - 通过实例名前缀完整匹配目标 serial，或通过完整 IP 匹配候选；连接后仍必须校验 serial，不能仅凭旧 IP 自动对其他手机执行 `tcpip`。
 - 身份校验失败时，只清理由本次操作新建的错误 transport，不断开原先已在线的其他设备。
 - 未知身份的离线历史设备提示先接 USB 或使用配对入口，不自动扫描并控制其他手机。
-- mDNS 发现不代替配对授权；TLS 回退要求手机已开启无线调试且电脑具备有效信任关系。
+- mDNS 发现不代替配对授权；TLS 连接要求手机已开启无线调试且电脑具备有效信任关系。
 
 ### 2.3 成功与失败
 
 `adb connect` 退出码为 0 不代表设备可用。新流程以目标 `get-state == device` 且硬件身份匹配为成功条件；Ping 不再作为 Android 设备行连接的前置门槛。
 
-状态和失败原因以本地化 key 提供给 UI，覆盖授权、监听失败、无 IP、身份不符、发现失败、配对失败、TLS 回退与恢复失败。操作期间两个连接入口共享 Loading / 禁用状态；自动准备失败也在设备行显示原因。
+状态和失败原因以本地化 key 提供给 UI，覆盖授权、监听失败、无 IP、身份不符、发现失败、配对失败、TLS 成功和连接失败。操作期间两个连接入口共享 Loading / 禁用状态；自动准备失败也在设备行显示原因。
 
 ## 3. 通道优先级与系统边界
 
-- 同一物理设备存在多个通道时，命令路由保持 `USB > 传统 TCP/IP 5555 > TLS 无线调试`。
+- 同一物理设备存在多个通道时，命令路由保持 `USB > TLS 无线调试 > 传统 TCP/IP 5555`。
 - mDNS `_adb-tls-connect._tcp` 服务名明确按 TLS 识别，不再误判为传统 TCP，也不从实例名构造伪 IP；`_adb._tcp` 按传统 TCP 识别。没有服务类型信息的数字地址沿用 5555 / 非 5555 的兼容分类。
 - `tcpip` 会重启手机 `adbd`，可能打断该机已有 scrcpy、Shell、文件传输；准备前检查当前监听避免不必要的重复重启。不修改投屏协议或全局 ADB Server，不关闭手机无线调试设置。
-- TCP 成功后，只断开已知且再次确认属于该机的 TLS transport；共享 ADB Server 或其他工具可能重新自动连接 TLS。不能保证通知栏图标消失，实际行为需要按 ROM 真机验收。
+- 已有 TLS 保持在线。主动断开只关闭 AnyDeck 自动重连，外部工具或共享 ADB Server 仍可能独立连接。
 - `adb disconnect` 只断开 transport，并不关闭监听。停止监听需在有效通道执行 `adb -s <id> usb`，或重启手机。
 
 ## 4. 源码、验证与交接
 
 | 文件 | 职责 |
 | --- | --- |
-| `lib/core/adb/wireless/adb_wireless_coordinator.dart` | 串行任务、USB 去重、TCP 优先、mDNS 回退、TLS 切换恢复与取消 |
+| `lib/core/adb/wireless/adb_wireless_coordinator.dart` | 串行任务、USB 去重、TLS 优先、mDNS 发现、TCP 兼容与取消 |
 | `lib/core/adb/wireless/adb_wireless_probe.dart` | 有界 ADB 命令、在线 / serial 校验、实时 Wi-Fi IP 解析 |
 | `lib/core/adb/wireless/adb_wireless_state.dart` | 状态、可本地化结果、mDNS 解析和连接 ID 分类 |
 | `lib/core/providers/modules/adb_wireless_connection_provider.dart` | 主窗口生命周期与按设备可订阅进度 |
@@ -93,29 +89,22 @@ adb -s <device_id> shell ip -o -4 addr show
 | `lib/core/providers/modules/device_metadata_probe_service.dart` | 元数据 IP 探测复用实时查询 |
 | `lib/core/providers/modules/registered_device_model.dart` | 服务名分类、有效 IPv4 与优先命令 ID |
 | `lib/features/devices/widgets/adb_wireless_controls.dart` | 公共连接 / 断开按钮、Loading、防重复与状态文案 |
-| `lib/features/devices/device_wireless_connection_dialog.dart` | 配对结果展示；TLS 回退时保留提示而不立即关闭弹窗 |
+| `lib/features/devices/device_wireless_connection_dialog.dart` | 二维码串行发现、配对码输入和结果展示 |
 | `lib/app/l10n/tables/app_l10n_device_connections.dart` | 中文 / 英文连接状态及排障提示 |
 
-无需新增依赖、持久化密钥或 MethodChannel。子窗口沿用现有语言广播；新状态只属于主窗口连接管理。销毁编排器后取消离线宽限 Timer、跳过排队命令和后续探测；已经启动的 CLI 由 `AdbService` 原有超时回收机制负责。
+无需新增依赖或持久化密钥。子窗口沿用现有语言广播；新状态只属于主窗口连接管理。销毁编排器后取消离线宽限 Timer、跳过排队命令和后续探测；已经启动的 CLI 由 `AdbService` 原有超时回收机制负责。
 
-### 自动验证
+### 回归与验收
+
+- 在项目根目录运行以下定向测试，覆盖协议、监听生命周期、跨窗口通道、重连、投屏选路和双语诊断。
 
 ```bash
-flutter test --no-pub test/adb_wireless_coordinator_test.dart test/adb_wireless_connection_provider_test.dart test/adb_wireless_controls_test.dart test/adb_service_test.dart test/harmony_device_serial_merge_test.dart
+script/flutter.sh test --no-pub -r expanded test/{adb_desktop_shutdown,window_close_shortcut,device_overview_mirror_recovery,shared_mirror_window_recovery,service_diagnostics,adb_snapshot_bridge,android_mirror_transport_host,mirror_transport_badge,adb_reconnect,adb_track_session,adb_wireless_coordinator,adb_wireless_connection_provider,adb_wireless_controls,device_context_action,device_list_context_menu,device_discovery_poll,device_discovery_transport,mirror_transport_devices_provider,service_diagnostic_restart,device_share_network_watch,device_registry_ip,mirror_transport_resolver,adb_service,device_list_action_buttons}_test.dart
 ```
 
-- 41 项测试通过：包含 USB 授权、重启去重、DHCP 更新、重复点击、错误成功退出码、mDNS 目标匹配、错机身份隔离、TCP 优先、TLS 旧 / 新端口恢复、配对端口隔离、销毁、主 / 子窗口、IP 解析、服务名分类与明暗主题 / 中英文 Widget 状态。
-- 新增模块及直接修改的注册表、模型、IP 服务、文案和测试共 11 个分析入口执行定向 `flutter analyze --no-pub`，无问题。
-- 扩展回归时，`test/harmony_tabs_and_wifi_test.dart` 的既有 `parseDisplayDimensions` 用例失败：测试输入为 `Display 0 / Width / Height`，当前解析要求 `Screen ID / Display ID` 格式。相关实现和测试与 HEAD 无差异，本次未修改。
-- Dashboard 入口静态分析存在既有 `liquid_glass_background.dart` 未使用 import，本次未修改该无关代码。
-
-### 待真机 / UI 验收（本次未启动应用、未操作手机）
-
-1. 首次 USB 授权、插线时 Wi-Fi 关闭、DHCP 切换、短暂拔线和重启后重连。
-2. TCP 拒绝连接、网络隔离、mDNS 被禁用、已配对 / 未配对、两部同型号手机并存。
-3. TLS 转 TCP 时验证实际掉线时间、动态连接端口变化、失败恢复、旧 TLS 断开后是否被外部 ADB 自动重连及通知栏表现。
-4. 已存在 scrcpy / 终端 / 文件传输时插线，检查 `adbd` 重启影响；多窗口不重复发送 `tcpip`。
-5. 设备管理窄窗口、文字放大、多台设备的行高和状态提示可读性；iOS / HDC 入口保持原行为。
+- 主机验证可使用 `adb server-status`、`adb mdns services`、`lsof -nP -iTCP:5037`。关注 AnyDeck 本身的连接，不对 Android Studio 或其他工具执行全局清理。
+- 真机回归检查 USB 插拔不重启监听、同机 TLS 优先、传统设备手动连接、主动断开不被 AnyDeck 拉起、Mac 睡眠与切网后新端口恢复。多开投屏后检查主窗口保持单个 Tracker，退出不新增孤儿进程。
+- 发现范围沿用 IPv4。局域网禁用 mDNS、设备关闭调试或配对已撤销时可能需要手动配对或连接。传统 TCP 5555 无 TLS 加密，适用于可信网络。
 
 ## 5. 手动 TCP/IP 连接弹窗内置指南
 

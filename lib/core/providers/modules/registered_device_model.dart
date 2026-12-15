@@ -193,6 +193,10 @@ class RegisteredDevice {
       orElse: () => '',
     );
     if (usbId.isNotEmpty) return usbId;
+    if (!isHarmony && !isShared) {
+      final tls = connections.where(isWirelessTlsId).firstOrNull;
+      if (tls != null) return tls;
+    }
     final tcpId = connections.firstWhere(
       (c) => !isWirelessTlsId(c) &&
           (parseConnectionPort(c) == 5555 || c.contains('._adb._tcp')),

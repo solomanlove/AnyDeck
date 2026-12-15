@@ -143,14 +143,27 @@ final class HostNetworkBridgeService: NSObject, CLLocationManagerDelegate {
 
 /// 仅订阅者存在时监控网络路径，事件通过主线程通知 Dart 刷新当前 Wi-Fi。
 private final class HostNetworkPathEvents: NSObject, FlutterStreamHandler, CWEventDelegate {
+  private var hasPath = false
+  private var wakeObserver: NSObjectProtocol?
   private var monitor: NWPathMonitor?
   private var wifi: CWWiFiClient?
   private var sink: FlutterEventSink?
   func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
     stop()
     sink = events
+    // 网络路径未变时系统也可能从睡眠恢复，主动通知主窗口重建监听。
+    wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+      forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+    ) { [weak self] _ in self?.emit("wake") }
     let next = NWPathMonitor()
-    next.pathUpdateHandler = { [weak self] _ in self?.emit() }
+    // 首次路径回调只是基线，避免启动时丢弃已保存的 TCP 地址。
+    next.pathUpdateHandler = { [weak self, weak next] _ in
+      DispatchQueue.main.async {
+        guard let self, let next, self.monitor === next else { return }
+        if self.hasPath { self.emit() }
+        self.hasPath = true
+      }
+    }
     next.start(queue: DispatchQueue(label: "any_deck.device_share.network", qos: .utility))
     monitor = next
     let client = CWWiFiClient()
@@ -165,10 +178,15 @@ private final class HostNetworkPathEvents: NSObject, FlutterStreamHandler, CWEve
   }
   @objc(ssidDidChangeForWiFiInterfaceWithName:)
   func ssidDidChangeForWiFiInterface(withName interfaceName: String) { emit() }
-  private func emit() {
-    DispatchQueue.main.async { [weak self] in self?.sink?(nil) }
+  private func emit(_ reason: String = "network") {
+    DispatchQueue.main.async { [weak self] in self?.sink?(reason) }
   }
   private func stop() {
+    if let wakeObserver {
+      NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver)
+      self.wakeObserver = nil
+    }
+    hasPath = false
     monitor?.cancel()
     monitor = nil
     try? wifi?.stopMonitoringEvent(with: .ssidDidChange)

@@ -148,6 +148,11 @@ mixin DeviceRegistryItemActionsMixin on Notifier<List<RegisteredDevice>> {
       idsToRemove.addAll(sameSerialIds);
     }
 
+    if (ref.read(adbReconnectProvider.exists)) {
+      for (final serial in ref.read(adbReconnectProvider).intersection(idsToRemove)) {
+        await ref.read(adbReconnectProvider.notifier).setEnabled(serial, false);
+      }
+    }
     final disconnectFutures = <Future<void>>[];
     for (final removeId in idsToRemove) {
       final isNetwork = DeviceRegistryStorage.isNetworkId(removeId);

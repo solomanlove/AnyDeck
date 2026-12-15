@@ -1,4 +1,11 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show AppExitResponse;
+import '../../core/providers/modules/device_tracking_providers.dart';
+import 'adb_snapshot_bridge.dart';
+import '../../core/network/host_network_service.dart';
+import '../../core/providers/modules/adb_reconnect_provider.dart';
+import '../../core/providers/modules/adb_wireless_connection_provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/ios/ios_control_gateway.dart';
@@ -28,9 +35,73 @@ class DesktopWindowManagerService {
   static bool _isMcpRunning = false;
   static String _currentLangCode = 'zh';
 
+  static final _snapshots = AdbSnapshotBridge();
+  static AppLifecycleListener? _lifecycle;
+  static Future<void>? _cleanup;
+  static Future<void>? _exit;
+
+  /// 系统退出请求、托盘、设置页和快捷键共用同一次释放。
+  static Future<void> shutdown() => _cleanup ??= _release();
+
+  static Future<void> _release() async {
+    final container = _providerContainer;
+    if (container != null && container.read(adbReconnectProvider.exists)) {
+      container.read(adbReconnectProvider.notifier).stop();
+    }
+    if (container != null && container.read(adbWirelessConnectionProvider.exists)) {
+      container.read(adbWirelessConnectionProvider.notifier).shutdown();
+    }
+    if (container != null && container.read(deviceDiscoveryTrackerProvider.exists)) {
+      container.read(deviceDiscoveryTrackerProvider).dispose();
+    }
+    Future<void> guard(Future<void> Function() action) async {
+      try {
+        await action().timeout(const Duration(seconds: 5));
+      } catch (e) {
+        debugPrint('Desktop shutdown: $e');
+      }
+    }
+    await Future.wait([
+      guard(_snapshots.close),
+      if (container != null && container.read(deviceShareServiceProvider.exists))
+        guard(container.read(deviceShareServiceProvider).dispose),
+      guard(IosControlGateway.closeHost),
+    ]);
+  }
+
+  static Future<void> quit() => _exit ??= _quit();
+
+  static Future<void> _quit() async {
+    await shutdown();
+    await windowManager.setPreventClose(false);
+    await windowManager.destroy();
+    exit(0);
+  }
+
+  /// 隐藏到托盘时部分平台没有 Flutter hidden 事件，窗口入口也同步通知。
+  static void setBackground(bool background) {
+    final container = _providerContainer;
+    if (_cleanup == null && container != null && container.read(deviceDiscoveryTrackerProvider.exists)) {
+      container.read(deviceDiscoveryTrackerProvider).setBackground(background);
+    }
+  }
+
   /// 关联全局 Riverpod ProviderContainer 并实时同步 MCP 状态到系统托盘
   static void setProviderContainer(ProviderContainer container) {
     _providerContainer = container;
+    container.read(adbReconnectProvider.notifier).bindEvents(HostNetworkService.events);
+    unawaited(_snapshots.start(container).catchError((Object error) {
+      debugPrint('ADB snapshot bridge: $error');
+    }));
+    _lifecycle?.dispose();
+    _lifecycle = AppLifecycleListener(
+      onHide: () => setBackground(true),
+      onShow: () => setBackground(false),
+      onExitRequested: () async {
+        await shutdown();
+        return AppExitResponse.exit;
+      },
+    );
     container.listen<McpServerState>(mcpServerProvider, (previous, next) {
       if (_isMcpRunning != next.isRunning) {
         _isMcpRunning = next.isRunning;
@@ -211,12 +282,7 @@ class _AppTrayListener extends TrayListener {
         }
       }
     } else if (menuItem.key == 'exit_app') {
-      await DesktopWindowManagerService._providerContainer?.read(deviceShareServiceProvider).dispose();
-      await IosControlGateway.closeHost();
-      // 退出应用时需要先解除关闭拦截，否则无法 destroy 窗口
-      await windowManager.setPreventClose(false);
-      await windowManager.destroy();
-      exit(0);
+      await DesktopWindowManagerService.quit();
     }
   }
 }
