@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:any_deck/core/adb/device_polling_controller.dart';
 import 'package:any_deck/core/adb/wireless/adb_mdns_discovery.dart';
+import 'package:any_deck/core/apps/app_management_service.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/core/providers/modules/adb_reconnect_provider.dart';
 import 'package:fake_async/fake_async.dart';
@@ -26,6 +28,17 @@ class _Registry extends DeviceRegistryNotifier {
     _phone.copyWith(id: 'OTHER', serial: 'OTHER'),
   ];
   void publish(RegisteredDevice device) => state = [device];
+  bool get hasListeners => !ref.isPaused;
+}
+
+/// 删除测试仅验证注册表和重连授权，不清理宿主机上的图标缓存。
+class _Apps extends Fake implements AppManagementService {
+  @override
+  Future<void> clearDeviceCache(
+    String deviceId, {
+    String? canonicalId,
+    List<String> fallbackKeys = const [],
+  }) async {}
 }
 
 ProviderContainer _container(WirelessAdbFake adb) => ProviderContainer(
@@ -38,6 +51,87 @@ ProviderContainer _container(WirelessAdbFake adb) => ProviderContainer(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('主窗口已监听注册表时，手动断开无线通道只撤销对应设备的重连授权', () async {
+    const address = '192.168.1.8:5555';
+    final adb = WirelessAdbFake()..add(address, 'PHONE');
+    final c = _container(adb);
+    addTearDown(c.dispose);
+    final controller = c.read(adbReconnectProvider.notifier);
+    final registry = c.read(deviceRegistryProvider.notifier) as _Registry;
+    registry.publish(
+      _phone.copyWith(isOnline: true, connections: ['PHONE', address]),
+    );
+    await controller.setEnabled('PHONE', true);
+    await controller.setEnabled('OTHER', true);
+
+    final result = await registry.disconnectNetworkDevice(address);
+    expect(result.isSuccess, isTrue);
+    expect(adb.calls.where((args) => args.first == 'disconnect').single, [
+      'disconnect',
+      address,
+    ]);
+    registry.publish(_phone);
+    expect(c.read(adbReconnectProvider), {'OTHER'});
+    expect(controller.pending, 0);
+  });
+
+  for (final batch in [false, true]) {
+    test('${batch ? '批量' : '单独'}删除离线设备时只撤销目标的重试和持久化授权', () async {
+      final targets = ['PHONE', if (batch) 'SECOND'];
+      final ids = [...targets, 'OTHER'];
+      SharedPreferences.setMockInitialValues({
+        'devices.history': ids,
+        'adb.wireless.reconnect.serials': ids,
+      });
+      final adb = WirelessAdbFake();
+      // 使用真实注册表恢复离线历史，隔离设备发现和删除后的主动轮询。
+      final c = ProviderContainer(
+        overrides: [
+          adbServiceProvider.overrideWithValue(adb),
+          discoveredDevicesProvider.overrideWith((_) => const Stream.empty()),
+          appManagementServiceProvider.overrideWithValue(_Apps()),
+          devicePollingControllerProvider.overrideWith((ref) {
+            final polling = DevicePollingController(
+              adbService: adb,
+              isDeviceListVisible: false,
+            );
+            ref.onDispose(polling.dispose);
+            return polling;
+          }),
+        ],
+      );
+      addTearDown(c.dispose);
+      final controller = c.read(adbReconnectProvider.notifier);
+      await pumpEventQueue();
+      expect(controller.pending, ids.length);
+
+      final registry = c.read(deviceRegistryProvider.notifier);
+      if (batch) {
+        for (final id in targets) {
+          registry.toggleCheck(id);
+        }
+        await registry.removeCheckedDevices();
+      } else {
+        await registry.removeDevice(targets.single);
+      }
+      expect(c.read(deviceRegistryProvider).single.id, 'OTHER');
+      expect(c.read(adbReconnectProvider), {'OTHER'});
+      expect(controller.pending, 1);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getStringList('adb.wireless.reconnect.serials'), ['OTHER']);
+    });
+  }
+
+  test('停止自动重连后释放独立的注册表订阅', () {
+    final c = _container(WirelessAdbFake());
+    addTearDown(c.dispose);
+    final controller = c.read(adbReconnectProvider.notifier);
+    final registry = c.read(deviceRegistryProvider.notifier) as _Registry;
+    expect(registry.hasListeners, isTrue);
+    controller.stop();
+    expect(registry.hasListeners, isFalse);
+  });
 
   test('按设备授权，离线有限退避，网络恢复合并并只发现新地址，关闭后停止', () {
     fakeAsync((clock) {

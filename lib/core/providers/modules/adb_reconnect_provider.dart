@@ -43,6 +43,7 @@ class AdbReconnectController extends Notifier<Set<String>> {
   final _generation = <String, int>{};
   final _stale = <String>{};
   final _touched = <String>{};
+  ProviderSubscription<List<RegisteredDevice>>? _registrySubscription;
   List<RegisteredDevice> _devices = [];
   Timer? _debounce;
   bool _networkChanged = false;
@@ -59,11 +60,14 @@ class AdbReconnectController extends Notifier<Set<String>> {
     ref.onDispose(stop);
     _prefs = SharedPreferences.getInstance();
     unawaited(_restore());
-    ref.listen(deviceRegistryProvider, (_, devices) {
+    // 注册表在断开和删除时会撤销重连授权。由主窗口容器独立订阅快照，
+    // 避免两个 Provider 相互依赖，订阅随 stop 一起释放。
+    final registry = ref.container.listen(deviceRegistryProvider, (_, devices) {
       _devices = devices;
       _sync();
     });
-    _devices = ref.read(deviceRegistryProvider);
+    _registrySubscription = registry;
+    _devices = registry.read();
     return {};
   }
 
@@ -184,6 +188,8 @@ class AdbReconnectController extends Notifier<Set<String>> {
   void stop() {
     if (_stopped) return;
     _stopped = true;
+    _registrySubscription?.close();
+    _registrySubscription = null;
     unawaited(_events?.cancel());
     _debounce?.cancel();
     for (final timer in _timers.values) {
