@@ -293,6 +293,70 @@ void main() {
     ]);
   }, variant: TargetPlatformVariant.desktop());
 
+  testWidgets('工具栏切换输入法同步无需重新投屏，关闭后保留物理按键与手动粘贴', (tester) async {
+    await openWindow(tester);
+    await tester.pump(const Duration(milliseconds: 200));
+    final texture = tester.widget<Texture>(find.byType(Texture));
+    await tester.tap(
+      find.byIcon(Icons.keyboard_outlined),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump();
+    expect(container.read(appSettingsProvider).mirrorInputSync, isFalse);
+    expect(find.byIcon(Icons.keyboard_hide_outlined), findsOneWidget);
+    await tester.tap(find.byType(Texture), kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    expect(tester.testTextInput.hasAnyClients, isFalse);
+    mirrors.controls.clear();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA, character: 'a');
+    expect(mirrors.controls, [
+      for (final action in [0, 1])
+        ScrcpyKeycodeHelper.serializeKeyCodeEvent(
+          action: action,
+          keycode: 29,
+          repeat: 0,
+          metaState: 0,
+        ),
+    ]);
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      return call.method == 'Clipboard.getData' ? {'text': '手动粘贴'} : null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    final modifier = defaultTargetPlatform == TargetPlatform.macOS
+        ? LogicalKeyboardKey.metaLeft
+        : LogicalKeyboardKey.controlLeft;
+    await pressShortcut(tester, LogicalKeyboardKey.keyV, modifiers: [modifier]);
+    await tester.tap(find.text('T'));
+    await tester.pump();
+    final paste = ScrcpyKeycodeHelper.serializeSetClipboard(
+      '手动粘贴',
+      paste: true,
+    );
+    expect(mirrors.controls.where((b) => b[0] == 9), [paste, paste]);
+    await tester.tap(
+      find.byIcon(Icons.keyboard_hide_outlined),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump();
+    expect(container.read(appSettingsProvider).mirrorInputSync, isTrue);
+    await tester.tap(find.byType(Texture), kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    expect(tester.testTextInput.hasAnyClients, isTrue);
+    mirrors.controls.clear();
+    tester.testTextInput.enterText('恢复中文');
+    await tester.pump();
+    expect(mirrors.controls, [
+      ScrcpyKeycodeHelper.serializeSetClipboard('恢复中文', paste: true),
+    ]);
+    expect(mirrors.starts, hasLength(1));
+    expect(
+      tester.widget<Texture>(find.byType(Texture)).textureId,
+      texture.textureId,
+    );
+  }, variant: TargetPlatformVariant.desktop());
+
   testWidgets('投屏粘贴快捷键和 T 按钮均完整粘贴电脑剪贴板中的中文', (tester) async {
     await openWindow(tester);
     await tester.pump(const Duration(milliseconds: 200));

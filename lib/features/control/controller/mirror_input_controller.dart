@@ -53,18 +53,18 @@ class MirrorInputController {
     return success;
   }
 
-  /// 可打印字符交给桌面输入法处理，控制键和组合键保留原有键码转发。
-  KeyEventResult sendKey(KeyEvent event) {
+  /// 关闭输入法同步后，Android 直接转发物理键，保留英文输入和组合键。
+  KeyEventResult sendKey(KeyEvent event, {bool syncInput = true}) {
     final key = event.logicalKey;
     final code = ScrcpyKeycodeHelper.getAndroidKeycode(key);
     final keyboard = HardwareKeyboard.instance;
-    if (code == null ||
-        !(ScrcpyKeycodeHelper.isControlKey(key) ||
-            keyboard.isControlPressed ||
-            keyboard.isAltPressed ||
-            keyboard.isMetaPressed)) {
-      return KeyEventResult.ignored;
-    }
+    final forwardKey =
+        (!syncInput && !isHarmony) ||
+        ScrcpyKeycodeHelper.isControlKey(key) ||
+        keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isMetaPressed;
+    if (code == null || !forwardKey) return KeyEventResult.ignored;
     final message = ScrcpyKeycodeHelper.serializeKeyCodeEvent(
       action: event is KeyUpEvent ? 1 : (event is KeyRepeatEvent ? 2 : 0),
       keycode: code,
@@ -73,6 +73,15 @@ class MirrorInputController {
     );
     sendControl(message, tag: 'KeyCode');
     return KeyEventResult.handled;
+  }
+
+  /// 鸿蒙控制通道不支持字母键码，关闭同步后仅接受物理按键的可打印 ASCII。
+  String? harmonyKeyText(KeyEvent event) {
+    final character = event.character;
+    if (!isHarmony || event is KeyUpEvent || character == null) return null;
+    return character.length == 1 && ScrcpyKeycodeHelper.canInjectText(character)
+        ? character
+        : null;
   }
 
   /// 仅在用户主动粘贴时读取电脑剪贴板，读取期间失焦或换设备则放弃。

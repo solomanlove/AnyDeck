@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/l10n/app_localizations.dart';
+import '../../../app/settings/app_settings_controller.dart';
 import '../../../app/theme/app_theme_sizes.dart';
 import '../../../app/widget/app_toast.dart';
 import '../controller/mirror_input_controller.dart';
@@ -26,7 +28,7 @@ void showMirrorInputNotice(BuildContext context, MirrorInputNotice? notice) {
 ///
 /// 用 [input] 发送已确认的文本和控制键。[isFullScreen] 时按 ESC 调用
 /// [onEscapePressed]。每个投屏会话用独立的 key，避免重连后延续上次的拼音。
-class MirrorKeyboardInput extends StatefulWidget {
+class MirrorKeyboardInput extends ConsumerStatefulWidget {
   const MirrorKeyboardInput({
     super.key,
     required this.input,
@@ -41,11 +43,16 @@ class MirrorKeyboardInput extends StatefulWidget {
   final VoidCallback? onEscapePressed;
 
   @override
-  State<MirrorKeyboardInput> createState() => _MirrorKeyboardInputState();
+  ConsumerState<MirrorKeyboardInput> createState() =>
+      _MirrorKeyboardInputState();
 }
 
-class _MirrorKeyboardInputState extends State<MirrorKeyboardInput> {
+class _MirrorKeyboardInputState extends ConsumerState<MirrorKeyboardInput> {
+  static final _syncInput = appSettingsProvider.select(
+    (s) => s.mirrorInputSync,
+  );
   final _focus = FocusNode(debugLabel: 'embedded_scrcpy_viewer');
+  final _keyboard = FocusNode(debugLabel: 'mirror_physical_keyboard');
   final _text = TextEditingController();
   final _imeKeys = <LogicalKeyboardKey>{};
   final _pending = StringBuffer();
@@ -56,7 +63,7 @@ class _MirrorKeyboardInputState extends State<MirrorKeyboardInput> {
 
   bool get _canSend =>
       mounted &&
-      _focus.hasPrimaryFocus &&
+      _keyboard.hasFocus &&
       !widget.input.blocked &&
       (ModalRoute.isCurrentOf(context) ?? true);
 
@@ -68,13 +75,13 @@ class _MirrorKeyboardInputState extends State<MirrorKeyboardInput> {
   @override
   void initState() {
     super.initState();
-    _focus.addListener(_onFocusChanged);
+    _keyboard.addListener(_onFocusChanged);
     _text.addListener(_onTextChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted &&
           !widget.input.blocked &&
           (ModalRoute.isCurrentOf(context) ?? true)) {
-        _focus.requestFocus();
+        _requestFocus();
       }
     });
   }
@@ -83,12 +90,20 @@ class _MirrorKeyboardInputState extends State<MirrorKeyboardInput> {
   void dispose() {
     _pending.clear();
     _focus.dispose();
+    _keyboard.dispose();
     _text.dispose();
     super.dispose();
   }
 
+  void _requestFocus() =>
+      (ref.read(_syncInput) ? _focus : _keyboard).requestFocus();
+
   void _onFocusChanged() {
-    if (_focus.hasPrimaryFocus) return;
+    if (!_keyboard.hasFocus) _discardInput();
+  }
+
+  /// 失焦或切换输入模式时丢弃预编辑、排队文字和仍在读取的粘贴请求。
+  void _discardInput() {
     _focusGeneration++;
     _imeKeys.clear();
     _pending.clear();
@@ -100,7 +115,7 @@ class _MirrorKeyboardInputState extends State<MirrorKeyboardInput> {
   void _onTextChanged() {
     final text = _text.text;
     if (text.isEmpty) return;
-    if (!_canSend) {
+    if (!_canSend || !ref.read(_syncInput)) {
       _text.clear();
       return;
     }
@@ -160,11 +175,23 @@ class _MirrorKeyboardInputState extends State<MirrorKeyboardInput> {
         return KeyEventResult.handled;
       }
     }
-    return widget.input.sendKey(event);
+    final syncInput = ref.read(_syncInput);
+    final result = widget.input.sendKey(event, syncInput: syncInput);
+    if (syncInput || result != KeyEventResult.ignored) return result;
+    final character = widget.input.harmonyKeyText(event);
+    if (character == null) return KeyEventResult.ignored;
+    unawaited(_sendText(character));
+    return KeyEventResult.handled;
   }
 
   @override
   Widget build(BuildContext context) {
+    final syncInput = ref.watch(_syncInput);
+    ref.listen(_syncInput, (_, _) {
+      _discardInput();
+      // 其他窗口切换偏好时，只有正在输入的投屏画面才移交焦点。
+      if (_canSend) _requestFocus();
+    });
     // Texture 和 TextField 属于同一个点击区域，点击手机输入框不会触发桌面端的外部失焦。
     return TextFieldTapRegion(
       groupId: _focus,
@@ -175,7 +202,7 @@ class _MirrorKeyboardInputState extends State<MirrorKeyboardInput> {
           _focusGeneration++;
           _pending.clear();
           if (_composing) _text.clear();
-          _focus.requestFocus();
+          _requestFocus();
           setState(() => _anchor = event.localPosition);
         },
         child: Stack(
@@ -184,9 +211,14 @@ class _MirrorKeyboardInputState extends State<MirrorKeyboardInput> {
             Positioned.fill(
               child: IgnorePointer(
                 child: Focus(
-                  canRequestFocus: false,
+                  focusNode: _keyboard,
+                  canRequestFocus: !widget.input.blocked,
+                  skipTraversal: true,
                   onKeyEvent: _handleKeyEvent,
-                  child: _buildCompositionField(context),
+                  // macOS 的只读 TextField 仍会连接输入法，关闭时只保留物理键盘焦点。
+                  child: syncInput
+                      ? _buildCompositionField(context)
+                      : const SizedBox.expand(),
                 ),
               ),
             ),

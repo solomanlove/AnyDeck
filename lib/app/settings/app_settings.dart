@@ -47,6 +47,7 @@ class AppSettings {
     this.themeColor = AppThemeColor.green,
     this.scrcpyAlwaysOnTop = true,
     this.mirrorControlsAlwaysVisible = false,
+    this.mirrorInputSync = true,
     this.mirrorVideoBitrate = 8000000,
     this.mirrorMaxSize = 1080,
     this.mirrorAudioEnabled = true,
@@ -83,6 +84,8 @@ class AppSettings {
   final AppThemeColor themeColor;
   final bool scrcpyAlwaysOnTop;
   final bool mirrorControlsAlwaysVisible;
+  /// 允许投屏画面接收电脑输入法确认的文字，独立于剪贴板自动同步。
+  final bool mirrorInputSync;
   final int mirrorVideoBitrate;
   final int mirrorMaxSize;
   final bool mirrorAudioEnabled;
@@ -169,6 +172,7 @@ class AppSettings {
     AppThemeColor? themeColor,
     bool? scrcpyAlwaysOnTop,
     bool? mirrorControlsAlwaysVisible,
+    bool? mirrorInputSync,
     int? mirrorVideoBitrate,
     int? mirrorMaxSize,
     bool? mirrorAudioEnabled,
@@ -205,6 +209,7 @@ class AppSettings {
       scrcpyAlwaysOnTop: scrcpyAlwaysOnTop ?? this.scrcpyAlwaysOnTop,
       mirrorControlsAlwaysVisible:
           mirrorControlsAlwaysVisible ?? this.mirrorControlsAlwaysVisible,
+      mirrorInputSync: mirrorInputSync ?? this.mirrorInputSync,
       mirrorVideoBitrate: mirrorVideoBitrate ?? this.mirrorVideoBitrate,
       mirrorMaxSize: mirrorMaxSize ?? this.mirrorMaxSize,
       mirrorAudioEnabled: mirrorAudioEnabled ?? this.mirrorAudioEnabled,

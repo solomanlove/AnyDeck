@@ -149,7 +149,14 @@ flutter test test/mirror_transport_resolver_test.dart test/android_mirror_transp
 
 ## 投屏中使用电脑中文输入法
 
-在投屏画面内点击手机 App 的输入框，将电脑切换到中文输入法，输入拼音并确认候选词。也可以从电脑复制文字后按 `⌘V` / `Ctrl+V`，或点击工具栏的 `T`。直接打字不读取或改写电脑剪贴板。Android 端的中文输入会覆盖手机剪贴板，禁止粘贴的输入框可能不接受文字。
+Android 和 HarmonyOS 投屏默认开启「输入法同步」。在投屏画面内点击手机 App 的输入框，将电脑切换到中文输入法，输入拼音并确认候选词。无需安装或切换手机输入法。直接打字不读取或改写电脑剪贴板。Android 端的中文输入会覆盖手机剪贴板，禁止粘贴的输入框可能不接受文字。
+
+### 输入法同步开关
+
+- 使用投屏工具栏 `T` 旁的键盘按钮，或进入「设置 → 投屏与录制 → 窗口与控制 → 输入法同步」。设置页支持搜索“拼音”“中文”或“IME”。开关对所有 Android 和 HarmonyOS 投屏窗口生效，只有当前聚焦的画面接收输入。切换时保留原有投屏服务和 Texture。
+- 关闭后仍能输入英文、发送控制键，或通过 `⌘V` / `Ctrl+V` 和 `T` 手动粘贴。输入法同步和剪贴板面板的自动同步分别控制，互不更改。
+- `AppSettingsController` 读取偏好前暂不连接输入法。加载后使用 `settings.mirrorInputSync`，缺省为开启。仅发起操作的窗口写入 SharedPreferences。`MirrorControlSettings` 通过既有设置通道发送 `update_mirror_input_sync`，接收方仅更新内存。广播参数只有布尔值，不包含输入内容。
+- macOS 的只读 `TextField` 仍会连接系统输入法。关闭时 `MirrorKeyboardInput` 移除输入框，保留物理键盘焦点。切换时丢弃未确认拼音、尚未发送的排队内容和待返回的快捷键粘贴请求。Android 关闭后直接转发按键，HarmonyOS 可打印 ASCII 仍通过 HDC 发送。
 
 ### 输入链路
 
@@ -161,9 +168,10 @@ flutter test test/mirror_transport_resolver_test.dart test/android_mirror_transp
 
 ### 回归验证
 
-- `test/shared_mirror_window_recovery_test.dart` 在 macOS、Windows、Linux 平台配置下挂载投屏窗口，检查点击后聚焦、组合输入、退格、粘贴快捷键、工具栏、弹窗与窗口快捷键。白板用例检查切换时丢弃拼音和恢复后重新输入。
+- `test/mirror_input_sync_settings_test.dart` 通过真实设置路由检查中英文搜索、开关、持久化与工具栏提示，模拟窗口通道验证主子窗口同步和无回传。
+- `test/shared_mirror_window_recovery_test.dart` 在 macOS、Windows、Linux 平台配置下挂载投屏窗口，检查点击后聚焦、组合输入、退格、粘贴快捷键、工具栏、弹窗与窗口快捷键。切换输入法同步时检查输入法连接、物理按键、手动粘贴和视频会话复用。白板用例检查切换时丢弃拼音和恢复后重新输入。
 - `test/mirror_keyboard_input_test.dart` 覆盖预编辑位置与明暗主题、取消组词、重复选词、旧系统和 SDK 未知、长度边界、发送失败、异步粘贴过期、HarmonyOS 顺序和 HDC 日志。测试使用模拟输入法、设备和控制通道。
-- 真机待验收。在 Android 整机和单 App 副屏、HarmonyOS 普通输入框分别用系统拼音输入“你好，AnyDeck🙂”，再连续选相同的词、退格及粘贴多行内容。核对候选窗位置、手机剪贴板、禁止粘贴的场景、切换窗口及断线重连后的输入目标。
+- 真机待验收。在 Android 整机和单 App 副屏、HarmonyOS 普通输入框分别用系统拼音输入“你好，AnyDeck🙂”，再连续选相同的词、退格及粘贴多行内容。组词时从另一窗口关闭同步，再开启并选新词。核对候选窗位置、手机剪贴板、禁止粘贴的场景、切换窗口及断线重连后的输入目标。
 
 ## 手机剪贴板入口
 

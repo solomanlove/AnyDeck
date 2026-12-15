@@ -26,6 +26,7 @@ import 'mirror_volume_long_press_handler.dart';
 import 'mirror_window_controller.dart';
 import '../../../features/control/recorder/widgets/mirror_mouse_recorder_button.dart';
 import 'mirror_screen_recording_action.dart';
+import 'mirror_input_sync_button.dart';
 import 'mirror_clipboard_input_button.dart';
 import 'mirror_clipboard_button.dart';
 import 'mirror_whiteboard_controls.dart';
@@ -276,6 +277,7 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
                 shortcut: MirrorShortcut.recentApps,
                 onPressed: () => actions.keyEvent(widget.deviceId, 187),
               ),
+            MirrorInputSyncButton(isHarmony: widget.controller.isHarmony),
             MirrorClipboardInputButton(
               deviceId: widget.deviceId,
               controller: widget.controller,

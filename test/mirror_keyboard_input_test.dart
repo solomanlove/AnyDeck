@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:any_deck/app/settings/app_settings_controller.dart';
 import 'package:any_deck/app/widget/app_toast.dart';
 import 'package:any_deck/core/adb/adb_result.dart';
 import 'package:any_deck/core/harmony/hdc_service.dart';
@@ -48,6 +49,7 @@ void main() {
   late _Mirror mirror;
   late _Hdc hdc;
   late MirrorInputController input;
+  late ProviderContainer container;
   var exits = 0;
   setUp(() {
     mirror = _Mirror();
@@ -62,8 +64,9 @@ void main() {
     String language = 'zh',
     Brightness brightness = Brightness.light,
   }) async {
-    final container = ProviderContainer(
+    container = ProviderContainer(
       overrides: [
+        appSettingsProvider.overrideWith(ShortcutTestSettings.new),
         deviceSdkVersionProvider.overrideWith((ref, deviceId) => sdk),
         embeddedScrcpyServiceProvider.overrideWithValue(mirror),
         hdcServiceProvider.overrideWithValue(hdc),
@@ -104,6 +107,51 @@ void main() {
       ),
     );
   }
+
+  testWidgets('其他窗口关闭同步时丢弃拼音，重新开启后焦点保留且只发送新内容', (tester) async {
+    final platform = ShortcutPlatformMocks()..setUp();
+    addTearDown(platform.tearDown);
+    await mount(tester);
+    final settings = container.read(appSettingsProvider.notifier);
+    compose(tester);
+    await tester.pump();
+    await settings.setMirrorInputSync(false);
+    await tester.pump();
+    expect(tester.testTextInput.hasAnyClients, isFalse);
+    expect(find.byType(TextField), findsNothing);
+    expect(mirror.messages, isEmpty);
+    await settings.setMirrorInputSync(true);
+    await tester.pump();
+    await tester.pump();
+    expect(tester.testTextInput.hasAnyClients, isTrue);
+    expect(tester.testTextInput.editingState?['text'], isEmpty);
+    tester.testTextInput.enterText('新的词');
+    await tester.pump();
+    expect(mirror.messages, [
+      ScrcpyKeycodeHelper.serializeSetClipboard('新的词', paste: true),
+    ]);
+  });
+
+  testWidgets('鸿蒙关闭同步时取消排队的上屏文字，仍能输入英文', (tester) async {
+    final platform = ShortcutPlatformMocks()..setUp();
+    addTearDown(platform.tearDown);
+    await mount(tester, harmony: true);
+    tester.testTextInput.enterText('第一笔');
+    await tester.pump();
+    tester.testTextInput.enterText('仍在排队');
+    await tester.pump();
+    await container
+        .read(appSettingsProvider.notifier)
+        .setMirrorInputSync(false);
+    await tester.pump();
+    expect(tester.testTextInput.hasAnyClients, isFalse);
+    hdc.first.complete();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA, character: 'a');
+    await tester.pump();
+    expect(hdc.texts, ['第一笔', 'a']);
+    expect(mirror.messages, isEmpty);
+  });
 
   testWidgets('窄窗口右下角选词时拼音框可见，确认后隐藏且不影响画面点击', (tester) async {
     tester.view.physicalSize = const Size(180, 300);

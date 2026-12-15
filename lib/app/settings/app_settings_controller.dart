@@ -35,6 +35,7 @@ part 'app_settings_broadcast.dart';
 part 'app_settings_appearance.dart';
 part 'app_settings_updates.dart';
 part 'app_settings_tool_paths.dart';
+part 'app_settings_mirror_controls.dart';
 part 'app_settings_mirror_presets.dart';
 part 'app_settings_notifications.dart';
 part 'app_settings_harmony_name.dart';
@@ -52,7 +53,19 @@ final appSettingsProvider =
     );
 
 /// 负责加载和保存设置，并通过乐观更新保持 UI 响应。
-class AppSettingsController extends Notifier<AppSettings> with SettingsBroadcast, NotificationSettings, HarmonyNameSettings, HarmonyTransferSettings, MirrorPresetSettings, ShortcutSettings, ReceiverNameSettings, ToolPathSettings, AppearanceSettings, UpdateSettings {
+class AppSettingsController extends Notifier<AppSettings>
+    with
+        SettingsBroadcast,
+        NotificationSettings,
+        HarmonyNameSettings,
+        HarmonyTransferSettings,
+        MirrorPresetSettings,
+        ShortcutSettings,
+        ReceiverNameSettings,
+        MirrorControlSettings,
+        ToolPathSettings,
+        AppearanceSettings,
+        UpdateSettings {
   static const _languageKey = 'settings.language';
   static const _themeModeKey = 'settings.themeMode';
   static const _themeColorKey = 'settings.themeColor';
@@ -88,8 +101,8 @@ class AppSettingsController extends Notifier<AppSettings> with SettingsBroadcast
     // 先返回默认设置，SharedPreferences 读取完成后再覆盖真实值。
     _settingsLoaded = _load();
     unawaited(_initializeSettingsSynchronization(_handleSettingsCall));
-    // 在读到用户偏好之前，不向更新服务器发出启动请求。
-    return const AppSettings(automaticUpdates: false);
+    // 读取用户偏好前不发出更新请求，也不连接电脑输入法。
+    return const AppSettings(automaticUpdates: false, mirrorInputSync: false);
   }
 
   Future<dynamic> _handleSettingsCall(MethodCall call) async {
@@ -102,6 +115,9 @@ class AppSettingsController extends Notifier<AppSettings> with SettingsBroadcast
       return null;
     }
     if (call.method == 'update_theme_color') return _receiveThemeColor(call.arguments);
+    if (call.method == _mirrorInputSyncMethod) {
+      return _receiveMirrorInputSync(call.arguments);
+    }
     if (call.method == 'resolve_receiver_names') {
       await ensureReceiverNames();
       return _receiverNamesSnapshot();
@@ -214,26 +230,6 @@ class AppSettingsController extends Notifier<AppSettings> with SettingsBroadcast
         await _broadcastSettingChange('update_always_on_top', value);
       } catch (e) {
         debugPrint('Failed to broadcast always on top change: $e');
-      }
-    }
-  }
-
-  /// 更新投屏标题栏和工具栏是否始终显示，并持久化。
-  Future<void> setMirrorControlsAlwaysVisible(
-    bool value, {
-    bool broadcast = true,
-  }) async {
-    state = state.copyWith(mirrorControlsAlwaysVisible: value);
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setBool(_mirrorControlsAlwaysVisibleKey, value);
-    if (broadcast) {
-      try {
-        await _broadcastSettingChange(
-          'update_mirror_controls_always_visible',
-          value,
-        );
-      } catch (e) {
-        debugPrint('Failed to broadcast mirror controls visibility change: $e');
       }
     }
   }
@@ -449,6 +445,7 @@ class AppSettingsController extends Notifier<AppSettings> with SettingsBroadcast
       themeColor: AppThemeColor.fromName(preferences.getString(_themeColorKey)),
       scrcpyAlwaysOnTop: scrcpyAlwaysOnTop,
       mirrorControlsAlwaysVisible: mirrorControlsAlwaysVisible,
+      mirrorInputSync: preferences.getBool(_mirrorInputSyncKey) ?? true,
       mirrorVideoBitrate: mirrorVideoBitrate,
       mirrorMaxSize: mirrorMaxSize,
       mirrorAudioEnabled: mirrorAudioEnabled,

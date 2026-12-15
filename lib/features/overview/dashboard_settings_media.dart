@@ -49,6 +49,24 @@ extension _SettingsTabMedia on _SettingsTab {
         ),
       ),
       SettingsItem(
+        id: 'mirrorInputSync',
+        category: SettingsCategory.mirroring,
+        section: context.l10n.t('settingsWindowControl'),
+        title: context.l10n.t('mirrorInputSync'),
+        description: context.l10n.t('mirrorInputSyncDesc'),
+        keywords: context.l10n.t('mirrorInputSyncKeywords'),
+        child: _buildSettingRow(
+          context,
+          label: context.l10n.t('mirrorInputSync'),
+          subtitle: context.l10n.t('mirrorInputSyncDesc'),
+          child: CupertinoSwitch(
+            activeTrackColor: Theme.of(context).colorScheme.primary,
+            value: settings.mirrorInputSync,
+            onChanged: controller.setMirrorInputSync,
+          ),
+        ),
+      ),
+      SettingsItem(
         id: 'autoPowerOffScreen',
         category: SettingsCategory.mirroring,
         section: context.l10n.t('settingsWindowControl'),
