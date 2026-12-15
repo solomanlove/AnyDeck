@@ -10,6 +10,7 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/scrcpy/device_capture_compatibility.dart';
 import '../../../core/virtual_microphone/microphone_controller.dart';
 import '../../../core/virtual_microphone/microphone_driver.dart';
+import '../../../core/virtual_microphone/microphone_installer.dart';
 import '../../apps/controller/device_auxiliary_controller.dart';
 
 /// 嵌入电脑扩展设置卡片。[deviceId] 是待共享手机，未选择时仍可安装和停止共享。
@@ -23,7 +24,6 @@ class VirtualMicrophoneControls extends ConsumerStatefulWidget {
 
 class _ControlsState extends ConsumerState<VirtualMicrophoneControls> {
   late final AppLifecycleListener _listener;
-  bool _failed = false;
 
   @override
   void initState() {
@@ -56,8 +56,15 @@ class _ControlsState extends ConsumerState<VirtualMicrophoneControls> {
           deviceAuxiliaryProvider((deviceId: id, microphone: true))
               .select((s) => s.active || s.busy),
         );
-    final ready = driver.value == MicDriver.ready;
-    final installed = ready || driver.value == MicDriver.restart;
+    final operation = ref.watch(micOperationProvider);
+    final actions = ref.read(micOperationProvider.notifier);
+    final locked = operation.busy || driver.isLoading;
+    final ready = driver.value == MicDriver.ready && !locked;
+    final update = driver.value == MicDriver.update;
+    final installed =
+        update ||
+        driver.value == MicDriver.ready ||
+        driver.value == MicDriver.restart;
     final canStart =
         ready &&
         !listening &&
@@ -74,6 +81,7 @@ class _ControlsState extends ConsumerState<VirtualMicrophoneControls> {
             : 'micShareHint');
     final status = switch (driver.value) {
       MicDriver.ready => 'micInstalled',
+      MicDriver.update => 'micNewVersion',
       MicDriver.restart => 'micRestart',
       MicDriver.missing => 'micMissing',
       MicDriver.unavailable => 'micUnavailable',
@@ -111,31 +119,35 @@ class _ControlsState extends ConsumerState<VirtualMicrophoneControls> {
         const Divider(height: 1),
         SettingsControlRow(
           label: l10n.t('micDriver'),
-          subtitle: l10n.t(_failed ? 'micDriverFailed' : status),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              if (installed || driver.value == MicDriver.missing)
-                OutlinedButton(
-                  onPressed: sharing
-                      ? null
-                      : () async {
-                          final ok = await openMicDriver(installed);
-                          if (mounted) setState(() => _failed = !ok);
-                        },
-                  child: Text(l10n.t(installed ? 'micReveal' : 'micInstall')),
+          subtitle: l10n.t(operation.message ?? status),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 275),
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (update || driver.value == MicDriver.missing)
+                  OutlinedButton(
+                    onPressed: sharing || locked
+                        ? null
+                        : () => actions.run(
+                            update ? MicAction.update : MicAction.install,
+                          ),
+                    child: Text(l10n.t(update ? 'micUpdate' : 'micInstall')),
+                  ),
+                if (installed)
+                  TextButton(
+                    onPressed: sharing || locked
+                        ? null
+                        : () => actions.run(MicAction.uninstall),
+                    child: Text(l10n.t('micUninstall')),
+                  ),
+                IconButton(
+                  tooltip: l10n.t('micRefresh'),
+                  onPressed: locked ? null : actions.refresh,
+                  icon: const Icon(Icons.refresh, size: 18),
                 ),
-              IconButton(
-                tooltip: l10n.t('micRefresh'),
-                onPressed: driver.isLoading
-                    ? null
-                    : () {
-                        setState(() => _failed = false);
-                        ref.invalidate(micDriverProvider);
-                      },
-                icon: const Icon(Icons.refresh, size: 18),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ],

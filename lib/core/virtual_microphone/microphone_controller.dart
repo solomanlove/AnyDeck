@@ -52,6 +52,7 @@ class SharedMic extends Notifier<MicShare> {
 
   Future<void> start(String id) async {
     if (state.id != null ||
+        ref.read(micOperationProvider).busy ||
         !ref.read(captureHostSupportedProvider) ||
         !ref.read(deviceOnlineProvider(id)) ||
         (ref.read(captureSdkProvider(id)).value ?? 0) < 30 ||

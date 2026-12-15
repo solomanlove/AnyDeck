@@ -6,8 +6,8 @@
   <key>CFBundleName</key><string>AnyDeck Microphone</string>
   <key>CFBundleExecutable</key><string>AnyDeckMicrophone</string>
   <key>CFBundlePackageType</key><string>BNDL</string>
-  <key>CFBundleVersion</key><string>1</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleShortVersionString</key><string>1.1</string>
   <key>CFPlugInFactories</key>
   <dict>
     <key>81E24882-B224-46FC-880C-7A34C58EB154</key><string>AnyDeckMicFactory</string>

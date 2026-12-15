@@ -33,6 +33,8 @@ SettingsItem desktopExtensionSettingsItem(BuildContext context) {
         'cameraBack',
         'cameraFront',
         'micInstall',
+        'micUpdate',
+        'micUninstall',
         'micShareHint',
         'microphoneStart',
         'microphoneMute',
