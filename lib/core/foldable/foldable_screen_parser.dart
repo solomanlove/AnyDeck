@@ -27,6 +27,10 @@ class FoldableScreenParser {
     r'\{\s*dispId:\s*(\d+)\((ON|OFF)\)[^{}]*?\baddr:\s*'
     r'(?:StablePhysical\{\s*id=(\d+),[^}]*\}|(\{[^{}]*\}))[^{}]*\}',
   );
+  // 用 # 代表已解析的记录，兼容 [#]、[[#]] 和 [名称: [#]]。
+  static final _singleLayout = RegExp(
+    r'^\[\s*(?:#|(?:[^\[\]{}]+:\s*)?\[\s*#\s*\])\s*\]\s*$',
+  );
 
   /// 只接受两块真实内置屏和普通内外屏姿态的完整双向映射。
   /// stateDump 支持完整 dumpsys 与低成本的 cmd device_state state 输出。
@@ -128,6 +132,12 @@ class FoldableScreenParser {
       if (entries.length != RegExp(r'\bdispId:').allMatches(body).length) {
         return null;
       }
+      // 单条记录必须独占完整的列表，避免把第二块屏的输出截断误认成省略。
+      if (id >= 0 && entries.length == 1) {
+        final entry = entries.single;
+        final wrapper = body.replaceRange(entry.start, entry.end, '#');
+        if (!_singleLayout.hasMatch(wrapper)) return null;
+      }
       for (final entry in entries) {
         final displayId = int.tryParse(entry.group(1)!);
         if (displayId == null || displays.containsKey(displayId)) return null;
@@ -183,14 +193,15 @@ class FoldableScreenParser {
           : const {'CLOSE', 'CLOSED', 'FOLDED'};
       if (!names.contains(name)) continue;
       final layout = layouts[state.key];
-      if (layout == null || layout.length != 2) continue;
+      if (layout == null || layout.length > 2) continue;
       final primary = layout[0];
       if (primary == null || !primary.enabled) continue;
+      // 部分系统省略未启用的屏。两种姿态仍须分别指向不同的已知内置屏。
       final physicalIds = layout.values
           .map((value) => value.physicalId)
           .toSet();
-      if (physicalIds.length != 2 ||
-          !physicalIds.containsAll(panels.keys) ||
+      if (physicalIds.length != layout.length ||
+          !physicalIds.every(panels.containsKey) ||
           layout.values.where((value) => value.enabled).length != 1) {
         continue;
       }

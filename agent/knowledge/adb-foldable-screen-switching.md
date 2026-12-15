@@ -31,7 +31,7 @@
 只在以下证据齐全时返回 capability：
 
 1. 恰好两块完整的 `INTERNAL/BUILT_IN`、`local:` 物理屏，排除虚拟屏和外接屏。
-2. 运行时普通 OPEN/CLOSED 类状态具有两条不同的主屏映射：logical display 0 ON，另一屏 OFF。
+2. 展开和闭合两种普通姿态下，logical display 0 均为 ON，并分别指向不同的已知内置屏。布局可以只列主屏，也可以同时列出另一块 OFF 的屏。单条记录必须属于完整列表，截断的双屏输出不作为切换依据。
 3. 屏幕的显式 inner/outer/cover 名称与角色没有冲突。
 4. Shell 具有 `android.permission.CONTROL_DEVICE_STATE`。
 
@@ -144,3 +144,9 @@ ANYDECK_SKIP_SHARE_CORE=1 flutter build macos --debug --no-pub
 - `PKH110` 的 ColorOS 16.0.10 将 `CLOSED=0` 映射到外屏，将 `OPENED=3` 映射到内屏。ADB 命令和 AnyDeck 服务均完成内屏 → 外屏 → 内屏 → 自动。用 `dumpsys display` 与 `wm size` 回读确认了逻辑屏 0、主屏亮灭和 `2248×2480` ↔ `1140×2616` 的尺寸变化。
 - 在该机型手动调试时可用 `adb -s SERIAL shell cmd device_state state 0` 切外屏，`state 3` 切内屏，`state reset` 恢复自动。状态编号以所连设备的 `print-states` 与布局为准。
 - 在加入 `SIGHUP` 处理前模拟 PTY 客户端强制退出，观测窗结束时仍有本次覆盖请求。随后远程 ADB 离线。本地 PTY 已验证屏蔽 `SIGHUP` 后能进入 EOF 清理。真机状态复查和断连重测需等原设备重新上线，桌面投屏画面和触控待验收。
+
+### 荣耀 PNM-AN10 只读验证（2026-12-15）
+
+- `cmd device_state print-states` 与 `dumpsys display` 显示，`STATE_FLAT=1` 对应内屏 `2172×2352`，`STATE_CLOSED=4` 对应外屏 `1080×2420`。两种姿态各自只列一条 `dispId: 0(ON)`，地址使用 `StablePhysical`。默认布局同时列出两屏，不能作为切换目标。
+- 旧版 `FoldableScreenService.probe()` 在该机返回 `null`。兼容单条布局后，同一连接识别出自动模式、当前外屏。用真实 ADB 和 Controller 挂载按钮的 Widget 测试确认外屏图标、自动角标和切换提示均可见。
+- 探测依据是姿态布局，即使设备休眠也能识别主屏。实际切换仍须确认目标物理屏点亮且已绑定 logical display 0。本轮未唤醒手机或下发切屏请求，桌面投屏窗口中的双向切换、恢复自动及触控待真机验证。

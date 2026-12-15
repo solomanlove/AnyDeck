@@ -39,6 +39,68 @@ void main() {
     expect(_parse(displayDump: dump), isNull);
   });
 
+  test('荣耀每个姿态只列启用的主屏，仍可识别内外屏及普通切换目标', () {
+    final closed = _parse(
+      states: honorFoldableScreenStates,
+      stateDump:
+          "Committed state: DeviceState{identifier=4, name='STATE_CLOSED'}",
+      displayDump: honorFoldableScreenDisplayDump,
+    );
+    expect(closed?.currentScreen, FoldableScreen.outer);
+    expect(closed!.capability.innerStateId, 1);
+    expect(closed.capability.outerStateId, 4);
+    expect(closed.capability.innerPhysicalId, '2001');
+    expect(closed.capability.outerPhysicalId, '2002');
+
+    final flat = _parse(
+      states: honorFoldableScreenStates,
+      stateDump:
+          "Committed state: DeviceState{identifier=1, name='STATE_FLAT'}",
+      displayDump: honorFoldableScreenDisplayDump,
+    );
+    expect(flat?.currentScreen, FoldableScreen.inner);
+  });
+
+  test('单条布局缺失、截断、主屏无效或地址不唯一时不从特殊姿态推断', () {
+    final outer = honorFoldableScreenDisplayDump
+        .split('\n')
+        .singleWhere((line) => line.contains('state(4):'));
+    for (final replacement in [
+      '',
+      outer.replaceFirst(']]', ', '),
+      outer.replaceFirst(']]', ']'),
+      outer.replaceFirst('0(ON)', '1(ON)'),
+      outer.replaceFirst('0(ON)', '0(OFF)'),
+      outer.replaceFirst('id=2002', 'id=9999'),
+      outer.replaceFirst('id=2002', 'id=2001'),
+    ]) {
+      expect(
+        _parse(
+          states: honorFoldableScreenStates,
+          stateDump:
+              "Committed state: DeviceState{identifier=1, name='STATE_FLAT'}",
+          displayDump: honorFoldableScreenDisplayDump.replaceFirst(
+            outer,
+            replacement,
+          ),
+        ),
+        isNull,
+        reason: replacement,
+      );
+    }
+  });
+
+  test('仅列主屏的布局也能通过 port 和 model 关联两块屏', () {
+    final dump = oppoFoldableScreenDisplayDump.replaceAll(
+      RegExp(r', \{dispId: \d+\(OFF\)[^\n]+?\}\]'),
+      ']',
+    );
+    expect(dump, isNot(contains('(OFF)')));
+    final snapshot = _parse(displayDump: dump);
+    expect(snapshot?.capability.innerPhysicalId, '1001');
+    expect(snapshot?.capability.outerPhysicalId, '1002');
+  });
+
   test('手动外屏按 committed 布局读取 logical display 0 的新物理屏', () {
     final stateDump = foldableScreenStateDump
         .replaceFirst(
