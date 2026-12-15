@@ -142,21 +142,20 @@ void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
       expect(tester.getTopLeft(workspace), const Offset(0, 36));
       expect(entry('设备管理').hitTestable(), findsOneWidget);
       expect(entry('设置').hitTestable(), findsOneWidget);
-      if (i == 0) {
-        await tester.tap(find.byTooltip('显示侧边栏'));
-        await tester.pumpAndSettle();
-        expect(tester.getSize(rail).width, 76);
-      }
+      expect(find.byTooltip('显示侧边栏'), findsNothing);
+      expect(tester.getTopLeft(entry('设备管理')).dx, 89);
       tester.view.physicalSize = const Size(1000, 1000);
       await tester.pumpAndSettle();
       expect(top, findsNothing);
+      expect(find.byTooltip('隐藏侧边栏'), findsOneWidget);
       expect(tester.getSize(rail).width, 180);
       expect(tester.takeException(), isNull);
     }
   }, variant: macOS);
 
   testWidgets('窄窗顶部更多功能可切换全局页面和设备工具，放大后保持选中', (tester) async {
-    tester.view.physicalSize = const Size(320, 1100);
+    // 隐藏开关后 320 px 可容纳八个图标，进一步缩窄以覆盖溢出菜单。
+    tester.view.physicalSize = const Size(300, 1100);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final container = await _pumpDashboard(tester);
@@ -243,7 +242,7 @@ void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
   }
 
   for (final language in ['zh', 'en']) {
-    testWidgets('$language 窄窗下设备标题避让侧栏开关', (tester) async {
+    testWidgets('$language 窄窗隐藏侧栏开关且导航不遮挡设备标题', (tester) async {
       tester.view.physicalSize = const Size(650, 1000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -254,15 +253,12 @@ void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
       for (final width in [650.0, 491.0, 490.0, 320.0]) {
         tester.view.physicalSize = Size(width, 1000);
         await tester.pumpAndSettle();
-        for (final toggle in [show, hide]) {
-          final control = tester.getRect(toggle);
-          final title = tester.getRect(find.byType(DashboardHeaderTitle));
-          expect(control.overlaps(title), isFalse);
-          expect(title.width, greaterThan(0));
-          await tester.tap(toggle);
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-        }
+        expect(show, findsNothing);
+        expect(hide, findsNothing);
+        final title = tester.getRect(find.byType(DashboardHeaderTitle));
+        expect(tester.getRect(top).overlaps(title), isFalse);
+        expect(title.width, greaterThan(0));
+        expect(tester.takeException(), isNull);
       }
     }, variant: macOS);
 

@@ -76,10 +76,8 @@ class _WechatStyleShell extends ConsumerWidget {
     return Consumer(
       builder: (context, ref, _) {
         final narrow = PrimaryRail.usesNarrowRail(context);
-        // 缩到图标栏断点时直接使用顶栏，仍允许手动展开窄侧栏。
-        final visible = narrow
-            ? ref.watch(narrowSidebarVisibleProvider)
-            : ref.watch(sidebarVisibleProvider);
+        // 窄窗固定使用顶栏，自动折叠不改变宽窗的手动选择。
+        final visible = !narrow && ref.watch(sidebarVisibleProvider);
         // 顶栏锚定窗口右缘，随预留高度滑入，避免中途盖住页面标题。
         final windowBar = visible
             ? const DragToMoveArea(child: SizedBox.expand())
@@ -129,11 +127,11 @@ class _WechatStyleShell extends ConsumerWidget {
                 Expanded(
                   child: Column(
                     children: [
-                      // 全部页面在窄侧栏和折叠时共用一行窗口控件，正文始终留在原树中。
+                      // 全部页面在侧栏折叠时共用一行窗口控件，正文始终留在原树中。
                       AnimatedContainer(
                         duration: duration,
                         curve: Curves.easeInOut,
-                        height: !visible || narrow ? chrome.sidebarTopInset : 0,
+                        height: !visible ? chrome.sidebarTopInset : 0,
                         color: theme.navigationSurface,
                         child: windowBar,
                       ),
@@ -143,23 +141,19 @@ class _WechatStyleShell extends ConsumerWidget {
                 ),
               ],
             ),
-            Positioned(
-              left: chrome.toolbarLeadingInset,
-              top: 4,
-              child: Material(
-                type: MaterialType.transparency,
-                child: DashboardSidebarToggleButton(
-                  visible: visible,
-                  onPressed: () {
-                    if (narrow) {
-                      ref.read(narrowSidebarVisibleProvider.notifier).toggle();
-                    } else {
-                      ref.read(sidebarVisibleProvider.notifier).toggle();
-                    }
-                  },
+            if (!narrow)
+              Positioned(
+                left: chrome.toolbarLeadingInset,
+                top: 4,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: DashboardSidebarToggleButton(
+                    visible: visible,
+                    onPressed: () =>
+                        ref.read(sidebarVisibleProvider.notifier).toggle(),
+                  ),
                 ),
               ),
-            ),
           ],
         );
       },

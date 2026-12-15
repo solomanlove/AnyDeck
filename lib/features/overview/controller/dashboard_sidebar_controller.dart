@@ -41,22 +41,3 @@ class DashboardSidebarController extends Notifier<bool> {
     });
   }
 }
-
-/// 只在窄窗口监听，回到宽窗口后释放，下次进入窄窗口默认使用顶部导航。
-final narrowSidebarVisibleProvider =
-    NotifierProvider.autoDispose<NarrowSidebarController, bool>(
-      NarrowSidebarController.new,
-    );
-
-class NarrowSidebarController extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  /// 自动折叠不写入偏好，只有用户主动切换时才同步宽窗口的显隐状态。
-  void toggle() {
-    state = !state;
-    if (ref.read(sidebarVisibleProvider) != state) {
-      ref.read(sidebarVisibleProvider.notifier).toggle();
-    }
-  }
-}

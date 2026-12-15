@@ -254,11 +254,12 @@ void main() {
     tester.view.physicalSize = const Size(980, 900);
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(surfaceFinder), const Offset(0, 36));
-    await tester.tap(show);
-    await tester.pumpAndSettle();
-    expect(tester.getSize(find.byType(PrimaryRail)).width, 76);
-    expect(tester.getTopLeft(surfaceFinder).dy, 36);
+    expect(show, findsNothing);
+    expect(hide, findsNothing);
     tester.view.physicalSize = const Size(1200, 900);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(show), const Offset(80, 4));
+    await tester.tap(show);
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(surfaceFinder), original);
     expect(container.read(selectedDeviceProvider), selected);
