@@ -4,11 +4,13 @@ part of '../../dashboard_screen.dart';
 ///
 /// [context]、[ref] 与 [device] 用于将操作路由到当前设备；按用途分组时，
 /// 可传入 `includeLockScreen: false`，将锁屏入口放在设备交互组。
+/// [switchingScreen] 为真时禁止启动录屏，避免录制中途改变主屏尺寸。
 List<Widget> buildDeviceCaptureActions(
   BuildContext context,
   WidgetRef ref,
   DiscoveredDevice device, {
   bool includeLockScreen = true,
+  bool switchingScreen = false,
 }) {
   return [
     if (includeLockScreen) _buildDeviceLockAction(context, ref, device),
@@ -17,7 +19,10 @@ List<Widget> buildDeviceCaptureActions(
       label: context.l10n.t('screenshot'),
       onPressed: () => _captureAndSaveDeviceScreenshot(context, ref, device),
     ),
-    _DeviceScreenRecordButton(deviceId: device.id),
+    _DeviceScreenRecordButton(
+      deviceId: device.id,
+      switchingScreen: switchingScreen,
+    ),
   ];
 }
 
@@ -79,9 +84,13 @@ Future<void> _captureAndSaveDeviceScreenshot(
 
 /// 录屏按钮订阅设备级录屏状态，录制期间显示时长并切换为停止操作。
 class _DeviceScreenRecordButton extends ConsumerWidget {
-  const _DeviceScreenRecordButton({required this.deviceId});
+  const _DeviceScreenRecordButton({
+    required this.deviceId,
+    required this.switchingScreen,
+  });
 
   final String deviceId;
+  final bool switchingScreen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -112,7 +121,9 @@ class _DeviceScreenRecordButton extends ConsumerWidget {
           ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
           : const Icon(CupertinoIcons.recordingtape, size: 18),
       label: Text(label),
-      onPressed: state.isStarting ? null : () => toggleDeviceScreenRecording(context, ref, deviceId),
+      onPressed: state.isStarting || switchingScreen
+          ? null
+          : () => toggleDeviceScreenRecording(context, ref, deviceId),
     );
   }
 }

@@ -30,7 +30,7 @@ import 'mirror_input_sync_button.dart';
 import 'mirror_clipboard_input_button.dart';
 import 'mirror_clipboard_button.dart';
 import 'mirror_whiteboard_controls.dart';
-import 'widget/mirror_foldable_screen_button.dart';
+import '../../widget/foldable_screen_button.dart';
 import '../../../features/control/whiteboard/mirror_whiteboard_controller.dart';
 
 export 'mirror_toolbar_button.dart';
@@ -191,7 +191,7 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
             if (!widget.controller.isIos &&
                 !widget.controller.isHarmony &&
                 !widget.controller.isAppMirror)
-              MirrorFoldableScreenButton(deviceId: widget.deviceId),
+              FoldableScreenButton.mirror(deviceId: widget.deviceId),
             const MirrorToolbarDivider(),
 
             // Group 2: 音量+, 音量-

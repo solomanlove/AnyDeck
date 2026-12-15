@@ -2,12 +2,12 @@
 
 ## 目标与交互
 
-- Android 整机投屏工具栏增加单个切屏按钮；默认自动，不持久化手动选择。
+- Android「控制 → 设备操作 → 投屏与采集」在「投屏」右侧提供切屏按钮，无需启动投屏。整机投屏工具栏提供相同操作。默认自动，不持久化手动选择。
 - 图标描述当前屏幕：内屏使用横向平板轮廓，外屏使用手机轮廓；自动模式增加 `A` 角标。
 - 点击切到当前实际屏幕的另一面，此后点击内外往返；长按恢复自动。
 - Tooltip 随模式、实际屏幕、切换目标和错误变化，中英文使用统一 l10n 表。
-- 用户实际折叠/展开手机会取消手动请求，回到自动；停止、换线和关闭投屏同样释放请求。
-- 仅 Android 整机投屏订阅能力；iOS、HarmonyOS、App 虚拟副屏没有此入口。
+- 用户实际折叠/展开手机会取消手动请求，回到自动。停止投屏、换线和关闭投屏会释放投屏窗口持有的请求。
+- 仅在线 Android 控制页和 Android 整机投屏订阅能力。iOS、HarmonyOS、App 虚拟副屏没有此入口。
 
 ## 架构与代码落点
 
@@ -17,12 +17,18 @@
 | `lib/core/foldable/foldable_screen_parser.dart` | 运行时状态与双向布局解析 |
 | `lib/core/foldable/foldable_screen_session.dart` | Helper 部署、JSON 协议、心跳、进程回收 |
 | `lib/core/foldable/foldable_screen_service.dart` | 权限探测、状态请求、实际主屏确认及失败回滚 |
-| `lib/core/foldable/foldable_screen_controller.dart` | Riverpod 状态、防连点、低频刷新和投屏生命周期 |
-| `lib/app/window/mirror/widget/mirror_foldable_screen_button.dart` | 复用 `MirrorToolbarButton` 的图标、Tooltip 和 Toast |
+| `lib/core/foldable/foldable_screen_controller.dart` | 两个入口共用的 Riverpod 状态、防连点、低频刷新和会话归属判断 |
+| `lib/core/foldable/foldable_screen_channel.dart` | 同一 ADB 连接的双向窗口通信 |
+| `lib/app/widget/foldable_screen_button.dart` | 控制页文字按钮与投屏图标共用 Tooltip、交互和 Toast |
+| `lib/features/control/widgets/android_control_quick_actions.dart` | 按在线状态及能力插入按钮，切屏期间禁止启动录屏 |
 | `tool/foldable_screen_helper/` | 设备侧请求所有权、排他锁、断连与心跳超时清理 |
 
-没有新增依赖或全局持久化设置，也没有新增跨窗口 MethodChannel。Helper 的文件锁位于
-物理手机上，因此能跨桌面 Isolate、USB/TCP transport 保证单会话控制。
+## 控制页与投屏窗口协作
+
+- 控制页的按钮文字显示目标屏幕，如「切换到内屏」。图标和悬停提示指示当前屏幕。普通设备或能力未确认时不占用按钮间距。
+- `controlFoldableScreenProvider` 按在线设备 ID 管理，切到其他工具时暂停状态轮询，保留手动请求供其他工具使用，返回时立即回读。设备离线、换设备或页面销毁时，最后一个监听释放后关闭本窗口的 Helper。
+- 确认能力后，两个窗口通过 `any_deck/foldable_screen/<编码后的 deviceId>` 配对。点击或长按时分别发送 `toggle` 或 `automatic`。双方检查录屏、息屏和忙碌状态，优先交给已持有 Helper 的一方，否则由已配对的整机投屏窗口执行。控制页单独打开时直接执行。
+- 各窗口从设备回读结果。对端交还执行权时暂时禁用冲突操作，收到 `finished` 后恢复，异常退出时最多等待 30 秒。响应丢失不重放切换。不同 ADB transport 不跨连接转发，设备端文件锁继续防止并发接管。
 
 ## 能力探测与兼容边界
 
@@ -42,7 +48,7 @@ ColorOS 的 `{port=..., model=...}` 通过 `DisplayDeviceInfo` 中的同一地�
 Helper 明确报告 Hidden API/权限不支持后，本连接撤销能力并隐藏；临时失败保留已确认的入口供重试。
 
 稳定期间每 3 秒只查询一次小型状态输出；committed state 改变才重新读 display dump。
-普通手机探测结束后不常驻轮询；查询失败只在有效投屏期间重试。关闭、换线后丢弃迟到结果。
+普通手机探测结束后不常驻轮询。查询失败只在有效投屏或控制页可见期间重试。关闭、换线后丢弃迟到结果。
 
 ## 请求、确认与清理
 
@@ -84,7 +90,8 @@ python3 script/build_foldable_screen_helper.py
 python3 tool/foldable_screen_helper/test_snapshot.py
 flutter test --no-pub test/foldable_screen_parser_test.dart \
   test/foldable_screen_service_test.dart test/foldable_screen_session_test.dart \
-  test/foldable_screen_controller_test.dart test/mirror_foldable_screen_button_test.dart
+  test/foldable_screen_controller_test.dart test/mirror_foldable_screen_button_test.dart \
+  test/foldable_screen_channel_test.dart test/android_control_layout_test.dart
 ```
 
 显式真机操作需要指定当前在线 transport；普通测试会跳过真机用例：
@@ -150,3 +157,4 @@ ANYDECK_SKIP_SHARE_CORE=1 flutter build macos --debug --no-pub
 - `cmd device_state print-states` 与 `dumpsys display` 显示，`STATE_FLAT=1` 对应内屏 `2172×2352`，`STATE_CLOSED=4` 对应外屏 `1080×2420`。两种姿态各自只列一条 `dispId: 0(ON)`，地址使用 `StablePhysical`。默认布局同时列出两屏，不能作为切换目标。
 - 旧版 `FoldableScreenService.probe()` 在该机返回 `null`。兼容单条布局后，同一连接识别出自动模式、当前外屏。用真实 ADB 和 Controller 挂载按钮的 Widget 测试确认外屏图标、自动角标和切换提示均可见。
 - 探测依据是姿态布局，即使设备休眠也能识别主屏。实际切换仍须确认目标物理屏点亮且已绑定 logical display 0。本轮未唤醒手机或下发切屏请求，桌面投屏窗口中的双向切换、恢复自动及触控待真机验证。
+- 控制页按钮使用同一真机的 ADB 只读探测结果，在未初始化投屏的 Widget 测试中显示「切换到内屏」。中英文完整控制页使用模拟 Helper 验证点击、录屏互斥和长按恢复。两个窗口的打开顺序、会话复用和回包丢失使用模拟桌面通道验证，实际双窗口联动待验收。

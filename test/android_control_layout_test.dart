@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/router/app_router.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
@@ -8,18 +10,72 @@ import 'package:any_deck/core/adb/discovered_device.dart';
 import 'package:any_deck/core/device_info/device_overview.dart';
 import 'package:any_deck/core/device_share/device_share_provider.dart';
 import 'package:any_deck/core/device_share/device_share_service.dart';
+import 'package:any_deck/core/foldable/foldable_screen_controller.dart';
+import 'package:any_deck/core/foldable/foldable_screen_service.dart';
+import 'package:any_deck/core/foldable/foldable_screen_session.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
+import 'package:any_deck/core/update/app_update_controller.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_adb_service.dart';
+import 'fixtures/foldable_screen_fixtures.dart';
 import 'support/dashboard_test_environment.dart';
 import 'support/popup_menu_ink_expectations.dart';
 
 const _phone = DiscoveredDevice(id: 'control-layout', status: 'device');
+const _switch = ValueKey('control-foldable-screen-toggle');
+
+/// 控制页路由测试不应访问更新服务或启动宿主代理探测进程。
+class _Updates extends AppUpdateController {
+  @override
+  Future<void> checkOnHome({required bool Function() enabled}) async {}
+}
+
+/// 只替换真机 Helper，保留实际能力探测、请求后的物理屏与主屏校验。
+class _Session implements FoldableScreenSession {
+  final requests = <int>[];
+  final pending = Completer<void>();
+  int? requested;
+  @override
+  bool get ownsOverride => requested != null;
+  @override
+  Future<void> requestState(int stateId) async {
+    requests.add(stateId);
+    await pending.future;
+    requested = stateId;
+  }
+
+  @override
+  Future<void> reset() async => requested = null;
+  @override
+  Future<void> close() => reset();
+
+  String? output(String command) {
+    final id = requested ?? 4;
+    final panel = id == 1 ? '2001' : '2002';
+    if (command == 'dumpsys display') {
+      final display = honorFoldableScreenDisplayDump.replaceFirstMapped(
+        RegExp('local:$panel[^\\n]+state OFF'),
+        (match) => match[0]!.replaceFirst('state OFF', 'state ON'),
+      );
+      return '$display  mDisplayId=0\n  mPrimaryDisplayDevice=内置屏幕(local:$panel)\n';
+    }
+    return switch (command) {
+      'cmd device_state print-states' => honorFoldableScreenStates,
+      'cmd device_state state' =>
+        "Committed state: DeviceState{identifier=$id, name='CURRENT'}\n"
+            '${ownsOverride ? "Override state: DeviceState{identifier=$id, name='OVERRIDE'}" : ''}',
+      'dumpsys package com.android.shell' =>
+        'android.permission.CONTROL_DEVICE_STATE: granted=true',
+      _ => null,
+    };
+  }
+}
 
 /// 从设备路由加载完整控制页，同时隔离 ADB 与宿主机探测。
 class _Registry extends DeviceRegistryNotifier {
@@ -40,6 +96,8 @@ class _Registry extends DeviceRegistryNotifier {
 
 /// 记录真实控件送出的参数，用于验证相邻输入框和提交按钮正确配对。
 class _ControlAdb extends FakeAdbService {
+  _ControlAdb(this.session);
+  final _Session? session;
   final commands = <List<String>>[];
 
   @override
@@ -49,6 +107,10 @@ class _ControlAdb extends FakeAdbService {
     Duration timeout = const Duration(seconds: 15),
   }) {
     commands.add([deviceId, ...args]);
+    final output = session?.output(args.join(' '));
+    if (output != null) {
+      return Future.value(AdbResult(exitCode: 0, stdout: output, stderr: ''));
+    }
     return super.shellArgs(deviceId, args, timeout: timeout);
   }
 }
@@ -59,12 +121,13 @@ Future<_ControlAdb> _openControl(
   required AppLocalizations l10n,
   required Brightness brightness,
   bool online = true,
+  _Session? session,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({});
-  final adb = _ControlAdb();
+  final adb = _ControlAdb(session);
   final sharing = DeviceShareService(adb);
   addTearDown(sharing.dispose);
   final overview = DeviceOverview.fromJson({
@@ -76,7 +139,18 @@ Future<_ControlAdb> _openControl(
   final container = ProviderContainer(
     overrides: [
       ...dashboardTestPlatformOverrides(),
+      appUpdateControllerProvider.overrideWith((ref) => _Updates()),
       adbServiceProvider.overrideWithValue(adb),
+      if (session != null)
+        foldableScreenServiceProvider(_phone.id).overrideWith((ref) {
+          final service = FoldableScreenService(
+            adb,
+            _phone.id,
+            sessionFactory: () async => session,
+          );
+          ref.onDispose(() => unawaited(service.dispose()));
+          return service;
+        }),
       deviceShareServiceProvider.overrideWithValue(sharing),
       deviceRegistryProvider.overrideWith(() => _Registry(online)),
       discoveredDevicesProvider.overrideWith(
@@ -217,6 +291,66 @@ Future<void> _expectCustomInputs(
 }
 
 void main() {
+  for (final language in ['zh', 'en']) {
+    testWidgets('未投屏时控制页可切换荣耀内外屏、互斥录屏并长按恢复 $language', (tester) async {
+      final session = _Session();
+      final l10n = AppLocalizations(Locale(language));
+      // 模拟只打开主窗口时桌面插件返回的未配对状态。
+      const channels = MethodChannel('mixin.one/desktop_multi_window/channels');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channels, (
+        call,
+      ) async {
+        if (call.method == 'invokeMethod') {
+          throw PlatformException(code: 'CHANNEL_UNREGISTERED');
+        }
+        return null;
+      });
+      await _openControl(
+        tester,
+        size: Size(language == 'zh' ? 1100 : 700, 580),
+        l10n: l10n,
+        brightness: language == 'zh' ? Brightness.light : Brightness.dark,
+        session: session,
+      );
+      final button = find.byKey(_switch);
+      final group = find.byKey(const ValueKey('controlMirrorCapture'));
+      expect(find.descendant(of: group, matching: button), findsOneWidget);
+      final badge = find.byKey(
+        const ValueKey('mirror-foldable-automatic-badge'),
+      );
+      expect(badge, findsOneWidget);
+      expect(
+        find.text(language == 'zh' ? '切换到内屏' : 'Switch to inner screen'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pump();
+      expect(session.requests, [1]);
+      expect(tester.widget<OutlinedButton>(button).enabled, isFalse);
+      final record = find.widgetWithText(
+        OutlinedButton,
+        l10n.t('screenRecord'),
+      );
+      expect(tester.widget<OutlinedButton>(record).enabled, isFalse);
+      session.pending.complete();
+      await tester.pumpAndSettle();
+      expect(badge, findsNothing);
+      expect(
+        find.text(language == 'zh' ? '切换到外屏' : 'Switch to outer screen'),
+        findsOneWidget,
+      );
+      expect(tester.widget<OutlinedButton>(record).enabled, isTrue);
+      await tester.longPress(button);
+      await tester.pumpAndSettle();
+      expect(badge, findsOneWidget);
+      expect(session.ownsOverride, isFalse);
+      expect(session.requests, [1]);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final (size, language, brightness) in [
     (const Size(1100, 780), 'zh', Brightness.light),
     (const Size(700, 400), 'en', Brightness.dark),
@@ -241,6 +375,7 @@ void main() {
         expect(find.text(l10n.t(key)), findsWidgets, reason: key);
       }
       _expectQuickGroups(tester, l10n);
+      expect(find.byKey(_switch), findsNothing);
       final fontLabel = tester.getRect(find.text(l10n.t('fontScaleLabel')));
       final firstPreset = tester.getRect(
         find.widgetWithText(OutlinedButton, '0.80'),
@@ -341,13 +476,16 @@ void main() {
 
   testWidgets('Android 离线时保留设备操作分组并阻止点击', (tester) async {
     final l10n = AppLocalizations(const Locale('zh'));
-    await _openControl(
+    final adb = await _openControl(
       tester,
       size: const Size(700, 400),
       l10n: l10n,
       brightness: Brightness.light,
       online: false,
+      session: _Session(),
     );
+    expect(find.byKey(_switch), findsNothing);
+    expect(adb.commands.any((args) => args.contains('device_state')), isFalse);
     expect(find.text(l10n.t('offlineControlWarning')), findsOneWidget);
     final input = find.text(l10n.t('inputText'));
     await tester.ensureVisible(input);

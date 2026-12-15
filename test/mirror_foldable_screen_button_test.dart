@@ -5,7 +5,7 @@ import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/app/widget/app_toast.dart';
 import 'package:any_deck/app/window/mirror/mirror_floating_toolbar.dart';
 import 'package:any_deck/app/window/mirror/mirror_window_controller.dart';
-import 'package:any_deck/app/window/mirror/widget/mirror_foldable_screen_button.dart';
+import 'package:any_deck/app/widget/foldable_screen_button.dart';
 import 'package:any_deck/core/adb/adb_service.dart';
 import 'package:any_deck/core/device_actions/device_action_service.dart';
 import 'package:any_deck/core/foldable/foldable_screen_controller.dart';
@@ -97,7 +97,7 @@ Future<void> _pumpButton(
           ...GlobalMaterialLocalizations.delegates,
         ],
         home: const Scaffold(
-          body: Center(child: MirrorFoldableScreenButton(deviceId: 'phone')),
+          body: Center(child: FoldableScreenButton.mirror(deviceId: 'phone')),
         ),
       ),
     ),
