@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/l10n/app_localizations.dart';
+import '../../../app/theme/app_theme.dart';
 import '../../../app/widget/app_dropdown.dart';
 import '../../../app/widget/settings_group.dart';
 import '../../../core/scrcpy/device_capture_compatibility.dart';
@@ -10,6 +11,7 @@ import '../../apps/widgets/microphone_controls.dart';
 import '../../control/controller/virtual_camera_source.dart';
 import '../../control/widgets/virtual_camera_controls.dart';
 import '../../control/widgets/virtual_microphone_controls.dart';
+import '../../devices/widgets/device_workspace_popup_menu.dart';
 import 'settings_item.dart';
 
 /// 将两个手机功能及常用操作加入设置搜索，进入分类后才订阅设备状态。
@@ -58,15 +60,16 @@ class DesktopExtensionSettings extends ConsumerWidget {
     );
     final choices = {
       for (final device in phones.values)
-        device.id: device.displayName == device.id
-            ? device.id
-            : '${device.displayName} · ${device.id}',
+        device.id: (
+          name: device.displayName,
+          detail: device.displayName == device.id ? null : device.id,
+        ),
     };
     // 已共享的手机即使掉线也保留在列表中，仍可关闭原生共享。
     if (sharing != null && sharing.isNotEmpty) {
       choices.putIfAbsent(
         sharing,
-        () => '$sharing · ${l10n.t('deviceOffline')}',
+        () => (name: sharing, detail: l10n.t('deviceOffline')),
       );
     }
     final deviceId = ref.watch(settingsCameraDeviceProvider);
@@ -80,35 +83,15 @@ class DesktopExtensionSettings extends ConsumerWidget {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              child: AppDropdownFormField<String>(
-                key: ValueKey('desktop-extension-device-${deviceId ?? ''}'),
-                initialValue: deviceId,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.smartphone_outlined, size: 18),
-                  isDense: true,
-                ),
-                hint: Text(
-                  l10n.t(
-                    choices.isEmpty ? 'desktopConnectAndroid' : 'selectDevice',
-                  ),
-                ),
-                items: [
-                  for (final entry in choices.entries)
-                    AppDropdownItem(
-                      value: entry.key,
-                      child: Text(entry.value, overflow: TextOverflow.ellipsis),
-                    ),
-                ],
-                onChanged: choices.isEmpty
-                    ? null
-                    : (value) {
-                        if (value == null) return;
-                        ref.read(virtualCameraSourceProvider.notifier).select((
-                          deviceId: value,
-                          front: ref.read(cameraFrontProvider(value)),
-                        ));
-                      },
+              child: _SourceDeviceSelector(
+                choices: choices,
+                deviceId: deviceId,
+                onSelected: (value) {
+                  ref.read(virtualCameraSourceProvider.notifier).select((
+                    deviceId: value,
+                    front: ref.read(cameraFrontProvider(value)),
+                  ));
+                },
               ),
             ),
             if (sharing != null && sharing != deviceId)
@@ -120,7 +103,10 @@ class DesktopExtensionSettings extends ConsumerWidget {
                 child: Text(
                   l10n
                       .t('desktopSharedCamera')
-                      .replaceAll('{device}', choices[sharing] ?? sharing),
+                      .replaceAll(
+                        '{device}',
+                        choices[sharing]?.label ?? sharing,
+                      ),
                 ),
               ),
           ],
@@ -152,6 +138,113 @@ class DesktopExtensionSettings extends ConsumerWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// 型号和连接标识分层显示，提示与共享说明仍使用完整名称。
+typedef _SourceDevice = ({String name, String? detail});
+
+extension on _SourceDevice {
+  String get label => detail == null ? name : '$name · $detail';
+}
+
+/// 触发按钮与菜单共用图文布局，避免前缀图标挤压弹层宽度。
+class _SourceDeviceSelector extends StatelessWidget {
+  const _SourceDeviceSelector({
+    required this.choices,
+    required this.deviceId,
+    required this.onSelected,
+  });
+
+  final Map<String, _SourceDevice> choices;
+  final String? deviceId;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final current = choices[deviceId];
+    final hint = context.l10n.t(
+      choices.isEmpty ? 'desktopConnectAndroid' : 'selectDevice',
+    );
+
+    Widget row(
+      _SourceDevice? device, {
+      bool button = false,
+      bool checked = false,
+    }) {
+      final muted = scheme.onSurfaceVariant;
+      return Row(
+        spacing: 10,
+        children: [
+          Icon(
+            Icons.smartphone_outlined,
+            size: 18,
+            color: checked || (button && device != null)
+                ? scheme.primary
+                : muted,
+          ),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                text: device?.name ?? hint,
+                children: [
+                  if (device?.detail case final detail?)
+                    TextSpan(
+                      text: ' · $detail',
+                      style: TextStyle(
+                        color: muted,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                ],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: checked ? FontWeight.w600 : FontWeight.w500,
+                color: device == null ? muted : scheme.onSurface,
+              ),
+            ),
+          ),
+          if (button)
+            Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: muted)
+          else if (checked)
+            Icon(Icons.check, size: 18, color: scheme.primary),
+        ],
+      );
+    }
+
+    return AppDropdownSurface(
+      color: theme.appColors.panelSurface,
+      borderColor: scheme.outlineVariant,
+      child: DeviceWorkspacePopupMenu<String>(
+        buttonKey: const ValueKey('desktop-extension-device'),
+        enabled: choices.isNotEmpty,
+        tooltip: current?.label ?? hint,
+        matchButtonWidth: true,
+        onSelected: onSelected,
+        itemBuilder: (_) => [
+          for (final entry in choices.entries)
+            PopupMenuItem(
+              value: entry.key,
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Tooltip(
+                message: entry.value.label,
+                excludeFromSemantics: true,
+                child: row(entry.value, checked: entry.key == deviceId),
+              ),
+            ),
+        ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: row(current, button: true),
+        ),
+      ),
     );
   }
 }

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:any_deck/app/l10n/app_localizations.dart';
-import 'package:any_deck/app/widget/app_dropdown.dart';
 import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:any_deck/core/adb/discovered_device.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
@@ -260,6 +259,50 @@ void main() {
     expect(fake.cancelled, true);
   });
 
+  testWidgets('深色窄窗中同型号来源可悬停查看完整连接标识', (tester) async {
+    const model = 'Android Phone With A Very Long Model Name';
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          discoveredDevicesProvider.overrideWith(
+            (_) => Stream.value(const [
+              DiscoveredDevice(id: 'A', status: 'device', model: model),
+              DiscoveredDevice(id: 'B', status: 'device', model: model),
+            ]),
+          ),
+          virtualCameraHostProvider.overrideWithValue(false),
+          captureHostSupportedProvider.overrideWithValue(false),
+        ],
+        child: MaterialApp(
+          theme: ThemeData.dark(),
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizationsDelegate(),
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: const Scaffold(
+            body: SizedBox(
+              width: 320,
+              child: SingleChildScrollView(child: DesktopExtensionSettings()),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('desktop-extension-device')));
+    await tester.pumpAndSettle();
+    for (final id in ['A', 'B']) {
+      final tooltip = find.ancestor(
+        of: find.text('$model · $id'),
+        matching: find.byType(Tooltip),
+      );
+      expect(tester.widget<Tooltip>(tooltip).message, '$model · $id');
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('电脑扩展切换设备或离开页面会释放麦克风，选择设备不会自动采集', (tester) async {
     final phones = {'A': AuxiliaryFake(), 'B': AuxiliaryFake()};
     addTearDown(() async {
@@ -301,8 +344,22 @@ void main() {
     );
     await tester.pumpAndSettle();
     for (final id in phones.keys) {
-      await tester.tap(find.byType(AppDropdownFormField<String>));
+      final button = find.byKey(const ValueKey('desktop-extension-device'));
+      final bounds = tester.getRect(button);
+      await tester.tap(button);
       await tester.pumpAndSettle();
+      // 菜单以整个按钮为锚点，切换前标出当前来源。
+      final items = find.byType(PopupMenuItem<String>);
+      final first = tester.getRect(items.first);
+      expect(first.left, closeTo(bounds.left, 0.5));
+      expect(first.right, closeTo(bounds.right, 0.5));
+      expect(first.top, greaterThan(bounds.bottom));
+      if (id == 'B') {
+        expect(
+          find.descendant(of: items.first, matching: find.byIcon(Icons.check)),
+          findsOneWidget,
+        );
+      }
       await tester.tap(find.text(id).last);
       await tester.pumpAndSettle();
       if (id == 'B') expect(phones['A']!.stops, 1);

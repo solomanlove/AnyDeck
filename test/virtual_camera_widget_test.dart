@@ -1,7 +1,6 @@
 import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/l10n/tables/app_l10n_virtual_camera.dart';
-import 'package:any_deck/app/widget/app_dropdown.dart';
 import 'package:any_deck/core/adb/discovered_device.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/core/scrcpy/device_capture_compatibility.dart';
@@ -120,7 +119,7 @@ void main() {
           .deviceId,
       isNull,
     );
-    await tester.tap(find.byType(AppDropdownFormField<String>));
+    await tester.tap(find.byKey(const ValueKey('desktop-extension-device')));
     await tester.pumpAndSettle();
     expect(find.text('Android B · other'), findsWidgets);
     for (final id in ['off', 'ios', 'hdc']) {
