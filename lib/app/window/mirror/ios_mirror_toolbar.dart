@@ -260,8 +260,6 @@ class _IosMirrorToolbarState extends ConsumerState<IosMirrorToolbar> {
                     onPressed: widget.onScreenshot,
                     onLongPress: widget.onSaveScreenshot,
                   ),
-                  if (widget.whiteboard != null)
-                    MirrorWhiteboardControls(controller: widget.whiteboard!),
                   MirrorToolbarButton(
                     key: const ValueKey('ios-usb-record-toggle'),
                     shortcut: MirrorShortcut.recording,
@@ -275,6 +273,8 @@ class _IosMirrorToolbarState extends ConsumerState<IosMirrorToolbar> {
                                 : ref.watch(activeIosMirrorProvider(widget.deviceId)) == null)
                         ? null : _toggleRecording,
                   ),
+                  if (widget.whiteboard != null)
+                    MirrorWhiteboardControls(controller: widget.whiteboard!),
                   const SizedBox(width: 6),
                   MirrorToolbarButton(
                     key: const ValueKey('ios-control-toggle'),

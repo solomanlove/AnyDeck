@@ -10,6 +10,7 @@ import 'package:any_deck/core/adb/adb_service.dart';
 import 'package:any_deck/core/device_actions/device_action_service.dart';
 import 'package:any_deck/core/foldable/foldable_screen_controller.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
+import 'package:any_deck/features/control/whiteboard/mirror_whiteboard_controller.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -113,6 +114,7 @@ Future<void> _pumpToolbar(
   _Controller foldable, {
   bool isHarmony = false,
   bool isAppMirror = false,
+  MirrorWhiteboardController? whiteboard,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -134,6 +136,7 @@ Future<void> _pumpToolbar(
           body: Consumer(
             builder: (context, ref, child) => MirrorFloatingToolbar(
               deviceId: 'phone',
+              whiteboard: whiteboard,
               deviceName: 'AnyDeck test',
               windowId: 'test',
               controller: MirrorWindowController(
@@ -296,6 +299,21 @@ void main() {
     await tester.pump();
     expect(find.byKey(const Key('appToast')), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('投屏工具栏录屏按钮位于白板画笔上方', (tester) async {
+    final whiteboard = MirrorWhiteboardController();
+    addTearDown(whiteboard.dispose);
+    final controller = _Controller(
+      const FoldableScreenUiState(snapshot: _innerSnapshot),
+    );
+    await _pumpToolbar(tester, controller, whiteboard: whiteboard);
+    final record = find.byWidgetPredicate(
+      (widget) => widget is MirrorToolbarButton &&
+          widget.shortcut == MirrorShortcut.recording,
+    );
+    final brush = find.byKey(const ValueKey('mirror-whiteboard-toggle'));
+    expect(tester.getCenter(record).dy, lessThan(tester.getCenter(brush).dy));
   });
 
   testWidgets('真实工具栏在切屏期间禁用录屏和物理息屏，结束后恢复', (tester) async {

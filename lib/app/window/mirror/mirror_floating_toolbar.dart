@@ -319,8 +319,6 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
                 saveToFile: true,
               ),
             ),
-            if (widget.whiteboard != null)
-              MirrorWhiteboardControls(controller: widget.whiteboard!),
             MirrorToolbarButton(
               icon: Icon(
                 recordState.isRecording
@@ -374,6 +372,8 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
                 ),
               ),
             ],
+            if (widget.whiteboard != null)
+              MirrorWhiteboardControls(controller: widget.whiteboard!),
             MirrorMouseRecorderButton(
               deviceId: widget.deviceId,
               isDark: isDark,

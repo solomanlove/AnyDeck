@@ -87,6 +87,9 @@ void main() {
                 .dy,
           ),
         );
+        final record = find.byKey(const ValueKey('ios-usb-record-toggle'));
+        final brush = find.byKey(const ValueKey('mirror-whiteboard-toggle'));
+        expect(tester.getCenter(record).dy, lessThan(tester.getCenter(brush).dy));
         await tester.tap(
           find.byKey(const ValueKey('mirror-whiteboard-toggle')),
         );
