@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/l10n/app_localizations.dart';
 import '../../../common/utils/network_util.dart';
 import '../../../core/providers/host_network_provider.dart';
+import 'device_item_tooltip.dart';
 
 /// 设备 IP 后的网段提示，通过 `DeviceSubnetWarning(wifiIp: device.wifiIp!)` 使用。
 ///
@@ -32,7 +33,7 @@ class DeviceSubnetWarning extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.only(left: 4),
-      child: Tooltip(
+      child: DeviceItemTooltip(
         message: context.l10n.t('deviceSubnetWarning'),
         child: Icon(
           CupertinoIcons.exclamationmark_circle_fill,

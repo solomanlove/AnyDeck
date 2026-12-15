@@ -298,3 +298,23 @@ TextPainter 及时 dispose；测量与绘制共用样式，不使用 IntrinsicWi
 
 本次横排验证：6 份相关 Widget 测试共 73 项通过，预览导出 1 项通过；定向静态检查无 error / warning，
 仅保留 Flutter SDK 既有弃用 info。调整的 Dart 文件均低于 500 行，未建立新设备连接。
+
+## 设备管理页 Tooltip 与 AXTree（2026-12-15）
+
+Flutter 3.50.0 的 Tooltip 通过 OverlayPortal 把浮层挂到触发控件的语义节点。
+同一设备行或卡片里的多个提示合并到同一节点，或整组连接标签被排除语义时，
+部分浮层的更新无法从根节点沿 `childrenInTraversalOrder` 到达。桌面端会拒绝此类更新，
+并记录 `will not be in the tree and is not the new root`。日志编号仅在当前运行中有效。
+
+`DeviceItemTooltip` 为连接状态、设备标签和跨网段警告分别设置 `Semantics(container: true)`。
+连接状态仍由父级汇总朗读，`describedByParent` 只排除重复的短标签和提示文案，保留浮层挂载点。
+设备发现、投屏、批量选择及父级点击逻辑保持不变。
+
+```bash
+script/flutter.sh test --no-pub test/device_tooltip_semantics_test.dart
+```
+
+两项 Widget 测试按帧检查语义更新，覆盖连续悬停与提示显示期间移除离线设备。
+修复前在设备墙分类标签和列表 USB 提示处失败，修复后通过。测试未调用原生 AccessibilityBridge。
+macOS 复验时停止并重新运行已报错的进程，以重建原生 AXTree。依次悬停多个标签、
+连接状态和跨网段警告，确认提示切换正常、控制台无新增 AXTree 错误，并用 VoiceOver 检查通道说明。

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/theme/app_theme.dart';
+import 'device_item_tooltip.dart';
 
 /// 设备墙和列表共用的分类与录屏标签，放入 Wrap 可自动换行。
 ///
@@ -25,7 +26,7 @@ class DeviceTagBadge extends StatelessWidget {
     final background = _recording
         ? scheme.errorContainer
         : scheme.primaryContainer;
-    return Tooltip(
+    return DeviceItemTooltip(
       message: tag,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),

@@ -5,6 +5,7 @@ import '../../../app/l10n/app_localizations.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/providers/modules/registered_device_model.dart';
 import '../model/device_list_presentation.dart';
+import 'device_item_tooltip.dart';
 
 /// 设备标识旁的只读 USB / TCP / TLS / iOS 网络通道状态，不提供连接操作。
 ///
@@ -108,7 +109,6 @@ class DeviceConnectionIndicators extends StatelessWidget {
       );
       return Semantics(
         label: label,
-        excludeSemantics: true,
         child: _label(
           context,
           label: label,
@@ -122,7 +122,6 @@ class DeviceConnectionIndicators extends StatelessWidget {
       label: connections
           .map((connection) => context.l10n.t(connection.fullLabelKey))
           .join(', '),
-      excludeSemantics: true,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final labels = Row(
@@ -170,9 +169,9 @@ class DeviceConnectionIndicators extends StatelessWidget {
       softWrap: !singleLine,
       style: _labelStyle(context).copyWith(color: color),
     );
-    return Tooltip(
+    return DeviceItemTooltip(
       message: fullLabel,
-      excludeFromSemantics: true,
+      describedByParent: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -194,7 +193,7 @@ class DeviceConnectionIndicators extends StatelessWidget {
     };
     return Padding(
       padding: const EdgeInsets.only(left: 4),
-      child: Tooltip(
+      child: DeviceItemTooltip(
         message: context.l10n.t(switch (connection) {
           DeviceConnectionKind.usb => 'connectionUsb',
           DeviceConnectionKind.airplay => 'airplayServer',
