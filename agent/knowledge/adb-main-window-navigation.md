@@ -14,7 +14,7 @@
 - 窗口宽度小于 1000 px 时自动切换为顶部导航，隐藏侧栏开关并释放其 28 px 占位，首项从原生窗口按钮预留区右侧 8 px 处开始。恢复到 1000 px 及以上时按用户偏好展示 180 px 图文栏或顶部导航。折叠时左栏与分隔线滑出，顶栏按窗口宽度从上方滑入，正文占满窗口宽度。设备管理标题遵循同样的避让规则。
 - [主窗口布局](../../lib/features/overview/dashboard_shell.dart) 只将设备管理的局部主题应用于工作区。侧栏、顶栏及折叠按钮统一使用应用主题，导航底色取 `navigationSurface`。切换方向不替换工作区的 `IndexedStack`。左栏完全收起后移除其监听。Windows、Linux 继续使用原侧栏。
 - 左栏和顶栏共用 `_DashboardNavigation` 的入口、选中态、服务标记与 GoRouter 跳转。顶部按实际字宽展示标签，空间不足时保留图标和 Tooltip，再将末尾工具收入「更多功能」。帮助中心、AI MCP、控制台、设置固定在右侧。控制台仍独立切换。
-- 设备工作台保留返回和标签管理按钮。[手机标签页布局](adb-device-tabs.md) 决定各平台的工具顺序、显隐和离线可用性。顶部可横向拖动工具或右键隐藏，固定按钮不参与排序。
+- 设备工作台保留返回和标签管理按钮。[手机标签页布局](adb-device-tabs.md) 决定各平台的工具顺序、显隐和离线可用性。顶部设备标签使用普通 Row，拖动时调用 `windowManager.startDragging()`，点击切页和右键隐藏保持不变。仅侧栏和标签管理弹窗支持拖动排序。
 - `sidebarVisibleProvider` 继续在主窗口首帧前恢复 `dashboard.sidebarVisible`，手动切换时串行写入 SharedPreferences。窄窗不监听侧栏偏好，回到宽窗后恢复开关和之前的选择。自动折叠不改写偏好。没有新增配置、设备命令、子窗口或跨窗口通信。
 
 [顶部导航测试](../../test/dashboard_top_navigation_cases.dart) 由 `dashboard_device_responsive_test.dart` 加载。使用模拟设备、通知通道与真实路由，检查中英文、明暗主题、300 至 1200 px 窗口、999 与 1000 px 之间反复缩放、动画中途反向、工具切换、排序、离线禁用和控制台。以下命令只运行顶部导航用例。

@@ -354,7 +354,7 @@ class _DashboardNavigation extends ConsumerWidget {
 );
   }
 
-  /// 拖动只作用于可见的设备工具，返回、设备身份和固定底栏不参与排序。
+  /// 顶部设备标签拖动窗口，仅侧栏可拖动排序。
   Widget _deviceTools(
     BuildContext context,
     WidgetRef ref,
@@ -366,9 +366,39 @@ class _DashboardNavigation extends ConsumerWidget {
     ValueChanged<int> onSelected, {
     Map<int, double>? topWidths,
   }) {
+    Widget button(_RailToolItem tool) {
+      final id = tool.tabIndex;
+      return GestureDetector(
+        key: isTop ? ValueKey('rail-tab-$id') : null,
+        onPanStart: isTop ? (_) => windowManager.startDragging() : null,
+        behavior: HitTestBehavior.opaque,
+        onSecondaryTapUp: (details) => showDeviceTabMenu(
+          context,
+          ref,
+          layout,
+          id,
+          details.globalPosition,
+        ),
+        child: _RailButton(
+          icon: tool.icon,
+          selected: selectedTool == id,
+          tooltip: tool.label,
+          isNarrow: isNarrow,
+          topWidth: topWidths?[id],
+          onPressed: isEnabled(id) ? () => onSelected(id) : null,
+        ),
+      );
+    }
+
+    if (isTop) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: tools.map(button).toList(),
+      );
+    }
+
     return ReorderableListView.builder(
       key: ValueKey('rail-tabs-${layout.platform.id}'),
-      scrollDirection: isTop ? Axis.horizontal : Axis.vertical,
       primary: false,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -384,33 +414,12 @@ class _DashboardNavigation extends ConsumerWidget {
           controller.reorder(from, to, visibleOnly: true),
         );
       },
-      itemBuilder: (_, index) {
-        final tool = tools[index];
-        final id = tool.tabIndex;
-        return ReorderableDragStartListener(
-          key: ValueKey('rail-tab-$id'),
-          index: index,
-          enabled: tools.length > 1,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onSecondaryTapUp: (details) => showDeviceTabMenu(
-              context,
-              ref,
-              layout,
-              id,
-              details.globalPosition,
-            ),
-            child: _RailButton(
-              icon: tool.icon,
-              selected: selectedTool == id,
-              tooltip: tool.label,
-              isNarrow: isNarrow,
-              topWidth: topWidths?[id],
-              onPressed: isEnabled(id) ? () => onSelected(id) : null,
-            ),
-          ),
-        );
-      },
+      itemBuilder: (_, index) => ReorderableDragStartListener(
+        key: ValueKey('rail-tab-${tools[index].tabIndex}'),
+        index: index,
+        enabled: tools.length > 1,
+        child: button(tools[index]),
+      ),
     );
   }
 }

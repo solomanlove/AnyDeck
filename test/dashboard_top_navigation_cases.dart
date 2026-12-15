@@ -19,8 +19,8 @@ void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
   Finder entry(String label) =>
       find.descendant(of: top, matching: find.byTooltip(label));
 
-  // 直接操作真实路由与设备工具，覆盖横排拖动、右键和离线时的禁用边界。
-  testWidgets('设备工作台折叠后切页、排序、隐藏、控制台和返回保持联动', (tester) async {
+  // 直接操作真实路由与设备工具，覆盖顶部禁止排序、侧栏拖动、右键和离线时的禁用边界。
+  testWidgets('设备工作台仅侧栏可拖动排序，顶部保留切页、隐藏、控制台和返回', (tester) async {
     tester.view.physicalSize = const Size(1200, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -75,6 +75,13 @@ void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
     await tester.tap(tool(3));
     await tester.pumpAndSettle();
     expect(path(), '/devices/responsive-beta/overview');
+    const windowChannel = MethodChannel('window_manager');
+    var windowDrags = 0;
+    messenger.setMockMethodCallHandler(windowChannel, (call) async {
+      if (call.method == 'startDragging') windowDrags++;
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(windowChannel, null));
     final mouse = await tester.startGesture(
       tester.getCenter(tool(2)),
       kind: PointerDeviceKind.mouse,
@@ -85,7 +92,8 @@ void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
     await tester.pump(const Duration(milliseconds: 300));
     await mouse.up();
     await tester.pumpAndSettle();
-    expect(container.read(tabs).visible.take(3), [2, 0, 1]);
+    expect(windowDrags, 1);
+    expect(container.read(tabs).visible, order);
     expect(path(), '/devices/responsive-beta/overview');
 
     await tester.tap(tool(2), kind: PointerDeviceKind.mouse);
@@ -100,6 +108,17 @@ void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
     await tester.tap(find.byTooltip('显示侧边栏'));
     await tester.pumpAndSettle();
     expect(top, findsNothing);
+    final sidebarMouse = await tester.startGesture(
+      tester.getCenter(tool(2)),
+      kind: PointerDeviceKind.mouse,
+    );
+    await sidebarMouse.moveBy(const Offset(0, -20));
+    await tester.pump();
+    await sidebarMouse.moveTo(tester.getCenter(tool(0)));
+    await tester.pump(const Duration(milliseconds: 300));
+    await sidebarMouse.up();
+    await tester.pumpAndSettle();
+    expect(container.read(tabs).visible.take(3), [2, 0, 1]);
     expect(
       tester.getCenter(tool(2)).dy,
       lessThan(tester.getCenter(tool(0)).dy),

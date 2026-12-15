@@ -31,7 +31,7 @@ class _DashboardTopNavigation extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // 仅留白可拖窗，避免争抢切页、拖动排序和右键手势。
+          // 留白由背景处理拖窗，设备标签自行区分拖窗、切页和右键。
           const DragToMoveArea(child: SizedBox.expand()),
           Padding(
             padding: EdgeInsets.only(left: leading, right: 4),
