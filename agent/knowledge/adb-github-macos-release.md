@@ -38,6 +38,15 @@ Workflow 在临时 SSH agent 中加载 key，通过 GitHub HTTPS metadata 取得
 
 锁定的 commit 必须已推送到私有远端，不能仅存在于本地或相邻仓库缓存。首发所需的 `d33712f817d55ebfc21b9fd56bbc38c61930221d` 已通过独立分支 `codex/ci-artifact-0.3.10` 提供；保留该远端引用，确保干净 CI 能读取固定制品，无需改动私有仓库默认分支。
 
+## 发布后同步官网
+
+每次发布新的稳定版，包括通过恢复流程补发，都要完成以下步骤。草稿、预发布版和仅生成 Artifact 的构建不切换官网。
+
+1. 确认目标 Tag 是 GitHub 最新正式版，公开下载并校验 Apple Silicon 和 Intel 的 DMG、ZIP 与 `SHA256SUMS`。附件不全或校验失败时保留原链接。
+2. 在相邻的 `../AnyDeckWeb` 仓库同步 `download.html` 和 `en/download.html` 的版本文案、两个 DMG 按钮、两个 ZIP 链接、校验清单与 Release 页面。链接固定到同一 Tag，更新下载页测试和知识库。
+3. 在官网仓库运行 `npm test` 和 `npm run build`，检查差异，仅提交并推送本次官网改动，等待对应提交的 GitHub Pages 部署成功。
+4. 回读线上[中文下载页](https://solomanlove.github.io/AnyDeckWeb/download.html)和[英文下载页](https://solomanlove.github.io/AnyDeckWeb/en/download.html)，逐项比对版本号、架构与公开附件地址。交付时附官网和 Release 链接。若同步失败，明确说明官网尚未更新，修复后重新核对。
+
 ## 验证门禁
 
 ```bash

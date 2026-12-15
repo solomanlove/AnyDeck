@@ -9,6 +9,7 @@ import 'anydeck_release.dart';
 import 'macos_update_installer.dart';
 import 'update_download.dart';
 import 'update_download_store.dart';
+import 'update_http_client.dart';
 
 /// 主窗口共享更新任务，关闭弹窗后下载继续，再次打开可查看进度或安装。
 final appUpdateControllerProvider = Provider((ref) => AppUpdateController());
@@ -29,6 +30,7 @@ final availableUpdateVersionProvider = Provider<String?>((ref) {
 enum UpdatePhase {
   checking,
   available,
+  connecting,
   downloading,
   ready,
   installing,
@@ -61,6 +63,7 @@ class AppUpdateController extends ChangeNotifier {
   AnyDeckRelease? release;
   UpdatePhase phase = UpdatePhase.checking;
   int percent = 0;
+  bool timedOut = false;
   File? _archive;
   Future<void>? _lookup;
   Future<void>? _homeCheck;
@@ -97,6 +100,7 @@ class AppUpdateController extends ChangeNotifier {
   Future<void> checkForUpdate() async {
     _handledHomePrompt = true;
     if (_archive != null ||
+        phase == UpdatePhase.connecting ||
         phase == UpdatePhase.downloading ||
         phase == UpdatePhase.installing) {
       return;
@@ -119,7 +123,7 @@ class AppUpdateController extends ChangeNotifier {
       _setPhase(UpdatePhase.available);
     } catch (error) {
       debugPrint('AnyDeck update checking failed: ${error.runtimeType}');
-      _setPhase(UpdatePhase.checkFailed);
+      _setPhase(UpdatePhase.checkFailed, timedOut: isUpdateTimeout(error));
     }
   }
 
@@ -130,16 +134,16 @@ class AppUpdateController extends ChangeNotifier {
       return;
     }
     percent = 0;
-    _setPhase(UpdatePhase.downloading);
+    _setPhase(UpdatePhase.connecting);
     try {
       _archive = await download(asset, (value) {
         percent = value;
-        notifyListeners();
+        _setPhase(UpdatePhase.downloading);
       });
       _setPhase(UpdatePhase.ready);
     } on UpdateDownloadInterrupted catch (error) {
       percent = error.savedBytes * 100 ~/ asset.size;
-      _setPhase(UpdatePhase.paused);
+      _setPhase(UpdatePhase.paused, timedOut: error.timedOut);
     } catch (error) {
       debugPrint('AnyDeck update downloading failed: ${error.runtimeType}');
       _setPhase(UpdatePhase.downloadFailed);
@@ -168,8 +172,9 @@ class AppUpdateController extends ChangeNotifier {
     }
   }
 
-  void _setPhase(UpdatePhase next) {
+  void _setPhase(UpdatePhase next, {bool timedOut = false}) {
     phase = next;
+    this.timedOut = timedOut;
     notifyListeners();
   }
 }

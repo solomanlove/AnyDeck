@@ -76,6 +76,32 @@ void main() {
     await root.delete(recursive: true);
   });
 
+  test('首包超时不报告虚假进度，保留零字节检查点并允许重试', () async {
+    final stalled = UpdateDownloadStore(
+      root,
+      responseTimeout: const Duration(milliseconds: 250),
+    );
+    final progress = <int>[];
+    respond = (_) async {};
+    await expectLater(
+      stalled.download(asset, progress.add),
+      throwsA(
+        isA<UpdateDownloadInterrupted>()
+            .having((error) => error.timedOut, 'timedOut', isTrue)
+            .having((error) => error.savedBytes, 'savedBytes', 0),
+      ),
+    );
+    expect(progress, isEmpty);
+    expect(await store.hasPending(asset), isTrue);
+    respond = whole;
+    expect(
+      await (await store.download(asset, progress.add)).readAsBytes(),
+      bytes,
+    );
+    expect(progress.last, 100);
+    expect(ranges, [null, null]);
+  });
+
   test('断线重开后只请求剩余字节，校验过的整包可跨启动复用', () async {
     await interrupt();
     respond = (res) => segment(res, saved, bytes.length);

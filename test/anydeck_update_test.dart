@@ -47,6 +47,7 @@ Future<void> showUpdate(
   required Future<bool> Function(Uri) open,
   AppUpdateController? controller,
   Future<void> Function()? quit,
+  bool connecting = false,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -69,6 +70,12 @@ Future<void> showUpdate(
     ),
   );
   await tester.tap(find.text('check'));
+  if (connecting) {
+    // 连接中的进度动画不会自行停下，只推进弹窗入场。
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    return;
+  }
   await tester.pumpAndSettle();
 }
 
@@ -123,6 +130,118 @@ void main() {
   });
   test('Linux 不提供 macOS 安装包', () {
     expect(release(Abi.linuxX64).installer, isNull);
+  });
+
+  testWidgets('连接中不显示 0% 或重复下载，首批字节落盘后显示实际进度', (tester) async {
+    var downloads = 0;
+    final verified = Completer<File>();
+    late void Function(int) report;
+    final controller = AppUpdateController(
+      currentVersion: '1.0.2',
+      check: () async => release(Abi.macosArm64),
+      download: (_, progress) {
+        downloads++;
+        report = progress;
+        return verified.future;
+      },
+    );
+    await showUpdate(
+      tester,
+      current: controller.currentVersion,
+      check: controller.check,
+      controller: controller,
+      connecting: true,
+      open: (_) async => false,
+    );
+    expect(find.text('Connecting to the update server…'), findsOneWidget);
+    expect(find.textContaining('0%'), findsNothing);
+    expect(controller.phase, UpdatePhase.connecting);
+    await controller.checkForUpdate();
+    expect(downloads, 1);
+    report(0);
+    await tester.pump();
+    expect(find.textContaining('<1%'), findsOneWidget);
+    report(22);
+    await tester.pump();
+    expect(find.textContaining('22%'), findsOneWidget);
+    verified.complete(File('verified-fixture'));
+    await tester.pumpAndSettle();
+    expect(find.text('Restart and update'), findsOneWidget);
+  });
+
+  testWidgets('下载超时提示网络与代理，可通过浏览器获取同架构 DMG', (tester) async {
+    Uri? opened;
+    final controller = AppUpdateController(
+      currentVersion: '1.0.2',
+      check: () async => release(Abi.macosArm64),
+      download: (_, _) async =>
+          throw const UpdateDownloadInterrupted(0, timedOut: true),
+    );
+    await showUpdate(
+      tester,
+      current: controller.currentVersion,
+      check: controller.check,
+      controller: controller,
+      open: (uri) async {
+        opened = uri;
+        return true;
+      },
+    );
+    expect(find.textContaining('Download timed out'), findsOneWidget);
+    expect(find.textContaining('0%'), findsNothing);
+    expect(find.textContaining('system proxy'), findsOneWidget);
+    expect(find.text('Resume download'), findsOneWidget);
+    expect(find.text('Restart and update'), findsNothing);
+    await tester.tap(find.text('Download installer'));
+    await tester.pumpAndSettle();
+    expect(opened, Uri.parse('$base$arm'));
+  });
+
+  testWidgets('版本检查超时后可打开官方发布页', (tester) async {
+    Uri? opened;
+    await showUpdate(
+      tester,
+      current: '1.0.2',
+      check: () async => throw TimeoutException('lookup'),
+      open: (uri) async {
+        opened = uri;
+        return true;
+      },
+    );
+    expect(find.textContaining('Update check timed out'), findsOneWidget);
+    await tester.tap(find.text('Open release page'));
+    await tester.pumpAndSettle();
+    expect(opened, AnyDeckRelease.latestPage);
+  });
+
+  testWidgets('下载中途超时保留进度，续传成功后清除超时提示', (tester) async {
+    var attempts = 0;
+    final controller = AppUpdateController(
+      currentVersion: '1.0.2',
+      check: () async => release(Abi.macosArm64),
+      download: (_, _) async {
+        if (attempts++ == 0) {
+          throw const UpdateDownloadInterrupted(37, timedOut: true);
+        }
+        return File('verified-fixture');
+      },
+    );
+    await showUpdate(
+      tester,
+      current: controller.currentVersion,
+      check: controller.check,
+      controller: controller,
+      open: (_) async => false,
+    );
+    expect(
+      find.textContaining('Download timed out. 37% saved'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Resume download'));
+    await tester.pumpAndSettle();
+    expect(attempts, 2);
+    expect(controller.timedOut, isFalse);
+    expect(find.text('Restart and update'), findsOneWidget);
   });
 
   testWidgets('发现新版自动下载，校验完成且用户确认后才重启', (tester) async {
