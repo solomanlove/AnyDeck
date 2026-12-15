@@ -75,8 +75,11 @@ class _WechatStyleShell extends ConsumerWidget {
 
     return Consumer(
       builder: (context, ref, _) {
-        final visible = ref.watch(sidebarVisibleProvider);
         final narrow = PrimaryRail.usesNarrowRail(context);
+        // 缩到图标栏断点时直接使用顶栏，仍允许手动展开窄侧栏。
+        final visible = narrow
+            ? ref.watch(narrowSidebarVisibleProvider)
+            : ref.watch(sidebarVisibleProvider);
         // 顶栏锚定窗口右缘，随预留高度滑入，避免中途盖住页面标题。
         final windowBar = visible
             ? const DragToMoveArea(child: SizedBox.expand())
@@ -147,8 +150,13 @@ class _WechatStyleShell extends ConsumerWidget {
                 type: MaterialType.transparency,
                 child: DashboardSidebarToggleButton(
                   visible: visible,
-                  onPressed: () =>
-                      ref.read(sidebarVisibleProvider.notifier).toggle(),
+                  onPressed: () {
+                    if (narrow) {
+                      ref.read(narrowSidebarVisibleProvider.notifier).toggle();
+                    } else {
+                      ref.read(sidebarVisibleProvider.notifier).toggle();
+                    }
+                  },
                 ),
               ),
             ),

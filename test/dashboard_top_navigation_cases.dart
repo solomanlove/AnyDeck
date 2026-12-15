@@ -127,6 +127,34 @@ void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
     expect(tester.takeException(), isNull);
   }, variant: macOS);
 
+  testWidgets('跨过 1000 px 断点自动切换顶部导航并保留宽窗偏好', (tester) async {
+    tester.view.physicalSize = const Size(1000, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpDashboard(tester);
+    final rail = find.byType(PrimaryRail);
+    final workspace = find.byKey(const Key('dashboardWorkspaceSurface'));
+    expect(tester.getSize(rail).width, 180);
+    for (var i = 0; i < 2; i++) {
+      tester.view.physicalSize = const Size(999, 1000);
+      await tester.pumpAndSettle();
+      expect(rail, findsNothing);
+      expect(tester.getTopLeft(workspace), const Offset(0, 36));
+      expect(entry('设备管理').hitTestable(), findsOneWidget);
+      expect(entry('设置').hitTestable(), findsOneWidget);
+      if (i == 0) {
+        await tester.tap(find.byTooltip('显示侧边栏'));
+        await tester.pumpAndSettle();
+        expect(tester.getSize(rail).width, 76);
+      }
+      tester.view.physicalSize = const Size(1000, 1000);
+      await tester.pumpAndSettle();
+      expect(top, findsNothing);
+      expect(tester.getSize(rail).width, 180);
+      expect(tester.takeException(), isNull);
+    }
+  }, variant: macOS);
+
   testWidgets('窄窗顶部更多功能可切换全局页面和设备工具，放大后保持选中', (tester) async {
     tester.view.physicalSize = const Size(320, 1100);
     tester.view.devicePixelRatio = 1;
@@ -136,8 +164,7 @@ void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
     Finder menuItem(int id) => find.byWidgetPredicate(
       (widget) => widget is PopupMenuItem<int> && widget.value == id,
     );
-    await tester.tap(find.byTooltip('隐藏侧边栏'));
-    await tester.pumpAndSettle();
+    expect(top, findsOneWidget);
     expect(find.descendant(of: top, matching: find.byType(Text)), findsNothing);
     await tester.tap(entry('更多功能'));
     await tester.pumpAndSettle();
@@ -194,8 +221,7 @@ void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
       await container.read(provider.notifier).reorder(2, 0);
       container.read(appRouterProvider).go('/devices/responsive-beta/overview');
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Hide Sidebar'));
-      await tester.pumpAndSettle();
+      expect(top, findsOneWidget);
       Finder tool(int id) => find.byKey(ValueKey('rail-tab-$id'));
       expect(tool(1), findsNothing);
       expect(tool(15), findsNothing);
@@ -228,7 +254,7 @@ void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
       for (final width in [650.0, 491.0, 490.0, 320.0]) {
         tester.view.physicalSize = Size(width, 1000);
         await tester.pumpAndSettle();
-        for (final toggle in [hide, show]) {
+        for (final toggle in [show, hide]) {
           final control = tester.getRect(toggle);
           final title = tester.getRect(find.byType(DashboardHeaderTitle));
           expect(control.overlaps(title), isFalse);
