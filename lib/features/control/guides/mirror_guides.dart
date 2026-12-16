@@ -251,20 +251,21 @@ class _PointerPainter extends CustomPainter {
       }
     }
     if (touch) {
+      const radius = 10.0;
       canvas.drawCircle(
         point,
-        14,
+        radius,
         paint
           ..style = PaintingStyle.fill
-          ..color = color.withValues(alpha: 0.45),
+          ..color = color.withValues(alpha: 0.28),
       );
       canvas.drawCircle(
         point,
-        14,
+        radius,
         paint
           ..style = PaintingStyle.stroke
-          ..color = color
-          ..strokeWidth = 2,
+          ..color = color.withValues(alpha: 0.6)
+          ..strokeWidth = 1.5,
       );
     }
   }
