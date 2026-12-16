@@ -254,6 +254,25 @@ extension _SettingsTabMedia on _SettingsTab {
           ).compactSwitch(),
         ),
       ),
+      if (Platform.isMacOS)
+        SettingsItem(
+          id: 'hideReceiverTitlebarOnBlur',
+          category: SettingsCategory.receivers,
+          section: context.l10n.t('settingsWindowControl'),
+          title: context.l10n.t('hideReceiverTitlebarOnBlur'),
+          description: context.l10n.t('hideReceiverTitlebarOnBlurDesc'),
+          keywords: 'AirPlay DLNA',
+          child: _buildSettingRow(
+            context,
+            label: context.l10n.t('hideReceiverTitlebarOnBlur'),
+            subtitle: context.l10n.t('hideReceiverTitlebarOnBlurDesc'),
+            child: CupertinoSwitch(
+              activeTrackColor: Theme.of(context).colorScheme.primary,
+              value: settings.hideReceiverTitlebarOnBlur,
+              onChanged: controller.setHideReceiverTitlebarOnBlur,
+            ).compactSwitch(),
+          ),
+        ),
       SettingsItem(
         id: 'iosAirplayName',
         category: SettingsCategory.receivers,

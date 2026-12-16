@@ -155,6 +155,28 @@ struct DlnaTitlebarPinTest {
     precondition(actions == ["pause", "mute", "play", "unmute"])
     hover(buttons[0], true)
     checkHint("Resume (Space)")
+    // 模拟同一 App 内切换窗口，验证偏好即时生效且反复切换不改变视频区域。
+    let frame = window.frame
+    let video = window.contentView!.frame.size
+    for _ in 0..<3 {
+      window.focused = false
+      NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: window)
+      checkHint(nil)
+      precondition(window.titlebarAppearsTransparent && window.styleMask.contains(.fullSizeContentView))
+      precondition(window.standardWindowButton(.closeButton)!.isHidden)
+      precondition(window.titlebarAccessoryViewControllers.allSatisfy { $0.isHidden })
+      precondition(window.frame.size == video && window.contentView!.frame.size == video)
+      DlnaTitlebarPinControl.hideOnBlur = false
+      precondition(window.frame == frame && !window.titlebarAppearsTransparent)
+      DlnaTitlebarPinControl.hideOnBlur = true
+      precondition(window.frame.size == video)
+      window.focused = true
+      NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: window)
+      precondition(window.frame == frame && !window.standardWindowButton(.closeButton)!.isHidden)
+      precondition(window.titlebarAccessoryViewControllers.allSatisfy { !$0.isHidden })
+    }
+    checkTitle(window, controls: bar)
+    hover(buttons[0], true)
     window.isReleasedWhenClosed = false
     window.close()
     checkHint(nil)

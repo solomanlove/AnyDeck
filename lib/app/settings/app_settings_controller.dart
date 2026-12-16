@@ -114,6 +114,7 @@ class AppSettingsController extends Notifier<AppSettings>
       }
       return null;
     }
+    if (call.method == _titlebarMethod) return _receiveTitlebar(call.arguments);
     if (call.method == 'update_theme_color') return _receiveThemeColor(call.arguments);
     if (call.method == _guideMethod) return _receiveGuides(call.arguments);
     if (call.method == _mirrorInputSyncMethod) {
@@ -396,7 +397,6 @@ class AppSettingsController extends Notifier<AppSettings>
     final preferences = await SharedPreferences.getInstance();
     final toolPaths = await loadToolPathSettings(preferences: preferences);
     final language = AppLanguage.fromCode(preferences.getString(_languageKey));
-    final themeMode = _themeModeFromName(preferences.getString(_themeModeKey));
     final scrcpyAlwaysOnTop =
         preferences.getBool(_scrcpyAlwaysOnTopKey) ?? true;
     final mirrorControlsAlwaysVisible =
@@ -442,7 +442,7 @@ class AppSettingsController extends Notifier<AppSettings>
     state = AppSettings(
       language: language,
       toolPaths: toolPaths,
-      themeMode: themeMode,
+      themeMode: _themeModeFromName(preferences.getString(_themeModeKey)),
       themeColor: AppThemeColor.fromName(preferences.getString(_themeColorKey)),
       scrcpyAlwaysOnTop: scrcpyAlwaysOnTop,
       mirrorControlsAlwaysVisible: mirrorControlsAlwaysVisible,
@@ -453,6 +453,7 @@ class AppSettingsController extends Notifier<AppSettings>
       mirrorAudioEnabled: mirrorAudioEnabled,
       iosMirrorAudioEnabled: iosMirrorAudioEnabled,
       airplayServerName: airplayServerName,
+      hideReceiverTitlebarOnBlur: preferences.getBool(_titlebarKey) ?? true,
       dlnaServerName: dlnaServerName,
       screenshotSavePath: screenshotSavePath,
       autoIdentifyForegroundApp: autoIdentifyForegroundApp,
@@ -475,7 +476,7 @@ class AppSettingsController extends Notifier<AppSettings>
       ),
       developerModeEnabled: developerModeEnabled,
     );
-    unawaited(_syncVideoWindowAppearance(themeMode));
+    _syncInitialVideoAppearance();
 
     if (ref.read(windowIdProvider).isEmpty) {
       unawaited(_restoreMainWindowHotKey());

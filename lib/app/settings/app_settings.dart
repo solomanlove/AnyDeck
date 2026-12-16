@@ -67,6 +67,7 @@ class AppSettings {
     this.mirrorAudioEnabled = true,
     this.iosMirrorAudioEnabled = true,
     this.airplayServerName = defaultAirplayServerName,
+    this.hideReceiverTitlebarOnBlur = true,
     this.dlnaServerName = defaultDlnaServerName,
     this.defaultAirplayReceiverName = defaultAirplayServerName,
     this.defaultDlnaReceiverName = defaultDlnaServerName,
@@ -107,6 +108,7 @@ class AppSettings {
   final bool mirrorAudioEnabled;
   final bool iosMirrorAudioEnabled;
   final String airplayServerName;
+  final bool hideReceiverTitlebarOnBlur;
   final String dlnaServerName;
   /// 本机自动生成的名称，供清空和恢复默认使用，不覆盖用户自定义名称。
   final String defaultAirplayReceiverName;
@@ -195,6 +197,7 @@ class AppSettings {
     bool? mirrorAudioEnabled,
     bool? iosMirrorAudioEnabled,
     String? airplayServerName,
+    bool? hideReceiverTitlebarOnBlur,
     String? dlnaServerName,
     String? defaultAirplayReceiverName,
     String? defaultDlnaReceiverName,
@@ -234,6 +237,8 @@ class AppSettings {
       iosMirrorAudioEnabled:
           iosMirrorAudioEnabled ?? this.iosMirrorAudioEnabled,
       airplayServerName: airplayServerName ?? this.airplayServerName,
+      hideReceiverTitlebarOnBlur:
+          hideReceiverTitlebarOnBlur ?? this.hideReceiverTitlebarOnBlur,
       dlnaServerName: dlnaServerName ?? this.dlnaServerName,
       defaultAirplayReceiverName: defaultAirplayReceiverName ?? this.defaultAirplayReceiverName,
       defaultDlnaReceiverName: defaultDlnaReceiverName ?? this.defaultDlnaReceiverName,

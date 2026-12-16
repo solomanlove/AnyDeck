@@ -198,6 +198,14 @@ struct AirPlayVideoPlayerSmoke {
     messenger.call(dlna, "playUrl", ["url": CommandLine.arguments[1], "generation": 1])
     wait { videoReady("DLNA isolation regression") }
     checkControls(messenger, dlna)
+    // Flutter 只需向主通道发送一次设置，两个协议的窗口按各自焦点响应。
+    for enabled in [false, true] {
+      messenger.call(dlna, "setHideTitlebarOnBlur", enabled)
+      for title in ["AirPlay native regression", "DLNA isolation regression"] {
+        let window = NSApp.windows.first { $0.title == title }!
+        precondition(window.titlebarAppearsTransparent == (enabled && !window.isKeyWindow))
+      }
+    }
     for title in ["AirPlay native regression", "DLNA isolation regression"] {
       let window = NSApp.windows.first { $0.title == title }!
       precondition(window.appearance?.name == .aqua, "Light theme was not applied to \(title)")

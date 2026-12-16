@@ -54,6 +54,13 @@ final class DlnaPlayerBridgeService: NSObject, NSWindowDelegate {
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self = self else { result(nil); return }
       switch call.method {
+      case "setHideTitlebarOnBlur":
+        guard let enabled = call.arguments as? Bool else {
+          result(FlutterError(code: "invalid_argument", message: "Expected a boolean", details: nil))
+          return
+        }
+        DlnaTitlebarPinControl.hideOnBlur = enabled
+        result(nil)
       case "setAppearance":
         guard let mode = call.arguments as? String,
               ["system", "light", "dark"].contains(mode) else {

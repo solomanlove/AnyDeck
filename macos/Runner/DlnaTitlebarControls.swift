@@ -27,6 +27,18 @@ struct DlnaPlaybackState {
 final class DlnaTitlebarPinControl: NSObject {
   enum Player { case avPlayer, libmpv, airPlay }
 
+  // 同一进程的三个播放器共享偏好，各自按窗口焦点决定是否隐藏。
+  private static let preferenceChanged = Notification.Name("AnyDeck.receiverTitlebarChanged")
+  static var hideOnBlur = true {
+    didSet {
+      if oldValue != hideOnBlur {
+        NotificationCenter.default.post(name: preferenceChanged, object: nil)
+      }
+    }
+  }
+  private weak var playerWindow: NSWindow?
+  private var titlebarHidden = false
+  private var originalTitleVisibility = NSWindow.TitleVisibility.visible
   private static var associationKey: UInt8 = 0
   private let button = NSButton(frame: NSRect(x: 0, y: 0, width: 28, height: 28))
   private var playback: DlnaPlaybackButtons?
@@ -62,15 +74,52 @@ final class DlnaTitlebarPinControl: NSObject {
     if let playback = control.playback {
       control.windowTitle = DlnaWindowTitle(window: window, controls: playback.view)
     }
+    control.playerWindow = window
+    control.originalTitleVisibility = window.titleVisibility
+    let center = NotificationCenter.default
+    for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification,
+                 NSWindow.willEnterFullScreenNotification, NSWindow.didExitFullScreenNotification] {
+      center.addObserver(control, selector: #selector(refreshTitlebar(_:)), name: name, object: window)
+    }
+    center.addObserver(control, selector: #selector(refreshTitlebar(_:)),
+                       name: preferenceChanged, object: nil)
+    if window.isVisible { control.refreshTitlebar() }
     control.closeObserver = NotificationCenter.default.addObserver(
       forName: NSWindow.willCloseNotification, object: window, queue: .main
     ) { [weak control] _ in
-      control?.onTap = nil
-      control?.windowTitle?.invalidate()
-      control?.playback?.invalidate()
+      guard let control else { return }
+      NotificationCenter.default.removeObserver(control)
+      control.onTap = nil
+      control.windowTitle?.invalidate()
+      control.playback?.invalidate()
     }
     objc_setAssociatedObject(window, &associationKey, control, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     return control
+  }
+
+  /// 保留 titled 窗口的聚焦能力，收起时只扣除标题栏占用的高度。
+  @objc private func refreshTitlebar(_ event: Notification? = nil) {
+    guard let window = playerWindow, !window.styleMask.contains(.fullScreen) else { return }
+    let hidden = Self.hideOnBlur && !window.isKeyWindow &&
+      event?.name != NSWindow.willEnterFullScreenNotification
+    guard hidden != titlebarHidden else { return }
+    titlebarHidden = hidden
+    let content = window.contentRect(forFrameRect: window.frame)
+    if hidden {
+      playback?.hideHints()
+      window.styleMask.insert(.fullSizeContentView)
+    } else {
+      window.styleMask.remove(.fullSizeContentView)
+    }
+    window.titlebarAppearsTransparent = hidden
+    window.titleVisibility = hidden ? .hidden : originalTitleVisibility
+    for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+      window.standardWindowButton(button)?.isHidden = hidden
+    }
+    for accessory in window.titlebarAccessoryViewControllers { accessory.isHidden = hidden }
+    window.setFrame(window.frameRect(forContentRect: content), display: true)
+    // 附件恢复后窗口宽度可能未变，主动重新计算标题和按钮之间的间距。
+    if !hidden { windowTitle?.fitTitle() }
   }
 
   func update(pinned: Bool, pinLabel: String, unpinLabel: String) {
@@ -124,7 +173,7 @@ private final class DlnaWindowTitle: NSView {
       self, selector: #selector(fitTitle(_:)), name: NSWindow.didResizeNotification, object: window)
   }
 
-  @objc private func fitTitle(_ notification: Notification? = nil) {
+  @objc func fitTitle(_ notification: Notification? = nil) {
     guard let window, let controls, controls.window === window else { return }
     // 使用附件实际位置，避免假设红绿灯区域宽度或按字符个数裁剪中英文标题。
     let leading: CGFloat = 4
@@ -228,10 +277,14 @@ final class DlnaPlaybackButtons: NSObject {
     onAction?(action, generation)
   }
 
-  func invalidate() {
-    onAction = nil
+  func hideHints() {
     transport.hideHint()
     sound.hideHint()
+  }
+
+  func invalidate() {
+    onAction = nil
+    hideHints()
     if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
     keyMonitor = nil
   }

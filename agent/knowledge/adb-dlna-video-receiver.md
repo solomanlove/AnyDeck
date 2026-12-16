@@ -148,3 +148,9 @@ PATH="$PWD/.fvm/flutter_sdk/bin:$PATH" python3 test/native/run_airplay_video_smo
 - 悬停回归使用合成的 AppKit 移入和移出事件，覆盖四种操作提示、中英文切换、鼠标穿透与关窗清理，并在播放 MP4 的 AVPlayer 窗口检查提示可见区域和文字宽度。实际鼠标与 libmpv 视频仍需在主程序中目视确认。
 - 标题回归覆盖 166、240、303 和 600 pt 窗宽、中英文运行时改名及控件复用。303 pt 宽时，`AnyDeck-MacBook-DLNA` 的标题框右缘从 252 pt 收至 213 pt，播放按钮从 219 pt 开始。实际 AVPlayer 播放样片时缩放与改名通过，libmpv 使用其标题栏安装入口验证布局。
 - 需重新构建并重启 AnyDeck 加载 Swift 变更。本次未启动主程序。真机复测时用央视频直播、点播和实际 libmpv 片源，交替从手机和电脑暂停、继续、静音和取消静音，检查实际声音、直播恢复位置及手机状态。切换片源、关闭窗口、切换明暗模式与语言，确认旧窗口失效且 AirPlay 和其他窗口的快捷键不受影响。
+
+## 2026-12-16 视频窗口失焦隐藏标题栏
+
+- macOS「设置 → 投屏接收 → 窗口与控制」默认开启「窗口失焦时隐藏标题栏」。偏好保存在 `settings.hideReceiverTitlebarOnBlur`，通过 `update_receiver_titlebar` 同步 Flutter 窗口，主引擎通过 `any_deck/dlna_player` 的 `setHideTitlebarOnBlur` 更新原生共享设置。与镜像控制栏偏好独立。
+- DLNA 的 AVPlayer、libmpv 和 AirPlay 视频窗口共用 `DlnaTitlebarPinControl`，按各自 Key Window 通知收起或恢复系统按钮、标题和附件，失焦隐藏时清除悬停提示。使用 `fullSizeContentView` 配合透明标题栏，按视频区域换算窗口尺寸。恢复后主动重算标题宽度，避免窄窗口中长标题与播放按钮重叠。全屏中交给 AppKit 管理。
+- `flutter test --no-pub test/receiver_titlebar_settings_test.dart` 验证偏好恢复及原生调用。`python3 test/native/run_airplay_video_smoke.py` 使用 ffmpeg 生成本地样片，覆盖模拟焦点切换、标题布局和双协议 AVPlayer。实际手机投放、libmpv 播放与全屏切换仍需在重新构建的 AnyDeck 中目视验收。
