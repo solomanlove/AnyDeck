@@ -16,9 +16,8 @@ import '../../core/ios/ios_mirror_service.dart';
 import '../../core/harmony/harmony_mirror_service.dart';
 import 'ios_mirror_viewer.dart';
 import 'recorder/controller/mouse_track_recorder_controller.dart';
-import 'recorder/widgets/mouse_track_overlay.dart';
+import 'guides/mirror_guides.dart';
 import 'widgets/mirror_keyboard_input.dart';
-import 'whiteboard/mirror_whiteboard_canvas.dart';
 import 'whiteboard/mirror_whiteboard_controller.dart';
 
 /// 显示 [deviceId] 的投屏画面并转发输入，支持全屏 ESC、尺寸回调和本地白板。
@@ -484,13 +483,11 @@ class _EmbeddedScrcpyViewerState extends ConsumerState<EmbeddedScrcpyViewer> {
                 _sendScrollEvent(signal, resolution);
               }
             },
-            overlay: Stack(
-              fit: StackFit.expand,
-              children: [
-                MouseTrackOverlay(deviceId: widget.deviceId),
-                if (widget.whiteboard != null)
-                  MirrorWhiteboardCanvas(controller: widget.whiteboard!),
-              ],
+            overlay: buildMirrorLayers(
+              widget.deviceId,
+              isHarmony,
+              Size(_videoWidth?.toDouble() ?? 0, _videoHeight?.toDouble() ?? 0),
+              widget.whiteboard,
             ),
           ),
         ],

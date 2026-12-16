@@ -58,17 +58,36 @@ class LayoutInspectorService {
     if (_isHarmonyResolver?.call(deviceId) == true) {
       return _captureHarmonyLayout(deviceId);
     }
+    return _captureAndroidLayout(deviceId, '/data/local/tmp/uidump.xml');
+  }
+
+  /// 投屏子窗口按会话通道选择平台，轮询文件与截图分析隔离并及时清理。
+  Future<LayoutNode> captureMirrorBounds(
+    String deviceId, {
+    required bool harmony,
+  }) async {
+    if (harmony) return (await _captureHarmonyLayout(deviceId)).$1;
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final path = '/data/local/tmp/anydeck_mirror_$stamp.xml';
+    try {
+      return (await _captureAndroidLayout(deviceId, path)).$1;
+    } finally {
+      await _adb.shellArgs(deviceId, ['rm', '-f', path]);
+    }
+  }
+
+  Future<(LayoutNode, String)> _captureAndroidLayout(
+    String deviceId,
+    String path,
+  ) async {
     final dumpResult = await _adb.shellArgs(deviceId, [
       'uiautomator',
       'dump',
-      '/data/local/tmp/uidump.xml',
+      path,
     ]);
     _throwIfFailed(dumpResult);
 
-    final catResult = await _adb.shellArgs(deviceId, [
-      'cat',
-      '/data/local/tmp/uidump.xml',
-    ]);
+    final catResult = await _adb.shellArgs(deviceId, ['cat', path]);
     _throwIfFailed(catResult);
 
     final xmlContent = catResult.stdout;

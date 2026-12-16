@@ -14,6 +14,24 @@ extension _SettingsTabMedia on _SettingsTab {
         keywords: context.l10n.t('settingsQualityKeywords'),
         child: const MirrorQualityPresets(),
       ),
+      for (final guide in MirrorGuide.values)
+        SettingsItem(
+          id: guide.label,
+          category: SettingsCategory.mirroring,
+          section: context.l10n.t('mirrorGuides'),
+          title: context.l10n.t(guide.label),
+          description: context.l10n.t('${guide.label}Desc'),
+          child: _buildSettingRow(
+            context,
+            label: context.l10n.t(guide.label),
+            subtitle: context.l10n.t('${guide.label}Desc'),
+            child: CupertinoSwitch(
+              activeTrackColor: Theme.of(context).colorScheme.primary,
+              value: guide.enabled(settings.mirrorGuides),
+              onChanged: (value) => controller.setMirrorGuide(guide, value),
+            ).compactSwitch(),
+          ),
+        ),
       SettingsItem(
         id: 'mirrorAlwaysOnTop',
         category: SettingsCategory.mirroring,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/ios/ios_control_provider.dart';
 import '../../core/ios/ios_mirror_coordinates.dart';
 import '../../core/ios/ios_mirror_service.dart';
+import 'guides/mirror_guides.dart';
 import 'whiteboard/mirror_whiteboard_canvas.dart';
 import 'whiteboard/mirror_whiteboard_controller.dart';
 
@@ -159,13 +160,20 @@ class _IosMirrorViewerState extends ConsumerState<IosMirrorViewer> {
                       height: viewport.height,
                       child: FittedBox(
                         fit: BoxFit.contain,
-                        child: SizedBox(
-                          width: pixels.width,
-                          height: pixels.height,
+                        // 使用窗口逻辑尺寸绘制图层，避免坐标文字随视频像素缩小。
+                        child: SizedBox.fromSize(
+                          size: applyBoxFit(BoxFit.contain, pixels, viewport)
+                              .destination,
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
                               Texture(textureId: widget.port),
+                              MirrorGuides(
+                                deviceId: widget.deviceId,
+                                pixels: pixels,
+                                ios: true,
+                                ready: control.ready,
+                              ),
                               if (widget.whiteboard != null)
                                 MirrorWhiteboardCanvas(
                                   controller: widget.whiteboard!,

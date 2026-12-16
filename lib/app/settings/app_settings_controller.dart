@@ -115,6 +115,7 @@ class AppSettingsController extends Notifier<AppSettings>
       return null;
     }
     if (call.method == 'update_theme_color') return _receiveThemeColor(call.arguments);
+    if (call.method == _guideMethod) return _receiveGuides(call.arguments);
     if (call.method == _mirrorInputSyncMethod) {
       return _receiveMirrorInputSync(call.arguments);
     }
@@ -445,6 +446,7 @@ class AppSettingsController extends Notifier<AppSettings>
       themeColor: AppThemeColor.fromName(preferences.getString(_themeColorKey)),
       scrcpyAlwaysOnTop: scrcpyAlwaysOnTop,
       mirrorControlsAlwaysVisible: mirrorControlsAlwaysVisible,
+      mirrorGuides: preferences.getInt(_guideKey) ?? 0,
       mirrorInputSync: preferences.getBool(_mirrorInputSyncKey) ?? true,
       mirrorVideoBitrate: mirrorVideoBitrate,
       mirrorMaxSize: mirrorMaxSize,

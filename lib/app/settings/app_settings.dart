@@ -27,6 +27,19 @@ enum AppLanguage {
   }
 }
 
+/// 投屏调试图层的持久化标志，数值独立于显示顺序。
+enum MirrorGuide {
+  touches(1, 'mirrorTouches'),
+  pointer(2, 'mirrorPointer'),
+  bounds(4, 'mirrorBounds');
+
+  const MirrorGuide(this.bit, this.label);
+  final int bit;
+  final String label;
+
+  bool enabled(int mask) => (mask & bit) != 0;
+}
+
 /// 可持久化的应用级设置，控制语言和外观。
 class AppSettings {
   static const defaultAirplayServerName = 'AnyDeck-AirPlay';
@@ -47,6 +60,7 @@ class AppSettings {
     this.themeColor = AppThemeColor.green,
     this.scrcpyAlwaysOnTop = true,
     this.mirrorControlsAlwaysVisible = false,
+    this.mirrorGuides = 0,
     this.mirrorInputSync = true,
     this.mirrorVideoBitrate = 8000000,
     this.mirrorMaxSize = 1080,
@@ -84,6 +98,8 @@ class AppSettings {
   final AppThemeColor themeColor;
   final bool scrcpyAlwaysOnTop;
   final bool mirrorControlsAlwaysVisible;
+  /// 本地投屏调试图层，默认全部关闭。
+  final int mirrorGuides;
   /// 允许投屏画面接收电脑输入法确认的文字，独立于剪贴板自动同步。
   final bool mirrorInputSync;
   final int mirrorVideoBitrate;
@@ -172,6 +188,7 @@ class AppSettings {
     AppThemeColor? themeColor,
     bool? scrcpyAlwaysOnTop,
     bool? mirrorControlsAlwaysVisible,
+    int? mirrorGuides,
     bool? mirrorInputSync,
     int? mirrorVideoBitrate,
     int? mirrorMaxSize,
@@ -209,6 +226,7 @@ class AppSettings {
       scrcpyAlwaysOnTop: scrcpyAlwaysOnTop ?? this.scrcpyAlwaysOnTop,
       mirrorControlsAlwaysVisible:
           mirrorControlsAlwaysVisible ?? this.mirrorControlsAlwaysVisible,
+      mirrorGuides: mirrorGuides ?? this.mirrorGuides,
       mirrorInputSync: mirrorInputSync ?? this.mirrorInputSync,
       mirrorVideoBitrate: mirrorVideoBitrate ?? this.mirrorVideoBitrate,
       mirrorMaxSize: mirrorMaxSize ?? this.mirrorMaxSize,

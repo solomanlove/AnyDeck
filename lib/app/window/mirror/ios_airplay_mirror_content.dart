@@ -18,6 +18,7 @@ import '../desktop_window_title_service.dart';
 import 'mirror_immersive_overlay.dart';
 import 'mirror_session_status_bar.dart';
 import 'mirror_window_frame_adapter.dart';
+import '../../../features/control/guides/mirror_guides.dart';
 import '../../../features/control/whiteboard/mirror_whiteboard_canvas.dart';
 import '../../../features/control/whiteboard/mirror_whiteboard_controller.dart';
 
@@ -426,6 +427,7 @@ class _IosAirPlayMirrorContentState extends State<IosAirPlayMirrorContent>
             fit: StackFit.expand,
             children: [
               Texture(textureId: _textureId!),
+              MirrorGuides(pixels: _videoSize ?? Size.zero),
               if (widget.whiteboard != null)
                 MirrorWhiteboardCanvas(controller: widget.whiteboard!),
             ],
