@@ -1,3 +1,4 @@
+import 'package:any_deck/app/theme/app_theme_colors.dart';
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/window/mirror/ios_mirror_toolbar.dart';
 import 'package:any_deck/app/window/mirror/mirror_toolbar_button.dart';
@@ -89,12 +90,26 @@ void main() {
         );
         final record = find.byKey(const ValueKey('ios-usb-record-toggle'));
         final brush = find.byKey(const ValueKey('mirror-whiteboard-toggle'));
+        // 两套主题下均只在白板展开时高亮整个操作组。
+        final group = find.byKey(const ValueKey('mirror-whiteboard-group'));
+        expect(tester.widget<Material>(group).color, Colors.transparent);
         expect(tester.getCenter(record).dy, lessThan(tester.getCenter(brush).dy));
         await tester.tap(
           find.byKey(const ValueKey('mirror-whiteboard-toggle')),
         );
         await tester.pump();
         expect(whiteboard.active, isTrue);
+        expect(
+          tester.widget<Material>(group).color,
+          Theme.of(tester.element(group)).navigationSelectedBackground,
+        );
+        expect(
+          find.descendant(
+            of: group,
+            matching: find.byKey(const ValueKey('mirror-whiteboard-clear')),
+          ),
+          findsOneWidget,
+        );
         expect(
           find.byKey(const ValueKey('mirror-whiteboard-color')),
           findsOneWidget,

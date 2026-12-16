@@ -29,8 +29,8 @@ class MirrorWhiteboardControls extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: controller,
-      builder: (context, _) => Column(
-        mainAxisSize: MainAxisSize.min,
+      builder: (context, _) => _buildGroup(
+        context,
         children: [
           MirrorToolbarButton(
             key: const ValueKey('mirror-whiteboard-toggle'),
@@ -85,6 +85,18 @@ class MirrorWhiteboardControls extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+
+  // 整组共用主题选中底色，保留各按钮独立的悬停和点击反馈。
+  Widget _buildGroup(BuildContext context, {required List<Widget> children}) {
+    return Material(
+      key: const ValueKey('mirror-whiteboard-group'),
+      color: controller.active
+          ? Theme.of(context).navigationSelectedBackground
+          : Colors.transparent,
+      borderRadius: AppThemeSizes.radiusMedium,
+      child: Column(mainAxisSize: MainAxisSize.min, children: children),
     );
   }
 }
