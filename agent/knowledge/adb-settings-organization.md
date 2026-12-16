@@ -92,6 +92,10 @@ git diff --check
 
 `dashboard_shell_navigation_test.dart` 5 项测试通过，新增实际 Dashboard 在 900px / 1600px 窗口下的码率、分辨率菜单左右边缘及下方展开断言，并验证选择后原 Preference 正常写入。定向静态分析和 `git diff --check` 通过；未启动桌面 App。
 
+## 2026-12-16 投屏快捷键首行
+
+`KeyboardShortcutSettings` 将单行说明与“恢复默认”放入同一 Row，按钮靠右，说明溢出时省略，悬停可读全文。投屏卡片顶部留 12，首行下方间距 8 加上第一行按键的顶部留白 4，同样为 12。验证命令为 `script/flutter.sh test --no-pub test/keyboard_shortcut_settings_widget_test.dart`。
+
 ## 2026-11-08 快捷键分组标题外置
 
 快捷键分类移除内容区重复的“快捷键”总标题，拆为“窗口与软件”“投屏窗口”两个独立 Card，使用其他设置相同的外部分组标题。侧栏的快捷键分类名称保留。

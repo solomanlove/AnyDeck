@@ -215,7 +215,7 @@ const settingsZh = {
   'shortcutCloseWindow': '关闭当前窗口（主窗口隐藏到托盘）',
   'shortcutQuit': '退出软件（2 秒内连按两次）',
   'shortcutMirroring': '投屏窗口',
-  'shortcutMirrorHint': '点击右侧快捷键直接录入，修饰键可自由组合。仅在当前投屏窗口生效，弹窗内暂停；已绑定的普通按键会优先执行操作。',
+  'shortcutMirrorHint': '点击快捷键录入，可自由组合修饰键。仅当前投屏窗口生效，弹窗内暂停；已绑定的普通按键优先执行操作。',
   'shortcutRecordHint': '按下需要的按键或组合键，再点击保存。Command、Ctrl、Option/Alt、Shift 可自由搭配。',
   'shortcutCurrent': '当前：{shortcut}',
   'shortcutPressKeys': '点击此处并按下快捷键',

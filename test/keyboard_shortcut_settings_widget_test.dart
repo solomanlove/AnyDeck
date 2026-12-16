@@ -17,6 +17,48 @@ void main() {
   tearDown(platform.tearDown);
 
   for (final language in ['zh', 'en']) {
+    testWidgets('投屏快捷键说明与恢复默认同排，上下留白一致 $language', (tester) async {
+      final container = ProviderContainer(
+        overrides: [appSettingsProvider.overrideWith(ShortcutTestSettings.new)],
+      );
+      addTearDown(container.dispose);
+      // 覆盖截图宽度和窄窗口，说明不能挤走恢复按钮。
+      for (final width in [772.0, 360.0]) {
+        await tester.pumpWidget(
+          shortcutTestApp(
+            container: container,
+            language: language,
+            child: SingleChildScrollView(
+              child: SizedBox(
+                width: width,
+                child: const KeyboardShortcutSettings(
+                  group: KeyboardShortcutGroup.mirroring,
+                ),
+              ),
+            ),
+          ),
+        );
+        final hint = find.descendant(
+          of: find.byType(Tooltip),
+          matching: find.byType(Text),
+        );
+        final reset = tester.getRect(
+          find.byKey(const ValueKey('shortcut-reset')),
+        );
+        final power = tester.getRect(
+          find.byKey(const ValueKey('shortcut-power')),
+        );
+        final card = tester.getRect(find.byType(KeyboardShortcutSettings));
+        expect(tester.widget<Text>(hint).maxLines, 1);
+        expect(tester.getCenter(hint).dy, reset.center.dy);
+        expect(tester.getTopRight(hint).dx, reset.left - 12);
+        expect(reset.right, card.right - 16);
+        expect(reset.top - card.top, 12);
+        expect(power.top - reset.bottom, 12);
+        expect(tester.takeException(), isNull);
+      }
+    });
+
     for (final brightness in Brightness.values) {
       testWidgets('直接录入 $language $brightness 支持任意修饰键、冲突、取消、清除与重置', (
         tester,

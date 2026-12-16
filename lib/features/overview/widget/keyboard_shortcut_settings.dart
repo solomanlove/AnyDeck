@@ -37,8 +37,12 @@ class KeyboardShortcutSettings extends ConsumerWidget {
     final windowShortcuts = ref.watch(
       appSettingsProvider.select((s) => s.windowShortcuts),
     );
+    final mirrorHint = context.l10n.t('shortcutMirrorHint');
     return Padding(
-      padding: const EdgeInsets.all(16),
+      // 首行下方的 8 加上按键行顶部的 4，与卡片顶部留白一致。
+      padding: group == KeyboardShortcutGroup.mirroring
+          ? const EdgeInsets.fromLTRB(16, 12, 16, 16)
+          : const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -82,16 +86,28 @@ class KeyboardShortcutSettings extends ConsumerWidget {
           ],
           if (group == null) const Divider(height: 24),
           if (group != KeyboardShortcutGroup.general) ...[
+            if (group == null)
+              Text(
+                context.l10n.t('shortcutMirroring'),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
             Row(
               children: [
-                if (group == null)
-                  Expanded(
+                Expanded(
+                  child: Tooltip(
+                    message: mirrorHint,
+                    excludeFromSemantics: true,
                     child: Text(
-                      context.l10n.t('shortcutMirroring'),
-                      style: Theme.of(context).textTheme.titleSmall,
+                      mirrorHint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                if (group != null) const Spacer(),
+                ),
+                const SizedBox(width: 12),
                 TextButton(
                   key: const ValueKey('shortcut-reset'),
                   onPressed: () =>
@@ -99,12 +115,6 @@ class KeyboardShortcutSettings extends ConsumerWidget {
                   child: Text(context.l10n.t('shortcutReset')),
                 ),
               ],
-            ),
-            Text(
-              context.l10n.t('shortcutMirrorHint'),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
             ),
             const SizedBox(height: 8),
             for (final action in MirrorShortcut.values)
