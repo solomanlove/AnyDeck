@@ -6,7 +6,9 @@ const harmonyWirelessZh = {
   'harmonyHistory': '连接历史',
   'harmonyHistoryEmpty': '暂无成功连接记录',
   'harmonyAutoReconnect': 'TCP 断线自动重连',
-  'harmonyAutoReconnectDesc': '绑定设备身份并重连最近地址；USB 在线时自动回读新 IP，失败最多重试 5 次',
+  'harmonyAutoReconnectDesc': '按设备重连已绑定的手机，网络恢复或电脑唤醒后重新尝试。主动断开后本次会话暂停重连。',
+  'harmonyAutoUsb': 'USB 接入时自动无线连接',
+  'harmonyAutoUsbDesc': '需开启自动重连。为通过 USB 授权的鸿蒙手机开启局域网调试端口（默认 5555），仅在可信网络使用。关闭开关不会关闭已打开的端口。',
   'harmonyAdvanced': '高级设置',
   'harmonyAdvancedDesc': 'Remote HDC Server 与开发板 UART，不参与普通手机自动扫描',
   'harmonyRemoteServer': 'Remote HDC Server',
@@ -31,7 +33,10 @@ const harmonyWirelessEn = {
   'harmonyHistoryEmpty': 'No successful connections yet',
   'harmonyAutoReconnect': 'Auto-reconnect TCP',
   'harmonyAutoReconnectDesc':
-      'Bind device identity and reconnect the latest address; refresh IP over USB and stop after 5 failures',
+      'Reconnect each bound phone after network recovery or wake. Manual disconnect pauses retries for this session.',
+  'harmonyAutoUsb': 'Connect wirelessly on USB attachment',
+  'harmonyAutoUsbDesc':
+      'Requires auto-reconnect. Opens a LAN debugging port (default 5555) on USB-authorized HarmonyOS phones. Use only on trusted networks. Turning this off leaves existing ports open.',
   'harmonyAdvanced': 'Advanced Settings',
   'harmonyAdvancedDesc':
       'Remote HDC Server and board-only UART are excluded from normal phone scans',

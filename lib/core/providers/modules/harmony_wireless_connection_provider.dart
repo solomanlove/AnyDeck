@@ -4,11 +4,14 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../app/settings/app_settings_controller.dart';
 import '../../adb/adb_result.dart';
 import '../../adb/discovered_device.dart';
 import '../../harmony/hdc_service_device_info.dart';
+import '../../harmony/wireless/harmony_reconnect.dart';
 import '../../harmony/wireless/harmony_wireless_models.dart';
 import 'device_tracking_providers.dart';
+import 'harmony_device_ip_provider.dart';
 import 'service_providers.dart';
 
 final harmonyWirelessConnectionProvider =
@@ -16,42 +19,72 @@ final harmonyWirelessConnectionProvider =
       HarmonyWirelessNotifier.new,
     );
 
-/// 管理 HarmonyOS HDC 历史端点、身份绑定及有界自动重连。
+/// 管理 HarmonyOS HDC 历史端点、身份绑定及按设备退避重连。
 class HarmonyWirelessNotifier extends Notifier<HarmonyWirelessState> {
   static const _historyKey = 'harmony.wireless.history';
   static const _autoReconnectKey = 'harmony.wireless.autoReconnect';
   static const _maxHistory = 8;
 
-  Timer? _reconnectTimer;
-  Set<String> _onlineAddresses = {};
-  List<DiscoveredDevice> _harmonyDevices = const [];
-  final Set<String> _suppressedIdentities = {};
-  int _reconnectFailureCount = 0;
+  static const _autoUsbKey = 'harmony.wireless.autoUsb';
+  late final HarmonyReconnect _controller;
+  StreamSubscription<dynamic>? _events;
   bool _disposed = false;
   late Future<void> _loadFuture;
 
   @override
   HarmonyWirelessState build() {
-    _disposed = false;
-    ref.onDispose(() {
-      _disposed = true;
-      _reconnectTimer?.cancel();
-    });
+    _controller = HarmonyReconnect(
+      () => ref.read(hdcServiceProvider),
+      () => state,
+      (address, identities, usb) async {
+        final result = await _connect(
+          address,
+          identities: identities,
+          usb: usb,
+        );
+        return result.isSuccess;
+      },
+      _remember,
+    );
+    ref.onDispose(stop);
+    if (ref.read(windowIdProvider).isNotEmpty) {
+      _controller.stop();
+      _loadFuture = Future.value();
+      return const HarmonyWirelessState();
+    }
     ref.listen(discoveredDevicesProvider, (_, next) {
-      final previousAddresses = _onlineAddresses;
-      _harmonyDevices =
-          next.value?.where((device) => device.isHarmony).toList() ?? const [];
-      _onlineAddresses = _harmonyDevices
-          .where((device) => device.id.contains(':'))
-          .map((device) => device.id)
-          .toSet();
-      if (!_sameSet(previousAddresses, _onlineAddresses)) {
-        _reconnectFailureCount = 0;
+      if (!_disposed && next.hasValue) _controller.devices(next.requireValue);
+    });
+    ref.listen(harmonyDeviceIpsProvider, (previous, next) {
+      if (_disposed || !next.hasValue) return;
+      for (final ip in next.requireValue.entries) {
+        final old = previous?.value?[ip.key];
+        if (old != null && old != ip.value) _controller.ipChanged(ip.key);
       }
-      _scheduleReconnect();
     });
     _loadFuture = Future.microtask(_load);
     return const HarmonyWirelessState();
+  }
+
+  /// 仅 read 会使 Riverpod 在弹窗关闭时暂停上游设备流。由主窗口容器持有订阅直到销毁。
+  static void attach(ProviderContainer container, Stream<dynamic> events) {
+    if (container.read(windowIdProvider).isNotEmpty) return;
+    container.listen(harmonyWirelessConnectionProvider.notifier, (_, notifier) {
+      notifier._bindEvents(events);
+    }, fireImmediately: true);
+  }
+
+  void _bindEvents(Stream<dynamic> events) {
+    _events ??= events.listen(
+      (_) => _controller.recover(),
+      onError: (Object _) {},
+    );
+  }
+
+  void stop() {
+    _disposed = true;
+    _controller.stop();
+    unawaited(_events?.cancel());
   }
 
   Future<void> _load() async {
@@ -65,10 +98,11 @@ class HarmonyWirelessNotifier extends Notifier<HarmonyWirelessState> {
           json['address'] as String? ?? '',
         );
         if (address == null) continue;
+        final serial = json['deviceSerial'] as String? ?? '';
         history.add(
           HarmonyWirelessEndpoint(
             address: address,
-            deviceSerial: json['deviceSerial'] as String?,
+            deviceSerial: DiscoveredDevice.hasUsableId(serial) ? serial : null,
             lastConnectedAt: DateTime.tryParse(
               json['lastConnectedAt'] as String? ?? '',
             ),
@@ -81,9 +115,11 @@ class HarmonyWirelessNotifier extends Notifier<HarmonyWirelessState> {
     if (_disposed) return;
     state = state.copyWith(
       history: history,
+      autoUsb: prefs.getBool(_autoUsbKey) ?? false,
       autoReconnect: prefs.getBool(_autoReconnectKey) ?? true,
     );
-    _scheduleReconnect();
+    _controller.devices(ref.read(discoveredDevicesProvider).value ?? const []);
+    _controller.schedule();
   }
 
   Future<AdbResult> connect(
@@ -92,6 +128,22 @@ class HarmonyWirelessNotifier extends Notifier<HarmonyWirelessState> {
     String? expectedSerial,
   }) async {
     await _loadFuture;
+    return _connect(input, remember: remember, expectedSerial: expectedSerial);
+  }
+
+  Future<AdbResult> _connect(
+    String input, {
+    bool remember = true,
+    String? expectedSerial,
+    Set<String>? identities,
+    bool usb = false,
+  }) async {
+    const cancelled = AdbResult(exitCode: 1, stdout: '', stderr: 'Cancelled');
+    if (_disposed ||
+        (identities != null &&
+            !identities.any((id) => _controller.allowed(id, usb)))) {
+      return cancelled;
+    }
     final address = normalizeHarmonyEndpoint(input);
     if (address == null) {
       return const AdbResult(
@@ -112,55 +164,78 @@ class HarmonyWirelessNotifier extends Notifier<HarmonyWirelessState> {
       clearError: true,
       messageKey: 'harmonyConnecting',
     );
-    final result = await ref.read(hdcServiceProvider).connectWireless(address);
-    if (_disposed) return result;
-    if (result.isSuccess || result.stdout.contains('Connect OK')) {
-      final actualSerial = await ref
-          .read(hdcServiceProvider)
-          .getDeviceSerial(address);
-      if (actualSerial == null) {
-        await ref.read(hdcServiceProvider).disconnectWireless(address);
-        const unknown = AdbResult(
+    final hdc = ref.read(hdcServiceProvider);
+    try {
+      final result = await hdc.connectWireless(address);
+      if (!result.isSuccess && !result.stdout.contains('Connect OK')) {
+        if (!_disposed) {
+          state = state.copyWith(
+            error: result.message,
+            messageKey: 'harmonyConnectFailed',
+          );
+        }
+        return result;
+      }
+      final actual = await hdc.getDeviceSerial(address);
+      // 自动任务必须在落盘前再次核对身份和授权，处理在途关闭、删除及断开。
+      if (actual == null ||
+          (expectedSerial != null && actual != expectedSerial) ||
+          (identities != null && !identities.contains(actual))) {
+        await hdc.disconnectWireless(address);
+        final error = AdbResult(
           exitCode: 1,
           stdout: '',
-          stderr: 'Unable to verify HarmonyOS device identity',
+          stderr: actual == null
+              ? 'Unable to verify HarmonyOS device identity'
+              : 'HarmonyOS device identity mismatch',
         );
-        state = state.copyWith(
-          clearConnectingAddress: true,
-          error: unknown.message,
-          messageKey: 'wirelessIdentityUnknown',
-        );
-        return unknown;
+        if (!_disposed) {
+          state = state.copyWith(
+            error: error.message,
+            messageKey: actual == null
+                ? 'wirelessIdentityUnknown'
+                : 'wirelessIdentityMismatch',
+          );
+        }
+        return error;
       }
-      if (expectedSerial != null && actualSerial != expectedSerial) {
-        await ref.read(hdcServiceProvider).disconnectWireless(address);
-        const mismatch = AdbResult(
-          exitCode: 1,
-          stdout: '',
-          stderr: 'HarmonyOS device identity mismatch',
-        );
-        state = state.copyWith(
-          clearConnectingAddress: true,
-          error: mismatch.message,
-          messageKey: 'wirelessIdentityMismatch',
-        );
-        return mismatch;
+      if (_disposed ||
+          (identities != null && !_controller.allowed(actual, usb))) {
+        await hdc.disconnectWireless(address);
+        if (!_disposed) state = state.copyWith(clearMessage: true);
+        return cancelled;
       }
-      _reconnectFailureCount = 0;
-      _suppressedIdentities.remove(actualSerial);
-      if (remember) await _remember(address, actualSerial);
-      state = state.copyWith(
-        clearConnectingAddress: true,
-        messageKey: 'harmonyConnectSuccess',
-      );
-    } else {
-      state = state.copyWith(
-        clearConnectingAddress: true,
-        error: result.message,
-        messageKey: 'harmonyConnectFailed',
-      );
+      _controller.resume(actual);
+      if (remember &&
+          (identities == null ||
+              !state.history.any(
+                (e) => e.deviceSerial == actual && e.address == address,
+              ))) {
+        await _remember(address, actual);
+      }
+      if (!_disposed) {
+        state = state.copyWith(messageKey: 'harmonyConnectSuccess');
+      }
+      return result;
+    } catch (error) {
+      if (!_disposed) {
+        state = state.copyWith(
+          error: error.toString(),
+          messageKey: 'harmonyConnectFailed',
+        );
+      }
+      return AdbResult(exitCode: 1, stdout: '', stderr: error.toString());
+    } finally {
+      if (!_disposed) state = state.copyWith(clearConnectingAddress: true);
     }
-    return result;
+  }
+
+  /// 用户关闭监听后，本次会话不再自动打开此设备的端口。
+  Future<AdbResult> closeTcp(String key) async {
+    final hdc = ref.read(hdcServiceProvider);
+    final id = await hdc.getDeviceSerial(key);
+    if (id != null) _controller.pause(id);
+    return hdc.disableTcpMode(key);
   }
 
   Future<AdbResult> disconnect(String input) async {
@@ -175,13 +250,15 @@ class HarmonyWirelessNotifier extends Notifier<HarmonyWirelessState> {
     final endpoint = state.history
         .where((item) => item.address == address)
         .firstOrNull;
-    _suppressedIdentities.add(endpoint?.deviceSerial ?? address);
-    _reconnectTimer?.cancel();
+    _controller.pause(endpoint?.deviceSerial ?? address);
     return ref.read(hdcServiceProvider).disconnectWireless(address);
   }
 
   Future<void> removeHistory(String address) async {
-    if (_onlineAddresses.contains(address)) {
+    for (final entry in state.history.where((e) => e.address == address)) {
+      _controller.pause(entry.deviceSerial ?? address);
+    }
+    if (_controller.online.contains(address)) {
       await disconnect(address);
     }
     final next = state.history
@@ -192,14 +269,21 @@ class HarmonyWirelessNotifier extends Notifier<HarmonyWirelessState> {
   }
 
   Future<void> setAutoReconnect(bool value) async {
+    await _loadFuture;
+    if (_disposed) return;
     state = state.copyWith(autoReconnect: value);
-    if (value) {
-      _suppressedIdentities.clear();
-      _reconnectFailureCount = 0;
-    }
+    _controller.recover(clearPaused: value);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_autoReconnectKey, value);
-    _scheduleReconnect();
+  }
+
+  Future<void> setAutoUsb(bool value) async {
+    await _loadFuture;
+    if (_disposed) return;
+    state = state.copyWith(autoUsb: value);
+    _controller.recover();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_autoUsbKey, value);
   }
 
   Future<void> _remember(String address, String? deviceSerial) async {
@@ -209,7 +293,9 @@ class HarmonyWirelessNotifier extends Notifier<HarmonyWirelessState> {
         deviceSerial: deviceSerial,
         lastConnectedAt: DateTime.now(),
       ),
-      ...state.history.where((item) => item.address != address),
+      ...state.history.where(
+        (item) => item.address != address && item.deviceSerial != deviceSerial,
+      ),
     ].take(_maxHistory).toList();
     state = state.copyWith(history: next);
     await _saveHistory(next);
@@ -230,56 +316,4 @@ class HarmonyWirelessNotifier extends Notifier<HarmonyWirelessState> {
           .toList(),
     );
   }
-
-  void _scheduleReconnect() {
-    _reconnectTimer?.cancel();
-    if (_disposed || !state.autoReconnect || state.history.isEmpty) return;
-    if (_reconnectFailureCount >= 5) return;
-    final endpoint = state.history.first;
-    // 旧版本仅保存裸地址，必须由用户手动连接并完成身份绑定后才允许自动重连。
-    if (endpoint.deviceSerial == null) return;
-    final identity = endpoint.deviceSerial ?? endpoint.address;
-    if (_suppressedIdentities.contains(identity)) return;
-    final target = endpoint.address;
-    if (_onlineAddresses.contains(target) || state.connectingAddress != null) {
-      return;
-    }
-    final seconds = switch (_reconnectFailureCount) {
-      0 => 3,
-      1 => 10,
-      2 => 30,
-      _ => 60,
-    };
-    _reconnectTimer = Timer(Duration(seconds: seconds), () async {
-      if (_disposed || _onlineAddresses.contains(target)) return;
-      final refreshedTarget = await _targetFromUsb(endpoint) ?? target;
-      final result = await connect(
-        refreshedTarget,
-        remember: refreshedTarget != target,
-        expectedSerial: endpoint.deviceSerial,
-      );
-      if (!result.isSuccess) {
-        _reconnectFailureCount++;
-      }
-      _scheduleReconnect();
-    });
-  }
-
-  Future<String?> _targetFromUsb(HarmonyWirelessEndpoint endpoint) async {
-    final expected = endpoint.deviceSerial;
-    if (expected == null) return null;
-    final hdc = ref.read(hdcServiceProvider);
-    for (final device in _harmonyDevices.where(
-      (item) => !item.id.contains(':'),
-    )) {
-      final serial = await hdc.getDeviceSerial(device.id);
-      if (serial != expected) continue;
-      final ip = await hdc.getDeviceIp(device.id);
-      if (ip != null) return '$ip:${endpoint.port}';
-    }
-    return null;
-  }
-
-  bool _sameSet(Set<String> left, Set<String> right) =>
-      left.length == right.length && left.containsAll(right);
 }

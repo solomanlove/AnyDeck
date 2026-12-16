@@ -37,6 +37,7 @@ class HarmonyWirelessState {
     this.history = const [],
     this.connectingAddress,
     this.autoReconnect = true,
+    this.autoUsb = false,
     this.messageKey,
     this.error,
   });
@@ -44,6 +45,7 @@ class HarmonyWirelessState {
   final List<HarmonyWirelessEndpoint> history;
   final String? connectingAddress;
   final bool autoReconnect;
+  final bool autoUsb;
   final String? messageKey;
   final String? error;
 
@@ -52,6 +54,7 @@ class HarmonyWirelessState {
     String? connectingAddress,
     bool clearConnectingAddress = false,
     bool? autoReconnect,
+    bool? autoUsb,
     String? messageKey,
     bool clearMessage = false,
     String? error,
@@ -63,6 +66,7 @@ class HarmonyWirelessState {
           ? null
           : connectingAddress ?? this.connectingAddress,
       autoReconnect: autoReconnect ?? this.autoReconnect,
+      autoUsb: autoUsb ?? this.autoUsb,
       messageKey: clearMessage ? null : messageKey ?? this.messageKey,
       error: clearError ? null : error ?? this.error,
     );
