@@ -1,9 +1,11 @@
 // 手机麦克风的系统输入开关和驱动管理，独立于本机监听。
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/theme/settings_group_theme.dart';
+import '../../../app/widget/app_toast.dart';
 import '../../../app/widget/compact_switch.dart';
 import '../../../app/widget/settings_group.dart';
 import '../../../core/providers/app_providers.dart';
@@ -72,6 +74,12 @@ class _ControlsState extends ConsumerState<VirtualMicrophoneControls> {
         ref.watch(captureHostSupportedProvider) &&
         ref.watch(deviceOnlineProvider(id)) &&
         (ref.watch(captureSdkProvider(id)).value ?? 0) >= 30;
+    // 驱动未就绪时就地解释禁用原因，保留正在共享或监听时的操作提示。
+    final showRecovery =
+        driver.value == MicDriver.restart &&
+        !operation.busy &&
+        !sharing &&
+        !listening;
     final hint =
         state.message ??
         (sharing
@@ -79,6 +87,9 @@ class _ControlsState extends ConsumerState<VirtualMicrophoneControls> {
             : listening
             ? 'micStopMonitor'
             : 'micShareHint');
+    final hintStyle = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     final status = switch (driver.value) {
       MicDriver.ready => 'micInstalled',
       MicDriver.update => 'micNewVersion',
@@ -102,10 +113,10 @@ class _ControlsState extends ConsumerState<VirtualMicrophoneControls> {
             style: theme.settingsRowTitle,
           ),
           subtitle: Text(
-            l10n.t(hint).replaceAll('{device}', state.id ?? ''),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+            showRecovery
+                ? l10n.t('micShareDriverPending')
+                : l10n.t(hint).replaceAll('{device}', state.id ?? ''),
+            style: hintStyle,
           ),
           value: sharing,
           onChanged: state.stopping
@@ -116,6 +127,8 @@ class _ControlsState extends ConsumerState<VirtualMicrophoneControls> {
               ? (_) => controller.start(id)
               : null,
         ),
+        // 复制按钮放在同一设置项内、禁用开关的合并语义之外，仍可独立聚焦。
+        if (showRecovery) _MicDriverRecovery(style: hintStyle),
         const Divider(height: 1),
         SettingsControlRow(
           label: l10n.t('micDriver'),
@@ -151,6 +164,60 @@ class _ControlsState extends ConsumerState<VirtualMicrophoneControls> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 仅展示并复制命令，是否中断系统音频由用户在终端中决定。
+class _MicDriverRecovery extends StatelessWidget {
+  const _MicDriverRecovery({required this.style});
+
+  static const _command = 'sudo killall coreaudiod';
+  final TextStyle? style;
+
+  Future<void> _copyCommand(BuildContext context) async {
+    try {
+      await Clipboard.setData(const ClipboardData(text: _command));
+    } on PlatformException {
+      if (context.mounted) {
+        AppToast.show(
+          context,
+          context.l10n.t('clipboardCopyFailed'),
+          isError: true,
+        );
+      }
+      return;
+    }
+    if (context.mounted) AppToast.show(context, context.l10n.t('adbCopied'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.t('micRestartAudio'), style: style),
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SelectableText(
+                _command,
+                style: style?.copyWith(fontFamily: 'monospace'),
+              ),
+              TextButton.icon(
+                onPressed: () => _copyCommand(context),
+                icon: const Icon(Icons.copy_rounded, size: 16),
+                label: Text(l10n.t('adbCopyCommand')),
+              ),
+            ],
+          ),
+          Text(l10n.t('micRetryDriver'), style: style),
+        ],
+      ),
     );
   }
 }

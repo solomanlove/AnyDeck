@@ -5,11 +5,27 @@
 设置 → 电脑扩展 → 手机麦克风 → 安装麦克风扩展。无需独立安装包。
 系统管理员授权后将 App 内嵌的 `AnyDeckMicrophone.driver` 写到 `/Library/Audio/Plug-Ins/HAL`。
 当内嵌 CFBundleVersion 高于已安装版本时显示更新。停止共享后，可在同一位置更新或卸载。
-操作结束及回到设置时刷新状态，仍未加载或卸载后设备未消失时重启 Mac，不强制重启音频服务。
+操作结束及回到设置时刷新状态。卸载后若设备未消失，可重启 Mac。
 
 选择在线 Android 11+ 手机，先结束同一手机的本机监听，打开「提供给 Mac 应用」。
 在会议软件选择 AnyDeck Microphone。开启即采集，即使没有会议应用在读也会持续到关闭、
 断线、流异常或退出 AnyDeck。切换来源列表不会转接共享。重启不自动采集，不改变系统默认输入。
+
+## 已安装但无法开启共享
+
+驱动文件已安装且无需更新，但 Core Audio 查不到设备 UID 或 `adm1` 不可写时，
+`micDriverProvider` 返回 `MicDriver.restart`。没有共享、监听或驱动操作时，
+`VirtualMicrophoneControls` 在「提供给 Mac 应用」下显示原因和恢复步骤。
+
+1. 等通话或录音结束后，在「终端」手动运行以下命令尝试重启音频服务。系统声音会短暂中断。
+
+   ```bash
+   sudo killall coreaudiod
+   ```
+
+2. 等几秒，点击「麦克风驱动」右侧的刷新按钮。若仍未就绪，重启 Mac 后再试。
+
+「复制命令」仅写入剪贴板，AnyDeck 不执行命令。刷新就绪后恢复原说明，仍需手动开启共享。
 
 ## 实现边界
 
@@ -39,4 +55,5 @@ clang -Wall -Werror macos/Microphone/DriverTest.c -framework CoreAudio -framewor
 ```
 
 驱动管理测试在临时目录运行，移除提权请求，覆盖路径引用、更新回滚与卸载。模拟 HAL 测试覆盖工厂加载、输入枚举、错误包、混音、环绕、清空及欠载。
+`microphone_driver_test.dart` 模拟驱动状态与剪贴板，覆盖中英文窄窗提示、禁用时复制命令和刷新后恢复开关，不重启系统音频服务。
 仍需管理员安装后确认系统声音输入列表、跨进程传输、会议录音、断线静音、长时间无线稳定性和卸载。
