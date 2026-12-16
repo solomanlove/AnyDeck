@@ -38,6 +38,7 @@ class MirrorWindowFrameAdapter {
     required double aspectRatio,
     required double viewerW,
     required double viewerH,
+    bool preserveViewerLongSide = false,
   }) {
     if (!_isValid(aspectRatio) || !_isValid(viewerW) || !_isValid(viewerH)) {
       return null;
@@ -95,7 +96,12 @@ class MirrorWindowFrameAdapter {
       // 同方向常规比例微调
       var deltaW = 0.0;
       var deltaH = 0.0;
-      if (containerRatio > aspectRatio) {
+      if (preserveViewerLongSide) {
+        // 内外屏往返时固定画面长边，避免每次都缩短另一边。工具栏不参与缩放。
+        final longSide = viewerW > viewerH ? viewerW : viewerH;
+        deltaW = (aspectRatio > 1 ? longSide : longSide * aspectRatio) - viewerW;
+        deltaH = (aspectRatio > 1 ? longSide / aspectRatio : longSide) - viewerH;
+      } else if (containerRatio > aspectRatio) {
         deltaW = viewerH * aspectRatio - viewerW;
       } else if (containerRatio < aspectRatio) {
         deltaH = viewerW / aspectRatio - viewerH;
@@ -124,6 +130,7 @@ class MirrorWindowFrameAdapter {
     required double aspectRatio,
     required double viewerW,
     required double viewerH,
+    bool preserveViewerLongSide = false,
     bool animateOrientationChange = false,
   }) async {
     final frame = await getWindowFrame(windowChannel);
@@ -134,6 +141,7 @@ class MirrorWindowFrameAdapter {
       aspectRatio: aspectRatio,
       viewerW: viewerW,
       viewerH: viewerH,
+      preserveViewerLongSide: preserveViewerLongSide,
     );
     if (newFrame == null) return;
 

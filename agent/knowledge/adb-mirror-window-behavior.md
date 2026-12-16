@@ -13,6 +13,9 @@
 
 ## 比例适配
 
+- Android 主屏视频比例变化时，`_fitPendingRotation` 启用 `preserveViewerLongSide`。同方向切换内外屏时保留画面长边，按新比例重算短边，再加回固定工具栏尺寸。手动调整窗口后直接使用新长边，避免每次切屏都在上次缩小后的矩形内继续缩放。无需额外 ADB 命令。
+- 回归时分别在横屏、竖屏下拖动窗口，再连续切换内外屏，确认回到原屏时尺寸恢复。运行 `flutter test test/mirror_window_aspect_and_rotation_test.dart` 检查几何计算。
+
 - 启动投屏后，控制器会等待 scrcpy video size 可用，再调用 `MirrorWindowFrameAdapter.fitWindowToAspectRatio()` 修正外层窗口尺寸。
 - Texture 注册仅表示视频通道已建立；独立窗口继续展示 loading，直到 Rust `getVideoSize()` 从首个解码 `CVPixelBuffer` 读到非零宽高。15 秒仍无首帧则显示启动超时，避免先撤掉 loading 后短暂露出黑色 Texture。
 - macOS 上视频尺寸跨横竖屏时，先让 scrcpy 解码后的 Android 原生旋转过渡帧在稳定的窗口内显示 350ms，再用原生 `NSAnimationContext` 在 220ms 内将窗口 frame 插值到目标宽高。无需对 Texture 再做一次 90° 旋转，否则会把手机已旋转的画面重复旋转。没有独立的正方形过渡帧；目标 frame 仍以旧窗口中心计算。标题栏和工具栏高度始终另计，视频 Texture 按真实帧比例渲染，触控坐标不随窗口动画拉伸。

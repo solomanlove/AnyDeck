@@ -667,6 +667,7 @@ class MirrorWindowController extends ChangeNotifier {
         _pendingRotationAspect = null;
         await _fitWindowToCurrentAspect(
           aspectRatio: aspect,
+          preserveViewerLongSide: !isIos && !isHarmony,
           animateOrientationChange: true,
         );
       }
@@ -1060,6 +1061,7 @@ class MirrorWindowController extends ChangeNotifier {
     double? aspectRatio,
     double? viewerW,
     double? viewerH,
+    bool preserveViewerLongSide = false,
     bool animateOrientationChange = false,
   }) async {
     if (_disposed ||
@@ -1093,6 +1095,7 @@ class MirrorWindowController extends ChangeNotifier {
         aspectRatio: targetAspect,
         viewerW: width,
         viewerH: height,
+        preserveViewerLongSide: preserveViewerLongSide,
         animateOrientationChange: animateOrientationChange,
       );
       await _lockWindowAspectRatioForChrome(targetAspect);
