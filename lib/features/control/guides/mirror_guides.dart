@@ -231,8 +231,8 @@ class _PointerPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.clipRect(Offset.zero & size);
     final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.5;
+      ..color = color.withValues(alpha: 0.55)
+      ..strokeWidth = 1;
     if (pointer) {
       canvas.drawLine(Offset(0, point.dy), Offset(size.width, point.dy), paint);
       canvas.drawLine(
@@ -244,6 +244,7 @@ class _PointerPainter extends CustomPainter {
         canvas.drawPath(
           Path()..addPolygon(trail, false),
           paint
+            ..color = color
             ..style = PaintingStyle.stroke
             ..strokeWidth = 3,
         );
