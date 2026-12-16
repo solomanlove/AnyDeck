@@ -24,8 +24,8 @@ void main() {
       expect(PlatformDistributionType.ios.displayName, equals('iOS'));
 
       expect(PlatformDistributionType.android.lastUpdatedDate, isNotEmpty);
-      expect(PlatformDistributionType.harmony.lastUpdatedDate, equals('2026-10-07'));
-      expect(PlatformDistributionType.ios.lastUpdatedDate, equals('2026-06-07'));
+      expect(PlatformDistributionType.harmony.lastUpdatedDate, equals('2026-12-01'));
+      expect(PlatformDistributionType.ios.lastUpdatedDate, equals('2026-11-30'));
 
       expect(
         PlatformDistributionType.harmony.localizedFlagNotice('zh'),
@@ -33,18 +33,22 @@ void main() {
       );
       expect(
         PlatformDistributionType.ios.localizedFlagNotice('en'),
-        contains('Apple official adoption'),
+        contains('TelemetryDeck'),
       );
     });
 
     test('HarmonyVersionDistributionData contains full range down to 1.0', () {
       expect(HarmonyVersionDistributionData.items.isNotEmpty, isTrue);
       final latest = HarmonyVersionDistributionData.items.first;
-      expect(latest.version, equals('7.0.0'));
+      expect(latest.version, 'SDK 26.0.1');
+      expect(latest.api, '26.0.1');
+      expect(latest.release, '2026-11-30');
+      expect(latest.share, '—');
+      expect(latest.cover, '—');
       expect(latest.apiNum, equals(26));
       expect(latest.muteFlag, equals('NEW'));
       expect(latest.buildProfileConfig, contains('"runtimeOS": "HarmonyOS"'));
-      expect(latest.buildProfileConfig, contains('"targetSdkVersion": "7.0.0 (26)"'));
+      expect(latest.buildProfileConfig, contains('"targetSdkVersion": "26.0.1"'));
 
       // 验证历史版本覆盖到 1.0
       expect(HarmonyVersionDistributionData.historyItems.isNotEmpty, isTrue);
@@ -53,12 +57,40 @@ void main() {
       expect(firstHist.shareStatus, equals('已归零'));
     });
 
+    test('华为存量样本按 API 分组累计，未单列的 SDK 不分摊占比', () {
+      final devices = HarmonyVersionDistributionData.items.skip(1);
+      expect(devices.first.version, '7.0.0');
+      expect(devices.first.api, '26.0.0');
+      expect(devices.first.target, '26.0.0');
+      expect(devices.first.share, '89.20%');
+      var total = 0.0;
+      for (final item in devices) {
+        total += double.parse(item.share.replaceAll('%', ''));
+        expect(item.cover, '${total.toStringAsFixed(2)}%');
+      }
+      expect(total, closeTo(100, 0.001));
+    });
+
     test('IosVersionDistributionData contains full range down to 1.0', () {
       expect(IosVersionDistributionData.items.isNotEmpty, isTrue);
       final latest = IosVersionDistributionData.items.first;
       expect(latest.version, equals('27'));
       expect(latest.badgeText, equals('最新'));
-      expect(latest.matrix.any((m) => m.key == 'Xcode'), isTrue);
+      expect(latest.minor, '27.3');
+      expect(latest.date, '2026-12-14');
+      final matrix = {for (final entry in latest.matrix) entry.key: entry.value};
+      expect(matrix['Xcode'], '27.3 (27C47)');
+      expect(matrix['SDK'], 'iOS 27.3');
+      expect(matrix['Beta'], contains('27.4 Beta'));
+      expect(latest.sampleDate, '2026-11-30');
+      expect(latest.populationKey, 'iosSamplePhonesAndTablets');
+      expect(latest.share, '60.67%');
+      final official = IosVersionDistributionData.items.skip(1);
+      expect(official.map((item) => item.share), ['79%', '14%', '7%']);
+      for (final item in official) {
+        expect(item.populationKey, 'iosSampleAllIphones');
+        expect(item.sampleDate, '2026-06-07');
+      }
 
       // 验证历史版本覆盖到 1.0
       expect(IosVersionDistributionData.historyItems.isNotEmpty, isTrue);
@@ -134,7 +166,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // 检查当前显示 HarmonyOS
-      expect(find.text('HarmonyOS 7.0.0（当前最新）'), findsOneWidget);
+      expect(find.text('HarmonyOS SDK 26.0.1（当前最新）'), findsOneWidget);
 
       // 点击 iOS 切换到 iOS 视图
       await tester.tap(find.text('iOS'));
@@ -279,7 +311,8 @@ void main() {
       await tester.tap(copyImpactBtn);
       await tester.pump();
 
-      expect(copiedText, contains('【HarmonyOS 7.0.0 开发影响与适配要求】'));
+      expect(copiedText, contains('【HarmonyOS SDK 26.0.1 开发影响与适配要求】'));
+      expect(copiedText, contains('增量开发套件'));
 
       // 验证存在“复制 URL 地址”按钮
       final copyUrlBtn = find.byTooltip('复制 URL 地址');
@@ -358,6 +391,7 @@ void main() {
       await tester.pump();
 
       expect(copiedText, contains('【iOS 27 编译与适配要求】'));
+      expect(copiedText, contains('Xcode 27.3'));
 
       // 验证存在“复制 URL 地址”按钮
       final copyUrlBtn = find.byTooltip('复制 URL 地址');

@@ -18,7 +18,7 @@ class AndroidApiDistributionView extends StatefulWidget {
     this.onClose,
   });
 
-  /// 初始默认选中的版本（如连接设备的版本），若未提供则默认选中最新版 (Android 16)
+  /// 初始默认选中的版本（如连接设备的版本），若未提供则默认选中资料库最新条目
   final String? initialVersion;
 
   /// 是否作为独立 macOS 窗口运行
@@ -42,9 +42,7 @@ class _AndroidApiDistributionViewState
   @override
   void initState() {
     super.initState();
-    _selectedItem = AndroidVersionDistributionData.findItem(
-      widget.initialVersion ?? '17',
-    );
+    _selectedItem = AndroidVersionDistributionData.findItem(widget.initialVersion);
   }
 
   void _handleClose() {
@@ -255,7 +253,7 @@ class _AndroidApiDistributionViewState
                           children: [
                             // 长代号或放大文字时，API 数字可以独占下一行。
                             Text(
-                              '${item.platformVersion}   ${item.codename}',
+                              '${item.versionLabel}   ${item.codename}',
                               style: TextStyle(
                                 color: const Color(0xFF1E2022),
                                 fontSize: height < 24 ? 11 : 13,

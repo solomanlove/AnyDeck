@@ -22,12 +22,12 @@ void main() {
       }
     });
 
-    test('各个版本均配置了稳定版上线时间', () {
+    test('各个版本均配置了版本发布日期', () {
       for (final item in AndroidVersionDistributionData.items) {
         expect(item.releaseDateZh.isNotEmpty, isTrue,
-            reason: 'Android ${item.platformVersion} (API ${item.apiLevel}) 必须具备中文稳定版上线时间');
+            reason: 'Android ${item.platformVersion} (API ${item.apiLevel}) 必须具备中文版本发布日期');
         expect(item.releaseDateEn.isNotEmpty, isTrue,
-            reason: 'Android ${item.platformVersion} (API ${item.apiLevel}) 必须具备英文稳定版上线时间');
+            reason: 'Android ${item.platformVersion} (API ${item.apiLevel}) 必须具备英文版本发布日期');
         expect(item.localizedReleaseDate('zh'), equals(item.releaseDateZh));
         expect(item.localizedReleaseDate('en'), equals(item.releaseDateEn));
       }
@@ -59,18 +59,36 @@ void main() {
       expect(has16KB, isTrue, reason: 'Android 15 开发影响中必须包含 16KB 页面内存');
     });
 
-    test('findItem 方法查找版本正常，默认返回最新 Android 17', () {
+    test('默认打开 Android 18 Beta，区分系统版本与 API 编号', () {
       expect(AndroidVersionDistributionData.findItem('17').apiLevel, equals(37));
       expect(AndroidVersionDistributionData.findItem('37').platformVersion, equals('17'));
       expect(AndroidVersionDistributionData.findItem('4.4').apiLevel, equals(19));
       expect(AndroidVersionDistributionData.findItem('1.0').apiLevel, equals(1));
-      expect(AndroidVersionDistributionData.findItem(null).platformVersion, equals('17'));
-      expect(AndroidVersionDistributionData.findItem('invalid_version').platformVersion, equals('17'));
+      final latest = AndroidVersionDistributionData.items.last;
+      expect(latest.platformVersion, '18');
+      expect(latest.apiLevel, 38);
+      expect(latest.preview, 'Beta 1');
+      expect(latest.cumulativeDistributionText, isEmpty);
+      expect(latest.summaryUrl, endsWith('/18/release-notes'));
+      for (final input in [null, '', 'invalid_version', '18', 'Android 18', '38', 'API 38', 'api38']) {
+        expect(AndroidVersionDistributionData.findItem(input), same(latest));
+      }
+      for (final input in ['API 18', 'api18']) {
+        expect(AndroidVersionDistributionData.findItem(input).platformVersion, '4.3');
+      }
+    });
+
+    test('Android Studio 累计统计随 API 级别升高而递减，未统计的预览版不计入', () {
+      final data = AndroidVersionDistributionData.items;
+      final shares = data.map((item) => item.cumulativeDistribution).whereType<double>();
+      expect(shares, orderedEquals(shares.toList()..sort((a, b) => b.compareTo(a))));
+      expect(AndroidVersionDistributionData.findItem('16').cumulativeDistributionText, '26.3%');
+      expect(AndroidVersionDistributionData.findItem('17').cumulativeDistributionText, '0.9%');
     });
 
     test('localizedLastUpdatedDate 使用统计快照日期并正确本地化', () {
       expect(AndroidVersionDistributionData.localizedLastUpdatedDate('zh'),
-          equals('2026年10月13日'));
+          equals('2026年10月1日'));
 
       final testDate = DateTime(2026, 10, 13);
       expect(AndroidVersionDistributionData.localizedLastUpdatedDate('zh', testDate),

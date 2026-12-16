@@ -321,9 +321,13 @@ void main() {
           await tester.ensureVisible(list);
           await tester.pumpAndSettle();
           final entry = find.text('4.0   Ice Cream Sandwich');
-          await tester.scrollUntilVisible(entry, 100, scrollable: list);
-          await Scrollable.ensureVisible(tester.element(entry), alignment: .5);
-          await tester.pumpAndSettle();
+          // 嵌套滚动中预构建的条目可能被固定标题栏遮挡，滚到文字可点击再选择。
+          final point = tester.getCenter(list);
+          for (var step = 0; step < 150; step++) {
+            if (entry.hitTestable().evaluate().isNotEmpty) break;
+            await _wheel(tester, point, 30);
+          }
+          expect(entry.hitTestable(), findsOneWidget);
           await tester.tap(entry);
           await tester.pumpAndSettle();
           expect(find.text('Android 4.0  •  API 14'), findsOneWidget);

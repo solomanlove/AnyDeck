@@ -54,8 +54,8 @@ class IosAdoptionSamples extends StatelessWidget {
                       selected: selectedVersion == item.version,
                       selectedTileColor: theme.colorScheme.primaryContainer,
                       selectedColor: theme.colorScheme.onPrimaryContainer,
+                      // 采用率属于整个大版本，小版本发布日期仅在详情中展示。
                       title: Text('iOS ${item.version}'),
-                      subtitle: Text(item.minor),
                       trailing: Text(
                         item.share,
                         style: theme.textTheme.titleSmall,

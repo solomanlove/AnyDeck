@@ -2,7 +2,7 @@ import 'android_version_distribution_data.dart';
 
 /// Android 17 已核验的官方资料摘要；不以预测替代发布状态。
 /// 来源：https://developer.android.com/about/versions/17/behavior-changes-17
-/// 核验日期：2026-10-31。完整清单以官方文档为准。
+/// 季度更新以 Android Developers 的 QPR2 公告和 QPR3 发布说明为准。
 const List<AndroidFeatureSection> kAndroid17Features = [
   AndroidFeatureSection(
     title: 'Developer Impact & Migration',
@@ -22,15 +22,15 @@ const List<AndroidFeatureSection> kAndroid17Features = [
     ],
   ),
   AndroidFeatureSection(
-    title: 'Source & verification',
-    titleZh: '资料来源与核验时间',
+    title: 'Quarterly platform releases',
+    titleZh: '季度平台更新',
     items: [
-      'Android Developers: Android 17 overview, system images and behavior changes. Verified on 2026-10-31.',
-      'Availability varies by device. The distribution snapshot date does not imply that every feature was updated on that date.',
+      'QPR2 (SDK 37.2) reached AOSP on December 3, 2026. Keep targetSdk at 37. Check SDK_INT >= 36 before reading SDK_INT_FULL for minor SDK APIs.',
+      'QPR3 Beta 5.1 (December 10, 2026) is a preview for compatibility testing.',
     ],
     itemsZh: [
-      '来源：Android Developers 的 Android 17 概览、系统镜像与行为变更文档。核验日期：2026-10-31。',
-      '具体设备的可用性以厂商为准。分布统计快照日期不代表所有功能资料均在同日更新。',
+      '2026 年 12 月 3 日，QPR2（SDK 37.2）已发布至 AOSP。targetSdk 仍为 37，请先确认 SDK_INT >= 36，再读取 SDK_INT_FULL 判断小版本 API 是否可用。',
+      'QPR3 Beta 5.1 于 2026 年 12 月 10 日发布，可用于兼容性测试。',
     ],
   ),
 ];
