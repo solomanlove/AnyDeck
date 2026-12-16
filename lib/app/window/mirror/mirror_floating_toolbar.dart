@@ -152,8 +152,8 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
             if (widget.controller.isHarmony)
               HarmonyPowerButton(deviceId: widget.deviceId)
             else MirrorToolbarButton(
-              icon: Icon(
-                CupertinoIcons.power,
+              icon: MirrorToolIcon(
+                MirrorToolIcons.power,
                 color: Theme.of(context).appColors.toolbarForeground,
               ),
               tooltip: context.l10n.t('power'),
@@ -173,8 +173,10 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
             ),
             if (!widget.controller.isIos && !widget.controller.isHarmony)
               MirrorToolbarButton(
-                icon: Icon(
-                  isScreenOff ? Icons.mobile_off : Icons.smartphone,
+                icon: MirrorToolIcon(
+                  isScreenOff
+                      ? MirrorToolIcons.monitorOff
+                      : MirrorToolIcons.smartphone,
                   color: isScreenOff
                       ? Theme.of(context).colorScheme.primary
                       : (Theme.of(context).appColors.toolbarForeground),
@@ -196,8 +198,8 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
 
             // Group 2: 音量+, 音量-
             MirrorToolbarButton(
-              icon: Icon(
-                CupertinoIcons.volume_up,
+              icon: MirrorToolIcon(
+                MirrorToolIcons.volume2,
                 color: Theme.of(context).appColors.toolbarForeground,
               ),
               tooltip: context.l10n.t('volumeUp'),
@@ -214,8 +216,8 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
               onPointerCancel: _volumeLongPressHandler.handleVolumeUpPointerUp,
             ),
             MirrorToolbarButton(
-              icon: Icon(
-                CupertinoIcons.volume_down,
+              icon: MirrorToolIcon(
+                MirrorToolIcons.volume1,
                 color: Theme.of(context).appColors.toolbarForeground,
               ),
               tooltip: context.l10n.t('volumeDown'),
@@ -237,9 +239,8 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
             // Group 3: 后退, 主屏, 菜单
             if (!widget.controller.isIos)
               MirrorToolbarButton(
-                icon: Icon(
-                  Icons.chevron_left,
-                  size: 18,
+                icon: MirrorToolIcon(
+                  MirrorToolIcons.chevronLeft,
                   color: Theme.of(context).appColors.toolbarForeground,
                 ),
                 tooltip: context.l10n.t('back'),
@@ -257,8 +258,8 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
               ),
             if (!widget.controller.isAppMirror)
               MirrorToolbarButton(
-                icon: Icon(
-                  Icons.radio_button_unchecked,
+                icon: MirrorToolIcon(
+                  MirrorToolIcons.circle,
                   color: Theme.of(context).appColors.toolbarForeground,
                 ),
                 tooltip: context.l10n.t('home'),
@@ -269,8 +270,8 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
               ),
             if (!widget.controller.isIos && !widget.controller.isAppMirror)
               MirrorToolbarButton(
-                icon: Icon(
-                  Icons.crop_square,
+                icon: MirrorToolIcon(
+                  MirrorToolIcons.square,
                   color: Theme.of(context).appColors.toolbarForeground,
                 ),
                 tooltip: context.l10n.t('menuKey'),
@@ -294,8 +295,8 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
             // 鸿蒙投屏隐藏前台窗口入口。
             if (!widget.controller.isHarmony)
             MirrorToolbarButton(
-              icon: Icon(
-                CupertinoIcons.scope,
+              icon: MirrorToolIcon(
+                MirrorToolIcons.crosshair,
                 color: Theme.of(context).appColors.toolbarForeground,
               ),
               tooltip: context.l10n.t('focus'),
@@ -303,8 +304,8 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
               onPressed: () => _showForegroundWindow(context, actions),
             ),
             MirrorToolbarButton(
-              icon: Icon(
-                CupertinoIcons.camera,
+              icon: MirrorToolIcon(
+                MirrorToolIcons.camera,
                 color: Theme.of(context).appColors.toolbarForeground,
               ),
               tooltip: context.l10n.t('screenshotTooltip'),
@@ -322,11 +323,10 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
               ),
             ),
             MirrorToolbarButton(
-              icon: Icon(
+              icon: MirrorToolIcon(
                 recordState.isRecording
-                    ? CupertinoIcons.stop
-                    : CupertinoIcons.videocam,
-                size: 22,
+                    ? MirrorToolIcons.square
+                    : MirrorToolIcons.video,
                 color: recordState.isRecording
                     ? Colors.red
                     : (Theme.of(context).appColors.toolbarForeground),
@@ -384,9 +384,9 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
             // 鸿蒙投屏隐藏手机设置入口。
             if (!widget.controller.isHarmony)
             MirrorToolbarButton(
-              icon: DeviceSettingsIcon(
+              icon: MirrorToolIcon(
+                MirrorToolIcons.settings,
                 color: Theme.of(context).appColors.toolbarForeground,
-                size: 18,
               ),
               tooltip: context.l10n.t('deviceSettings'),
               shortcut: MirrorShortcut.deviceSettings,

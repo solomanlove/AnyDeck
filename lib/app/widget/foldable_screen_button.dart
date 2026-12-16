@@ -62,19 +62,19 @@ class FoldableScreenButton extends ConsumerWidget {
     final color = _control
         ? null
         : Theme.of(context).appColors.toolbarForeground;
-    final size = _control ? 18.0 : 16.0;
+    final size = _control ? 18.0 : MirrorToolIcon.size;
     final icon = screen == FoldableScreen.inner
         ? RotatedBox(
             quarterTurns: 1,
             child: Icon(
-              Icons.tablet_android_outlined,
+              _control ? Icons.tablet_android_outlined : MirrorToolIcons.tablet,
               key: const ValueKey('mirror-foldable-inner-icon'),
               color: color,
               size: size,
             ),
           )
         : Icon(
-            Icons.smartphone,
+            _control ? Icons.smartphone : MirrorToolIcons.smartphone,
             key: const ValueKey('mirror-foldable-outer-icon'),
             color: color,
             size: size,

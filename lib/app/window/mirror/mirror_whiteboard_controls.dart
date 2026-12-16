@@ -1,4 +1,3 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -35,8 +34,8 @@ class MirrorWhiteboardControls extends StatelessWidget {
           MirrorToolbarButton(
             key: const ValueKey('mirror-whiteboard-toggle'),
             shortcut: MirrorShortcut.whiteboard,
-            icon: Icon(
-              CupertinoIcons.paintbrush,
+            icon: MirrorToolIcon(
+              MirrorToolIcons.brush,
               color: controller.active
                   ? Theme.of(context).colorScheme.primary
                   : null,
@@ -72,13 +71,13 @@ class MirrorWhiteboardControls extends StatelessWidget {
             ),
             MirrorToolbarButton(
               key: const ValueKey('mirror-whiteboard-undo'),
-              icon: const Icon(CupertinoIcons.arrow_uturn_left),
+              icon: const MirrorToolIcon(MirrorToolIcons.undo2),
               tooltip: context.l10n.t('screenshotEditUndo'),
               onPressed: controller.canUndo ? controller.undo : null,
             ),
             MirrorToolbarButton(
               key: const ValueKey('mirror-whiteboard-clear'),
-              icon: const Icon(CupertinoIcons.clear),
+              icon: const MirrorToolIcon(MirrorToolIcons.x),
               tooltip: context.l10n.t('mirrorWhiteboardClear'),
               onPressed: controller.canUndo ? controller.clear : null,
             ),

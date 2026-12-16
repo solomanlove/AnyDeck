@@ -20,8 +20,8 @@ class MirrorClipboardButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MirrorToolbarButton(
-      icon: Icon(
-        Icons.content_paste,
+      icon: MirrorToolIcon(
+        MirrorToolIcons.clipboard,
         color: Theme.of(context).appColors.toolbarForeground,
       ),
       tooltip: context.l10n.t('clipboardTitle'),

@@ -1,4 +1,3 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -53,9 +52,8 @@ class MirrorMouseRecorderButton extends ConsumerWidget {
     switch (state.status) {
       case MouseRecorderStatus.idle:
         return MirrorToolbarButton(
-          icon: Icon(
-            Icons.gesture,
-            size: 18,
+          icon: MirrorToolIcon(
+            MirrorToolIcons.signature,
             color: defaultIconColor,
           ),
           tooltip: context.l10n.t('startRecordMouse'),
@@ -68,9 +66,8 @@ class MirrorMouseRecorderButton extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             MirrorToolbarButton(
-              icon: const Icon(
-                CupertinoIcons.stop_fill,
-                size: 18,
+              icon: const MirrorToolIcon(
+                MirrorToolIcons.square,
                 color: Colors.redAccent,
               ),
               badge: const _PulsingDotBadge(),
@@ -105,9 +102,8 @@ class MirrorMouseRecorderButton extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             MirrorToolbarButton(
-              icon: Icon(
-                Icons.play_arrow_rounded,
-                size: 22,
+              icon: MirrorToolIcon(
+                MirrorToolIcons.play,
                 color: Theme.of(context).colorScheme.primary,
               ),
               tooltip: '${context.l10n.t('playMouseTrack')} ($tooltip)',
@@ -115,9 +111,8 @@ class MirrorMouseRecorderButton extends ConsumerWidget {
               onPressed: () => notifier.playTrack(),
             ),
             MirrorToolbarButton(
-              icon: Icon(
-                CupertinoIcons.clear_circled,
-                size: 16,
+              icon: MirrorToolIcon(
+                MirrorToolIcons.circleX,
                 color: Theme.of(context).appColors.faintForeground,
               ),
               tooltip: context.l10n.t('clearMouseTrack'),
@@ -131,9 +126,8 @@ class MirrorMouseRecorderButton extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             MirrorToolbarButton(
-              icon: Icon(
-                CupertinoIcons.pause_fill,
-                size: 16,
+              icon: MirrorToolIcon(
+                MirrorToolIcons.pause,
                 color: Theme.of(context).colorScheme.primary,
               ),
               tooltip: context.l10n.t('pauseMouseTrack'),
@@ -141,9 +135,8 @@ class MirrorMouseRecorderButton extends ConsumerWidget {
               onPressed: notifier.pausePlaying,
             ),
             MirrorToolbarButton(
-              icon: Icon(
-                CupertinoIcons.stop_fill,
-                size: 16,
+              icon: MirrorToolIcon(
+                MirrorToolIcons.square,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               tooltip: context.l10n.t('stopPlayMouseTrack'),
@@ -170,9 +163,8 @@ class MirrorMouseRecorderButton extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             MirrorToolbarButton(
-              icon: Icon(
-                Icons.play_arrow_rounded,
-                size: 22,
+              icon: MirrorToolIcon(
+                MirrorToolIcons.play,
                 color: Theme.of(context).colorScheme.primary,
               ),
               tooltip: context.l10n.t('resumeMouseTrack'),
@@ -180,9 +172,8 @@ class MirrorMouseRecorderButton extends ConsumerWidget {
               onPressed: () => notifier.resumePlaying(),
             ),
             MirrorToolbarButton(
-              icon: Icon(
-                CupertinoIcons.stop_fill,
-                size: 16,
+              icon: MirrorToolIcon(
+                MirrorToolIcons.square,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               tooltip: context.l10n.t('stopPlayMouseTrack'),

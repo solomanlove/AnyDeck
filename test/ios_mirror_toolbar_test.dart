@@ -4,7 +4,6 @@ import 'package:any_deck/app/window/mirror/ios_mirror_toolbar.dart';
 import 'package:any_deck/app/window/mirror/mirror_toolbar_button.dart';
 import 'package:any_deck/features/control/whiteboard/mirror_whiteboard_controller.dart';
 import 'package:any_deck/core/ios/ios_control_provider.dart';
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,9 +64,21 @@ void main() {
             .widgetList<MirrorToolbarButton>(find.byType(MirrorToolbarButton))
             .toList();
         expect(buttons, hasLength(9));
+        // 检查实际绘制的字形，防止部分按钮重新混入粗线或实心图标。
+        final icons = tester.widgetList<Icon>(
+          find.descendant(
+            of: find.byType(MirrorToolbarButton),
+            matching: find.byType(Icon),
+          ),
+        );
+        expect(icons, hasLength(buttons.length));
+        for (final icon in icons) {
+          expect(icon.icon?.fontFamily, MirrorToolIcons.power.fontFamily);
+          expect(icon.size, MirrorToolIcon.size);
+        }
         expect(buttons.take(5).every((b) => b.onPressed == null), true);
         expect(buttons.last.onPressed, isNotNull);
-        expect(find.byIcon(CupertinoIcons.scope), findsNothing);
+        expect(find.byIcon(MirrorToolIcons.crosshair), findsNothing);
         expect(
           find.byKey(const ValueKey('ios-usb-record-toggle')),
           findsOneWidget,
@@ -81,7 +92,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          tester.getCenter(find.byIcon(CupertinoIcons.camera)).dy,
+          tester.getCenter(find.byIcon(MirrorToolIcons.camera)).dy,
           lessThan(
             tester
                 .getCenter(find.byKey(const ValueKey('ios-control-toggle')))
@@ -114,20 +125,20 @@ void main() {
           find.byKey(const ValueKey('mirror-whiteboard-color')),
           findsOneWidget,
         );
-        await tester.tap(find.byIcon(CupertinoIcons.camera));
-        await tester.longPress(find.byIcon(CupertinoIcons.camera));
+        await tester.tap(find.byIcon(MirrorToolIcons.camera));
+        await tester.longPress(find.byIcon(MirrorToolIcons.camera));
         expect(screenshots, 1);
         expect(saved, 1);
 
         ready = true;
         await container.read(iosControlProvider('phone').notifier).refresh();
         await tester.pump();
-        await tester.tap(find.byIcon(Icons.radio_button_unchecked));
+        await tester.tap(find.byIcon(MirrorToolIcons.circle));
         await tester.pump();
         expect(calls, contains('button:home'));
         final volume = tester.widget<MirrorToolbarButton>(
           find.ancestor(
-            of: find.byIcon(CupertinoIcons.volume_up),
+            of: find.byIcon(MirrorToolIcons.volume2),
             matching: find.byType(MirrorToolbarButton),
           ),
         );

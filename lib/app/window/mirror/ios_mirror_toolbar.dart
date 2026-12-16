@@ -1,4 +1,3 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -211,18 +210,18 @@ class _IosMirrorToolbarState extends ConsumerState<IosMirrorToolbar> {
           mainAxisSize: MainAxisSize.min,
         children: [
                   MirrorToolbarButton(
-                    icon: const Icon(CupertinoIcons.lock),
+                    icon: const MirrorToolIcon(MirrorToolIcons.lock),
                     tooltip: context.l10n.t('iosLock'),
                     shortcut: MirrorShortcut.power,
                     onPressed: canControl ? () => perform('lock') : null,
                   ),
                   for (final button in [
-                    (CupertinoIcons.volume_up, 'volumeUp'),
-                    (CupertinoIcons.volume_down, 'volumeDown'),
-                    (Icons.radio_button_unchecked, 'home'),
+                    (MirrorToolIcons.volume2, 'volumeUp'),
+                    (MirrorToolIcons.volume1, 'volumeDown'),
+                    (MirrorToolIcons.circle, 'home'),
                   ])
                     MirrorToolbarButton(
-                      icon: Icon(button.$1),
+                      icon: MirrorToolIcon(button.$1),
                       tooltip: context.l10n.t(button.$2),
                       shortcut: MirrorShortcut.values.firstWhere((action) => action.name == button.$2),
                       onPressed: canControl
@@ -230,7 +229,7 @@ class _IosMirrorToolbarState extends ConsumerState<IosMirrorToolbar> {
                           : null,
                     ),
                   MirrorToolbarButton(
-                    icon: const Icon(Icons.text_fields),
+                    icon: const MirrorToolIcon(MirrorToolIcons.type),
                     tooltip: context.l10n.t('getClipboardInput'),
                     shortcut: MirrorShortcut.inputClipboard,
                     onPressed: canControl
@@ -253,7 +252,7 @@ class _IosMirrorToolbarState extends ConsumerState<IosMirrorToolbar> {
                         : null,
                   ),
                   MirrorToolbarButton(
-                    icon: const Icon(CupertinoIcons.camera),
+                    icon: const MirrorToolIcon(MirrorToolIcons.camera),
                     tooltip: context.l10n.t('screenshotTooltip'),
                     shortcut: MirrorShortcut.screenshot,
                     longPressShortcut: MirrorShortcut.saveScreenshot,
@@ -263,8 +262,9 @@ class _IosMirrorToolbarState extends ConsumerState<IosMirrorToolbar> {
                   MirrorToolbarButton(
                     key: const ValueKey('ios-usb-record-toggle'),
                     shortcut: MirrorShortcut.recording,
-                    icon: Icon(_recording ? CupertinoIcons.stop_fill
-                        : CupertinoIcons.videocam),
+                    icon: MirrorToolIcon(
+                      _recording ? MirrorToolIcons.square : MirrorToolIcons.video,
+                    ),
                     tooltip: context.l10n.t(_recording ? 'stopRecord'
                         : widget.isAirplay ? 'iosAirplayRecord' : 'iosUsbRecord'),
                     onPressed: _recordBusy ||
@@ -287,11 +287,10 @@ class _IosMirrorToolbarState extends ConsumerState<IosMirrorToolbar> {
                             height: 14,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : Icon(
+                        : MirrorToolIcon(
                             control.ready
-                                ? Icons.mouse
-                                : Icons.touch_app_outlined,
-                            size: 16,
+                                ? MirrorToolIcons.mouse
+                                : MirrorToolIcons.pointer,
                           ),
                     tooltip: context.l10n.t(
                       control.busy

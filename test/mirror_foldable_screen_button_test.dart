@@ -344,6 +344,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('鸿蒙投屏右栏十二个操作统一使用 16 像素细线图标', (tester) async {
+    final whiteboard = MirrorWhiteboardController();
+    addTearDown(whiteboard.dispose);
+    await _pumpToolbar(
+      tester,
+      _Controller(const FoldableScreenUiState(snapshot: _innerSnapshot)),
+      isHarmony: true,
+      whiteboard: whiteboard,
+    );
+    final icons = tester.widgetList<Icon>(
+      find.descendant(
+        of: find.byType(MirrorToolbarButton),
+        matching: find.byType(Icon),
+      ),
+    );
+    expect(icons, hasLength(12));
+    for (final icon in icons) {
+      expect(icon.icon?.fontFamily, 'Lucide300');
+      expect(icon.size, 16);
+    }
+  });
+
   for (final isHarmony in [false, true]) {
     testWidgets('非Android整机工具栏不订阅切屏状态 Harmony=$isHarmony', (tester) async {
       final controller = _Controller(
