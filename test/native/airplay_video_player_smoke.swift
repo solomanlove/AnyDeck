@@ -203,7 +203,11 @@ struct AirPlayVideoPlayerSmoke {
       messenger.call(dlna, "setHideTitlebarOnBlur", enabled)
       for title in ["AirPlay native regression", "DLNA isolation regression"] {
         let window = NSApp.windows.first { $0.title == title }!
-        precondition(window.titlebarAppearsTransparent == (enabled && !window.isKeyWindow))
+        let hidden = enabled && !window.isKeyWindow
+        precondition(window.titlebarAppearsTransparent == hidden)
+        precondition(window.titlebarAccessoryViewControllers.allSatisfy {
+          $0.view.isHiddenOrHasHiddenAncestor == hidden
+        })
       }
     }
     for title in ["AirPlay native regression", "DLNA isolation regression"] {

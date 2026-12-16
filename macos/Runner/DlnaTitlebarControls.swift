@@ -116,7 +116,11 @@ final class DlnaTitlebarPinControl: NSObject {
     for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
       window.standardWindowButton(button)?.isHidden = hidden
     }
-    for accessory in window.titlebarAccessoryViewControllers { accessory.isHidden = hidden }
+    // AppKit 的左右附件即使控制器标记为隐藏，仍可能在透明标题栏上绘制内容。
+    for accessory in window.titlebarAccessoryViewControllers {
+      accessory.isHidden = hidden
+      accessory.view.isHidden = hidden
+    }
     window.setFrame(window.frameRect(forContentRect: content), display: true)
     // 附件恢复后窗口宽度可能未变，主动重新计算标题和按钮之间的间距。
     if !hidden { windowTitle?.fitTitle() }

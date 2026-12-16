@@ -158,6 +158,14 @@ struct DlnaTitlebarPinTest {
     // 模拟同一 App 内切换窗口，验证偏好即时生效且反复切换不改变视频区域。
     let frame = window.frame
     let video = window.contentView!.frame.size
+    // 左右附件的控制器状态与实际渲染可能不同，直接检查文字和三个按钮的可见性。
+    let title = window.titlebarAccessoryViewControllers.first { $0.layoutAttribute == .left }!.view
+    let label = title.subviews.compactMap { $0 as? NSTextField }.first!
+    func checkVisibility(hidden: Bool) {
+      window.contentView?.superview?.layoutSubtreeIfNeeded()
+      precondition(label.isHiddenOrHasHiddenAncestor == hidden, "标题可见性异常")
+      precondition(buttons.allSatisfy { $0.isHiddenOrHasHiddenAncestor == hidden }, "按钮可见性异常")
+    }
     for _ in 0..<3 {
       window.focused = false
       NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: window)
@@ -165,15 +173,19 @@ struct DlnaTitlebarPinTest {
       precondition(window.titlebarAppearsTransparent && window.styleMask.contains(.fullSizeContentView))
       precondition(window.standardWindowButton(.closeButton)!.isHidden)
       precondition(window.titlebarAccessoryViewControllers.allSatisfy { $0.isHidden })
+      checkVisibility(hidden: true)
       precondition(window.frame.size == video && window.contentView!.frame.size == video)
       DlnaTitlebarPinControl.hideOnBlur = false
       precondition(window.frame == frame && !window.titlebarAppearsTransparent)
+      checkVisibility(hidden: false)
       DlnaTitlebarPinControl.hideOnBlur = true
+      checkVisibility(hidden: true)
       precondition(window.frame.size == video)
       window.focused = true
       NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: window)
       precondition(window.frame == frame && !window.standardWindowButton(.closeButton)!.isHidden)
       precondition(window.titlebarAccessoryViewControllers.allSatisfy { !$0.isHidden })
+      checkVisibility(hidden: false)
     }
     checkTitle(window, controls: bar)
     hover(buttons[0], true)
