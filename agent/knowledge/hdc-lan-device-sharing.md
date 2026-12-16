@@ -25,4 +25,17 @@ ANYDECK_TEST_HDC=1 flutter test --no-pub test/device_share*test.dart test/device
 
 HDC 3.2.0f 集成测试在同一台 Mac 启动两个独立的真实 HDC Server，以回环目标模拟手机 USB 连接和 hdcd。分享端执行实际的序列号与端口查询、fport 创建及删除。接收端通过 AnyDeck 的 TLS 隧道注册系统目标，检查设备发现、型号、禁止转分享、断开状态，并在第二条 fport 转发 300000 字节期间并发执行 Shell 查询，再校验同一连接仍可传输及转发规则已清理。额外用本机 IPv4 和回环测试无线数据通道、无效端口、协议不符、设备身份变化、共享撤销、自动准备及历史重连。
 
+### 单机真机预检
+
+在 macOS 上先核实设备已授权且已开启 HDC TCP 调试。将下方占位符替换成目标行第一列的完整 USB 标识或 IPv4:端口。未指定目标时跳过，指定离线目标时在创建共享前失败。
+
+```sh
+hdc list targets -v
+ANYDECK_HDC_SHARE_DEVICE='<已授权的目标>' flutter test --no-pub test/device_share_hdc_device_test.dart -r expanded
+```
+
+测试仅在本机回环地址共享，使用独立的接收端 HDC Server。按手机提示确认授权后，核对共享目标身份、应用列表、日志、截图解码、临时文件往返和撤销后原连接状态。截图和测试文件暂存于手机 `/data/local/tmp` 及本机临时目录，测试结束时尝试清理。不安装应用，不执行触控操作，不自动开启调试端口。异常断线时需检查清理结果。
+
+### 跨机与 IDE 验收
+
 真机验收需两台电脑，分别使用 USB 和无线源，验证授权同意与拒绝、拔线及到期清理、投屏和控制、文件双向传输、应用安装、日志、终端，以及 DevEco Studio 识别、运行和断点调试。模拟端无法证明具体手机系统对调试端口的限制或 IDE 兼容性。
