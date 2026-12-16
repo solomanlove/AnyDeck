@@ -244,9 +244,9 @@ class _PointerPainter extends CustomPainter {
         canvas.drawPath(
           Path()..addPolygon(trail, false),
           paint
-            ..color = color
+            ..color = color.withValues(alpha: 0.65)
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 3,
+            ..strokeWidth = 1.5,
         );
       }
     }
