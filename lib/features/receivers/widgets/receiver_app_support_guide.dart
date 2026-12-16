@@ -28,7 +28,7 @@ class ReceiverAppSupportGuide extends StatelessWidget {
       ),
       _SupportItem(
         name: context.l10n.t('receiverExampleYangshipin'),
-        platforms: context.l10n.t('receiverExampleHarmonyDlnaSupport'),
+        platforms: context.l10n.t('receiverExampleDouyinSupport'),
         protocols: const ['DLNA'],
       ),
       _SupportItem(
