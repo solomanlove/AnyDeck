@@ -16,6 +16,9 @@ final class IosUsbCapture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
   /// USB 会话或系统主动结束时，把已完成的文件交还给窗口。
   var onRecordingSaved: ((String) -> Void)?
   private var audioEnabled = true
+  private var hasAudioPreview = false
+  // 仅采集队列读写，静音和首帧恢复期间保留当前设备的播放档位。
+  private var volumePercent = 100
   private var pixel: CVPixelBuffer?
   private var count = 0
   private var lastFrame: TimeInterval = 0
@@ -106,7 +109,7 @@ final class IosUsbCapture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
     capture.addOutput(output)
     let audioPreview = AVCaptureAudioPreviewOutput()
     lock.lock(); let initialAudioEnabled = audioEnabled; lock.unlock()
-    audioPreview.volume = initialAudioEnabled ? 1.0 : 0.0
+    audioPreview.volume = initialAudioEnabled ? Float(volumePercent) / 100 : 0.0
     if capture.canAddOutput(audioPreview) {
       capture.addOutput(audioPreview)
       audioOutput = audioPreview
@@ -130,6 +133,8 @@ final class IosUsbCapture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
     lock.lock(); startedAt = Date().timeIntervalSince1970; lock.unlock()
     setStage(recoveryAttempts == 0 ? "startingSession" : "recoveringSession")
     capture.startRunning()
+    let connected = audioOutput?.connection(with: .audio) != nil
+    lock.lock(); hasAudioPreview = connected; lock.unlock()
     lock.lock(); if count == 0 { stage = recoveryAttempts == 0
       ? "waitingFirstFrame" : "waitingFirstFrameAfterRecovery" }; lock.unlock()
   }
@@ -171,6 +176,7 @@ final class IosUsbCapture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
     if movieOutput?.isRecording == true { movieOutput?.stopRecording() }
     session?.stopRunning()
     session = nil
+    lock.lock(); hasAudioPreview = false; lock.unlock()
     audioOutput = nil
     movieOutput = nil
     observers.forEach { NotificationCenter.default.removeObserver($0) }
@@ -243,7 +249,22 @@ final class IosUsbCapture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
     queue.async { [weak self] in
       guard let self else { return }
       self.lock.lock(); let target = self.audioEnabled; self.lock.unlock()
-      self.audioOutput?.volume = target ? 1.0 : 0.0
+      self.audioOutput?.volume = target ? Float(self.volumePercent) / 100 : 0.0
+    }
+  }
+
+  /// 连续点击按队列顺序逐档调整，只影响 USB 预览，不改录音轨或系统音量。
+  func adjustVolume(increase: Bool, completion: @escaping (Int?) -> Void) {
+    queue.async { [self] in
+      lock.lock(); let active = audioEnabled && hasAudioPreview && !closed; lock.unlock()
+      guard active, let output = audioOutput else {
+        DispatchQueue.main.async { completion(nil) }
+        return
+      }
+      volumePercent = min(100, max(0, volumePercent + (increase ? 10 : -10)))
+      output.volume = Float(volumePercent) / 100
+      let applied = Int((output.volume * 100).rounded())
+      DispatchQueue.main.async { completion(applied) }
     }
   }
 
@@ -314,6 +335,7 @@ final class IosUsbCapture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
             "height": pixel.map { CVPixelBufferGetHeight($0) } ?? 0,
             "frames": count, "fps": Double(count) / max(0.001, now - startedAt),
             "stage": stage,
+            "audioPreviewActive": audioEnabled && hasAudioPreview && !closed,
             "recoveryAttempts": recoveryAttempts,
             "frameAgeMs": lastFrame == 0 ? -1 : (now - lastFrame) * 1000,
             "error": failure ?? "", "closed": closed]

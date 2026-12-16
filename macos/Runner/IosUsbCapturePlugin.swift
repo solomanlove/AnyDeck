@@ -40,6 +40,11 @@ final class IosUsbCapturePlugin: NSObject, FlutterPlugin {
       result(FlutterError(code: "iosInvalidDevice", message: nil, details: nil)); return
     }
     switch call.method {
+    case "adjustVolume":
+      guard let capture = captures[udid], let increase = args["increase"] as? Bool else {
+        result(nil); return
+      }
+      capture.adjustVolume(increase: increase) { result($0) }
     case "startRecording":
       guard let capture = captures[udid],
             let path = args["path"] as? String, !path.isEmpty else {

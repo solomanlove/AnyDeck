@@ -36,6 +36,13 @@ class IosUsbMirrorService {
     } catch (_) {}
   }
 
+  /// 调整当前 USB 会话的播放音量，返回实际百分比。转发已关闭时返回空。
+  Future<int?> adjustVolume(String udid, {required bool increase}) =>
+      channel.invokeMethod<int>('adjustVolume', {
+        'udid': udid,
+        'increase': increase,
+      }).timeout(const Duration(seconds: 3));
+
   Future<int> _start(String udid, {required bool audioEnabled}) async {
     try {
       AppLogRecorder.instance.record(

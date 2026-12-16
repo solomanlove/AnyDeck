@@ -4,6 +4,8 @@ import 'package:any_deck/app/window/mirror/ios_mirror_toolbar.dart';
 import 'package:any_deck/app/window/mirror/mirror_toolbar_button.dart';
 import 'package:any_deck/features/control/whiteboard/mirror_whiteboard_controller.dart';
 import 'package:any_deck/core/ios/ios_control_provider.dart';
+import 'package:any_deck/core/ios/ios_mirror_service.dart';
+import 'package:any_deck/core/ios/ios_usb_mirror_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -130,12 +132,46 @@ void main() {
         expect(screenshots, 1);
         expect(saved, 1);
 
+        // USB 转发音量直接作用于当前设备的播放输出，无需启动 WDA。
+        final steps = <bool>[];
+        final messenger = tester.binding.defaultBinaryMessenger;
+        const channel = IosUsbMirrorService.channel;
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          expect(call.method, 'adjustVolume');
+          expect(call.arguments['udid'], 'phone');
+          steps.add(call.arguments['increase'] as bool);
+          return steps.length == 1 ? 90 : 100;
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+        final frames = container.read(iosUsbFrameProvider('phone').notifier);
+        frames.update({'audioPreviewActive': true});
+        await tester.pump();
+        await tester.tap(find.byIcon(MirrorToolIcons.volume1));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('90%'), findsOneWidget);
+        await tester.tap(find.byIcon(MirrorToolIcons.volume2));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('100%'), findsOneWidget);
+        expect(steps, [false, true]);
+        expect(calls.where((call) => call.startsWith('button:')), isEmpty);
+        await tester.pump(const Duration(seconds: 2));
+        frames.update({'audioPreviewActive': false});
+
         ready = true;
         await container.read(iosControlProvider('phone').notifier).refresh();
         await tester.pump();
         await tester.tap(find.byIcon(MirrorToolIcons.circle));
         await tester.pump();
         expect(calls, contains('button:home'));
+        await tester.tap(find.byIcon(MirrorToolIcons.volume2));
+        await tester.pump();
+        await tester.tap(find.byIcon(MirrorToolIcons.volume1));
+        await tester.pump();
+        expect(
+          calls,
+          containsAllInOrder(['button:volumeUp', 'button:volumeDown']),
+        );
+        expect(steps, hasLength(2));
         final volume = tester.widget<MirrorToolbarButton>(
           find.ancestor(
             of: find.byIcon(MirrorToolIcons.volume2),
