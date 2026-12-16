@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/l10n/app_localizations.dart';
+import '../../../app/theme/app_theme_sizes.dart';
 import '../../../app/widget/app_dropdown.dart';
 import '../../../core/device_share/device_share_provider.dart';
 import '../../../core/device_share/device_share_models.dart';
@@ -23,7 +24,9 @@ class DeviceShareDialog extends ConsumerStatefulWidget {
 
 class _DeviceShareDialogState extends ConsumerState<DeviceShareDialog> {
   final _code = TextEditingController();
+  final _feedbackKey = GlobalKey();
   String? _host, _error;
+  bool _joinFailed = false;
   String? _wifiSsid;
   DeviceShareLifetime _lifetime = DeviceShareLifetime.minutes30;
   bool _busy = false, _automatic = false, _dirty = false;
@@ -44,28 +47,40 @@ class _DeviceShareDialogState extends ConsumerState<DeviceShareDialog> {
 
   Future<void> _run(
     Future<void> Function() action, {
+    bool joining = false,
     String failureKey = 'deviceShareFailed',
   }) async {
     if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
+      _joinFailed = false;
     });
     try {
       await action();
     } catch (error) {
       if (mounted) {
-        setState(
-          () => _error =
-              error is StateError &&
-                  const {
-                    'deviceShareAutoNeedsIdentity',
-                    'deviceShareHdcPort',
-                    'deviceShareHdcConnect',
-                  }.contains(error.message)
-              ? error.message
-              : failureKey,
-        );
+        setState(() {
+          _joinFailed = joining;
+          _error = switch (error) {
+            FormatException() when joining => 'deviceShareInvalidCode',
+            StateError(:final message)
+                when const {
+                  'deviceShareAutoNeedsIdentity',
+                  'deviceShareHdcPort',
+                  'deviceShareHdcConnect',
+                }.contains(message) =>
+              message,
+            _ => failureKey,
+          };
+        });
+        // 历史记录较长时，等提示完成布局再滚动到可见区域。
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final target = _feedbackKey.currentContext;
+          if (target != null) {
+            Scrollable.ensureVisible(target, alignment: 0.45);
+          }
+        });
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -104,16 +119,61 @@ class _DeviceShareDialogState extends ConsumerState<DeviceShareDialog> {
         )
         .firstOrNull;
     final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final error =
+        _error ??
+        (service.initializationError != null
+            ? 'deviceShareHistoryLoadFailed'
+            : null);
+    final feedback = error == null
+        ? const SizedBox.shrink()
+        : Semantics(
+            key: _feedbackKey,
+            liveRegion: true,
+            child: Container(
+              margin: const EdgeInsets.only(top: 10),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: colors.errorContainer,
+                borderRadius: AppThemeSizes.radiusMedium,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.error_outline,
+                    size: 20,
+                    color: colors.onErrorContainer,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.t(error),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onErrorContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
     return AlertDialog(
       scrollable: true,
-      title: Text(l10n.t('deviceShare')),
+      title: Text(l10n.t(device == null ? 'deviceShareManage' : 'deviceShare')),
       content: SizedBox(
         width: 560,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(l10n.t('deviceShareDescription')),
+            Text(
+              l10n.t('deviceShareDescription'),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
             if (device?.isHarmony == true) Text(l10n.t('deviceShareHdcPort')),
             const SizedBox(height: 16),
             if (device != null) ...[
@@ -194,28 +254,46 @@ class _DeviceShareDialogState extends ConsumerState<DeviceShareDialog> {
             if (device == null) ...[
               TextField(
                 controller: _code,
+                readOnly: _busy,
+                onChanged: (_) {
+                  if (_joinFailed) {
+                    setState(() {
+                      _joinFailed = false;
+                      _error = null;
+                    });
+                  }
+                },
+                minLines: 2,
                 maxLines: 3,
                 autocorrect: false,
                 enableSuggestions: false,
                 decoration: InputDecoration(
                   labelText: l10n.t('deviceShareCode'),
                   hintText: 'anydeck-share://…',
-                  border: const OutlineInputBorder(),
+                  alignLabelWithHint: true,
+                  border: const OutlineInputBorder(
+                    borderRadius: AppThemeSizes.radiusMedium,
+                  ),
                 ),
               ),
+              if (_busy) const LinearProgressIndicator(),
+              feedback,
               const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: _busy
-                    ? null
-                    : () => _run(() async {
-                        await service.join(_code.text);
-                        _code.clear();
-                      }),
-                icon: const Icon(Icons.link),
-                label: Text(l10n.t('deviceShareJoin')),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () => _run(() async {
+                          await service.join(_code.text);
+                          if (mounted) _code.clear();
+                        }, joining: true),
+                  icon: const Icon(Icons.link),
+                  label: Text(l10n.t('deviceShareJoin')),
+                ),
               ),
               if (service.profiles.isNotEmpty) ...[
-                const Divider(height: 24),
+                const SizedBox(height: 20),
                 Text(
                   l10n.t('deviceShareMyRules'),
                   style: Theme.of(context).textTheme.titleMedium,
@@ -223,13 +301,21 @@ class _DeviceShareDialogState extends ConsumerState<DeviceShareDialog> {
                 for (final profile in service.profiles)
                   _profileCard(service, profile),
               ],
-              const Divider(height: 24),
+              const SizedBox(height: 20),
               Text(
                 l10n.t('deviceShareHistory'),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               if (service.history.isEmpty)
-                Text(l10n.t('deviceShareHistoryEmpty')),
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    l10n.t('deviceShareHistoryEmpty'),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
               for (final entry in service.history)
                 DeviceShareHistoryCard(
                   entry: entry,
@@ -253,21 +339,8 @@ class _DeviceShareDialogState extends ConsumerState<DeviceShareDialog> {
                   onForget: () => _run(() => service.forgetHistory(entry.id)),
                 ),
             ],
-            if (service.initializationError != null)
-              Text(l10n.t('deviceShareHistoryLoadFailed')),
-            if (_busy)
-              const Padding(
-                padding: EdgeInsets.only(top: 12),
-                child: LinearProgressIndicator(),
-              ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(
-                  l10n.t(_error!),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
+            if (device != null && _busy) const LinearProgressIndicator(),
+            if (device != null) feedback,
           ],
         ),
       ),

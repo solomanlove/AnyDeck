@@ -143,12 +143,28 @@ void main() {
             );
             await tester.pumpAndSettle();
             expect(service.attemptedCode, 'expired-share-code');
-            expect(
-              find.textContaining(
-                language == 'zh' ? '共享操作失败' : 'Sharing failed',
-              ),
-              findsOneWidget,
+            // 失败提示紧贴输入区，修改分享码后不保留上一次的错误。
+            final error = find.textContaining(
+              language == 'zh' ? '分享码格式不正确' : 'Invalid share code',
             );
+            final field = find.byType(TextField).last;
+            final join = find.widgetWithText(
+              FilledButton,
+              language == 'zh' ? '连接共享设备' : 'Connect shared device',
+            );
+            expect(error, findsOneWidget);
+            expect(
+              tester.getBottomLeft(field).dy,
+              lessThan(tester.getTopLeft(error).dy),
+            );
+            expect(
+              tester.getBottomLeft(error).dy,
+              lessThan(tester.getTopLeft(join).dy),
+            );
+            expect(find.text('expired-share-code'), findsOneWidget);
+            await tester.enterText(field, 'new-code');
+            await tester.pumpAndSettle();
+            expect(error, findsNothing);
             expect(find.byType(LinearProgressIndicator), findsNothing);
             expect(tester.takeException(), isNull);
             await tester.tap(find.text(language == 'zh' ? '关闭' : 'Close').last);

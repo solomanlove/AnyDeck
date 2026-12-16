@@ -59,6 +59,42 @@ Future<void> _open(WidgetTester tester, {bool local = false}) async {
 }
 
 void main() {
+  testWidgets('长历史列表底部重连失败后自动展示输入区提示', (tester) async {
+    final store = MemoryDeviceShareStore()
+      ..value = DeviceShareSavedState(
+        history: List.generate(12, (index) {
+          final invitation = DeviceShareInvitation(
+            host: '192.0.2.1',
+            port: 54321,
+            fingerprint: index.toRadixString(16).padLeft(64, '0'),
+            token: DeviceShareInvitation.createToken(),
+            name: '历史手机 $index',
+            resumable: true,
+          );
+          return DeviceShareHistoryEntry(invitation, DateTime.utc(2026, 11, 9));
+        }),
+      );
+    final actions = _Actions(store);
+    await withDeviceMenu(tester, (fixture) async {
+      await _open(tester);
+      final reconnect = find.descendant(
+        of: find.byType(DeviceShareHistoryCard).last,
+        matching: find.text('重连'),
+      );
+      await tester.ensureVisible(reconnect);
+      await tester.pumpAndSettle();
+      await tester.tap(reconnect);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('重连失败').hitTestable(), findsOneWidget);
+      expect(find.text('连接共享设备').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('关闭').last);
+      await tester.pumpAndSettle();
+    }, sharing: actions);
+    await actions.dispose();
+  });
+
+
   for (final (language, brightness) in [
     ('zh', Brightness.light),
     ('en', Brightness.dark),
