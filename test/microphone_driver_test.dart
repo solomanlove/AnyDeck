@@ -3,10 +3,14 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:any_deck/app/l10n/app_localizations.dart';
+import 'package:any_deck/app/widget/compact_switch.dart';
+import 'package:any_deck/core/providers/app_providers.dart';
+import 'package:any_deck/core/scrcpy/device_capture_compatibility.dart';
 import 'package:any_deck/core/virtual_microphone/microphone_driver.dart';
 import 'package:any_deck/core/virtual_microphone/microphone_installer.dart';
 import 'package:any_deck/features/control/widgets/virtual_microphone_controls.dart';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -85,13 +89,88 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.textContaining('coreaudiod'), findsNothing);
     await tester.tap(find.text('更新麦克风扩展'));
     await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('virtual-microphone-enable')),
+        matching: find.textContaining('Core Audio'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('系统声音会短暂中断'), findsOneWidget);
+    expect(find.text('sudo killall coreaudiod'), findsOneWidget);
     expect(find.textContaining('重启 Mac'), findsOneWidget);
     await tester.tap(find.text('卸载麦克风扩展'));
     await tester.pumpAndSettle();
     expect(find.text('安装麦克风扩展'), findsOneWidget);
+    expect(find.textContaining('coreaudiod'), findsNothing);
     expect(calls, [MicAction.update, MicAction.uninstall]);
+  });
+
+  testWidgets('英文深色窄窗可在共享禁用时复制命令，刷新就绪后恢复开关和说明', (tester) async {
+    var driver = MicDriver.restart;
+    final copies = <String>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copies.add((call.arguments as Map)['text'] as String);
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          micDriverProvider.overrideWith((_) async => driver),
+          captureHostSupportedProvider.overrideWithValue(true),
+          captureSdkProvider('phone').overrideWith((_) async => 30),
+          deviceOnlineProvider('phone').overrideWith((_) => true),
+        ],
+        child: MaterialApp(
+          theme: ThemeData.dark(),
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizationsDelegate(),
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: const Scaffold(
+            body: SizedBox(
+              width: 340,
+              child: SingleChildScrollView(
+                child: VirtualMicrophoneControls(deviceId: 'phone'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final toggle = find.byKey(const ValueKey('virtual-microphone-enable'));
+    expect(tester.widget<CompactSwitchTile>(toggle).onChanged, isNull);
+    expect(find.textContaining('Audio will stop briefly'), findsOneWidget);
+    expect(find.textContaining('restart your Mac'), findsOneWidget);
+    expect(copies, isEmpty);
+    await tester.tap(find.text('Copy Command'));
+    await tester.pumpAndSettle();
+    expect(copies, ['sudo killall coreaudiod']);
+    expect(find.text('Command copied to clipboard'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+
+    driver = MicDriver.ready;
+    final refresh = find.byTooltip('Refresh driver status');
+    await tester.ensureVisible(refresh);
+    await tester.tap(refresh);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('coreaudiod'), findsNothing);
+    expect(find.text('Copy Command'), findsNothing);
+    expect(find.textContaining('Capture starts immediately'), findsOneWidget);
+    expect(tester.widget<CompactSwitchTile>(toggle).onChanged, isNotNull);
+    expect(tester.widget<CompactSwitchTile>(toggle).value, isFalse);
   });
 
   test('内嵌驱动支持含引号路径、安装、失败回滚、更新和卸载', () async {
