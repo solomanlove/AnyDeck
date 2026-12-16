@@ -10,9 +10,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'fake_adb_service.dart';
 import 'support/device_context_menu_fixture.dart';
 
+/// 记录菜单操作实际关闭的会话，不能同时关闭同一手机的其他网络连接。
+class _Joined extends Fake implements JoinedDeviceShare {
+  _Joined(this.deviceId);
+  @override
+  final String deviceId;
+  bool disconnected = false;
+  @override
+  Future<void> close() async {
+    disconnected = true;
+  }
+}
+
 class _Sharing extends DeviceShareService {
   _Sharing() : super(FakeAdbService(), store: MemoryDeviceShareStore());
   String? attemptedCode;
+  @override
+  final joins = <JoinedDeviceShare>[];
   @override
   Future<JoinedDeviceShare> join(String code) async {
     attemptedCode = code;
@@ -21,6 +35,39 @@ class _Sharing extends DeviceShareService {
 }
 
 void main() {
+  testWidgets('鸿蒙共享设备右键断开只关闭当前共享会话', (tester) async {
+    const id = '127.0.0.1:42881';
+    const shared = RegisteredDevice(
+      id: id,
+      model: '共享鸿蒙手机',
+      status: 'device',
+      isHarmony: true,
+      isOnline: true,
+      connections: [id],
+      product: 'anydeck_shared_device',
+    );
+    final service = _Sharing();
+    final selected = _Joined(id);
+    final other = _Joined('127.0.0.1:42882');
+    service.joins.addAll([other, selected]);
+    try {
+      await withDeviceMenu(tester, (fixture) async {
+        await fixture.openMenu(tester, shared);
+        expect(find.text('断开共享设备'), findsOneWidget);
+        expect(deviceMenuAction(DeviceContextAction.disconnect), findsNothing);
+        await tester.tap(find.text('断开共享设备'));
+        await tester.pumpAndSettle();
+        expect(selected.disconnected, isTrue);
+        expect(other.disconnected, isFalse);
+      }, devices: [shared], sharing: service);
+    } finally {
+      service.joins.clear();
+      final closing = service.dispose();
+      await tester.pump();
+      await closing;
+    }
+  });
+
   testWidgets('Android 与鸿蒙提供共享入口，iOS 隐藏入口', (tester) async {
     await withDeviceMenu(tester, (fixture) async {
       await fixture.openMenu(tester, deviceMenuAndroid);

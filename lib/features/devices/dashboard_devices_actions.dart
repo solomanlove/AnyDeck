@@ -123,6 +123,12 @@ extension _DeviceListPanelActions on _DeviceListPanelState {
         if (context.mounted) {
           _showSnack(context, context.l10n.t(enabled ? 'adbReconnectOn' : 'adbReconnectOff'));
         }
+      case DeviceContextAction.leaveShare:
+        // 只关闭当前共享目标，禁止回退到批量断开普通无线连接。
+        final joined = ref.read(deviceShareServiceProvider).joins
+            .where((session) => session.deviceId == device.id)
+            .firstOrNull;
+        await joined?.close();
       case DeviceContextAction.disconnect:
         for (final id in device.connections.where((id) =>
             id.contains(':') || id.contains('.'))) {

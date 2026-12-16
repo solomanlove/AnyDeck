@@ -2,13 +2,15 @@ import 'package:any_deck/core/adb/discovered_device.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+const _wireless = '192.168.20.10:5555';
 const _shared = '127.0.0.1:42345';
 List<RegisteredDevice> _merge(
   List<DiscoveredDevice> devices, {
   bool usb = false,
+  bool wireless = false,
 }) => DeviceRegistryMerger.mergeDevices(
   activeDevices: devices,
-  historyIds: [if (usb) 'PHONE', _shared],
+  historyIds: [if (usb) 'PHONE', if (wireless) _wireless, _shared],
   aliases: const {},
   models: const {},
   products: const {_shared: 'anydeck_shared_device'},
@@ -18,11 +20,45 @@ List<RegisteredDevice> _merge(
   remarks: const {},
   tags: const {},
   checkedIds: const {},
-  serialMap: const {_shared: 'PHONE'},
+  serialMap: const {_shared: 'PHONE', _wireless: 'PHONE'},
 );
 
 /// 共享离线历史不进入设备列表，同一物理手机的本地通道保持独立。
 void main() {
+  const sharedHarmony = DiscoveredDevice(
+    id: _shared,
+    status: 'device',
+    product: 'anydeck_shared_device',
+    isHarmony: true,
+  );
+  for (final local in ['PHONE', _wireless]) {
+    test('同一鸿蒙设备的本地通道 $local 不混入共享回环，离线后恢复共享', () {
+      final direct = DiscoveredDevice(
+        id: local,
+        status: 'device',
+        product: 'HarmonyOS NEXT',
+        isHarmony: true,
+      );
+      final device = _merge(
+        [sharedHarmony, direct],
+        usb: local == 'PHONE',
+        wireless: local == _wireless,
+      ).single;
+      expect(device.id, local);
+      expect(device.preferredCommandId, local);
+      expect(device.isShared, isFalse);
+      expect(device.connections, [local]);
+      final remaining = _merge(
+        [sharedHarmony],
+        usb: local == 'PHONE',
+        wireless: local == _wireless,
+      ).single;
+      expect(remaining.isHarmony && remaining.isShared, isTrue);
+      expect(remaining.preferredCommandId, _shared);
+      expect(remaining.connections, [_shared]);
+    });
+  }
+
   test('共享断开后不在设备管理保留离线项', () {
     expect(_merge([]), isEmpty);
     expect(

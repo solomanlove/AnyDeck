@@ -213,6 +213,11 @@ class DeviceRegistryMerger {
           if (a.isOnline && !b.isOnline) return -1;
           if (!a.isOnline && b.isOnline) return 1;
 
+          // 同一鸿蒙真机优先使用本地 HDC，避免共享回环凭地址排序抢占命令。
+          if (a.isHarmony && b.isHarmony && a.isShared != b.isShared) {
+            return a.isShared ? 1 : -1;
+          }
+
           if (a.emulatorAvdName != null) {
             final aActive = activeMap.containsKey(a.id);
             final bActive = activeMap.containsKey(b.id);
@@ -321,7 +326,9 @@ class DeviceRegistryMerger {
         final connectionIds = [
           for (final candidate in candidates)
             if (best.isOnline
-                ? candidate.isOnline
+                // 本地断开操作只处理本地通道，共享会话仍由共享管理独立维护。
+                ? candidate.isOnline &&
+                    (!best.isHarmony || candidate.isShared == best.isShared)
                 : best.emulatorAvdName == null ||
                     !activeMap.containsKey(best.id) ||
                     activeMap.containsKey(candidate.id))

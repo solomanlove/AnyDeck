@@ -15,6 +15,7 @@ enum DeviceContextAction {
   share('deviceShare'),
   wireless('wirelessConnect'),
   reconnect('adbAutoReconnect'),
+  leaveShare('deviceShareLeave'),
   disconnect('disconnect');
 
   const DeviceContextAction(this.labelKey, {this.toolSlug});
@@ -33,7 +34,11 @@ enum DeviceContextAction {
           !device.id.startsWith('emulator-');
     }
     if (this == reconnect) return reconnectIdentity(device) != null;
-    if (this == disconnect) {
+    if (this == leaveShare || this == disconnect) {
+      if (device.isHarmony && device.isShared) {
+        return this == leaveShare && device.isOnline;
+      }
+      if (this == leaveShare) return false;
       return device.isOnline &&
           !device.isIos &&
           device.connections.any((id) => id.contains(':') || id.contains('.'));

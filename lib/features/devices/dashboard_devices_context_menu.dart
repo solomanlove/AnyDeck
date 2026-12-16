@@ -113,6 +113,7 @@ extension _DeviceListContextMenu on _DeviceListPanelState {
         DeviceContextAction.share => Icons.share_outlined,
         DeviceContextAction.wireless => CupertinoIcons.link,
         DeviceContextAction.reconnect => Icons.autorenew,
+        DeviceContextAction.leaveShare => Icons.link_off,
         DeviceContextAction.disconnect => CupertinoIcons.bolt_slash,
       };
 

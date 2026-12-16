@@ -14,6 +14,7 @@
 - HDC 由主窗口的 DeviceShareService 管理。无线源使用已连接设备的 IPv4 地址和端口。USB 源读取 `param get persist.hdc.port`，仅在认证后用 `hdc -t <设备> fport tcp:<临时端口> tcp:<设备端口>` 转发，结束时按两个节点删除规则。手机系统需允许访问监听端口和 fport。端口机制参考 [OpenHarmony hdcd TCP 实现](https://github.com/openharmony/developtools_hdc/blob/master/src/daemon/daemon_tcp.cpp)。
 - 接收端仅监听 127.0.0.1，由本机 HDC 通过 tconn 发起设备协议握手。两端以最多 64 KiB 的块双向转发并等待 flush，不解析应用数据，不把分享端整台 HDC Server 暴露给接收方。只有本地连接已建立且目标状态为 Connected 才保存接收历史。
 - HdcService 将进程内共享目标标记为 anydeck_shared_device，保留 isHarmony，复用已有设备发现、命令和投屏路由。禁止二次共享。关闭时断开对应 tconn，不重启系统服务。HDC 可能在详细列表保留 Offline 记录，AnyDeck 只采纳 Connected 目标。
+- 同一物理序列号同时存在本地 HDC 和共享回环时，设备列表优先显示本地通道。本地行的命令和断开操作只使用本地连接，共享会话仍可从共享历史单独断开。本地通道全部离线后，仍在线的共享目标恢复显示。共享行右键「断开共享设备」仅关闭匹配当前设备 ID 的会话，避免批量断开其他连接。
 
 ## 验证与回归
 
