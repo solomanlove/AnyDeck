@@ -10,6 +10,7 @@ class DeviceShareInvitation {
     required this.fingerprint,
     required this.token,
     required this.name,
+    this.isHarmony = false,
     this.resumable = false,
     this.expiresAt,
   });
@@ -19,6 +20,7 @@ class DeviceShareInvitation {
   final String fingerprint;
   final String token;
   final String name;
+  final bool isHarmony;
   final bool resumable;
   final DateTime? expiresAt;
 
@@ -30,6 +32,7 @@ class DeviceShareInvitation {
         fingerprint: fingerprint,
         token: token,
         name: name,
+        isHarmony: isHarmony,
         resumable: resumable,
         expiresAt: expiresAt ?? this.expiresAt,
       );
@@ -46,7 +49,7 @@ class DeviceShareInvitation {
     host: host,
     port: port,
     queryParameters: {
-      'v': '1',
+      'v': isHarmony ? '2' : '1',
       'fp': fingerprint,
       'key': token,
       'name': name,
@@ -72,7 +75,7 @@ class DeviceShareInvitation {
         address.type != InternetAddressType.IPv4 ||
         address.rawAddress[0] == 0 ||
         address.rawAddress[0] >= 224 ||
-        args['v'] != '1' ||
+        (args['v'] != '1' && args['v'] != '2') ||
         !RegExp(r'^[a-f0-9]{64}$').hasMatch(args['fp'] ?? '') ||
         !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(args['key'] ?? '') ||
         (args['name']?.length ?? 0) > 120 ||
@@ -86,7 +89,8 @@ class DeviceShareInvitation {
       port: uri.port,
       fingerprint: args['fp']!,
       token: args['key']!,
-      name: args['name'] ?? 'Android',
+      isHarmony: args['v'] == '2',
+      name: args['name'] ?? (args['v'] == '2' ? 'HarmonyOS' : 'Android'),
       resumable: args['resume'] == '1',
       expiresAt: args['exp'] == null
           ? null

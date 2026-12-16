@@ -130,6 +130,8 @@ class DeviceShareHistoryCard extends StatelessWidget {
             style: Theme.of(context).textTheme.titleSmall,
           ),
           Text('${entry.invitation.host}:${entry.invitation.port}'),
+          if (connected != null && entry.invitation.isHarmony)
+            SelectableText('hdc -t ${connected!.deviceId} shell'),
           Text(
             '${l10n.t('deviceShareLastConnected')}: ${_date(context, entry.lastConnectedAt)}',
           ),

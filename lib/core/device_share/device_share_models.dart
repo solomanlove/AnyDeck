@@ -27,6 +27,7 @@ class SavedDeviceShare {
     required this.name,
     required this.identity,
     required this.token,
+    this.isHarmony = false,
     this.lifetime = DeviceShareLifetime.minutes30,
     this.wifiSsid,
     this.enabled = true,
@@ -38,6 +39,7 @@ class SavedDeviceShare {
   final ShareTlsIdentity identity;
   final DeviceShareLifetime lifetime;
   final String? wifiSsid, lastHost;
+  final bool isHarmony;
   final bool enabled;
   final int lastPort;
   String get id => identity.fingerprint;
@@ -54,6 +56,7 @@ class SavedDeviceShare {
     String? lastHost,
     int? lastPort,
   }) => SavedDeviceShare(
+    isHarmony: isHarmony,
     deviceId: deviceId ?? this.deviceId,
     serial: serial ?? this.serial,
     name: name ?? this.name,
@@ -67,6 +70,7 @@ class SavedDeviceShare {
   );
 
   Map<String, Object?> toJson() => {
+    if (isHarmony) 'isHarmony': true,
     'deviceId': deviceId,
     'serial': serial,
     'name': name,
@@ -96,6 +100,7 @@ class SavedDeviceShare {
       ).encode(),
     );
     return SavedDeviceShare(
+      isHarmony: json['isHarmony'] == true,
       deviceId: json['deviceId'] as String,
       serial: json['serial'] as String,
       name: json['name'] as String,

@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'adb/shared_adb_backend.dart';
 import 'adb/shared_adb_peer.dart';
+import 'device_share_backend.dart';
+import 'hdc_share_backend.dart';
 import 'device_share_diagnostics.dart';
 import 'device_share_invitation.dart';
 import 'share_socket_reader.dart';
@@ -33,7 +35,8 @@ class HostedDeviceShare {
   }
 
   final String deviceId;
-  final SharedAdbBackend backend;
+  final DeviceShareBackend backend;
+  Future<void>? _hdcSession;
   final DeviceShareInvitation invitation;
   final ServerSocket _server;
   final SecurityContext _context;
@@ -50,7 +53,7 @@ class HostedDeviceShare {
 
   static Future<HostedDeviceShare> start({
     required String deviceId,
-    required SharedAdbBackend backend,
+    required DeviceShareBackend backend,
     required String host,
     required void Function() onChanged,
     void Function(String)? onDiagnostic,
@@ -70,7 +73,7 @@ class HostedDeviceShare {
         backend.name.length > 120) {
       throw const FormatException('Invalid share address or device name');
     }
-    await backend.banner();
+    await backend.prepare();
     final tls = identity ?? await ShareTlsIdentity.generate();
     final context = tls.createContext();
     final deadline =
@@ -91,6 +94,7 @@ class HostedDeviceShare {
         fingerprint: tls.fingerprint,
         token: token ?? DeviceShareInvitation.createToken(),
         name: backend.name,
+        isHarmony: backend is HdcShareBackend,
         resumable: resumable,
         expiresAt: deadline?.toUtc(),
       ),
@@ -135,7 +139,10 @@ class HostedDeviceShare {
       final auth = await reader.readMessage().timeout(
         const Duration(seconds: 10),
       );
-      if (closed || auth['v'] != 1 || !_matchesToken(auth['key']) || _claimed) {
+      if (closed ||
+          auth['v'] != (invitation.isHarmony ? 2 : 1) ||
+          !_matchesToken(auth['key']) ||
+          _claimed) {
         await writeShareMessage(secure, {'ok': false});
         await secure.close();
         return;
@@ -148,10 +155,15 @@ class HostedDeviceShare {
         'name': backend.name,
         'expiresAt': invitation.expiresAt?.toIso8601String(),
       });
+      final source = backend;
+      if (source is HdcShareBackend) {
+        await (_hdcSession = source.run(secure, reader));
+        return;
+      }
       final peer = SharedAdbPeer(
         secure,
         reader,
-        backend,
+        source as SharedAdbBackend,
         onDiagnostic: _onDiagnostic,
       );
       _peer = peer;
@@ -178,6 +190,7 @@ class HostedDeviceShare {
             'host_peer_ended listener_open=true',
           );
         }
+        _hdcSession = null;
         _peer = null;
         _claimed = false;
         receiver = null;
@@ -204,6 +217,7 @@ class HostedDeviceShare {
     _sockets.clear();
     await _server.close();
     await peer?.close();
+    await _hdcSession?.catchError((Object _) {});
     _claimed = false;
     _onChanged();
   }

@@ -22,6 +22,7 @@ final deviceShareServiceProvider = Provider<DeviceShareService>((ref) {
   final isSub = ref.read(windowIdProvider).isNotEmpty;
   final service = DeviceShareService(
     ref.watch(adbServiceProvider),
+    hdc: ref.watch(hdcServiceProvider),
     store: isSub ? MemoryDeviceShareStore() : FileDeviceShareStore(),
     discovery: isSub ? null : UdpDeviceShareDiscovery(),
     onDiagnostic: (event) => AppLogRecorder.instance.record(

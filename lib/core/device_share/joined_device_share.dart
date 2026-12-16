@@ -4,15 +4,18 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 
 import '../adb/adb_service.dart';
+import '../harmony/hdc_service.dart';
+import 'hdc_share_backend.dart';
 import 'adb/shared_adb_bulk_relay.dart';
 import 'device_share_invitation.dart';
 import 'share_socket_reader.dart';
 
-/// 接收端只向回环地址导出 Transport，本机 ADB 继续管理本地和共享设备。
+/// 接收端只向回环地址导出 Transport，本机 ADB 或 HDC 继续管理本地和共享设备。
 class JoinedDeviceShare {
   JoinedDeviceShare._(
     this.invitation,
     this._adb,
+    this._hdc,
     this._server,
     this._secure,
     this._reader,
@@ -28,6 +31,7 @@ class JoinedDeviceShare {
   }
   final DeviceShareInvitation invitation;
   final AdbService _adb;
+  final HdcService _hdc;
   final ServerSocket _server;
   final int _port;
   final SecureSocket _secure;
@@ -44,6 +48,7 @@ class JoinedDeviceShare {
     DeviceShareInvitation invitation,
     AdbService adb,
     void Function() onClosed, {
+    HdcService? hdc,
     void Function(String message)? onDiagnostic,
   }) async {
     final secure = await SecureSocket.connect(
@@ -65,7 +70,10 @@ class JoinedDeviceShare {
         throw const HandshakeException('Share certificate mismatch');
       }
       secure.setOption(SocketOption.tcpNoDelay, true);
-      await writeShareMessage(secure, {'v': 1, 'key': invitation.token});
+      await writeShareMessage(secure, {
+        'v': invitation.isHarmony ? 2 : 1,
+        'key': invitation.token,
+      });
       final response = await reader.readMessage().timeout(
         const Duration(seconds: 10),
       );
@@ -80,16 +88,22 @@ class JoinedDeviceShare {
           fingerprint: invitation.fingerprint,
           token: invitation.token,
           name: invitation.name,
+          isHarmony: invitation.isHarmony,
           resumable: invitation.resumable,
           expiresAt: DateTime.tryParse(response['expiresAt']?.toString() ?? ''),
         ),
         adb,
+        hdc ?? HdcService(),
         server,
         secure,
         reader,
         onClosed,
         onDiagnostic,
       );
+      if (invitation.isHarmony) {
+        await joined._connectHdc();
+        return joined;
+      }
       final connected = await adb.run(['connect', joined.deviceId]);
       if (!connected.isSuccess || joined.closed) {
         throw const SocketException('ADB share connection failed');
@@ -113,6 +127,34 @@ class JoinedDeviceShare {
     }
   }
 
+  /// tconn 返回成功并不保证设备已授权，等待系统 HDC 明确报告 Connected。
+  Future<void> _connectHdc() async {
+    _hdc.sharedTargets.add(deviceId);
+    final result = await _hdc.connectWireless(
+      deviceId,
+      timeout: const Duration(seconds: 15),
+    );
+    if (result.isSuccess) {
+      final timer = Stopwatch()..start();
+      while (!closed && timer.elapsed < const Duration(seconds: 15)) {
+        final targets = await _hdc.run([
+          'list',
+          'targets',
+          '-v',
+        ], timeout: const Duration(seconds: 3));
+        if (!closed &&
+            _local != null &&
+            targets.isSuccess &&
+            HdcService.parseConnectedTargetsWithStatus(targets.stdout)
+                .contains(deviceId)) {
+          return;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+    }
+    throw StateError('deviceShareHdcConnect');
+  }
+
   Future<void> _accept(Socket local) async {
     if (closed || _local != null) {
       local.destroy();
@@ -120,6 +162,16 @@ class JoinedDeviceShare {
     }
     _local = local;
     local.setOption(SocketOption.tcpNoDelay, true);
+    if (invitation.isHarmony) {
+      try {
+        await relayHdc(local, _secure, _reader);
+      } catch (_) {
+        // 任一端断开后撤销系统目标。
+      } finally {
+        await close();
+      }
+      return;
+    }
     final input = ShareSocketReader(local);
     try {
       final relay = _relay = SharedAdbBulkRelay(
@@ -149,6 +201,14 @@ class JoinedDeviceShare {
     unawaited(_reader.cancel());
     await _server.close();
     _onClosed();
+    if (invitation.isHarmony) {
+      try {
+        await _hdc.disconnectWireless(id);
+      } finally {
+        _hdc.sharedTargets.remove(id);
+      }
+      return;
+    }
     await _adb.run(['disconnect', id], timeout: const Duration(seconds: 5));
   }
 }

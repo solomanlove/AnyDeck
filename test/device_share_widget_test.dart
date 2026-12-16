@@ -21,7 +21,7 @@ class _Sharing extends DeviceShareService {
 }
 
 void main() {
-  testWidgets('Android 行提供共享入口，iOS 和 HarmonyOS 不出现入口', (tester) async {
+  testWidgets('Android 与鸿蒙提供共享入口，iOS 隐藏入口', (tester) async {
     await withDeviceMenu(tester, (fixture) async {
       await fixture.openMenu(tester, deviceMenuAndroid);
       final action = deviceMenuAction(DeviceContextAction.share);
@@ -31,11 +31,12 @@ void main() {
         isTrue,
       );
       await fixture.closeMenu(tester);
-      for (final device in [deviceMenuIos, deviceMenuHarmony]) {
-        await fixture.openMenu(tester, device);
-        expect(deviceMenuAction(DeviceContextAction.share), findsNothing);
-        await fixture.closeMenu(tester);
-      }
+      await fixture.openMenu(tester, deviceMenuHarmony);
+      expect(action, findsOneWidget);
+      await fixture.closeMenu(tester);
+      await fixture.openMenu(tester, deviceMenuIos);
+      expect(action, findsNothing);
+      await fixture.closeMenu(tester);
       await fixture.openMenu(tester, deviceMenuAndroid);
       await tester.tap(action);
       // 模态框打开期间底层设备保持 busy 动画，只推进转场，不等待动画清零。

@@ -58,8 +58,12 @@ class _DeviceShareDialogState extends ConsumerState<DeviceShareDialog> {
         setState(
           () => _error =
               error is StateError &&
-                  error.message == 'deviceShareAutoNeedsIdentity'
-              ? 'deviceShareAutoNeedsIdentity'
+                  const {
+                    'deviceShareAutoNeedsIdentity',
+                    'deviceShareHdcPort',
+                    'deviceShareHdcConnect',
+                  }.contains(error.message)
+              ? error.message
               : failureKey,
         );
       }
@@ -82,8 +86,9 @@ class _DeviceShareDialogState extends ConsumerState<DeviceShareDialog> {
     final profile = service.profiles
         .where(
           (entry) =>
-              entry.serial == device?.serial ||
-              entry.deviceId == device?.preferredCommandId,
+              entry.isHarmony == device?.isHarmony &&
+              (entry.serial == device?.serial ||
+                  entry.deviceId == device?.preferredCommandId),
         )
         .firstOrNull;
     if (!_dirty && service.ready) {
@@ -92,7 +97,11 @@ class _DeviceShareDialogState extends ConsumerState<DeviceShareDialog> {
       _wifiSsid = profile?.wifiSsid;
     }
     final hosted = service.hosts
-        .where((share) => share.deviceId == device?.preferredCommandId)
+        .where(
+          (share) =>
+              share.invitation.isHarmony == device?.isHarmony &&
+              share.deviceId == device?.preferredCommandId,
+        )
         .firstOrNull;
     final l10n = context.l10n;
     return AlertDialog(
@@ -105,6 +114,7 @@ class _DeviceShareDialogState extends ConsumerState<DeviceShareDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(l10n.t('deviceShareDescription')),
+            if (device?.isHarmony == true) Text(l10n.t('deviceShareHdcPort')),
             const SizedBox(height: 16),
             if (device != null) ...[
               Text(
@@ -167,6 +177,7 @@ class _DeviceShareDialogState extends ConsumerState<DeviceShareDialog> {
                             lifetime: _lifetime,
                             wifiSsid: _automatic ? _wifiSsid : null,
                             serial: device.serial,
+                            isHarmony: device.isHarmony,
                           );
                           if (mounted) setState(() => _dirty = false);
                         }),

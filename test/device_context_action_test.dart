@@ -33,7 +33,11 @@ void main() {
       ],
     );
     expect(DeviceContextAction.share.isEnabledFor(deviceMenuAndroid), isTrue);
-    expect(DeviceContextAction.share.isVisibleFor(deviceMenuHarmony), isFalse);
+    expect(DeviceContextAction.share.isEnabledFor(deviceMenuHarmony), isTrue);
+    expect(DeviceContextAction.share.isVisibleFor(
+      deviceMenuHarmony.copyWith(product: 'anydeck_shared_device'),
+    ), isFalse);
+    expect(DeviceContextAction.wireless.isVisibleFor(deviceMenuHarmony), isFalse);
     expect(DeviceContextAction.wireless.isVisibleFor(deviceMenuIos), isFalse);
     expect(
       DeviceContextAction.disconnect.isVisibleFor(deviceMenuOffline),

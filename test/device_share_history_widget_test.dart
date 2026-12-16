@@ -35,6 +35,7 @@ class _Actions extends DeviceShareService {
     DeviceShareLifetime lifetime = DeviceShareLifetime.minutes30,
     String? wifiSsid,
     String? serial,
+    bool isHarmony = false,
   }) async {
     selectedLifetime = lifetime;
     selectedWifi = wifiSsid;

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import '../device_share_backend.dart';
 import '../share_socket_reader.dart';
 
 /// 一个已选定 transport 的服务流，读写保持二进制原样。
@@ -17,14 +18,21 @@ class SharedAdbConnection {
 }
 
 /// 宿主 ADB Smart Socket 客户端：每条流固定 transport ID，禁止切换设备。
-class SharedAdbBackend {
+class SharedAdbBackend implements DeviceShareBackend {
+  @override
+  Future<void> prepare() async {
+    await banner();
+  }
+
   SharedAdbBackend({
     required this.transportId,
     required this.name,
     this.host = '127.0.0.1',
     this.port = 5037,
   });
-  final String transportId, name, host;
+  @override
+  final String transportId, name;
+  final String host;
   final int port;
   static const timeout = Duration(seconds: 5);
 

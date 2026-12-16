@@ -34,6 +34,9 @@ class HdcService {
   String get executable => _executable ?? resolveToolPath('hdc');
   final void Function(String message, {String tag, String level})? _onLog;
 
+  /// 仅标记本进程创建的共享回环目标，避免误判普通模拟器。
+  final sharedTargets = <String>{};
+
   final Map<String, String> _deviceModelCache = {};
 
   /// 仅将 HDC 明确标记为 Connected 的目标视为在线。
@@ -114,7 +117,7 @@ class HdcService {
         model: !HdcServiceDeviceInfo.isGenericOrInvalidModel(modelName)
             ? modelName
             : 'HarmonyOS Device',
-        product: 'HarmonyOS NEXT',
+        product: sharedTargets.contains(id) ? 'anydeck_shared_device' : 'HarmonyOS NEXT',
         transportId: '',
         isHarmony: true,
       ));

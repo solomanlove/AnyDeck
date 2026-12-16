@@ -28,7 +28,7 @@ enum DeviceContextAction {
     if (this == record) return !device.isIos;
     if (this == share || this == wireless) {
       return !device.isIos &&
-          !device.isHarmony &&
+          (!device.isHarmony || this == share && !device.isHarmonyEmulator) &&
           !device.isShared &&
           !device.id.startsWith('emulator-');
     }

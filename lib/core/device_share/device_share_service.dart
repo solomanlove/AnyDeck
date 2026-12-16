@@ -3,6 +3,8 @@ import 'dart:io';
 
 import '../adb/adb_service.dart';
 import '../adb/discovered_device.dart';
+import '../harmony/hdc_service.dart';
+import 'hdc_share_backend.dart';
 import 'adb/shared_adb_backend.dart';
 import 'device_share_auto_prepare.dart';
 import 'device_share_discovery.dart';
@@ -19,11 +21,13 @@ class DeviceShareService {
   DeviceShareService(
     this.adb, {
     this.backendFactory,
+    HdcService? hdc,
     DeviceShareStore? store,
     this.discovery,
     this.onDiagnostic,
     DateTime Function()? now,
-  }) : _store = store ?? MemoryDeviceShareStore(),
+  }) : hdc = hdc ?? HdcService(),
+       _store = store ?? MemoryDeviceShareStore(),
        now = now ?? DateTime.now {
     _automatic = DeviceShareAutoPrepare(
       profiles: () => profiles,
@@ -37,6 +41,7 @@ class DeviceShareService {
     );
   }
   final AdbService adb;
+  final HdcService hdc;
   final SharedAdbBackend Function(DiscoveredDevice device, String name)?
   backendFactory;
   final DeviceShareStore _store;
@@ -144,8 +149,9 @@ class DeviceShareService {
     DeviceShareLifetime lifetime = DeviceShareLifetime.minutes30,
     String? wifiSsid,
     String? serial,
+    bool isHarmony = false,
   }) => _operate(() async {
-    final device = await _device(deviceId);
+    final device = await _device(deviceId, isHarmony: isHarmony);
     final sourceSerial = await _serial(device, serial);
     if (wifiSsid != null &&
         (wifiSsid.isEmpty ||
@@ -154,7 +160,12 @@ class DeviceShareService {
       throw StateError('deviceShareAutoNeedsIdentity');
     }
     final existing = profiles
-        .where((p) => p.serial == sourceSerial || p.deviceId == deviceId)
+        .where(
+          (p) =>
+              p.isHarmony == isHarmony &&
+              (p.serial == sourceSerial ||
+                  !isHarmony && p.deviceId == deviceId),
+        )
         .firstOrNull;
     final shareName = String.fromCharCodes(name.runes.take(60));
     final profile =
@@ -169,6 +180,7 @@ class DeviceShareService {
           lastHost: host,
         ) ??
         SavedDeviceShare(
+          isHarmony: isHarmony,
           deviceId: deviceId,
           serial: sourceSerial,
           name: shareName,
@@ -182,27 +194,38 @@ class DeviceShareService {
         .where((h) => h.invitation.fingerprint == profile.id)
         .firstOrNull;
     if (active != null &&
+        active.deviceId == deviceId &&
         active.invitation.host == host &&
         existing?.lifetime == lifetime &&
         existing?.wifiSsid == wifiSsid) {
       return active;
     }
     await active?.close(reason: HostedShareStopReason.reconfigured);
-    await _save(
-      profiles: [...profiles.where((p) => p.id != profile.id), profile],
-    );
+    // HDC 端口未就绪时不保存新授权，防止失败后自动开放共享。
+    if (!isHarmony) {
+      await _save(
+        profiles: [...profiles.where((p) => p.id != profile.id), profile],
+      );
+    }
     _automatic.reset(profile.id);
     final hosted = await _startProfile(profile, device, host);
     _automatic.remember(profile, hosted);
     return hosted;
   });
 
-  Future<DiscoveredDevice> _device(String id, {String? serial}) async {
-    final devices = await adb.listDevices();
+  Future<DiscoveredDevice> _device(
+    String id, {
+    required bool isHarmony,
+    String? serial,
+  }) async {
+    final devices = isHarmony
+        ? await hdc.listDevices()
+        : await adb.listDevices();
     final device = devices
         .where(
           (d) =>
               d.isOnline &&
+              d.isHarmony == isHarmony &&
               (d.id == id ||
                   serial != null &&
                       (d.id == serial ||
@@ -211,15 +234,21 @@ class DeviceShareService {
         .firstOrNull;
     if (device == null ||
         device.isIos ||
-        device.isHarmony ||
         device.isShared ||
-        !RegExp(r'^\d+$').hasMatch(device.transportId ?? '')) {
+        !isHarmony && !RegExp(r'^\d+$').hasMatch(device.transportId ?? '')) {
       throw StateError('Device is not available for sharing');
     }
     return device;
   }
 
   Future<String> _serial(DiscoveredDevice device, String? known) async {
+    if (device.isHarmony) {
+      final serial = await hdc.getDeviceSerial(device.id);
+      if (serial == null || !DiscoveredDevice.hasUsableId(serial)) {
+        throw StateError('deviceShareAutoNeedsIdentity');
+      }
+      return serial;
+    }
     if (known != null && known.isNotEmpty && known != '-') return known;
     if (!device.id.contains(':') && !device.id.startsWith('adb-')) {
       return device.id;
@@ -230,6 +259,12 @@ class DeviceShareService {
   }
 
   Future<void> _verifyIdentity(DiscoveredDevice device, String expected) async {
+    if (device.isHarmony) {
+      if (await _serial(device, null) != expected) {
+        throw StateError('Shared source identity changed');
+      }
+      return;
+    }
     if (device.id == expected &&
         !device.id.contains(':') &&
         !device.id.startsWith('adb-')) {
@@ -249,12 +284,13 @@ class DeviceShareService {
   }) async {
     final share = await HostedDeviceShare.start(
       deviceId: device.id,
-      backend:
-          backendFactory?.call(device, profile.name) ??
-          SharedAdbBackend(
-            transportId: device.transportId!,
-            name: profile.name,
-          ),
+      backend: device.isHarmony
+          ? HdcShareBackend(hdc, device.id, profile.serial, profile.name)
+          : backendFactory?.call(device, profile.name) ??
+                SharedAdbBackend(
+                  transportId: device.transportId!,
+                  name: profile.name,
+                ),
       host: host,
       bindAddress: InternetAddress(host),
       identity: profile.identity,
@@ -276,7 +312,10 @@ class DeviceShareService {
         lastPort: share.invitation.port,
       );
       await _save(
-        profiles: [for (final p in profiles) p.id == profile.id ? updated : p],
+        profiles: [
+          for (final p in profiles) p.id == profile.id ? updated : p,
+          if (!profiles.any((p) => p.id == profile.id)) updated,
+        ],
       );
       if (_disposed) throw StateError('Sharing stopped');
       _hosts.add(share);
@@ -292,12 +331,18 @@ class DeviceShareService {
   Future<HostedDeviceShare> resumeShare(String id, {String? host}) =>
       _operate(() async {
         final profile = profiles.firstWhere((p) => p.id == id);
-        final device = await _device(profile.deviceId, serial: profile.serial);
+        final device = await _device(
+          profile.deviceId,
+          serial: profile.serial,
+          isHarmony: profile.isHarmony,
+        );
         await _verifyIdentity(device, profile.serial);
         final updated = profile.copyWith(enabled: true);
-        await _save(
-          profiles: [for (final p in profiles) p.id == id ? updated : p],
-        );
+        if (!profile.isHarmony) {
+          await _save(
+            profiles: [for (final p in profiles) p.id == id ? updated : p],
+          );
+        }
         final existing = hosts
             .where((h) => h.invitation.fingerprint == id)
             .firstOrNull;
@@ -357,6 +402,7 @@ class DeviceShareService {
       invitation,
       adb,
       _notify,
+      hdc: hdc,
       onDiagnostic: onDiagnostic,
     );
     try {
@@ -404,7 +450,9 @@ class DeviceShareService {
         (d) =>
             d.isOnline &&
             d.id == host.deviceId &&
-            d.transportId == host.backend.transportId,
+            d.isHarmony == host.invitation.isHarmony &&
+            !d.isShared &&
+            (d.isHarmony || d.transportId == host.backend.transportId),
       )) {
         final source = devices.where((d) => d.id == host.deviceId).firstOrNull;
         unawaited(

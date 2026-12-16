@@ -103,10 +103,11 @@ class DeviceShareAutoPrepare {
             .where(
               (device) =>
                   device.isOnline &&
-                  RegExp(r'^\d+$').hasMatch(device.transportId ?? '') &&
+                  device.isHarmony == profile.isHarmony &&
+                  (device.isHarmony ||
+                      RegExp(r'^\d+$').hasMatch(device.transportId ?? '')) &&
                   !device.isShared &&
                   !device.isIos &&
-                  !device.isHarmony &&
                   (device.id == profile.serial ||
                       device.id == profile.deviceId ||
                       environment.serials[device.id] == profile.serial),
@@ -119,7 +120,9 @@ class DeviceShareAutoPrepare {
             (address == null ||
                 device == null ||
                 hosted.invitation.host != address ||
-                hosted.backend.transportId != device.transportId)) {
+                hosted.deviceId != device.id ||
+                !device.isHarmony &&
+                    hosted.backend.transportId != device.transportId)) {
           await hosted.close();
         }
         if (address == null || device == null || _closed) continue;
@@ -152,6 +155,8 @@ class DeviceShareAutoPrepare {
                     (d) =>
                         d.isOnline &&
                         d.id == device.id &&
+                        d.isHarmony == device.isHarmony &&
+                        !d.isShared &&
                         d.transportId == device.transportId,
                   ) !=
                   true ||

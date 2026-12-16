@@ -3,7 +3,9 @@ const deviceShareZh = {
   'deviceShare': '共享设备',
   'deviceShareManage': '管理设备共享',
   'deviceShareDescription':
-      '将 Android 设备共享给同一局域网的另一台电脑。对方可投屏、管理文件、安装应用和使用 ADB 调试。分享码包含访问权限，请仅发送给接收者。可设置共享时间，也可随时停止。',
+      '将 Android 或鸿蒙设备共享给同一局域网的另一台电脑。对方可投屏、管理文件、安装应用和使用 ADB 或 HDC 调试。分享码包含访问权限，请仅发送给接收者。可设置共享时间，也可随时停止。',
+  'deviceShareHdcPort': '鸿蒙设备需开启 HDC TCP 调试。请先在无线连接中开启调试端口，连接时在手机上确认授权。停止共享不会关闭手机的调试端口。',
+  'deviceShareHdcConnect': 'HDC 连接失败。请检查两端的 HDC 工具、手机调试端口和设备授权。',
   'deviceShareAddress': '本机局域网地址',
   'deviceShareNoNetwork': '未找到局域网地址，请连接网络后重新打开。',
   'deviceShareStart': '开始共享',
@@ -44,9 +46,11 @@ const deviceShareZh = {
 
 const deviceShareEn = {
   'deviceShare': 'Share device',
+  'deviceShareHdcPort': 'HarmonyOS requires HDC TCP debugging. Enable the port in Wireless Connection and approve the connection on the phone. Stopping sharing leaves the debugging port open.',
+  'deviceShareHdcConnect': 'HDC connection failed. Check HDC on both computers, the debugging port and device authorization.',
   'deviceShareManage': 'Manage device sharing',
   'deviceShareDescription':
-      'Share an Android device with another computer on your local network for mirroring, files, app installation and ADB debugging. The share code grants access; send it only to the recipient. Choose a sharing period or stop at any time.',
+      'Share an Android or HarmonyOS device with another computer on your local network for mirroring, files, app installation and ADB or HDC debugging. The share code grants access; send it only to the recipient. Choose a sharing period or stop at any time.',
   'deviceShareAddress': 'Local network address',
   'deviceShareNoNetwork':
       'No local network address found. Connect to a network and reopen this dialog.',
