@@ -99,9 +99,26 @@ void main() {
     expect(controller.strokes, hasLength(1));
     await tester.tap(find.byKey(const ValueKey('mirror-whiteboard-color')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('蓝色').last);
+    // 六色固定为三列两行，当前色居中显示唯一的勾选标记。
+    final red = tester.getCenter(find.byTooltip('红色'));
+    final green = tester.getCenter(find.byTooltip('绿色'));
+    final blue = tester.getCenter(find.byTooltip('蓝色'));
+    expect(green - red, const Offset(72, 0));
+    expect(blue - red, const Offset(0, 36));
+    expect(tester.getCenter(find.byTooltip('白色')), Offset(green.dx, blue.dy));
+    final check = find.byIcon(Icons.check_rounded);
+    expect(tester.getCenter(check), green);
+    await tester.tap(find.byTooltip('蓝色'));
     await tester.pumpAndSettle();
     expect(controller.color, Colors.blue);
+    await tester.tap(find.byKey(const ValueKey('mirror-whiteboard-color')));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(check), blue);
+    // 点击画布只关闭色盘，不应多画一笔。
+    await tester.tapAt(const Offset(100, 200));
+    await tester.pumpAndSettle();
+    expect(check, findsNothing);
+    expect(controller.strokes, hasLength(1));
     await tester.tap(find.byKey(const ValueKey('mirror-whiteboard-undo')));
     await tester.pump();
     expect(controller.strokes, isEmpty);

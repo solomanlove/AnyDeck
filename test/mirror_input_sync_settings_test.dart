@@ -209,7 +209,7 @@ void main() {
       expect(tips, everyElement(contains(l10n.t('mirrorInputSyncOn'))));
       await tester.tap(buttons.first);
       await tester.pump();
-      expect(find.byIcon(Icons.keyboard_hide_outlined), findsNWidgets(2));
+      expect(find.byIcon(MirrorToolIcons.keyboardOff), findsNWidgets(2));
       expect(
         tester.widget<MirrorToolbarButton>(buttons.last).tooltip,
         contains(l10n.t('mirrorInputSyncOff')),

@@ -1,9 +1,26 @@
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shortcuts/mirror_shortcut.dart';
 import '../../shortcuts/mirror_shortcut_scope.dart';
 
 export '../../shortcuts/mirror_shortcut.dart';
+
+/// 右侧工具栏统一使用 Lucide 细线字形，标题栏保留独立样式。
+typedef MirrorToolIcons = LucideIcons300;
+
+/// 右侧工具栏图标，传入 [MirrorToolIcons] 字形和可选的状态色 [color]。
+/// 例如 `MirrorToolIcon(MirrorToolIcons.camera)`，未指定颜色时跟随按钮主题。
+class MirrorToolIcon extends StatelessWidget {
+  const MirrorToolIcon(this.icon, {super.key, this.color});
+
+  static const double size = 16;
+  final IconData icon;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Icon(icon, size: size, color: color);
+}
 
 /// 投屏工具栏公共按钮；icon/tooltip 描述操作，onPressed 为空时禁用。
 /// 可选长按、指针回调和 badge 用于截图保存、按键长按及录制状态。

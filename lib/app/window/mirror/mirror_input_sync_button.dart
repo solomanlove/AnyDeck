@@ -24,9 +24,8 @@ class MirrorInputSyncButton extends ConsumerWidget {
     return Semantics(
       toggled: enabled,
       child: MirrorToolbarButton(
-        icon: Icon(
-          enabled ? Icons.keyboard_outlined : Icons.keyboard_hide_outlined,
-          size: 17,
+        icon: MirrorToolIcon(
+          enabled ? MirrorToolIcons.keyboard : MirrorToolIcons.keyboardOff,
           color: enabled
               ? theme.colorScheme.primary
               : theme.appColors.toolbarForeground,

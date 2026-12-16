@@ -27,7 +27,7 @@
 | [adb-github-macos-release](adb-github-macos-release.md) | macOS ad-hoc 自动打包发布 | active | 双架构 Actions、只读私有制品凭据、DMG/ZIP/签名与依赖验证、Tag Releases、发布后同步中英文官网并核对线上链接、安装边界 | `.github/workflows/`, `script/`, `agent/distribution/` |
 | `adb-memory-performance-controls` | 内存与后台性能控制 | active | 设备发现和 DAL Shell 后台执行与超时、性能采样 worker、日志/终端与 PID 进程、可见性轮询、截图保存背压、SQLite 展示索引及原生 Texture 帧门控 | `core/dal/`, `core/performance/`, `core/logcat/`, `core/terminal/`, `core/apps/`, `features/ios/`, `features/screenshot/`, `macos/Runner/` |
 | `adb-screenshot-image-editing` | 截图图片编辑 | active | 右上角编辑入口、形状/画笔/马赛克与遮盖、撤销重做、原图坐标、PNG 合成、会话互斥与资源释放 | `features/screenshot/` |
-| `adb-mirror-whiteboard` | 投屏白板本地标注 | active | 录屏下方的画笔入口、颜色/撤销/清空、Texture 透明画布、设备输入阻断、窗口生命周期及回归边界 | `app/window/mirror/`, `features/control/` |
+| `adb-mirror-whiteboard` | 投屏白板本地标注 | active | 录屏下方的画笔入口、六色色盘与选中标记、撤销/清空、Texture 透明画布、设备输入阻断、窗口生命周期及回归边界 | `app/window/mirror/`, `features/control/` |
 | `adb-settings-manual-removal` | 设置页说明书入口移除 | active | 记录设置页“软件说明书”入口、弹框和专用文案的移除范围及回归验证 | `features/overview/`, `features/widgets/`, `app/l10n/` |
 | `adb-settings-organization` | 设置分类导航与全局搜索 | active | 宽屏分类侧栏、窄屏横向滚动 Tab 的首尾边距与选中线位置、标题栏右侧直接跨分类搜索、多词/按键定位、公共导航样式与搜索框圆角、快捷键外置分组标题与右对齐、下拉菜单边缘对齐与按钮水波纹圆角、窄窗口与设置保存回归边界 | `features/overview/settings/`, `features/overview/`, `app/l10n/` |
 | [adb-macos-virtual-microphone](adb-macos-virtual-microphone.md) | 手机麦克风扩展 | Android RAW 采集、macOS 内嵌 HAL 驱动安装、更新与卸载、按 UID 识别、[驱动未就绪时的共享开关提示与恢复步骤](adb-macos-virtual-microphone.md#已安装但无法开启共享)、共享与监听互斥、断线和回归验证 | `macos/Microphone/`, `lib/core/virtual_microphone/`, `rust/device_bridge/` |

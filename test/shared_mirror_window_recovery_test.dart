@@ -4,6 +4,7 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:any_deck/app/settings/app_settings.dart';
 import 'package:any_deck/app/settings/app_settings_controller.dart';
 import 'package:any_deck/app/widget/app_toast.dart';
+import 'package:any_deck/app/window/mirror/mirror_toolbar_button.dart';
 import 'package:any_deck/app/window/mirror/mirror_window_app.dart';
 import 'package:any_deck/core/apps/adb_package.dart';
 import 'package:any_deck/core/device_info/device_overview.dart';
@@ -298,12 +299,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     final texture = tester.widget<Texture>(find.byType(Texture));
     await tester.tap(
-      find.byIcon(Icons.keyboard_outlined),
+      find.byIcon(MirrorToolIcons.keyboard),
       kind: PointerDeviceKind.mouse,
     );
     await tester.pump();
     expect(container.read(appSettingsProvider).mirrorInputSync, isFalse);
-    expect(find.byIcon(Icons.keyboard_hide_outlined), findsOneWidget);
+    expect(find.byIcon(MirrorToolIcons.keyboardOff), findsOneWidget);
     await tester.tap(find.byType(Texture), kind: PointerDeviceKind.mouse);
     await tester.pump();
     expect(tester.testTextInput.hasAnyClients, isFalse);
@@ -328,7 +329,7 @@ void main() {
         ? LogicalKeyboardKey.metaLeft
         : LogicalKeyboardKey.controlLeft;
     await pressShortcut(tester, LogicalKeyboardKey.keyV, modifiers: [modifier]);
-    await tester.tap(find.text('T'));
+    await tester.tap(find.byIcon(MirrorToolIcons.type));
     await tester.pump();
     final paste = ScrcpyKeycodeHelper.serializeSetClipboard(
       '手动粘贴',
@@ -336,7 +337,7 @@ void main() {
     );
     expect(mirrors.controls.where((b) => b[0] == 9), [paste, paste]);
     await tester.tap(
-      find.byIcon(Icons.keyboard_hide_outlined),
+      find.byIcon(MirrorToolIcons.keyboardOff),
       kind: PointerDeviceKind.mouse,
     );
     await tester.pump();
@@ -379,7 +380,7 @@ void main() {
         ? LogicalKeyboardKey.metaLeft
         : LogicalKeyboardKey.controlLeft;
     await pressShortcut(tester, LogicalKeyboardKey.keyV, modifiers: [modifier]);
-    await tester.tap(find.text('T'));
+    await tester.tap(find.byIcon(MirrorToolIcons.type));
     await tester.pump();
     expect(reads, 2);
     final paste = ScrcpyKeycodeHelper.serializeSetClipboard(text, paste: true);
@@ -412,7 +413,7 @@ void main() {
     addTearDown(
       () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
     );
-    await tester.tap(find.text('T'));
+    await tester.tap(find.byIcon(MirrorToolIcons.type));
     await tester.pump();
     expect(reads, 0);
     expect(mirrors.controls, isEmpty);

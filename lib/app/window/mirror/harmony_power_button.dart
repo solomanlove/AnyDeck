@@ -70,8 +70,8 @@ class _HarmonyPowerButtonState extends ConsumerState<HarmonyPowerButton> {
 
   @override
   Widget build(BuildContext context) => MirrorToolbarButton(
-    icon: Icon(
-      CupertinoIcons.power,
+    icon: MirrorToolIcon(
+      MirrorToolIcons.power,
       color: Theme.of(context).appColors.toolbarForeground,
     ),
     tooltip: context.l10n.t('power'),

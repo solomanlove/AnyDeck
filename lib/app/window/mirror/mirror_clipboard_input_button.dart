@@ -26,13 +26,9 @@ class MirrorClipboardInputButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MirrorToolbarButton(
-      icon: Text(
-        'T',
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.bold,
-          color: Theme.of(context).appColors.toolbarForeground,
-        ),
+      icon: MirrorToolIcon(
+        MirrorToolIcons.type,
+        color: Theme.of(context).appColors.toolbarForeground,
       ),
       tooltip: context.l10n.t(
         controller.isIos || controller.isHarmony
