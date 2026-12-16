@@ -6,6 +6,14 @@ HarmonyOS 手机继续使用官方 HDC USB/TCP 通道。AnyDeck 的无线入口�
 
 UART 仅位于高级折叠区，服务于 OpenHarmony 开发板。Remote HDC Server 默认关闭、默认监听 `127.0.0.1:18710`，用户显式切换后才启动独立前台进程，关闭页面 Provider 或退出应用时回收。
 
+## 同一真机的 USB 与 TCP/IP 合并
+
+部分手机的 USB 标识与 `bm get -u` 返回的 UDID 不同。DeviceRegistryStorage 为鸿蒙 USB 恢复概览中的物理身份，在线 HDC 地址不按旧 IP 猜测归属。USB 与 TCP/IP 同时在线时，注册表复用完整元数据探测，已有完整缓存的通道在本次连接补查一次 `getDeviceSerial`（先查 SN，再查 UDID）。按通道记录结果，历史异步加载后重放，断线后忽略迟到的身份结果。
+
+设备墙与列表沿用同一注册表，物理身份一致时展示一台设备及 USB、TCP/IP 两个标识，优先使用 USB 执行命令，地址取当前网络通道。共享回环不参与本地双通道补查。首次核验完成前可能短暂显示两行。
+
+运行 `script/flutter.sh test --no-pub test/harmony_dual_connection_registry_test.dart`，覆盖冷启动、旧缓存恢复、同型号不同 UDID、地址复用、拔线及离线历史。
+
 ## 配对弹窗 USB 选择
 
 设备注册表刷新会重建 RegisteredDevice。鸿蒙配对下拉框以在线 USB 设备的 `preferredCommandId` 去重并保存选中值，避免旧对象无法匹配新选项。原目标离线时选中剩余首项，全部离线时隐藏端口操作。开启或关闭 TCP 时固定使用点击瞬间的 USB 标识，刷新不会改变进行中的命令目标。

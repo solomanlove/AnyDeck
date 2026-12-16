@@ -317,7 +317,11 @@ class DeviceRegistryStorage {
     // 加载缓存的序列号映射
     final allIds = {...history, ...activeDevices.map((d) => d.id)};
     final serialMap = <String, String>{};
+    final active = {for (final device in activeDevices) device.id: device};
     for (final id in allIds) {
+      final network = isNetworkId(id);
+      final fallback = getFallbackSerial(id);
+      if (!network || fallback != id) serialMap[id] = fallback;
       final jsonStr = prefs.getString('devices.overview.$id');
       if (jsonStr != null) {
         try {
@@ -334,7 +338,11 @@ class DeviceRegistryStorage {
           }
           final cachedIp = decoded['ipAddress']?.toString();
           if (cachedIp != null && cachedIp.isNotEmpty && cachedIp != '-') {
-            ips[id] ??= cachedIp;
+            if (network) {
+              ips[id] = cachedIp;
+            } else {
+              ips[id] ??= cachedIp;
+            }
           }
           final cachedName = decoded['name']?.toString();
           final cachedModel = decoded['model']?.toString();
@@ -348,47 +356,33 @@ class DeviceRegistryStorage {
               models[id] = realName;
             }
           }
+          // 鸿蒙 USB 的连接标识可能与 bm 返回的物理 UDID 不同。
+          final harmony =
+              active[id]?.isHarmony ?? (products[id] == 'HarmonyOS NEXT');
+          if (!network && !harmony) continue;
+          final serial = decoded['serial']?.toString().trim();
+          if (serial != null &&
+              DiscoveredDevice.hasUsableId(serial) &&
+              (network || !isNetworkId(serial))) {
+            serialMap[id] = serial;
+            final version = androidVersions[id];
+            if (version != null && version.isNotEmpty) {
+              androidVersions[serial] = version;
+            }
+            final sdk = sdkVersions[id];
+            if (sdk != null) sdkVersions[serial] = sdk;
+          }
         } catch (_) {}
-      }
-
-      if (!isNetworkId(id)) {
-        serialMap[id] = id;
-      } else {
-        var serial = getFallbackSerial(id);
-        if (serial != id) {
-          serialMap[id] = serial;
-        }
-
-        if (jsonStr != null) {
-          try {
-            final decoded = jsonDecode(jsonStr) as Map<String, dynamic>;
-            final cachedSerial = decoded['serial']?.toString();
-            if (cachedSerial != null &&
-                cachedSerial.isNotEmpty &&
-                cachedSerial != '-') {
-              serialMap[id] = cachedSerial;
-              final cachedVersion = androidVersions[id];
-              if (cachedVersion != null && cachedVersion.isNotEmpty) {
-                androidVersions[cachedSerial] = cachedVersion;
-              }
-              final cachedSdk = sdkVersions[id];
-              if (cachedSdk != null) {
-                sdkVersions[cachedSerial] = cachedSdk;
-              }
-            }
-            final cachedIp = decoded['ipAddress']?.toString();
-            if (cachedIp != null && cachedIp.isNotEmpty && cachedIp != '-') {
-              ips[id] = cachedIp;
-            }
-          } catch (_) {}
-        }
       }
     }
 
-    // 智能处理历史离线设备中的网络记录（如鸿蒙 Wi-Fi 设备）：
+    // 在线鸿蒙目标通过 HDC 核验，不能用可能被复用的地址猜测身份。
     // 若网络设备缓存的 serial 仍是网络 ID 本身，尝试通过 IP 地址与同一平台/型号匹配历史物理硬件设备
     for (final id in allIds) {
       if (!isNetworkId(id)) continue;
+      if (active[id] case DiscoveredDevice(isHarmony: true, isOnline: true)) {
+        continue;
+      }
       final currentSerial = serialMap[id];
       if (currentSerial == null || isNetworkId(currentSerial)) {
         final devIp = ips[id] ??

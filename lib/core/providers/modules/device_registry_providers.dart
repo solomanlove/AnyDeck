@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../adb/discovered_device.dart';
 import '../../adb/adb_result.dart';
 import '../../ios/ios_mirror_service.dart';
+import '../../device_info/device_overview_cache.dart';
+import '../../harmony/hdc_service.dart';
 import '../../emulator/emulator_connection.dart';
 import '../../emulator/harmony/harmony_emulator_probes.dart';
 import 'dashboard_state_providers.dart';
@@ -24,6 +26,7 @@ import 'harmony_device_ip_provider.dart';
 
 part 'device_registry_item_actions.dart';
 part 'device_registry_ip_sync.dart';
+part 'device_registry_harmony_identity.dart';
 part 'device_registry_emulator_sync.dart';
 
 /// 全局设备注册表 Provider。
@@ -71,6 +74,7 @@ class DeviceRegistryNotifier extends Notifier<List<RegisteredDevice>>
   final Set<String> _pendingFetchIds = {};
   @override
   final Set<String> _attemptedFetchIds = {};
+  final _harmonyChecks = <String, _HarmonyIdentityCheck>{};
   bool _isDisposed = false;
 
   /// Android 设备列表的统一入口，离线历史设备也经过 TLS 优先与 TCP 回退。
@@ -133,36 +137,6 @@ class DeviceRegistryNotifier extends Notifier<List<RegisteredDevice>>
     _restoreLiveDeviceIps(ref);
 
     state = _mergeDevices(_lastActiveDevices);
-  }
-
-  void _scheduleHarmonyMetadataProbe(String id) {
-    Future.microtask(() async {
-      bool hasValidInfo = false;
-      try {
-        final hdc = ref.read(hdcServiceProvider);
-        hasValidInfo = await DeviceMetadataProbeService.probeAndSyncHarmony(
-          hdc: hdc,
-          id: id,
-          serialMap: _serialMap,
-          androidVersions: _androidVersions,
-          sdkVersions: _sdkVersions,
-          models: _models,
-          products: _products,
-          ipAddresses: _ipAddresses,
-          storage: _storage,
-        );
-      } finally {
-        _pendingFetchIds.remove(id);
-        if (hasValidInfo) {
-          _attemptedFetchIds.add(id);
-        }
-        if (!_isDisposed) {
-          final activeDevices =
-              ref.read(discoveredDevicesProvider).value ?? _lastActiveDevices;
-          state = _mergeDevices(activeDevices);
-        }
-      }
-    });
   }
 
   Ref get _registryRef => ref;
@@ -251,6 +225,7 @@ class DeviceRegistryNotifier extends Notifier<List<RegisteredDevice>>
       }
     }
 
+    _verifyHarmonyChannels(activeMap);
     final emulatorNames = _syncEmulatorRecords(ref, resolvedActiveDevices);
     final merged = DeviceRegistryMerger.mergeDevices(
       activeDevices: resolvedActiveDevices,
