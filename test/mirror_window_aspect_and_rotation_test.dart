@@ -180,6 +180,34 @@ void main() {
       expect(newFrame.width - viewerWidth, mirrorWindowSideChromeWidth);
     });
 
+    // 模拟用户调整窗口大小后反复切屏，标题栏和侧栏尺寸保持固定。
+    for (final landscape in [false, true]) {
+      test('${landscape ? "横屏" : "竖屏"}内外屏往返保持长边并恢复原窗口', () {
+        final original = Rect.fromLTWH(
+          500, 500, (landscape ? 700 : 644) + mirrorWindowSideChromeWidth,
+          (landscape ? 644 : 700) + mirrorWindowTopChromeHeight,
+        );
+        Rect fit(Rect frame, double ratio) =>
+            MirrorWindowFrameAdapter.calculateFittedFrame(
+              frame: frame,
+              aspectRatio: landscape ? 1 / ratio : ratio,
+              viewerW: frame.width - mirrorWindowSideChromeWidth,
+              viewerH: frame.height - mirrorWindowTopChromeHeight,
+              preserveViewerLongSide: true,
+            )!;
+
+        var frame = original;
+        for (var i = 0; i < 5; i++) {
+          frame = fit(frame, 0.45);
+          expect(frame.width - mirrorWindowSideChromeWidth, landscape ? 700 : 315);
+          expect(frame.height - mirrorWindowTopChromeHeight, landscape ? 315 : 700);
+          expect(frame.center, original.center);
+          frame = fit(frame, 0.92);
+          expect(frame, original);
+        }
+      });
+    }
+
     test('同方向微调时以中心点进行黑边收敛', () {
       const oldFrame = Rect.fromLTWH(200, 100, 420, 800);
       final origCenterX = oldFrame.left + oldFrame.width / 2;
