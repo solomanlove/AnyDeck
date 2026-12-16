@@ -1,4 +1,4 @@
-//! 固定编码数据、真实 MP4 读回与本地 scrcpy 4.0 socket 验证；不访问手机。
+//! 固定编码数据、真实 MP4 读回与本地 scrcpy 5.1 socket 验证；不访问手机。
 use super::{
     muxer::Muxer,
     protocol::{self, Event, Packet, CONFIG, KEY},
@@ -385,7 +385,7 @@ fn ffi_recording_uses_only_adb_and_cleans_transport_before_reporting_stopped() {
     assert!(output.exists());
     assert!(!output.with_extension("partial.mp4").exists());
     let commands = std::fs::read_to_string(&log).unwrap();
-    assert!(commands.contains("com.genymobile.scrcpy.Server 4.0"));
+    assert!(commands.contains("com.genymobile.scrcpy.Server 5.1"));
     assert!(commands.contains("audio_codec=aac"));
     assert!(commands.contains("capture_orientation=@"));
     assert!(!commands.contains("max_size="));

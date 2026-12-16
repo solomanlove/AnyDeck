@@ -32,7 +32,7 @@
 ## 架构与复用
 
 ```text
-手机 scrcpy-server 4.0 摄像头采集/H.264 编码
+手机 scrcpy-server 5.1 摄像头采集/H.264 编码
 → 独立 ADB forward
 → 现有 Rust TCP/帧协议解析
 → 现有 macOS 原生解码与纹理注册
@@ -56,11 +56,11 @@
 - 原有屏幕投屏保持 `scid=0`、设备 ID 作为插件会话键；摄像头每次生成独立 `camera:<deviceId>:<scid>`，手机 socket 为 `scrcpy_<8位十六进制scid>`，使用独立本机环回端口。
 - ADB 命令始终使用原设备 ID；插件 start/stop/getVideoSize 使用摄像头会话键，防止停止摄像头时误停同设备屏幕投屏。
 - 摄像头固定 `video_source=camera`、`camera_facing=front/back`、`video_codec=h264`、`camera_fps=30`、`max_size=1280`、`video_bit_rate=4000000`、`audio=false`、`clipboard_autosync=false`。
-- 使用 server 的 `key=value` 参数，不是外部 CLI 的 `--video-source` 参数。直接复用内置 `assets/scrcpy/scrcpy-server.jar` 及其匹配版本 4.0。
+- 使用 server 的 `key=value` 参数，不是外部 CLI 的 `--video-source` 参数。直接复用内置 `assets/scrcpy/scrcpy-server.jar` 及其匹配版本 5.1。
 - 保留 `control=true`，因为现有原生客户端固定建立视频/控制连接；摄像头页不接入屏幕触摸/键盘处理，不发送屏幕控制消息。
 - 摄像头模式与 newDisplay/startApp 互斥，不创建虚拟屏幕或启动相机 App。全局屏幕投屏的音频/码率设置不覆盖摄像头的固定无音频配置。
 
-参考：[scrcpy 摄像头文档](https://github.com/Genymobile/scrcpy/blob/master/doc/camera.md)、[4.0 server 参数定义](https://github.com/Genymobile/scrcpy/blob/v4.0/server/src/main/java/com/genymobile/scrcpy/Options.java)。
+参考：[scrcpy 摄像头文档](https://github.com/Genymobile/scrcpy/blob/master/doc/camera.md)、[5.1 server 参数定义](https://github.com/Genymobile/scrcpy/blob/v5.1/server/src/main/java/com/genymobile/scrcpy/Options.java)。
 
 ## 生命周期及异常处理
 

@@ -10,6 +10,14 @@
 - **手机剪贴板**：双向监听与复制。
 - **资源生命周期**：切页、关闭投屏独立窗口、关闭弹窗、设备离线或断连，由 Rust `AtomicBool` 取消标志和 Drop 统一回收子进程与 socket，Swift 侧窗口关闭时释放对应 Texture。
 
+## scrcpy-server 5.1 升级与回归
+
+- [官方 5.1](https://github.com/Genymobile/scrcpy/releases/tag/v5.1) 的 `scrcpy-server-v5.1` 保存为 `assets/scrcpy/scrcpy-server.jar`。升级时一起更新同目录的 `server-version.txt`、Flutter 提取文件的 SHA-256 断言以及两端启动参数测试。版本号不带 v，server 严格校验首个参数。
+- Dart 启动投屏和内嵌摄像头前通过 `rootBundle.loadString` 读取版本，Rust 独立会话通过 `include_str!` 编译进动态库。升级与回滚都要成套更新并重建 App。仅融合副屏传 `vd_name=AnyDeck`，保留 `vd_system_decorations=false`，因此不会启用 5.1 在 Android 17 上依赖系统装饰的桌面模式分支。
+- 2026-12-16 使用临时 Android 17 模拟器、ADB 和 Rust Debug 动态库验证。主屏旋转往返、触控打开子页、HOME 和中文剪贴板回读通过。用 `am start --display <id> -a android.settings.SETTINGS` 启动设置，核对副屏活动并将 640×960 调为 960×640。折叠模拟器同一会话解码尺寸为 1234×1280 → 584×1280 → 1234×1280。独立切屏测试首次两次截图同尺寸，复测双向切换及恢复自动通过。
+- 模拟前后镜头均解码到 1280×720，麦克风与系统音频会话收到 PCM。停止读取音频后观察到 `Audio socket send timeout` 和 server 退出。10 秒是单次阻塞发送的超时，包含缓冲填满的实测总等待约 17.4 秒。另行强制断流后重建投屏成功，停止后无残留 forward。
+- AVFoundation 完整解码 H.264/AAC，两轨起点均为 0，时长分别为 12.114 秒和 11.981 秒。尚需真机核对长录音画同步、USB 拔插、Wi-Fi 弱网自动重连和第三方应用接收虚拟摄像头及麦克风。
+
 ## 平台和版本兼容
 
 | 功能 | Android 门槛 | 页面和运行时处理 |
@@ -42,7 +50,7 @@
 
 每次会话使用不同 scid、`adb forward tcp:0` 原子分配端口以及 `/data/local/tmp/anydeck-<scid>.jar`，防止多功能同时推送同一个 jar 时覆盖正在读取的内容。始终使用用户选中的 ADB serial。
 
-共享 server 4.0，`tunnel_forward=true`、`send_device_meta=false`、`send_dummy_byte=true`、`power_on=false`。
+共享 server 5.1，`tunnel_forward=true`、`send_device_meta=false`、`send_dummy_byte=true`、`power_on=false`。
 
 | 会话 | 关键 server 参数 |
 | --- | --- |
@@ -93,7 +101,7 @@ Flutter 测试替换 backend，无需动态库。独立 FFI 测试可以显式�
 
 执行结果和人工回归见 [adb-device-rust-sessions-test.md](adb-device-rust-sessions-test.md)。尚未运行桌面项目或访问真实设备摄像头/麦克风，实际采集、ROM 权限和长时间并发需要真机回归。
 
-协议依据：[scrcpy 4.0](https://github.com/Genymobile/scrcpy/tree/v4.0)、[audio](https://github.com/Genymobile/scrcpy/blob/v4.0/doc/audio.md)、[camera](https://github.com/Genymobile/scrcpy/blob/v4.0/doc/camera.md)、[Controller](https://github.com/Genymobile/scrcpy/blob/v4.0/server/src/main/java/com/genymobile/scrcpy/control/Controller.java)。
+协议依据：[scrcpy 5.1](https://github.com/Genymobile/scrcpy/tree/v5.1)、[audio](https://github.com/Genymobile/scrcpy/blob/v5.1/doc/audio.md)、[camera](https://github.com/Genymobile/scrcpy/blob/v5.1/doc/camera.md)、[Controller](https://github.com/Genymobile/scrcpy/blob/v5.1/server/src/main/java/com/genymobile/scrcpy/control/Controller.java)。
 
 ## Android 音频恢复与无线弱网降级（2026-10-29）
 

@@ -31,7 +31,7 @@ UI 每秒查询一次原生状态，单次超时 5 秒；查询不执行 ADB 命
 ## 视频与控制链路
 
 ```text
-Android scrcpy-server 4.0 摄像头 H.264
+Android scrcpy-server 5.1 摄像头 H.264
 → ADB forward / Rust 独立会话
 → VideoToolbox / CVPixelBuffer（IOSurface）
 → Swift VirtualCameraFrameFormatter / CMSampleBuffer

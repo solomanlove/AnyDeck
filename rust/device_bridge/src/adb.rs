@@ -150,7 +150,8 @@ impl Transport {
             "app_process",
             "/",
             "com.genymobile.scrcpy.Server",
-            "4.0",
+            // 与 Flutter 资产共用版本，避免独立会话启动时版本不匹配。
+            include_str!("../../../assets/scrcpy/server-version.txt").trim(),
             &scid_arg,
             "log_level=warn",
             "tunnel_forward=true",

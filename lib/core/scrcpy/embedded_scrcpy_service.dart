@@ -158,7 +158,10 @@ class EmbeddedScrcpyService {
         (Random.secure().nextInt(0x7ffffffe) + 1).toRadixString(16);
     final socketName = camera?.socketName ?? 'scrcpy_${scid.padLeft(8, '0')}';
 
-    // 1. Resolve and push scrcpy-server.jar
+    // 与 Rust 共用版本文件，在创建远端资源前读取握手参数。
+    final serverVersion = (await rootBundle.loadString(
+      'assets/scrcpy/server-version.txt',
+    )).trim();
     final serverJar = await extractScrcpyServerJar();
     if (!File(serverJar).existsSync()) {
       throw Exception(
@@ -268,7 +271,7 @@ class EmbeddedScrcpyService {
         'app_process',
         '/',
         'com.genymobile.scrcpy.Server',
-        '4.0',
+        serverVersion,
         'scid=$scid',
         'log_level=verbose',
         'audio=${mirrorAudioEnabled ? "true" : "false"}',
@@ -284,6 +287,7 @@ class EmbeddedScrcpyService {
           ...camera.serverArguments
         else if (newDisplay != null) ...[
           'new_display=$newDisplay',
+          'vd_name=AnyDeck',
           'flex_display=true',
           // 副屏销毁时让 Android 将 Task 迁回手机屏，不销毁 App 状态。
           'vd_destroy_content=false',

@@ -9,6 +9,7 @@ import 'package:any_deck/core/scrcpy/fusion_display_resize.dart';
 import 'package:any_deck/core/scrcpy/rust_device_bridge.dart';
 import 'package:any_deck/core/scrcpy/scrcpy_camera_options.dart';
 import 'package:any_deck/core/scrcpy/mirror_stream_health.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -198,9 +199,11 @@ void main() {
     native = [];
     messenger.setMockMessageHandler(
       'flutter/assets',
-      (_) async => ByteData.sublistView(
-        await File('assets/scrcpy/scrcpy-server.jar').readAsBytes(),
-      ),
+      (message) async {
+        final key = utf8.decode(Uint8List.sublistView(message!));
+        if (!key.startsWith('assets/scrcpy/')) return null;
+        return ByteData.sublistView(await File(key).readAsBytes());
+      },
     );
     messenger.setMockMethodCallHandler(channel, (call) async {
       native.add(call);
@@ -211,6 +214,15 @@ void main() {
     IOOverrides.global = originalIoOverrides;
     messenger.setMockMessageHandler('flutter/assets', null);
     messenger.setMockMethodCallHandler(channel, null);
+  });
+
+  test('提取的 scrcpy-server 与官方 5.1 发布包一致', () async {
+    final service = EmbeddedScrcpyService(CameraAdbFake(), BridgeFake());
+    final jar = File(await service.extractScrcpyServerJar());
+    expect(
+      (await sha256.bind(jar.openRead()).first).toString(),
+      '7adb82c9634e015df3b34d7eef44a2a0fde4cd2a5d302a886e438e47f15c1739',
+    );
   });
 
   test('摄像头复用 Texture 协议，独立 socket/会话且无音频，不误停屏幕投屏', () async {
@@ -224,6 +236,12 @@ void main() {
     });
     await service.start(deviceId: 'phone');
     await service.start(deviceId: 'phone', camera: options);
+    for (final args in adb.launches) {
+      final server = args.indexOf('com.genymobile.scrcpy.Server');
+      expect(server, isNonNegative);
+      expect(args[server + 1], '5.1');
+      expect(args, isNot(contains('vd_name=AnyDeck')));
+    }
     expect(adb.launches[0], contains('display_id=0'));
     expect(adb.launches[0], contains('audio=true'));
     expect(
@@ -294,6 +312,7 @@ void main() {
     expect(launch, contains('audio_codec=raw'));
     expect(launch, contains('vd_destroy_content=false'));
     expect(launch, contains('flex_display=true'));
+    expect(launch, contains('vd_name=AnyDeck'));
     expect(launch, contains('display_ime_policy=local'));
     expect(launch, contains('max_size=1920'));
     expect(launch, isNot(contains('vd_destroy_content_on_removal=true')));

@@ -46,7 +46,7 @@ class _ActiveMirror extends ActiveEmbeddedMirrorNotifier {
 }
 
 void main() {
-  test('scrcpy 4.0 SET_CLIPBOARD 按大端序编码 UTF-8 与 paste 标志', () {
+  test('scrcpy 5.1 SET_CLIPBOARD 按大端序编码 UTF-8 与 paste 标志', () {
     final bytes = ScrcpyKeycodeHelper.serializeSetClipboard(
       '小米🙂',
       paste: true,

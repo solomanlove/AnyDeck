@@ -19,7 +19,7 @@
 | `adb-custom-os-detection` | Android 厂商系统版本识别 | active | 多品牌 getprop 属性巡检、Oplus/OnePlus 与 OriginOS 兼容字段分流、显式 ROM 名称、刷机优先级、原生 Android 兜底及测试/真机验证边界 | `core/device_info/`, `app/l10n/`, `features/overview/` |
 | [adb-android-memory-page-size](adb-android-memory-page-size.md) | Android 内存页大小 | active | 分组 ADB 采集、4 KB / 16 KB 展示、旧缓存与异常回退、真机和模拟器验证 | `core/device_info/`, `features/overview/` |
 | `adb-macos-debug-destination` | macOS arm64e 构建兼容 | active | Debug generic destination、SDK 可恢复修复、Release 架构归一与打包脚本传参 | `macos/`, `script/` |
-| `adb-rust-host-recording` | Rust 电脑本地音视频录制 | active | 内置 server 4.0、H.264/AAC MP4、录制收尾与取消、各入口录屏文件的顶部提示与打开操作、有界背压与无线突发修复、真机验证边界 | `rust/device_bridge/src/recording/`, `lib/core/scrcpy/`, `features/screenshot/` |
+| `adb-rust-host-recording` | Rust 电脑本地音视频录制 | active | 内置 server 5.1、H.264/AAC MP4、录制收尾与取消、各入口录屏文件的顶部提示与打开操作、有界背压与无线突发修复、真机验证边界 | `rust/device_bridge/src/recording/`, `lib/core/scrcpy/`, `features/screenshot/` |
 | [小米文件互传](adb-xiaomi-share-integration.md) | 小米系统分享与统一入口 | experimental | IPC 3 能力判断、本次运行的匿名设备标识、批次确认、历史与验收边界 | `nearby_share/`, `harmony_share/`, 私有 Share Core |
 | `adb-honor-share-poc` | 荣耀文件互传与统一入口 | experimental | Rust双协议/媒体预览、发送开始事件兼容、间歇回传诊断与有损/重复包完整性回归、实际UI视频与双架构边界 | `nearby_share/`, `harmony_share/`, 私有 `AnyDeck-Share-Core` |
 | [adb-macos-dual-architecture](adb-macos-dual-architecture.md) | macOS 双架构构建发布 | active | 原生 arm64/x86_64 matrix、私有制品锁定、安装包与 helper 验证、发布合并、官网入口、首页新版提示、更新检查与下载的系统 HTTPS 代理、连接超时与浏览器下载、断点续传与校验、原子替换及回滚 | `.github/workflows/`, `macos/`, `script/`, `lib/core/update/` |
@@ -50,7 +50,7 @@
 | `adb-harmony-app-analysis` | HarmonyOS 已安装应用独立分析 | active | 记录 HDC `bm dump` 能力探测、独立的开发厂商与开发者/组织字段、HarmonyOS 专属详情页、失败不跳转和 Android 链路隔离 | `core/apps/`, `features/apps/` |
 | `adb-app-signature-details` | 应用签名证书详情 | active | 记录已安装应用当前/历史 signer、X.509 证书字段、MD5/SHA-1/SHA-256 指纹及 Android Helper DEX 数据链路 | `core/apps/`, `features/apps/`, `tool/android_helper/` |
 | `adb-usage-companion` | 手机使用统计、位置记录与 ADB 历史同步 | active | 可见授权、系统统计口径、位置前台服务、手机离线库、分页游标与 SQLite 事务、内嵌地图底图、图标复用及验证边界 | `core/usage/`, `features/apps/`, `tool/usage_companion/` |
-| `adb-device-rust-sessions` | 屏幕投屏、摄像头、麦克风与手机剪贴板 Rust 底座 | active | 屏幕投屏、VideoToolbox 硬解、AudioQueue 自恢复、音频断流有限重试、无线积压降分辨率/码率、触控注入、摄像头、麦克风与剪贴板 Rust 底座 | `core/scrcpy/`, `features/apps/`, `rust/device_bridge/` |
+| `adb-device-rust-sessions` | 屏幕投屏、摄像头、麦克风与手机剪贴板 Rust 底座 | active | scrcpy-server 5.1 版本管理与回归、屏幕投屏、VideoToolbox 硬解、AudioQueue 自恢复、音频断流有限重试、无线积压降分辨率/码率、触控注入、摄像头、麦克风与剪贴板 Rust 底座 | `core/scrcpy/`, `features/apps/`, `rust/device_bridge/` |
 | `adb-device-rust-sessions-test` | Rust 设备会话回归验证 | active | 自动验证结果、平台门槛、生成视频帧解码与真机回归清单 | `test/`, `rust/device_bridge/` |
 | `adb-embedded-camera` | 内嵌摄像头预览与拍照 | active | scrcpy camera 参数、独立会话/端口、原生 Texture 复用、单摄与双摄按镜头方向旋转 90°、按预览方向保存 JPEG、手动启停及销毁回收、macOS 限制与回归边界 | `core/scrcpy/`, `features/apps/`, `macos/Runner/`, `rust/device_bridge/` |
 | `adb-virtual-camera` | macOS 系统摄像头 | experimental | 单个 AnyDeck.app 的签名与安装。菜单栏可开关共享、查看和切换手机及镜头。私下取景与会议共享按镜头记忆旋转，系统扩展四种方向逐像素验证，腾讯会议曾确认实体手机后置实景 | `core/virtual_camera/`, `app/window/virtual_camera_tray_menu.dart`, `macos/Runner/VirtualCamera/`, `macos/AnyDeckCameraExtension/` |

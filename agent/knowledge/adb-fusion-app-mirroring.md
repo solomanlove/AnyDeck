@@ -18,9 +18,9 @@
 
 ## 副屏、尺寸与回收
 
-- `EmbeddedScrcpyService` 仍使用内置 scrcpy 4.0 Server、独立 `scid`/ADB forward、Rust VideoToolbox Texture。融合会话传 `new_display`、`flex_display=true`、`vd_destroy_content=false`、`vd_system_decorations=false`、`display_ime_policy=local`。首次虚拟屏尺寸至少保留在 `max_size` 限制内，实际硬件编码器仍可能进一步降尺寸。
+- `EmbeddedScrcpyService` 仍使用内置 scrcpy 5.1 Server、独立 `scid`/ADB forward、Rust VideoToolbox Texture。融合会话传 `new_display`、`vd_name=AnyDeck`、`flex_display=true`、`vd_destroy_content=false`、`vd_system_decorations=false`、`display_ime_policy=local`。首次虚拟屏尺寸至少保留在 `max_size` 限制内，实际硬件编码器仍可能进一步降尺寸。
 - 从 Server 日志取得 display ID 后，先迁移已有 RootTask 或执行 `am start --display <id>`，再等 Rust 首个 CVPixelBuffer。`mirrorSessionStatus` 同时要求视频尺寸可用、display ID 已取得且 Controller 无错误。未在规定时间获得首帧时向入口返回错误，子窗口展示重试和用户主动选择的“改用普通投屏”。
-- scrcpy 4.0 的 `TYPE_RESIZE_DISPLAY=21` 消息为一个类型字节加两个 big endian `uint16` 宽高。融合窗口在拖动结束后按 Viewer viewport 发送尺寸；设备更新帧尺寸后 Viewer 继续按真实视频帧映射触控。此链路需要 Android 真机检查 App 是否重排，以及编码器降尺寸后的画面与触控。
+- scrcpy 5.1 的 `TYPE_RESIZE_DISPLAY=21` 消息为一个类型字节加两个 big endian `uint16` 宽高。融合窗口在拖动结束后按 Viewer viewport 发送尺寸；设备更新帧尺寸后 Viewer 继续按真实视频帧映射触控。此链路需要 Android 真机检查 App 是否重排，以及编码器降尺寸后的画面与触控。
 - 已用 `droidasc` 核对仓库内 `assets/scrcpy/scrcpy-server.jar` 的 DEX：`Options` 接收 `flex_display` 和 `display_ime_policy=local`；`ControlMessageReader` 在类型 21 后读取两个 `readUnsignedShort()`；`NewDisplayCapture.requestResize()` 仅在 flex 模式处理尺寸请求。
 - 启动失败时注销 Texture、停止 Rust handle、终止 scrcpy 进程并移除 ADB forward；Activity 逃逸守护 Timer 在失败、停止或关闭窗口时取消。`vd_destroy_content=false` 仅要求 Android 尽量迁回 Task，不保证所有厂商 ROM 都保留页面状态。
 
@@ -55,7 +55,7 @@ API 34、35 的上述真机验收尚未完成；API 36 目前仅完成荣耀 Mag
 
 ## 图库缩放对齐与真机验收（2026-11-06）
 
-- 参考软件 AndroMeld 在荣耀 Magic V6 的同一图库 Task 上保持独立虚拟屏：窄窗口约 `1384×1600 / 197 dpi`，宽窗口约 `1600×924 / 114 dpi`。两者逻辑高度都约为 1300 dp；图库从三列切为五列，过程中可见模糊旧画面和居中网格图标。设备侧 Helper 调用 `VirtualDisplay.resize(width, height, dpi)`；仓库内 scrcpy 4.0 Server 的 resize 控制报文仅携带宽高，故 AnyDeck 需另外调整副屏 DPI。
+- 参考软件 AndroMeld 在荣耀 Magic V6 的同一图库 Task 上保持独立虚拟屏：窄窗口约 `1384×1600 / 197 dpi`，宽窗口约 `1600×924 / 114 dpi`。两者逻辑高度都约为 1300 dp；图库从三列切为五列，过程中可见模糊旧画面和居中网格图标。设备侧 Helper 调用 `VirtualDisplay.resize(width, height, dpi)`；仓库内 scrcpy 5.1 Server 的 resize 控制报文仅携带宽高，故 AnyDeck 需另外调整副屏 DPI。
 - `FusionDisplayGeometry` 以 Viewer viewport 为输入，最长边限制为 1600 像素，按约 1300 dp 逻辑高度计算 DPI。创建副屏时就传同一规则的初始尺寸；窗口改变后发送 scrcpy 控制报文类型 21。`FusionResizeTransition` 在等待新视频帧时模糊旧画面、显示网格图标，并阻止误触；新帧和 DPI 到位后撤掉过渡层，最长等待 5 秒。
 - 连续 resize 使用 `FusionDisplayUpdateQueue` 串行处理尺寸和 DPI。scrcpy 的 `sendControl` 只确认写入 socket，不代表 Android 已完成 `VirtualDisplay.resize`；先前立即调用 `wm density` 会被稍后的 resize 覆盖。现在轮询 `wm size -d <displayId>`，确认目标物理尺寸后才通过当前 ROM 支持的独立 DPI 接口更新；会话停止时执行 `wm density reset -d <displayId>`。具体能力选择和荣耀内外屏隔离见下文 2026-11-17 修复记录。同一会话中的 ADB 命令有超时和设备身份检查。
 - 没有现存 Task 时，先以 `cmd package resolve-activity` 查找 `MAIN/LAUNCHER` Component，再显式 `am start -n`。找不到入口时在创建融合窗口前返回错误；已有 Task 可直接迁移，无需 LAUNCHER Activity。该处理覆盖用户反馈的 `unable to resolve Intent` 和无启动 Activity 的空白投屏窗口，但不使原本不能独立启动的系统组件变为可启动 App。

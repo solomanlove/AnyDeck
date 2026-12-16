@@ -1,20 +1,20 @@
-# Rust 电脑本地音视频录制（scrcpy-server 4.0）
+# Rust 电脑本地音视频录制（scrcpy-server 5.1）
 
 ## 需求与范围
 
-电脑本地录制直接使用内置 scrcpy-server 4.0 与 Rust 引擎，移除外部 `scrcpy --no-window --record` 调用。覆盖截图录屏页、设备控制/投屏工具栏的设备级录屏、批量录屏三个入口；默认自动决策及“强制电脑本地录制”设置保持有效。普通设备端 `screenrecord`、HarmonyOS HDC、iOS USB 录制和融合副屏的设备端录制保持原路由。
+电脑本地录制直接使用内置 scrcpy-server 5.1 与 Rust 引擎，移除外部 `scrcpy --no-window --record` 调用。覆盖截图录屏页、设备控制/投屏工具栏的设备级录屏、批量录屏三个入口；默认自动决策及“强制电脑本地录制”设置保持有效。普通设备端 `screenrecord`、HarmonyOS HDC、iOS USB 录制和融合副屏的设备端录制保持原路由。
 
 这是源码改动，未发布新 Release；已发布 v1.0.1 安装包不会自动获得此功能，官网也没有提前更改版本或截图。
 
 ## 架构与接入
 
 ```text
-内置 server 4.0（Android 编码 H.264 + AAC）
+内置 server 5.1（Android 编码 H.264 + AAC）
   -> 两路 ADB forward socket
   -> Rust 长度校验/拆包 -> 有界队列 -> MP4 封装 -> 电脑文件
 ```
 
-- `rust/device_bridge/src/recording/protocol.rs`：4.0 codec 标识、12 字节 session/media header、配置与关键帧标志、Annex-B NAL 拆分。
+- `rust/device_bridge/src/recording/protocol.rs`：5.1 codec 标识、12 字节 session/media header、配置与关键帧标志、Annex-B NAL 拆分。
 - `muxer.rs`：纯 Rust `mp4 = 0.14.0`，H.264 Annex-B 转 AVCC，读取 SPS/PPS 与 AAC-LC AudioSpecificConfig，直接封装压缩包。无需 FFmpeg 动态库/CLI，也不经过 Flutter Texture 解码重编码。
 - `receiver.rs`：独立视频/音频收包线程和单一文件写入线程；不共享投屏会话。ADB server、临时 JAR 与端口复用既有 `adb::Transport` 的所有权与 Drop 清理。
 - `mod.rs`：导出 `anydeck_start_recording`、`anydeck_recording_error`；复用 `anydeck_status/stop/release`。全局句柄与设备会话统一分配，按设备 serial 阻止重复本地录制。
@@ -48,7 +48,7 @@
 
 - Rust 固定 H.264/AAC 数据写入真实 MP4 后读回，检查双轨、样本数、尺寸、首帧及音轨偏移；禁用音频与异常收尾的部分 MP4 仍可读。
 - 拆包验证分片 header、超大包先于分配拒绝、三/四字节 Annex-B、AAC 配置拒绝、PTS 回退、启动音频缓存上限、写队列满、禁止覆盖与尺寸变化。
-- 本地双 socket 与模拟 ADB 的 C ABI 集成测试，实际启动/停止录制线程、检查同设备重复启动拒绝、server 4.0/AAC 参数以及结束前 forward/JAR 清理。测试不访问手机。
+- 本地双 socket 与模拟 ADB 的 C ABI 集成测试，实际启动/停止录制线程、检查同设备重复启动拒绝、server 5.1/AAC 参数以及结束前 forward/JAR 清理。测试不访问手机。
 - Dart fake-native 验证幂等、等待收尾、启动/写盘错误、取消、超时与跟踪注销；Provider 验证强制/自动回退、同一入口防重、后台断线、销毁及副屏路由；截图页 widget tests 验证保存成功/失败提示与销毁后的 UI 回调隔离。
 - FFmpeg 仅作为开发验证工具生成固定测试流和独立解码产物，不属于运行依赖。`ffprobe` 确认 H.264/AAC 双轨，完整解码无错误。
 

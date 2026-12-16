@@ -22,7 +22,7 @@
 - 同方向的尺寸微调仍直接贴合。全屏、原生最大化及其他平台不执行 macOS 方向切换动画；动画过程中若继续收到新帧尺寸，控制器在当前动画结束后按最新比例贴合。
 - Android 主屏横竖屏切换必须复用现有 socket、decoder 和 Flutter Texture，禁止因 `dumpsys display` 与视频帧方向短暂不一致而重启 scrcpy session；Viewer 以 `getVideoSize()` 返回的最新解码帧尺寸更新画面比例与触控坐标。
 - macOS 原生硬解由纯 Rust (`rust/device_bridge/`) 调用 Apple VideoToolbox 实现显存直通；解码帧尺寸变化时由 Rust 原生输出对应尺寸的 `CVPixelBuffer`，并通过 `RustTexturePlugin.swift` 通知 Flutter Texture 原地更新，彻底剥离 FFmpeg 与 C++。
-- scrcpy 4.0 在旋转后会在原 video socket 写入 12-byte session metadata：首个 `u32` 最高位为 session flag，随后是新 `width` 和 `height`。Rust client 必须先识别该 header 并跳过 payload 读取；如果按普通的 `PTS + packet size` 解析，会把新高度误认为 packet size、读乱字节边界并以超大 frame 错误退出。
+- scrcpy 5.1 在旋转后会在原 video socket 写入 12-byte session metadata：首个 `u32` 最高位为 session flag，随后是新 `width` 和 `height`。Rust client 必须先识别该 header 并跳过 payload 读取；如果按普通的 `PTS + packet size` 解析，会把新高度误认为 packet size、读乱字节边界并以超大 frame 错误退出。
 - 独立窗口不再额外运行 250ms 方向检测与 `dumpsys display` 轮询；`EmbeddedScrcpyViewer` 每 100ms 读取一次 native Texture 尺寸以快速更新比例。只有首帧尚未到达时才每秒读取一次 `displayFrame` 作为占位比例，避免投屏期间持续执行 ADB command。
 - video size 变化时以 `textureId + width×height` 作为 `EmbeddedScrcpyTextureSurface` 的 Key，只重建 Flutter Texture widget/layer 以强制重新 layout；native `textureId`、decoder 和 socket 保持不变，避免 macOS external Texture 在第二次方向切换时沿用上一方向的布局缓存。
 - 启动、双击黑边或用户缩放收敛时，控制器会先解除 `windowManager.setAspectRatio(0)`，再做一次窗口贴合，最后用 `windowWidth / (windowWidth / contentAspect + mirrorWindowTopChromeHeight)` 调用 `windowManager.setAspectRatio(...)` 锁定后续拖拽缩放；`mirrorWindowTopChromeHeight` 是自定义标题栏和顶部工具栏的固定高度，不能从当前 `windowHeight - viewerHeight` 动态反推，否则会被已有黑边和原生 frame/content 差异污染。
@@ -39,7 +39,7 @@
 - 每个屏幕投屏会话必须生成独立的非零 `scid`，并转发到匹配的 `scrcpy_<8位十六进制>` abstract socket；禁止继续写死 `scid=0`，否则整机投屏与单 App 投屏会争用同一 socket。
 - scrcpy 创建空虚拟副屏后可能不会立即产生视频帧。`EmbeddedScrcpyService` 必须先从 server 日志取得 display ID，通过 `am start ... --display <id>` 把目标 App 启动到副屏，再等待 Rust/VideoToolbox 首个可渲染帧；不能在首帧就绪后才启动 App。
 - App 启动使用 package MAIN/LAUNCHER Intent，不直接传 `resolve-activity` 返回的组件名；Activity alias 可能含 `$`（例如 YouTube 的 `Shell$HomeActivity`），会被设备端 `adb shell` 展开并导致错误组件。
-- scrcpy 4.0 的虚拟屏参数名是 `vd_destroy_content=true`，不是 `vd_destroy_content_on_removal`；后者会被 server 作为未知参数忽略。
+- scrcpy 5.1 的虚拟屏参数名是 `vd_destroy_content=true`，不是 `vd_destroy_content_on_removal`；后者会被 server 作为未知参数忽略。
 - scrcpy audio playback capture 是设备级而非 App/virtual display 级。单 App 投屏固定 `audio=false`，由同设备整机投屏承担音频，避免两个窗口同时播放同一设备音频；标题栏也不显示音频转发标识。
 - 单 App 投屏窗口不再在标题栏展示“打开应用投屏”的 app icon，避免在应用投屏内继续递归打开应用投屏。
 - 顶部工具栏在非全屏状态下仍展示，保持返回、Home、截图、录屏、设备设置等快捷控制可用。
@@ -172,7 +172,7 @@ Android 和 HarmonyOS 投屏默认开启「输入法同步」。在投屏画面�
 
 - `EmbeddedScrcpyViewer` 原先把视频和隐藏输入框分开，桌面鼠标点击会触发输入框外部失焦。现在 `MirrorKeyboardInput` 以设备 ID 和 Texture ID 区分会话，用同一 `TextFieldTapRegion` 包住画面和输入框。组词时在点击处附近显示拼音，预编辑层不拦截鼠标。
 - `TextEditingValue.composing` 有效且未折叠时不发送文字。选词按键和对应的抬起事件留给电脑输入法。提交后清空本地输入框，失焦或再次点按画面时丢弃未确认内容和过期的剪贴板读取结果。自定义快捷键仍由窗口先匹配，弹窗期间和绘制白板时暂停向手机输入。
-- `MirrorInputController` 复用当前会话。Android 内置 scrcpy 4.0 的 `INJECT_TEXT` 会调用 `KeyCharacterMap.getEvents` 逐字生成按键，无法可靠表示汉字。至多 300 字节的可打印 ASCII 仍走该通道。中文、混合文本、Emoji、换行和长文本使用一条 `SET_CLIPBOARD` 消息，保留原文，UTF-8 上限为 256 KiB 减 14 字节。无需启用剪贴板同步、安装手机输入法或额外执行 ADB 命令。
+- `MirrorInputController` 复用当前会话。Android 内置 scrcpy 5.1 的 `INJECT_TEXT` 会调用 `KeyCharacterMap.getEvents` 逐字生成按键，无法可靠表示汉字。至多 300 字节的可打印 ASCII 仍走该通道。中文、混合文本、Emoji、换行和长文本使用一条 `SET_CLIPBOARD` 消息，保留原文，UTF-8 上限为 256 KiB 减 14 字节。无需启用剪贴板同步、安装手机输入法或额外执行 ADB 命令。
 - Android 7（API 24）起可请求自动粘贴。已知系统较旧时只写入手机剪贴板并提示长按粘贴。子窗口没有 SDK 缓存时设置粘贴标志，由手机端判断。控制通道写入成功无法证明目标 App 已接受粘贴，不能自动重试。
 - HarmonyOS 的 sidecar 将 type 9 用于通知栏，文字复用 `HdcService.inputText` 的 `uitest uiInput text`，旧系统仅对 ASCII 尝试 `uinput -K -t`。等待上一次键入时合并后续提交，HDC 命令日志、失败回显和超时日志隐藏正文。iOS 的独立投屏与 WDA 输入路径保持不变。
 
@@ -195,7 +195,7 @@ Android 和 HarmonyOS 投屏默认开启「输入法同步」。在投屏画面�
 ### 投屏双栏剪贴板（2026-10-24）
 
 - Android 投屏剪贴板入口改为双栏 Dialog，分别展示电脑和当前手机的文本剪贴板；顶部“自动同步”默认开启。电脑内容每 500ms 读取一次，手机内容由现有 Rust 辅助会话推送；只在内容变化时同步，并抑制自己写入产生的回环。弹窗关闭即停止轮询、释放辅助会话。
-- 电脑写入手机使用当前投屏 control socket 的 scrcpy 4.0 `SET_CLIPBOARD`（type 9、sequence 0、paste flag、UTF-8 长度及正文），文本上限为 256 KiB 减 14 字节；手动“粘贴到设备”请求 Android 粘贴键（Android 7+），自动同步仅更新设备剪贴板，不向焦点输入框注入文字。手机写入电脑使用 Flutter `Clipboard.setData`。
+- 电脑写入手机使用当前投屏 control socket 的 scrcpy 5.1 `SET_CLIPBOARD`（type 9、sequence 0、paste flag、UTF-8 长度及正文），文本上限为 256 KiB 减 14 字节；手动“粘贴到设备”请求 Android 粘贴键（Android 7+），自动同步仅更新设备剪贴板，不向焦点输入框注入文字。手机写入电脑使用 Flutter `Clipboard.setData`。
 - 活跃 Android 投屏子窗口没有主窗口 Registry SDK 缓存时，剪贴板辅助会话可以凭活跃投屏状态通过 UI 版本门槛；Rust 启动时继续回读 SDK。HarmonyOS、iOS 投屏不显示此入口。仅同步文本，系统清空手机剪贴板不一定推送事件，面板可能显示最近一次收到的内容。
 - 验证：`test/mirror_clipboard_sync_test.dart` 覆盖协议字节、首条手机文本、回环抑制、手动粘贴、关闭自动同步、子窗口 SDK 缺失及双栏渲染；定向 `flutter analyze --no-pub` 和 `git diff --check` 通过。未运行桌面 App，仍需 macOS + Android 真机检查剪贴板变化、焦点粘贴、断连及明暗主题。
 
