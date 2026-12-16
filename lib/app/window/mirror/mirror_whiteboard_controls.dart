@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../../features/control/whiteboard/mirror_whiteboard_controller.dart';
+import '../../theme/app_theme_colors.dart';
+import '../../theme/app_theme_sizes.dart';
 import 'mirror_toolbar_button.dart';
 
 /// 投屏工具栏的白板入口和颜色、撤销、清空操作。
@@ -53,29 +55,19 @@ class MirrorWhiteboardControls extends StatelessWidget {
               key: const ValueKey('mirror-whiteboard-color'),
               tooltip: context.l10n.t('mirrorWhiteboardColor'),
               onSelected: controller.setColor,
-              itemBuilder: (context) => [
-                for (final (color, label) in colors)
-                  PopupMenuItem<Color>(
-                    value: color,
-                    child: Row(
-                      children: [
-                        Icon(Icons.circle, color: color, size: 18),
-                        const SizedBox(width: 8),
-                        Text(context.l10n.t(label)),
-                      ],
-                    ),
-                  ),
-              ],
-              child: SizedBox(
-                width: 28,
-                height: 28,
-                child: Center(
-                  child: Icon(
-                    Icons.color_lens_outlined,
-                    size: 20,
-                    color: controller.color,
-                  ),
+              color: Theme.of(context).appColors.panelSurface,
+              surfaceTintColor: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: AppThemeSizes.radiusLarge,
+                side: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
                 ),
+              ),
+              constraints: const BoxConstraints.tightFor(width: 120),
+              itemBuilder: (_) => [_ColorPalette(controller.color)],
+              child: SizedBox.square(
+                dimension: 28,
+                child: Center(child: _ColorDot(controller.color)),
               ),
             ),
             MirrorToolbarButton(
@@ -93,6 +85,85 @@ class MirrorWhiteboardControls extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// 用一个菜单条目承载两行色块，保留弹窗对画布点击的拦截。
+class _ColorPalette extends PopupMenuEntry<Color> {
+  const _ColorPalette(this.selected);
+
+  final Color selected;
+
+  @override
+  double get height => 84;
+
+  @override
+  bool represents(Color? value) => value == selected;
+
+  @override
+  State<_ColorPalette> createState() => _ColorPaletteState();
+}
+
+class _ColorPaletteState extends State<_ColorPalette> {
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(6),
+      child: Wrap(
+        children: [
+          for (final (color, label) in MirrorWhiteboardControls.colors)
+            Semantics(
+              selected: color == widget.selected,
+              child: IconButton(
+                tooltip: context.l10n.t(label),
+                constraints: const BoxConstraints.tightFor(
+                  width: 36,
+                  height: 36,
+                ),
+                padding: EdgeInsets.zero,
+                visualDensity: VisualDensity.standard,
+                style: IconButton.styleFrom(
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: () => Navigator.of(context).pop(color),
+                icon: _ColorDot(color, selected: color == widget.selected),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 入口与色盘共用描边，避免白色或黑色画笔融入工具栏背景。
+class _ColorDot extends StatelessWidget {
+  const _ColorDot(this.color, {this.selected = false});
+
+  final Color color;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 20,
+      height: 20,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: color,
+        border: Border.all(
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+        ),
+      ),
+      child: selected
+          ? Icon(
+              Icons.check_rounded,
+              size: 16,
+              color: color.computeLuminance() > 0.18
+                  ? Colors.black
+                  : Colors.white,
+            )
+          : null,
     );
   }
 }
