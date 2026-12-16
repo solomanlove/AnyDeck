@@ -47,7 +47,7 @@ class AndroidDistributionDetailsPane extends StatelessWidget {
         if (impactSection != null) ...[
           AndroidDeveloperImpactCard(
             section: impactSection,
-            platformVersion: item.platformVersion,
+            platformVersion: item.versionLabel,
             isDark: isDark,
             langCode: langCode,
           ),
@@ -139,7 +139,7 @@ class AndroidDistributionDetailsPane extends StatelessWidget {
         titleEn.contains('behavior changes') && !titleEn.contains('new features');
   }
 
-  /// 构建顶部版本代号大标题、API 级别以及稳定版上线时间
+  /// 构建顶部版本代号大标题、API 级别以及发布日期
   Widget _buildHeaderMetadata(
     BuildContext context,
     bool isDark,
@@ -213,7 +213,7 @@ class AndroidDistributionDetailsPane extends StatelessWidget {
             ],
           ],
         ),
-        // 稳定版发布时间信息行
+        // 预览版单独标明阶段，避免将 Beta 日期显示为正式上线时间。
         if (releaseDateText.isNotEmpty) ...[
           const SizedBox(height: 6),
           Row(
@@ -226,7 +226,9 @@ class AndroidDistributionDetailsPane extends StatelessWidget {
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
-                  '${context.l10n.t('stableReleaseDatePrefix')}$releaseDateText',
+                  item.preview == null
+                      ? '${context.l10n.t('stableReleaseDatePrefix')}$releaseDateText'
+                      : '${item.preview} · $releaseDateText',
                   style: TextStyle(
                     color: subtitleColor,
                     fontSize: 12,

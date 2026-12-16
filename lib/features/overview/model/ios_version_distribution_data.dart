@@ -11,7 +11,7 @@ class IosToolchainMatrixEntry {
   /// 属性名（如 Xcode, Swift, SDK, 部署目标范围）
   final String key;
 
-  /// 属性值（如 27 / 27.1 beta, Swift 6.4）
+  /// 属性值（如 27.3, Swift 6.4）
   final String value;
 }
 
@@ -39,7 +39,7 @@ class IosDistributionItem {
   /// 大版本名称（如 27, 26, 18, ≤17）
   final String version;
 
-  /// 次版本或说明（如 27.0, 26.x, 17 及更早）
+  /// 次版本或说明（如 27.3, 26.x, 17 及更早）
   final String minor;
 
   /// 发布时间（如 2026-09, 2025-09）
@@ -51,7 +51,7 @@ class IosDistributionItem {
   /// 徽章文本（如 最新, 前代, 历史）
   final String badgeText;
 
-  /// 展现的设备占比文本（如 16.4%, 79%, 约 11%）
+  /// 展现的设备占比文本（如 60.67%, 79%, 14%）
   final String share;
 
   /// 数值型设备占比（用于柱状图计算，满刻度基准约为 79.0）
@@ -113,44 +113,42 @@ class IosHistItem {
 class IosVersionDistributionData {
   IosVersionDistributionData._();
 
-  /// 主力支持版本列表
+  /// 采用率按大版本分组。最新小版本和预览版只写入详情，新增说明通过 l10n 取值。
   static const List<IosDistributionItem> items = [
     IosDistributionItem(
       version: '27',
-      minor: '27.0',
-      date: '2026-09',
+      minor: '27.3',
+      date: '2026-12-14',
       badgeType: 'current',
       badgeText: '最新',
-      share: '16.4%',
-      sharePercent: 16.4,
-      source: '第三方',
-      sampleDate: '2026-09-30',
-      summary:
-          '最新大版本，2026 年 9 月正式发布，2026-09-30 快照口径下已约 16.4% 设备升级。',
+      share: '60.67%',
+      sharePercent: 60.67,
+      source: 'TelemetryDeck',
+      sampleDate: '2026-11-30',
+      populationKey: 'iosSamplePhonesAndTablets',
+      summary: 'ios27ReleaseSummary',
       matrix: [
-        IosToolchainMatrixEntry(key: 'Xcode', value: '27 / 27.1 beta / 27.2 beta'),
+        IosToolchainMatrixEntry(key: 'Xcode', value: '27.3 (27C47)'),
+        IosToolchainMatrixEntry(key: 'macOS', value: 'Tahoe 26.6+'),
         IosToolchainMatrixEntry(key: 'Swift', value: '6.4'),
-        IosToolchainMatrixEntry(key: 'SDK', value: 'iOS 27'),
-        IosToolchainMatrixEntry(key: '部署目标范围', value: 'iOS 15 – 27'),
-        IosToolchainMatrixEntry(key: '模拟器支持', value: 'iOS 17 及以上'),
-        IosToolchainMatrixEntry(key: '语言模式', value: 'Swift 6 / 5 / 4.2 / 4'),
+        IosToolchainMatrixEntry(key: 'SDK', value: 'iOS 27.3'),
+        IosToolchainMatrixEntry(
+          key: 'Beta',
+          value: 'iOS 27.4 Beta (24D5036h) · 2026-12-15',
+        ),
+        IosToolchainMatrixEntry(key: 'iosDeploymentTarget', value: 'iOS 15 – 27'),
+        IosToolchainMatrixEntry(key: 'iosSimulatorSupport', value: 'iOS 17+'),
+        IosToolchainMatrixEntry(key: 'iosSwiftMode', value: 'Swift 6 / 5 / 4.2 / 4'),
       ],
       impacts: [
-        '工具链：Xcode 27 需 macOS Tahoe 26.4 或更高版本，团队需统一升级开发机。',
-        '编译语言：编译器为 Swift 6.4，推荐开启 Swift 6 严格并发语言模式。',
-        'Liquid Glass 在 iOS 27 中继续演进，若沿用 iOS 26 的 glassEffect，版本守卫仍应写 iOS 26，写 27 会让 iOS 26 设备静默降级。',
-        'App 可调整性：用 iOS 27 SDK 重新构建即自动生效，无需 opt-in；任何假设固定宽度的布局都会在无代码变更的情况下破版，回归测试须覆盖 iPad 与 iPhone 镜像。',
+        'ios273Toolchain',
+        'ios273AppIntents',
+        'ios27Availability',
+        'ios27Resize',
       ],
-      core: [
-        '端侧 AI / 私有化云端模型语言能力扩展',
-        'iPad 与 iPhone 镜像应用可调整性',
-        '系统内置工具（OCR、条码识别）开放',
-      ],
-      privacy: [
-        '系统级权限透明度进一步提升',
-        'App 隐私报告数据口径细化',
-      ],
-      link: 'https://developer.apple.com/cn/support/app-store',
+      core: ['ios273Video', 'ios273StoreKit'],
+      privacy: ['ios273Authentication'],
+      link: 'https://developer.apple.com/go/?id=ipados-27_3-rn',
     ),
     IosDistributionItem(
       version: '26',
@@ -177,7 +175,6 @@ class IosVersionDistributionData {
         IosToolchainMatrixEntry(key: '语言模式', value: 'Swift 6 / 5 / 4.2 / 4'),
       ],
       impacts: [
-        '版本分布：第三方快照（2026-09-30）显示 26.6 约 51.2%、26.5 约 17.6%，小版本碎片化程度高于 iOS 27 发布初期。',
         'Liquid Glass：需用 @available(iOS 26, *) 包裹 glassEffect / GlassEffectContainer / glassEffectID 等新符号。',
         'Foundation Models 框架基线：SystemLanguageModel / LanguageModelSession / @Generable 均需 iOS 26 守卫。',
         'iPad 采纳明显滞后：比 iPhone 低约 11 个百分点，测试矩阵应单独为 iPad 设定。',
@@ -199,11 +196,12 @@ class IosVersionDistributionData {
       date: '2024-09',
       badgeType: 'historical',
       badgeText: '历史',
-      share: '约 11%',
-      sharePercent: 11.0,
+      share: '14%',
+      sharePercent: 14.0,
       source: 'Apple 官方',
-      summary:
-          'iOS 18 在全部 iPhone 中约占 11%（与 iOS 26 合计约 90%），目前已退出主流支持窗口。',
+      sampleDate: '2026-06-07',
+      populationKey: 'iosSampleAllIphones',
+      summary: 'ios18AdoptionSummary',
       matrix: [
         IosToolchainMatrixEntry(key: 'Xcode', value: '16'),
         IosToolchainMatrixEntry(key: 'Swift', value: '6.0 – 6.1'),
@@ -233,11 +231,12 @@ class IosVersionDistributionData {
       date: '≤2023-09',
       badgeType: 'historical',
       badgeText: '历史',
-      share: '约 7%',
+      share: '7%',
       sharePercent: 7.0,
       source: 'Apple 官方',
-      summary:
-          'iOS 17 及更早版本合计约 7%。Apple 从未公布各历史版本的具体占比，此处仅有汇总值。',
+      sampleDate: '2026-06-07',
+      populationKey: 'iosSampleAllIphones',
+      summary: 'iosEarlierAdoptionSummary',
       matrix: [
         IosToolchainMatrixEntry(key: 'Xcode', value: '15 及更早'),
         IosToolchainMatrixEntry(key: 'Swift', value: '5.9 及更早'),

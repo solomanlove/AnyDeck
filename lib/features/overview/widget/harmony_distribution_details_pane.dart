@@ -46,7 +46,7 @@ class HarmonyDistributionDetailsPane extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 1. 顶部 Hero：红底双层 Badge + 标题 + 元数据 Chips
-            _buildHeroHeader(textPrimary, textSecondary, brandRed),
+            _buildHeroHeader(context, textPrimary, textSecondary, brandRed),
             const SizedBox(height: 16),
 
             // 2. 开发影响与适配要求卡片
@@ -73,11 +73,13 @@ class HarmonyDistributionDetailsPane extends StatelessWidget {
 
   /// 构建顶部 Hero 区域
   Widget _buildHeroHeader(
+    BuildContext context,
     Color textPrimary,
     Color textSecondary,
     Color brandRed,
   ) {
-    final isLatest = item.muteFlag == 'NEW';
+    final l10n = context.l10n;
+    final latest = item.muteFlag == 'NEW' ? l10n.t('harmonyLatest') : '';
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -136,7 +138,7 @@ class HarmonyDistributionDetailsPane extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'HarmonyOS ${item.version}${isLatest ? '（当前最新）' : ''}',
+                'HarmonyOS ${item.version}$latest',
                 style: TextStyle(
                   color: textPrimary,
                   fontSize: 17,
@@ -149,10 +151,10 @@ class HarmonyDistributionDetailsPane extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 6,
                 children: [
-                  _buildChip('API 版本', item.api, isHighlight: true),
-                  _buildChip('存量占比', item.share, isHighlight: true),
-                  _buildChip('累计覆盖', item.cover),
-                  _buildChip('发布时间', item.release),
+                  _buildChip(l10n.t('harmonyApiLabel'), item.api, isHighlight: true),
+                  _buildChip(l10n.t('harmonyShareLabel'), item.share, isHighlight: true),
+                  _buildChip(l10n.t('harmonyCoverageLabel'), item.cover),
+                  _buildChip(l10n.t('harmonyReleaseLabel'), item.release),
                 ],
               ),
             ],
@@ -205,6 +207,8 @@ class HarmonyDistributionDetailsPane extends StatelessWidget {
     Color textPrimary,
     Color textSecondary,
   ) {
+    final title = context.l10n.t('developerImpactHeader');
+    final impacts = item.impacts.map(context.l10n.t);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
@@ -218,10 +222,10 @@ class HarmonyDistributionDetailsPane extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  '◆ 开发影响与适配要求',
-                  style: TextStyle(
+                  '◆ $title',
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFFE84335),
@@ -234,13 +238,13 @@ class HarmonyDistributionDetailsPane extends StatelessWidget {
                   size: 14,
                   color: Theme.of(context).colorScheme.primary,
                 ),
-                tooltip: '复制开发影响与适配要求',
+                tooltip: context.l10n.t('harmonyCopyImpact'),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
                 onPressed: () {
                   final buffer = StringBuffer();
-                  buffer.writeln('【HarmonyOS ${item.version} 开发影响与适配要求】');
-                  for (final impact in item.impacts) {
+                  buffer.writeln('【HarmonyOS ${item.version} $title】');
+                  for (final impact in impacts) {
                     buffer.writeln('• $impact');
                   }
                   Clipboard.setData(ClipboardData(text: buffer.toString().trim()));
@@ -255,7 +259,7 @@ class HarmonyDistributionDetailsPane extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          ...item.impacts.map(
+          ...impacts.map(
             (impact) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(
@@ -329,16 +333,16 @@ class HarmonyDistributionDetailsPane extends StatelessWidget {
       second: Column(
         children: [
           _buildCapabilityCard(
-            title: '平台核心能力',
-            items: item.core,
+            title: context.l10n.t('harmonyVersionCore'),
+            items: item.core.map(context.l10n.t).toList(),
             cardBg: cardBg,
             cardBorder: cardBorder,
             textPrimary: textPrimary,
           ),
           const SizedBox(height: 10),
           _buildCapabilityCard(
-            title: '安全与隐私保护',
-            items: item.privacy,
+            title: context.l10n.t('versionSecurityPrivacy'),
+            items: item.privacy.map(context.l10n.t).toList(),
             cardBg: cardBg,
             cardBorder: cardBorder,
             textPrimary: textPrimary,

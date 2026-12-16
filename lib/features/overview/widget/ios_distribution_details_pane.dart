@@ -46,12 +46,12 @@ class IosDistributionDetailsPane extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 1. 顶部 Hero：Apple 灰色矢量图标 + 大标题 + 副标题
-            _buildHeroHeader(isDark, textPrimary, textSecondary),
+            _buildHeroHeader(context, isDark, textPrimary, textSecondary),
             const SizedBox(height: 12),
 
             // 2. 概要说明
             Text(
-              item.summary,
+              context.l10n.t(item.summary),
               style: TextStyle(
                 fontSize: 12.5,
                 color: textSecondary,
@@ -61,11 +61,11 @@ class IosDistributionDetailsPane extends StatelessWidget {
             const SizedBox(height: 14),
 
             // 3. 工具链矩阵表格（Xcode / Swift / SDK / 部署目标）
-            _buildToolchainMatrixTable(cardBg, cardBorder, textPrimary, textSecondary),
+            _buildToolchainMatrixTable(context, cardBg, cardBorder, textPrimary, textSecondary),
             const SizedBox(height: 14),
 
             // 4. 专属口径边界说明卡片
-            _buildNoticeCard(isDark),
+            _buildNoticeCard(context, isDark),
             const SizedBox(height: 14),
 
             // 5. 编译与适配要求卡片
@@ -73,7 +73,7 @@ class IosDistributionDetailsPane extends StatelessWidget {
             const SizedBox(height: 14),
 
             // 6. 分割两列：平台核心与 AI 能力 + 安全与隐私保护
-            _buildCapabilitiesSplit(cardBg, cardBorder, textPrimary),
+            _buildCapabilitiesSplit(context, cardBg, cardBorder, textPrimary),
             const SizedBox(height: 14),
 
             // 7. 底部开发者网站链接
@@ -86,6 +86,7 @@ class IosDistributionDetailsPane extends StatelessWidget {
 
   /// 构建顶部 Hero 头部
   Widget _buildHeroHeader(
+    BuildContext context,
     bool isDark,
     Color textPrimary,
     Color textSecondary,
@@ -122,7 +123,7 @@ class IosDistributionDetailsPane extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                '${item.minor} · 发布 ${item.date} · 数据源 ${item.source}',
+                '${item.minor} · ${context.l10n.t('iosReleaseDate')} ${item.date}',
                 style: TextStyle(
                   color: textSecondary,
                   fontSize: 11.5,
@@ -137,6 +138,7 @@ class IosDistributionDetailsPane extends StatelessWidget {
 
   /// 工具链对应矩阵表格
   Widget _buildToolchainMatrixTable(
+    BuildContext context,
     Color cardBg,
     Color cardBorder,
     Color textPrimary,
@@ -163,7 +165,7 @@ class IosDistributionDetailsPane extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                 child: Text(
-                  entry.key,
+                  context.l10n.t(entry.key),
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -191,7 +193,7 @@ class IosDistributionDetailsPane extends StatelessWidget {
   }
 
   /// 专属口径说明卡片
-  Widget _buildNoticeCard(bool isDark) {
+  Widget _buildNoticeCard(BuildContext context, bool isDark) {
     final noticeBg = isDark
         ? const Color(0xFF1E2836)
         : const Color(0xFFF0F6FD);
@@ -217,26 +219,9 @@ class IosDistributionDetailsPane extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: const Text.rich(
-              TextSpan(
-                text: '口径说明：',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF0969DA),
-                  height: 1.4,
-                ),
-                children: [
-                  TextSpan(
-                    text:
-                        'Apple 官方仅公布「当前大版本采用率」，从未公布 iOS 历史版本分布；官方数据基于 App Store 交易设备统计（基准日 2026-06-07），与网页流量类第三方统计（基准日 2026-09-30）口径不同，两者不可直接相加或对比。本页 iOS 版本占比含第三方统计值，已在每行标注来源，仅用于趋势参考，不可作为 minSdk 决策依据。',
-                    style: TextStyle(
-                      fontWeight: FontWeight.normal,
-                      color: Color(0xFF57606A),
-                    ),
-                  ),
-                ],
-              ),
+            child: Text(
+              context.l10n.t('iosAdoptionScope'),
+              style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
         ],
@@ -252,6 +237,8 @@ class IosDistributionDetailsPane extends StatelessWidget {
     Color textPrimary,
     Color textSecondary,
   ) {
+    final title = context.l10n.t('iosBuildImpact');
+    final impacts = item.impacts.map(context.l10n.t);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
@@ -265,10 +252,10 @@ class IosDistributionDetailsPane extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  '◈ 编译与适配要求',
-                  style: TextStyle(
+                  '◈ $title',
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF0969DA),
@@ -281,13 +268,13 @@ class IosDistributionDetailsPane extends StatelessWidget {
                   size: 14,
                   color: Theme.of(context).colorScheme.primary,
                 ),
-                tooltip: '复制编译与适配要求',
+                tooltip: context.l10n.t('iosCopyImpact'),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
                 onPressed: () {
                   final buffer = StringBuffer();
-                  buffer.writeln('【iOS ${item.version} 编译与适配要求】');
-                  for (final impact in item.impacts) {
+                  buffer.writeln('【iOS ${item.version} $title】');
+                  for (final impact in impacts) {
                     buffer.writeln('• $impact');
                   }
                   Clipboard.setData(ClipboardData(text: buffer.toString().trim()));
@@ -302,7 +289,7 @@ class IosDistributionDetailsPane extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          ...item.impacts.map(
+          ...impacts.map(
             (impact) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(
@@ -360,21 +347,22 @@ class IosDistributionDetailsPane extends StatelessWidget {
 
   /// 平台核心与安全能力按详情区域宽度排列
   Widget _buildCapabilitiesSplit(
+    BuildContext context,
     Color cardBg,
     Color cardBorder,
     Color textPrimary,
   ) {
     return VersionDetailColumns(
       first: _buildCapabilityBox(
-        title: '平台核心与 AI 能力',
-        items: item.core,
+        title: context.l10n.t('iosVersionCore'),
+        items: item.core.map(context.l10n.t).toList(),
         cardBg: cardBg,
         cardBorder: cardBorder,
         textPrimary: textPrimary,
       ),
       second: _buildCapabilityBox(
-        title: '安全与隐私保护',
-        items: item.privacy,
+        title: context.l10n.t('versionSecurityPrivacy'),
+        items: item.privacy.map(context.l10n.t).toList(),
         cardBg: cardBg,
         cardBorder: cardBorder,
         textPrimary: textPrimary,

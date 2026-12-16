@@ -262,20 +262,24 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.textContaining('API 37'), findsWidgets);
-        expect(find.textContaining('2026-10-13'), findsOneWidget);
+        expect(find.textContaining('API 38'), findsWidgets);
+        expect(find.textContaining('2026-10-01'), findsOneWidget);
         await tester.tap(find.text('HarmonyOS'));
         // 标题栏需先完成双击判定，再执行平台切换的单击回调。
         await tester.pump(kDoubleTapTimeout);
         await tester.pumpAndSettle();
-        expect(find.text('HarmonyOS 7.0.0（当前最新）'), findsOneWidget);
-        expect(find.textContaining('2026-10-07'), findsOneWidget);
+        expect(find.textContaining('HarmonyOS SDK 26.0.1'), findsOneWidget);
+        expect(find.textContaining('2026-12-01'), findsOneWidget);
         await tester.tap(find.text('iOS'));
         await tester.pump(kDoubleTapTimeout);
         await tester.pumpAndSettle();
         expect(find.text('iOS 27'), findsWidgets);
-        expect(find.textContaining('2026-06-07'), findsWidgets);
-        final copyImpact = find.byTooltip('复制编译与适配要求');
+        expect(find.text('iOS 27.3'), findsOneWidget);
+        expect(find.textContaining('27.4 Beta'), findsWidgets);
+        expect(find.textContaining('2026-11-30'), findsWidgets);
+        final copyImpact = find.byTooltip(
+          AppLocalizations(Locale(language)).t('iosCopyImpact'),
+        );
         await tester.ensureVisible(copyImpact);
         await tester.pumpAndSettle();
         expect(copyImpact.hitTestable(), findsOneWidget);

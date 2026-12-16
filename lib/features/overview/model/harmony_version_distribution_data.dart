@@ -20,7 +20,7 @@ class HarmonyDistributionItem {
     this.muteFlag,
   });
 
-  /// 版本号（如 7.0.0, 6.1.1）
+  /// 系统版本号，尚无对应设备统计的开发套件带 SDK 前缀。
   final String version;
 
   /// API 版本字符串（如 26.0.0, 24）
@@ -29,10 +29,10 @@ class HarmonyDistributionItem {
   /// API 主版本整数值（用于排序与比较）
   final int apiNum;
 
-  /// 存量设备占比（如 18.98%, 75.02%）
+  /// 存量设备占比（如 89.20%, 6.30%）
   final String share;
 
-  /// 累计设备覆盖率（如 18.98%, 94.00%）
+  /// 累计设备覆盖率（如 89.20%, 95.50%）
   final String cover;
 
   /// 发布时间描述（如 2026-08-28 转正）
@@ -109,23 +109,42 @@ class HarmonyHistItem {
 class HarmonyVersionDistributionData {
   HarmonyVersionDistributionData._();
 
-  /// 主力支持版本列表（7.0.0 降序到 5.0.5）
+  /// 按 API 降序排列。新增适配说明使用 l10n 键，展示和复制共用译文。
   static const List<HarmonyDistributionItem> items = [
+    HarmonyDistributionItem(
+      // 26.0.1 是增量开发套件，华为的设备占比表目前只统计到 26.0.0。
+      version: 'SDK 26.0.1',
+      api: '26.0.1',
+      apiNum: 26,
+      share: '—',
+      cover: '—',
+      release: '2026-11-30',
+      muteFlag: 'NEW',
+      target: '26.0.1',
+      compatible: '20',
+      ide: 'DevEco Studio 26.0.1 Release',
+      impacts: [
+        'harmony2601Upgrade',
+        'harmony2601Compatibility',
+        'harmony2601Sample',
+      ],
+      core: ['harmony2601Ability', 'harmony2601ArkUI', 'harmony2601Usb'],
+      privacy: ['harmony2601Mdm'],
+      link: 'https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/overview-2601/',
+    ),
     HarmonyDistributionItem(
       version: '7.0.0',
       api: '26.0.0',
       apiNum: 26,
-      share: '18.98%',
-      cover: '18.98%',
-      release: '2026-08-28 转正',
-      muteFlag: 'NEW',
-      target: '7.0.0 (26)',
-      compatible: '20 及以下（保守）/ 23（激进）',
+      share: '89.20%',
+      cover: '89.20%',
+      release: '2026-08-28',
+      target: '26.0.0',
+      compatible: '20',
       ide: 'DevEco Studio 26.0.0',
       impacts: [
         '底座：纯自研原生鸿蒙（5.0 起移除 AOSP），ArkTS + Stage 模型。',
         'Agent 智能方向：系统架构向 Agent 智能演进，智能体能力下沉至系统层，应用需按新框架调整 AI 能力接入方式。',
-        'compatibleSdkVersion 建议保持 20 及以下：6.0 及以下版本仍有约 1.9% 存量设备，7.0 转正后建议按存量比例分阶段抬升。',
       ],
       core: [
         'DevEco Studio 26.0.0 Release（推荐使用）',
@@ -143,14 +162,13 @@ class HarmonyVersionDistributionData {
       version: '6.1.1',
       api: '24',
       apiNum: 24,
-      share: '75.02%',
-      cover: '94.00%',
+      share: '6.30%',
+      cover: '95.50%',
       release: '2026-05-26',
       target: '6.1.1 (24)',
       compatible: '20 及以下（保守）',
       ide: 'DevEco Studio 6.1.1',
       impacts: [
-        '当前绝对主力版本，存量占比约 75%，是 compatibleSdkVersion 的主要基准。',
         'AbilityKit：增强 AbilityStage 上下文能力，支持动态加载资源。',
         'ArkUI：增强平行视界状态获取、自定义组件跨 Ability 迁移、动态布局容器，新增多个组件 C API。',
         'ArkTS：增强虚拟机维测能力，支持 taskpool 任务超时设置。',
@@ -173,14 +191,13 @@ class HarmonyVersionDistributionData {
       version: '6.1.0',
       api: '23',
       apiNum: 23,
-      share: '4.11%',
-      cover: '98.11%',
+      share: '3.05%',
+      cover: '98.55%',
       release: '2026-04-20',
       target: '6.1.0 (23)',
       compatible: '20 及以下（保守）',
       ide: 'DevEco Studio 6.1.0',
       impacts: [
-        '与 6.1.1 合计覆盖约 98%，是兼容版本号选择的分水岭。',
         'HMAF 鸿蒙智能体框架：API 23 核心新增能力，将 AI 推理与智能体编排下沉至系统层。',
         '开发环境：ArkTS（Stage 模型），最低兼容 compileSdkVersion 23；适配设备覆盖手机、平板、PC(2in1)、智慧屏。',
       ],
@@ -199,15 +216,14 @@ class HarmonyVersionDistributionData {
       version: '6.0.2',
       api: '22',
       apiNum: 22,
-      share: '1.27%',
-      cover: '99.38%',
+      share: '0.96%',
+      cover: '99.51%',
       release: '2026-01-21',
       target: '6.0.2 (22)',
       compatible: '—',
       ide: 'DevEco Studio 6.1.x（可向上兼容）',
       impacts: [
         '维护版本：以缺陷修复与安全补丁为主，不引入破坏性变更。',
-        '兼容策略：仍处于百万级存量，暂不建议作为最低兼容版本放弃。',
       ],
       core: [
         '缺陷修复与安全补丁',
@@ -222,8 +238,8 @@ class HarmonyVersionDistributionData {
       version: '6.0.1',
       api: '21',
       apiNum: 21,
-      share: '0.33%',
-      cover: '99.71%',
+      share: '0.29%',
+      cover: '99.80%',
       release: '2025-11-20',
       target: '6.0.1 (21)',
       compatible: '—',
@@ -244,13 +260,12 @@ class HarmonyVersionDistributionData {
       api: '20',
       apiNum: 20,
       share: '0.02%',
-      cover: '99.73%',
+      cover: '99.82%',
       release: '2025-09-25',
       target: '6.0.0 (20)',
-      compatible: '20（安全下限，覆盖 99.73%）',
+      compatible: '20',
       ide: 'DevEco Studio 6.0.0',
       impacts: [
-        '官方推荐使用版本（开发套件口径）。',
         'ArkUI 组件能力与布局安全性增强。',
         '窗口能力与分布式数据管理增强。',
       ],
@@ -269,15 +284,14 @@ class HarmonyVersionDistributionData {
       version: '5.1.1',
       api: '19',
       apiNum: 19,
-      share: '0.07%',
-      cover: '99.80%',
+      share: '0.04%',
+      cover: '99.86%',
       release: '2025-06-30',
       muteFlag: 'EOL',
       target: '5.1.1 (19)',
       compatible: '不建议',
       ide: 'DevEco Studio 6.0+',
       impacts: [
-        '5.X 时代版本号最高版本，占比仅 0.07%，官方建议升级直接至 6.0.0(20)。',
         '不再作为最低兼容版本候选。',
       ],
       core: ['5.1 系列收尾版本'],
@@ -288,15 +302,15 @@ class HarmonyVersionDistributionData {
       version: '5.1.0',
       api: '18',
       apiNum: 18,
-      share: '0.04%',
-      cover: '99.84%',
+      share: '0.02%',
+      cover: '99.88%',
       release: '2025-06-11',
       muteFlag: 'EOL',
       target: '5.1.0 (18)',
       compatible: '不建议',
       ide: 'DevEco Studio 6.0+',
       impacts: [
-        '占比 0.04%，官方建议直接升级至 6.0.0(20)。',
+        'harmonyLegacyUpgrade',
       ],
       core: ['5.1 系列底座'],
       privacy: ['标准安全保护'],
@@ -306,7 +320,7 @@ class HarmonyVersionDistributionData {
       version: '5.0.5',
       api: '17',
       apiNum: 17,
-      share: '0.16%',
+      share: '0.12%',
       cover: '100.00%',
       release: '2025-05-14',
       muteFlag: 'EOL',
@@ -314,7 +328,7 @@ class HarmonyVersionDistributionData {
       compatible: '不建议',
       ide: 'DevEco Studio 6.0+',
       impacts: [
-        '占比 0.16%，属于已被覆盖的长尾版本。',
+        'harmonyLegacyUpgrade',
       ],
       core: ['5.0 系列收尾'],
       privacy: ['标准安全保护'],

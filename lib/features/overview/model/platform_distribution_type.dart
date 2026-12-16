@@ -48,15 +48,15 @@ extension PlatformDistributionTypeExt on PlatformDistributionType {
     }
   }
 
-  /// 数据快照更新时间
+  /// 各平台最新占比样本日期。系统发布与工具链更新不改变采样时间。
   String get lastUpdatedDate {
     switch (this) {
       case PlatformDistributionType.android:
-        return '2026-10-13';
+        return '2026-10-01';
       case PlatformDistributionType.harmony:
-        return '2026-10-07';
+        return '2026-12-01';
       case PlatformDistributionType.ios:
-        return '2026-06-07';
+        return '2026-11-30';
     }
   }
 
@@ -66,9 +66,9 @@ extension PlatformDistributionTypeExt on PlatformDistributionType {
       case PlatformDistributionType.android:
         return '';
       case PlatformDistributionType.harmony:
-        return '华为官网存量 API 占比 · 约 15 天更新';
+        return '华为官网存量 API 占比';
       case PlatformDistributionType.ios:
-        return 'Apple 官方采用率 · iOS 27 为第三方快照';
+        return 'iOS 27 采用率来自 TelemetryDeck';
     }
   }
 
@@ -78,9 +78,9 @@ extension PlatformDistributionTypeExt on PlatformDistributionType {
       case PlatformDistributionType.android:
         return '';
       case PlatformDistributionType.harmony:
-        return 'Huawei official API share · Updated every ~15 days';
+        return 'Huawei official API share';
       case PlatformDistributionType.ios:
-        return 'Apple official adoption · iOS 27 third-party snapshot';
+        return 'iOS 27 adoption from TelemetryDeck';
     }
   }
 

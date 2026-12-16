@@ -10,6 +10,8 @@ import 'android_version_features_11_12.dart';
 import 'android_version_features_13_14.dart';
 import 'android_version_features_15_16.dart';
 import 'android_version_features_17.dart';
+import 'android_version_features_18.dart';
+import 'platform_distribution_type.dart';
 
 /// 单个功能分类下的特性列表（如 User Experience, Graphics 等），支持中英双语。
 class AndroidFeatureSection {
@@ -60,6 +62,7 @@ class AndroidDistributionItem {
     required this.codename,
     required this.apiLevel,
     required this.cumulativeDistribution,
+    this.preview,
     required this.barColor,
     this.releaseDateZh = '',
     this.releaseDateEn = '',
@@ -76,16 +79,22 @@ class AndroidDistributionItem {
   /// API Level (如 37, 36, 35, 19, 1)
   final int apiLevel;
 
-  /// 累计设备占有率百分比 (如 7.5 代表 >=该版本的设备占 7.5%)
-  final double cumulativeDistribution;
+  /// 运行该版本或更新版本的设备累计占比。null 表示未统计。
+  final double? cumulativeDistribution;
+
+  /// 预览版的官方阶段名称。正式版留空。
+  final String? preview;
+
+  String get versionLabel =>
+      preview == null ? platformVersion : '$platformVersion $preview';
 
   /// 图表条块显示颜色
   final Color barColor;
 
-  /// 稳定版发布时间（中文，如 "2024年10月15日"）
+  /// 版本发布时间（中文，如 "2024年10月15日"）
   final String releaseDateZh;
 
-  /// 稳定版发布时间（英文，如 "October 15, 2024"）
+  /// 版本发布时间（英文，如 "October 15, 2024"）
   final String releaseDateEn;
 
   /// 官方开发者版本总结链接
@@ -96,13 +105,14 @@ class AndroidDistributionItem {
 
   /// 格式化显示的累计占比文本 (如 "7.5%")
   String get cumulativeDistributionText {
-    if (cumulativeDistribution >= 100.0) {
+    final percentage = cumulativeDistribution;
+    if (percentage == null || percentage >= 100.0) {
       return '';
     }
-    return '${cumulativeDistribution.toStringAsFixed(1)}%';
+    return '${percentage.toStringAsFixed(1)}%';
   }
 
-  /// 本地化稳定版上线时间
+  /// 本地化版本发布日期
   String localizedReleaseDate(String langCode) {
     if (langCode == 'zh' && releaseDateZh.isNotEmpty) {
       return releaseDateZh;
@@ -112,13 +122,14 @@ class AndroidDistributionItem {
 }
 
 /// Android 平台与 API 版本分布本地静态数据仓库。
-/// 数据与 UI 分离，包含 Android 1.0 到 Android 17 全量版本数据。
+/// 按 API 级别升序记录稳定版和已公开的预览版。
 class AndroidVersionDistributionData {
   AndroidVersionDistributionData._();
 
   /// 分布统计快照日期，不用用户打开页面的当天冒充数据更新。
   static String localizedLastUpdatedDate(String langCode, [DateTime? date]) {
-    final now = date ?? DateTime(2026, 10, 13);
+    final now =
+        date ?? DateTime.parse(PlatformDistributionType.android.lastUpdatedDate);
     if (langCode == 'zh') {
       return '${now.year}年${now.month}月${now.day}日';
     }
@@ -129,7 +140,7 @@ class AndroidVersionDistributionData {
     return '${months[now.month - 1]} ${now.day}, ${now.year}';
   }
 
-  /// 静态分布列表，按照从低版本到高版本排序
+  /// 累计占比从 Android Studio distributions.json 的最高 API 开始向下累加。
   static const List<AndroidDistributionItem> items = [
     // Android 1.0 (API 1)
     AndroidDistributionItem(
@@ -304,7 +315,7 @@ class AndroidVersionDistributionData {
       platformVersion: '6',
       codename: 'Marshmallow',
       apiLevel: 23,
-      cumulativeDistribution: 99.6,
+      cumulativeDistribution: 99.7,
       barColor: Color(0xFF99AAB3),
       releaseDateZh: '2015年10月5日',
       releaseDateEn: 'October 5, 2015',
@@ -316,7 +327,7 @@ class AndroidVersionDistributionData {
       platformVersion: '7',
       codename: 'Nougat',
       apiLevel: 24,
-      cumulativeDistribution: 99.2,
+      cumulativeDistribution: 99.4,
       barColor: Color(0xFFE6AF34),
       releaseDateZh: '2016年8月22日',
       releaseDateEn: 'August 22, 2016',
@@ -328,7 +339,7 @@ class AndroidVersionDistributionData {
       platformVersion: '7.1',
       codename: 'Nougat',
       apiLevel: 25,
-      cumulativeDistribution: 98.8,
+      cumulativeDistribution: 99.2,
       barColor: Color(0xFFE84D4D),
       releaseDateZh: '2016年10月4日',
       releaseDateEn: 'October 4, 2016',
@@ -340,7 +351,7 @@ class AndroidVersionDistributionData {
       platformVersion: '8',
       codename: 'Oreo',
       apiLevel: 26,
-      cumulativeDistribution: 98.4,
+      cumulativeDistribution: 99.0,
       barColor: Color(0xFF40CBE0),
       releaseDateZh: '2017年8月21日',
       releaseDateEn: 'August 21, 2017',
@@ -352,7 +363,7 @@ class AndroidVersionDistributionData {
       platformVersion: '8.1',
       codename: 'Oreo',
       apiLevel: 27,
-      cumulativeDistribution: 97.6,
+      cumulativeDistribution: 98.5,
       barColor: Color(0xFFDF7E56),
       releaseDateZh: '2017年12月5日',
       releaseDateEn: 'December 5, 2017',
@@ -364,7 +375,7 @@ class AndroidVersionDistributionData {
       platformVersion: '9',
       codename: 'Pie',
       apiLevel: 28,
-      cumulativeDistribution: 95.3,
+      cumulativeDistribution: 97.0,
       barColor: Color(0xFFF47B2A),
       releaseDateZh: '2018年8月6日',
       releaseDateEn: 'August 6, 2018',
@@ -376,7 +387,7 @@ class AndroidVersionDistributionData {
       platformVersion: '10',
       codename: 'Q',
       apiLevel: 29,
-      cumulativeDistribution: 90.8,
+      cumulativeDistribution: 93.9,
       barColor: Color(0xFFF3A800),
       releaseDateZh: '2019年9月3日',
       releaseDateEn: 'September 3, 2019',
@@ -388,7 +399,7 @@ class AndroidVersionDistributionData {
       platformVersion: '11',
       codename: 'R',
       apiLevel: 30,
-      cumulativeDistribution: 83.0,
+      cumulativeDistribution: 88.2,
       barColor: Color(0xFFC7DEB7),
       releaseDateZh: '2020年9月8日',
       releaseDateEn: 'September 8, 2020',
@@ -400,7 +411,7 @@ class AndroidVersionDistributionData {
       platformVersion: '12',
       codename: 'S',
       apiLevel: 31,
-      cumulativeDistribution: 69.3,
+      cumulativeDistribution: 77.7,
       barColor: Color(0xFF5BC880),
       releaseDateZh: '2021年10月4日',
       releaseDateEn: 'October 4, 2021',
@@ -412,7 +423,7 @@ class AndroidVersionDistributionData {
       platformVersion: '13',
       codename: 'T',
       apiLevel: 33,
-      cumulativeDistribution: 57.9,
+      cumulativeDistribution: 68.1,
       barColor: Color(0xFF7E9DA3),
       releaseDateZh: '2022年8月15日',
       releaseDateEn: 'August 15, 2022',
@@ -424,7 +435,7 @@ class AndroidVersionDistributionData {
       platformVersion: '14',
       codename: 'U',
       apiLevel: 34,
-      cumulativeDistribution: 44.0,
+      cumulativeDistribution: 56.3,
       barColor: Color(0xFFF1B514),
       releaseDateZh: '2023年10月4日',
       releaseDateEn: 'October 4, 2023',
@@ -436,7 +447,7 @@ class AndroidVersionDistributionData {
       platformVersion: '15',
       codename: 'V',
       apiLevel: 35,
-      cumulativeDistribution: 26.8,
+      cumulativeDistribution: 41.0,
       barColor: Color(0xFFF54556),
       releaseDateZh: '2024年10月15日',
       releaseDateEn: 'October 15, 2024',
@@ -448,7 +459,7 @@ class AndroidVersionDistributionData {
       platformVersion: '16',
       codename: 'B',
       apiLevel: 36,
-      cumulativeDistribution: 7.5,
+      cumulativeDistribution: 26.3,
       barColor: Color(0xFF40C4FF),
       releaseDateZh: '2025年6月',
       releaseDateEn: 'June 2025',
@@ -460,25 +471,25 @@ class AndroidVersionDistributionData {
       platformVersion: '17',
       codename: 'C',
       apiLevel: 37,
-      cumulativeDistribution: 0.0,
+      cumulativeDistribution: 0.9,
       barColor: Color(0xFF26C6DA),
-      releaseDateZh: '已提供系统镜像（官方资料核验：2026-10-31）',
-      releaseDateEn: 'System images available (verified: 2026-10-31)',
+      releaseDateZh: '2026年6月16日',
+      releaseDateEn: 'June 16, 2026',
       summaryUrl: 'https://developer.android.com/about/versions/17',
       featureSections: kAndroid17Features,
     ),
+    kAndroid18Beta,
   ];
 
-  /// 根据版本号字符串或 API 级别查找匹配的条目，找不到时默认返回最新版本 (Android 17)
+  /// 裸数字优先匹配系统版本，API 前缀用来区分 Android 18 与 API 18。
   static AndroidDistributionItem findItem(String? versionOrApi) {
-    if (versionOrApi == null || versionOrApi.trim().isEmpty) {
-      return items.last;
-    }
-    final clean = versionOrApi.trim().toLowerCase();
+    final clean = versionOrApi?.trim().toLowerCase() ?? '';
+    if (clean.isEmpty) return items.last;
     for (final item in items.reversed) {
       if (clean == item.platformVersion.toLowerCase() ||
           clean == item.apiLevel.toString() ||
           clean == 'api ${item.apiLevel}' ||
+          clean == 'api${item.apiLevel}' ||
           clean == 'android ${item.platformVersion}'.toLowerCase()) {
         return item;
       }

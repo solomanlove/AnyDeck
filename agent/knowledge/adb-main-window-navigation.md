@@ -81,12 +81,29 @@ git diff --check
 
 ## 系统版本页
 
-- 直接复用现有 Android、HarmonyOS、iOS 数据模型与详情组件；不更新或推断资料中的版本事实、统计占比及发布日期。
+- 主窗口和独立窗口共用 `lib/features/overview/model/` 下的静态版本资料与详情组件。打开页面不请求网络、不执行设备命令。发布日与占比采样日期分别维护。
 - 主窗口通过 `DashboardHeaderBar.trailing` 将平台切换器放在页头右上角，与模拟器管理使用相同的右侧 28 逻辑像素边距。窄窗口按可用宽度缩放切换器，使三个平台选项继续在同一行可点击。
 - 三个平台通过 `VersionDistributionLayout` 共用列表和详情布局。默认字号下，内容区达到 720 逻辑像素时左右分栏，列表最多占 40%。更窄时列表在上、详情在下，两区各自纵向滚动。
 - 详情按实际栏宽换行。默认字号下，并排的资料组在可用宽度低于 600 逻辑像素时上下排列，单组资料使用完整栏宽。分栏断点随正文字号缩放。主窗口和独立窗口的标题、平台切换器及页脚固定。正文可用高度低于 320 逻辑像素时，可在正文内上下滚动以访问列表、详情及历史记录。
 - 布局回归覆盖 860 逻辑像素与 320 逻辑像素（160% 字号）下的平台控件右对齐及点击区域、三平台双栏与单栏的正文换行、版本切换与复制、滚轮在正文边界和固定栏上的行为，以及矮窗口在 200% 字号下的页脚、长代号和历史记录。
 - 新增文案使用 zh/en 字典，新增容器与按钮使用现有 Theme。沿用资料组件原有的品牌配色及数据来源说明。
+
+### 系统版本资料核验（2026-12-16）
+
+| 平台 | 版本与开发资料 | 占比来源与样本范围 |
+| --- | --- | --- |
+| Android | [18 Beta 1](https://developer.android.com/about/versions/18/release-notes) 对应 API 38。预览期 [SDK](https://developer.android.com/about/versions/18/setup-sdk) 使用 `Dev`。Android 17 补充 [QPR2](https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp) 与 [QPR3 Beta](https://developer.android.com/about/versions/17/qpr3/release-notes)。 | [Android Studio 分布表](https://dl.google.com/android/studio/metadata/distributions.json) 内标注的日期为 2026-10-01。从 API 37 降序累加 `distributionPercentage`，按一位小数显示。API 38 未采样，使用 `null`。 |
+| HarmonyOS | [开发套件清单](https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/overview-allversion/) 仍推荐 26.0.0。[26.0.1](https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/overview-2601/) 为 11 月 30 日发布的可选增量套件。配置示例使用完整的 [SDK 版本号](https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/version-number-26/)。 | [华为存量设备表](https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/sdk-version-percentage/) 取 2026-12-01 样本，按 API 匹配和累计。HarmonyOS 7.0.0 对应 API 26.0.0。26.0.1 单列为 SDK，未单列的设备占比和累计覆盖显示 `—`。 |
+| iOS | [27.3 正式版](https://developer.apple.com/news/releases/release-20261214g/) 配套 [Xcode 27.3](https://developer.apple.com/xcode/system-requirements/)，[27.4 Beta](https://developer.apple.com/news/releases/release-20261215f/) 单列在详情中。 | [TelemetryDeck](https://telemetrydeck.com/survey/apple/iOS/majorSystemVersions/) 2026-11-30 的 iPhone 与 iPad 样本用于 27 整个大版本。[Apple](https://developer.apple.com/support/app-store/) 2026-06-07 的全部 iPhone 样本用于 26、18 和更早版本，三项分别为 79%、14%、7%。 |
+
+- `AndroidVersionDistributionData.findItem` 按降序匹配，缺省打开最新条目。`18` 代表 Android 18，`API 18` 代表 Android 4.3。列表、发布日期和复制标题保留 Beta 标识。
+- `PlatformDistributionTypeExt.lastUpdatedDate` 对应各平台最新占比样本日期。iOS 采用率按来源、日期和设备范围分组，小版本和 Beta 不分摊大版本的占比。
+- 新版 HarmonyOS 和 iOS 适配说明在 `app_l10n_system_versions.dart` 注册，显示与复制共用译文。Android 沿用 `AndroidFeatureSection` 双语字段。
+- 定向测试覆盖三平台切换、预览版标签、累计占比、配置复制、深浅主题及大字号下的版本选择。Flutter 热重启后重新初始化当前选中条目。
+
+```bash
+script/flutter.sh test --no-pub test/android_version_distribution_data_test.dart test/platform_version_distribution_test.dart test/system_versions_review_test.dart test/platform_version_distribution_layout_test.dart test/dashboard_global_navigation_test.dart test/overview_service_theme_test.dart test/platform_version_distribution_launcher_test.dart
+```
 
 ## 多窗口与兼容边界
 
