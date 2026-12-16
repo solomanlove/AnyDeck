@@ -6,6 +6,7 @@ import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/settings/app_settings_controller.dart';
 import 'package:any_deck/app/widget/recording_saved_notifications.dart';
 import 'package:any_deck/app/window/mirror/ios_mirror_toolbar.dart';
+import 'package:any_deck/app/window/mirror/mirror_toolbar_button.dart';
 import 'package:any_deck/core/ios/ios_control_provider.dart';
 import 'package:any_deck/core/ios/ios_device_service.dart';
 import 'package:any_deck/core/ios/ios_mirror_service.dart';
@@ -130,7 +131,15 @@ void main() {
         );
         final button = find.byKey(const ValueKey('ios-usb-record-toggle'));
         await tester.tap(button);
-        await tester.pumpAndSettle();
+        // 红点持续动画，按指定时间推进，验证跨分钟计时。
+        await tester.pump();
+        await tester.pump();
+        expect(find.byType(MirrorPulsingRecordBadge), findsOneWidget);
+        final stop = tester.widget<Icon>(find.byIcon(MirrorToolIcons.square));
+        expect(stop.color, Colors.red);
+        expect(tester.widget<Text>(find.text('00:00')).style?.color, Colors.red);
+        await tester.pump(const Duration(seconds: 61));
+        expect(find.text('01:01'), findsOneWidget);
         final requested = (airplay
             ? airplayRequested
             : ios.usbMirror.requestedPath)!;
@@ -144,6 +153,9 @@ void main() {
             (_) {},
           );
           await tester.pumpAndSettle();
+          expect(find.byType(MirrorPulsingRecordBadge), findsNothing);
+          expect(find.text('01:01'), findsNothing);
+          expect(find.byIcon(MirrorToolIcons.video), findsOneWidget);
           expect(find.textContaining(requested), findsOneWidget);
           expect(find.text('Open file'), findsOneWidget);
           expect(find.text('Open folder'), findsOneWidget);

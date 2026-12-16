@@ -19,6 +19,7 @@ import '../../../features/control/device_settings_popup.dart';
 import '../../../features/widgets/android_foreground_window_dialog.dart';
 import '../../../features/widgets/device_power_actions.dart';
 import 'mirror_back_long_press_handler.dart';
+import 'mirror_recording_control.dart';
 import 'mirror_toolbar_button.dart';
 import 'harmony_power_button.dart';
 import 'ios_mirror_toolbar.dart';
@@ -93,12 +94,6 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
   }
 
 
-
-  String _formatDuration(int seconds) {
-    final m = (seconds ~/ 60).toString().padLeft(2, '0');
-    final s = (seconds % 60).toString().padLeft(2, '0');
-    return '$m:$s';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -322,23 +317,12 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
                 saveToFile: true,
               ),
             ),
-            MirrorToolbarButton(
-              icon: MirrorToolIcon(
-                recordState.isRecording
-                    ? MirrorToolIcons.square
-                    : MirrorToolIcons.video,
-                color: recordState.isRecording
-                    ? Colors.red
-                    : (Theme.of(context).appColors.toolbarForeground),
-              ),
-              tooltip: recordState.isRecording
-                  ? context.l10n.t('stopRecord')
-                  : context.l10n.t('startRecord'),
-              shortcut: MirrorShortcut.recording,
+            MirrorRecordingControl(
+              recording: recordState.isRecording,
+              durationSeconds: recordState.durationSeconds,
+              idleColor: Theme.of(context).appColors.toolbarForeground,
+              startTooltip: context.l10n.t('startRecord'),
               isLoading: recordState.isStopping || recordState.isStarting || foldableBusy,
-              badge: recordState.isRecording
-                  ? const MirrorPulsingRecordBadge()
-                  : null,
               onPressed: () {
                 final displayId = widget.controller.isAppMirror
                     ? ref
@@ -361,19 +345,6 @@ class _MirrorFloatingToolbarState extends ConsumerState<MirrorFloatingToolbar> {
                 );
               },
             ),
-            if (recordState.isRecording) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Text(
-                  _formatDuration(recordState.durationSeconds),
-                  style: const TextStyle(
-                    color: Colors.red,
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
             if (widget.whiteboard != null)
               MirrorWhiteboardControls(controller: widget.whiteboard!),
             MirrorMouseRecorderButton(

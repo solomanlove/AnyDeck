@@ -8,6 +8,7 @@ import '../../../features/ios/widgets/ios_control_bar.dart';
 import '../../l10n/app_localizations.dart';
 import '../../settings/app_settings_controller.dart';
 import '../../widget/app_toast.dart';
+import 'mirror_recording_control.dart';
 import 'mirror_toolbar_button.dart';
 import 'mirror_whiteboard_controls.dart';
 import '../../../features/control/whiteboard/mirror_whiteboard_controller.dart';
@@ -259,14 +260,12 @@ class _IosMirrorToolbarState extends ConsumerState<IosMirrorToolbar> {
                     onPressed: widget.onScreenshot,
                     onLongPress: widget.onSaveScreenshot,
                   ),
-                  MirrorToolbarButton(
-                    key: const ValueKey('ios-usb-record-toggle'),
-                    shortcut: MirrorShortcut.recording,
-                    icon: MirrorToolIcon(
-                      _recording ? MirrorToolIcons.square : MirrorToolIcons.video,
+                  MirrorRecordingControl(
+                    buttonKey: const ValueKey('ios-usb-record-toggle'),
+                    recording: _recording,
+                    startTooltip: context.l10n.t(
+                      widget.isAirplay ? 'iosAirplayRecord' : 'iosUsbRecord',
                     ),
-                    tooltip: context.l10n.t(_recording ? 'stopRecord'
-                        : widget.isAirplay ? 'iosAirplayRecord' : 'iosUsbRecord'),
                     onPressed: _recordBusy ||
                             (widget.isAirplay
                                 ? widget.airplayHandle == null

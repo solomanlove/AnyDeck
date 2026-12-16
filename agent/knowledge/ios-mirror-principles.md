@@ -247,3 +247,18 @@ flutter test --dart-define=IOS_OVERVIEW_UDID=<UDID> test/ios_overview_service_te
 4. 同一命令服务内并发恢复共用启动任务。最后一个恢复请求结束或 Provider 销毁时回收自建进程和临时目录，不停止外部服务。后续独立截图可能需要重新建立通道。
 
 定向测试覆盖目标识别、自动启动、重试上限、镜像恢复、进程清理和页面提示。macOS、go-ios 1.3.2、iOS 27.2.1 的 Network 真机可启动 userspace 服务，但列表持续为空，实测返回超时。USB 真机成功截图和纯 Wi-Fi 通道就绪仍待验证。
+
+## 投屏侧栏录屏状态
+
+USB 和 AirPlay 在原生 `startRecording` 成功且当前来源仍有效时进入录制态。
+`MirrorRecordingControl` 与 Android 共用红色停止图标、脉冲红点和下方的 `MM:SS`。
+Android 继续传入会话秒数，iOS 通过局部 `Timer.periodic` 的 tick 显示已录制时间，
+无需轮询原生端。手动停止完成、原生保存通知或工具栏销毁时移除计时组件并取消定时器。
+窗口标题栏的投屏时长独立计算，录屏快捷键和 MOV 保存流程不变。
+
+回归时分别从 USB、AirPlay 开始录制，检查跨分钟显示、停止后恢复摄像机图标及再次启动归零。
+相关测试命令如下。
+
+```sh
+script/flutter.sh test --no-pub test/ios_recording_saved_notifications_test.dart test/ios_mirror_toolbar_test.dart test/mirror_foldable_screen_button_test.dart
+```
