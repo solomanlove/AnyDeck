@@ -144,6 +144,28 @@ class _IosMirrorToolbarState extends ConsumerState<IosMirrorToolbar> {
     }
   }
 
+  /// 以采集端实际回读的音量提示用户，达到上下限时也给出反馈。
+  Future<void> _adjustVolume(bool increase) async {
+    final id = widget.deviceId;
+    try {
+      final percent = await ref
+          .read(iosDeviceServiceProvider)
+          .usbMirror
+          .adjustVolume(id, increase: increase);
+      if (!mounted || widget.deviceId != id || widget.isAirplay) return;
+      if (percent == null) throw StateError('iosUsbCaptureStopped');
+      AppToast.show(
+        context,
+        '${context.l10n.t('iosAudioForwarding')} $percent%',
+        type: AppToastType.info,
+      );
+    } catch (error) {
+      if (mounted && widget.deviceId == id && !widget.isAirplay) {
+        await _showError(error.toString());
+      }
+    }
+  }
+
   Future<void> _showError(String error) async {
     if (_showingError || !mounted || error.isEmpty) return;
     _showingError = true;
@@ -195,6 +217,12 @@ class _IosMirrorToolbarState extends ConsumerState<IosMirrorToolbar> {
       ).select((data) => '${data['error'] ?? ''}'),
       (_, error) => _showError(error),
     );
+    // USB 有播放输出时直接调节本窗口；其余情况保留手机端 WDA 按键。
+    final usbAudio = !widget.isAirplay && ref.watch(
+      iosUsbFrameProvider(widget.deviceId).select(
+        (data) => data['audioPreviewActive'] == true,
+      ),
+    );
     final canControl = control.ready && !control.busy;
     void perform(String action, [Map<String, dynamic> args = const {}]) {
       ref
@@ -225,7 +253,9 @@ class _IosMirrorToolbarState extends ConsumerState<IosMirrorToolbar> {
                       icon: MirrorToolIcon(button.$1),
                       tooltip: context.l10n.t(button.$2),
                       shortcut: MirrorShortcut.values.firstWhere((action) => action.name == button.$2),
-                      onPressed: canControl
+                      onPressed: usbAudio && button.$2 != 'home'
+                          ? () => _adjustVolume(button.$2 == 'volumeUp')
+                          : canControl
                           ? () => perform('button', {'name': button.$2})
                           : null,
                     ),

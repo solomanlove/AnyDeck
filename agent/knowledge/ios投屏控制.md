@@ -20,7 +20,8 @@
 ## iOS 音量按钮与 USB 文案
 
 - USB 投屏标题来源文案统一为 `USB`，Wi-Fi 来源仍显示 `AirPlay`。
-- iOS 工具栏音量增减通过 WDA `/session/{id}/wda/performIoHidEvent` 发送 Consumer page `0x0C`、usage `0xE9/0xEA`、0.1 秒短按，Home 保留 `/wda/homescreen`。
+- USB 音频转发开启且存在预览连接时，工具栏和快捷键按 UDID 调用 `anydeck/ios_usb_capture` 的 `adjustVolume`，无需 WDA。采集队列每次调整 `AVCaptureAudioPreviewOutput.volume` 10 个百分点，回读并显示 0%～100%。新会话默认 100%，同一会话关闭再开启转发保留档位，不改变手机、Mac 系统或录制音量。
+- AirPlay、关闭 USB 转发或无音频连接时，音量增减通过 WDA `/session/{id}/wda/performIoHidEvent` 发送 Consumer page `0x0C`、usage `0xE9/0xEA`、0.1 秒短按，Home 保留 `/wda/homescreen`。
 - 已连接 iPhone 6s 的原 `pressButton` 和 IOHID 路由都返回成功，尚不能据此证明手机实际音量变化；自动回归检查上下行 usage、时长及 Home 路由。
 
 ## USB 采集已识别设备但无首帧
