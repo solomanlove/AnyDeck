@@ -105,6 +105,45 @@ ProviderContainer _container(
 );
 
 void main() {
+  test('控制页无需投屏，切到其他工具时暂停轮询并保留手动状态，返回后立即刷新', () {
+    fakeAsync((time) {
+      final service = _Service();
+      final container = ProviderContainer(
+        overrides: [
+          foldableScreenServiceProvider('device').overrideWithValue(service),
+          deviceOnlineProvider('device').overrideWithValue(true),
+        ],
+      );
+      final tab = container.read(selectedToolTabProvider.notifier);
+      final control = controlFoldableScreenProvider('device');
+      tab.select(1);
+      container.listen(control, (_, _) {});
+      time.flushMicrotasks();
+      expect(
+        container.read(activeEmbeddedMirrorProvider('device').exists),
+        isFalse,
+      );
+      expect(service.refreshes, 1);
+      time.elapse(const Duration(seconds: 3));
+      expect(service.refreshes, 2);
+      unawaited(container.read(control.notifier).toggle());
+      time.flushMicrotasks();
+      expect(container.read(control).mode, FoldableScreenMode.outer);
+      tab.select(9);
+      final count = service.refreshes;
+      time.elapse(const Duration(seconds: 9));
+      expect(service.refreshes, count);
+      expect(service.releases, 0);
+      service.snapshot = _snapshot();
+      tab.select(1);
+      time.flushMicrotasks();
+      expect(service.refreshes, count + 1);
+      expect(container.read(control).mode, FoldableScreenMode.automatic);
+      container.dispose();
+      time.flushMicrotasks();
+    });
+  });
+
   test('默认自动，按实际屏幕反向切换，长按恢复自动', () async {
     final service = _Service();
     final container = _container(service);

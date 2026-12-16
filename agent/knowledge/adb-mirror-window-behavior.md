@@ -4,6 +4,13 @@
 
 投屏独立窗口由 `MirrorWindowApp` 渲染窗口外壳，由 `MirrorWindowController` 维护 scrcpy 会话、窗口状态和比例适配。窗口内的 `Texture` 必须保持设备画面比例，不能为了铺满窗口直接拉伸，否则会破坏鼠标与触控坐标映射。
 
+## macOS Debug 投屏窗口启动
+
+- 独立投屏窗口在 Flutter 首帧后显示。第二次出现 `RustTexturePlugin` 加载成功只表示子 Engine 已注册原生插件。若子窗口的 `Session started` 迟迟未出现，应先检查 Dart 入口和调试器，再检查 scrcpy 首帧。
+- macOS 使用 `--start-paused` 时，调试器在 `PauseStart` 附近并发请求 `getIsolate`、`getScripts` 和 `resume` 可复现子 Isolate 报告 `Resume` 后仍未进入 `main()`。此时再读取一次 `getIsolatePauseEvent` 可让待处理的入口消息得到调度。可用 `script/flutter.sh run -d macos --debug --no-pub` 对照无启动暂停的路径。
+- `createAdbManageWindow` 只在上述调试配置下通过 `DebugMirrorWindowStartup` 异步检查。1 秒后仍未响应 `isFlutterReady` 且窗口仍存在时，向本机 VM Service 查询 `_flutter.listViews`，跳过主窗口与已命名的视图，只读取仍用默认入口名称的子视图暂停状态。同一窗口并发点击共用检查，调试器保留恢复权。
+- 这项兼容处理依赖 Flutter 的视图名称和调试服务接口。升级 SDK 后用 `test/app/window/mirror/debug_mirror_window_startup_test.dart` 核对请求范围，并在 IDE 调试模式检查真实子窗口首帧和启动断点。Profile、Release 与不带启动暂停的运行不触发检查。
+
 ## 比例适配
 
 - 启动投屏后，控制器会等待 scrcpy video size 可用，再调用 `MirrorWindowFrameAdapter.fitWindowToAspectRatio()` 修正外层窗口尺寸。

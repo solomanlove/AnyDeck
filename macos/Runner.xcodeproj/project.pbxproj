@@ -40,6 +40,7 @@
 		33CC10F62044A3C60003C045 /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 33CC10F42044A3C60003C045 /* MainMenu.xib */; };
 		ADDECD032044BFA00003C045 /* MainWindowHotKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADDECD022044BFA00003C045 /* MainWindowHotKey.swift */; };
 		33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC11122044BFA00003C045 /* MainFlutterWindow.swift */; };
+		AD1E12132044BFA00003C045 /* MainFlutterWindow+Startup.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD1E12122044BFA00003C045 /* MainFlutterWindow+Startup.swift */; };
 		72D3A0AB3CA54240F46B5FC3 /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 12DA9A5741F579E9ACC0D6AB /* Pods_RunnerTests.framework */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		DA4E95143DED7130BFF2177C /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C5CE1F272EBFF35594B87875 /* Pods_Runner.framework */; };
@@ -150,6 +151,7 @@
 		33CC10F72044A3C60003C045 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Runner/Info.plist; sourceTree = "<group>"; };
 		ADDECD022044BFA00003C045 /* MainWindowHotKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindowHotKey.swift; sourceTree = "<group>"; };
 		33CC11122044BFA00003C045 /* MainFlutterWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainFlutterWindow.swift; sourceTree = "<group>"; };
+		AD1E12122044BFA00003C045 /* MainFlutterWindow+Startup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MainFlutterWindow+Startup.swift"; sourceTree = "<group>"; };
 		33CEB47222A05771004F2AC0 /* Flutter-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Flutter-Debug.xcconfig"; sourceTree = "<group>"; };
 		33CEB47422A05771004F2AC0 /* Flutter-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Flutter-Release.xcconfig"; sourceTree = "<group>"; };
 		33CEB47722A0578A004F2AC0 /* Flutter-Generated.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = "Flutter-Generated.xcconfig"; path = "ephemeral/Flutter-Generated.xcconfig"; sourceTree = "<group>"; };
@@ -305,6 +307,7 @@
 				33CC10F02044A3C60003C045 /* AppDelegate.swift */,
 				ADDECD022044BFA00003C045 /* MainWindowHotKey.swift */,
 				33CC11122044BFA00003C045 /* MainFlutterWindow.swift */,
+				AD1E12122044BFA00003C045 /* MainFlutterWindow+Startup.swift */,
 				A1D0B1000000000000000002 /* RustTexturePlugin.swift */,
 				ACFA00000000000000000002 /* CameraPhotoWriter.swift */,
 				E1D0B1000000000000000002 /* IosUsbCapturePlugin.swift */,
@@ -757,6 +760,7 @@
 			files = (
 				ADDECD032044BFA00003C045 /* MainWindowHotKey.swift in Sources */,
 				33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */,
+				AD1E12132044BFA00003C045 /* MainFlutterWindow+Startup.swift in Sources */,
 				ACCA00000000000000000200 /* VirtualCameraPlugin.swift in Sources */,
 				ACCA00000000000000000201 /* VirtualCameraCoordinator.swift in Sources */,
 				ACCA00000000000000000202 /* VirtualCameraRustSession.swift in Sources */,

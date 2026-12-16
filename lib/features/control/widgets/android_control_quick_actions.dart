@@ -18,6 +18,21 @@ class _QuickActionsPanel extends ConsumerWidget {
         overviewAsync.value?.airplaneModeEnabled ?? false;
     final mobileDataEnabled = overviewAsync.value?.mobileDataEnabled ?? false;
     final talkbackEnabled = overviewAsync.value?.talkbackEnabled ?? false;
+    // 只在在线 Android 设备上探测，未确认能力时不向 Wrap 插入空白项。
+    final canProbe =
+        !device.isIos &&
+        !device.isHarmony &&
+        ref.watch(deviceOnlineProvider(device.id));
+    final foldable = canProbe
+        ? ref.watch(
+            controlFoldableScreenProvider(device.id).select(
+              (state) => (
+                visible: state.snapshot?.currentScreen != null,
+                busy: state.isBusy,
+              ),
+            ),
+          )
+        : (visible: false, busy: false);
 
     // 仅收紧本卡按钮的左右内边距，保留原有点击高度和主题状态。
     final theme = Theme.of(context);
@@ -206,12 +221,18 @@ class _QuickActionsPanel extends ConsumerWidget {
                     onPressed: () =>
                         openStandaloneMirrorWindow(context, ref, device),
                   ),
+                  if (foldable.visible)
+                    FoldableScreenButton.control(
+                      key: ValueKey(device.id),
+                      deviceId: device.id,
+                    ),
                   if (!device.isIos)
                     ...buildDeviceCaptureActions(
                       context,
                       ref,
                       device,
                       includeLockScreen: false,
+                      switchingScreen: foldable.busy,
                     ),
                   if (!device.isIos && !device.isHarmony)
                     _ActionButton(

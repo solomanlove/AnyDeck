@@ -36,6 +36,9 @@ class FoldableScreenService {
 
   bool get ownsOverride => _session?.ownsOverride ?? false;
 
+  /// 恢复自动后 Helper 仍持有设备锁，来自另一个窗口的操作应复用该会话。
+  bool get hasSession => _session != null;
+
   Future<AdbResult> _read(List<String> args, {Duration? timeout}) =>
       adb.shellArgs(
         deviceId,

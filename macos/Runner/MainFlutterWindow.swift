@@ -3,23 +3,13 @@ import FlutterMacOS
 import desktop_multi_window
 import window_manager
 
+/// 主窗口在 Nib 加载时保持隐藏，AppKit 启动完成后再挂载 Flutter 内容。
 class MainFlutterWindow: NSWindow {
   private var isChineseMode = true
   private var screenChangeDebounceWorkItem: DispatchWorkItem?
+  private(set) var hasShownFlutterContent = false
 
   override func awakeFromNib() {
-    // 在 Flutter Engine/插件访问 AVFoundation 前开放 iPhone 屏幕采集设备。
-    // 延迟到投屏启动时才开放，可能使进程缓存不含 iPhone 的设备列表。
-    do {
-      try IosUsbCapture.enableDevices()
-    } catch {
-      NSLog("[IosUsbCapture] Failed to enable screen devices before Flutter startup: \(error)")
-    }
-    let flutterViewController = FlutterViewController()
-    let windowFrame = self.frame
-    self.contentViewController = flutterViewController
-    self.setFrame(windowFrame, display: false)
-
     // 设置自适应窗口背景色，避免在 Flutter 引擎首帧就绪前暴露原生黑底
     self.isOpaque = false
     self.backgroundColor = .windowBackgroundColor
@@ -33,66 +23,7 @@ class MainFlutterWindow: NSWindow {
       object: self
     )
 
-    BluetoothFileExchangeBridge.register(on: flutterViewController.engine.binaryMessenger)
-    let hotKey = MainWindowHotKey(window: self)
-    let windowChannel = FlutterMethodChannel(
-      name: "any_deck/window",
-      binaryMessenger: flutterViewController.engine.binaryMessenger
-    )
-    windowChannel.setMethodCallHandler { [weak self] call, result in
-      if call.method == "setMainWindowHotKey", let args = call.arguments as? [String: Any] {
-        result(hotKey.update(args))
-      } else if call.method == "setWindowTitle" {
-        guard let title = call.arguments as? String else {
-          result(
-            FlutterError(
-              code: "invalid_argument",
-              message: "setWindowTitle requires a string title",
-              details: nil
-            )
-          )
-          return
-        }
-        self?.syncSystemTitle(title)
-        result(nil)
-      } else if call.method == "setMenuLanguage" {
-        guard let langCode = call.arguments as? String else {
-          result(
-            FlutterError(
-              code: "invalid_argument",
-              message: "setMenuLanguage requires a string languageCode",
-              details: nil
-            )
-          )
-          return
-        }
-        self?.isChineseMode = (langCode == "zh")
-        if let title = self?.title {
-          self?.syncSystemTitle(title)
-        }
-        result(nil)
-      } else {
-        result(FlutterMethodNotImplemented)
-      }
-    }
-
-    if let app = NSApplication.shared.delegate as? FlutterAppDelegate {
-      app.mainFlutterWindow = self
-    }
-
-    (NSApplication.shared.delegate as? AppDelegate)?.configureApkChannel(flutterViewController.engine.binaryMessenger)
-    if #available(macOS 10.14, *) {
-      NotificationBridgeService.shared.setup(messenger: flutterViewController.engine.binaryMessenger)
-    }
-    AutoStartBridgeService.shared.setup(messenger: flutterViewController.engine.binaryMessenger)
-    HostNetworkBridgeService.shared.setup(messenger: flutterViewController.engine.binaryMessenger)
-    DlnaPlayerBridgeService.shared.setup(messenger: flutterViewController.engine.binaryMessenger)
-    DlnaPlayerBridgeService.airplay.setup(messenger: flutterViewController.engine.binaryMessenger)
-
-    RegisterGeneratedPlugins(registry: flutterViewController)
-    RustTexturePlugin.register(with: flutterViewController.registrar(forPlugin: "RustTexturePlugin"))
-    IosUsbCapturePlugin.register(with: flutterViewController.registrar(forPlugin: "IosUsbCapturePlugin"))
-    VirtualCameraPlugin.register(with: flutterViewController.registrar(forPlugin: "VirtualCameraPlugin"))
+    (NSApp.delegate as? FlutterAppDelegate)?.mainFlutterWindow = self
 
     FlutterMultiWindowPlugin.setOnWindowCreatedCallback { controller in
       RegisterGeneratedPlugins(registry: controller)
@@ -282,6 +213,9 @@ class MainFlutterWindow: NSWindow {
   override public func order(_ place: NSWindow.OrderingMode, relativeTo otherWin: Int) {
     super.order(place, relativeTo: otherWin)
     hiddenWindowAtLaunch()
+    if isVisible && contentViewController is FlutterViewController {
+      hasShownFlutterContent = true
+    }
   }
 
   /// 处理主窗口跨屏幕切换事件，使用主线程防抖避免拖拽过程中频繁触发重绘
@@ -302,7 +236,12 @@ class MainFlutterWindow: NSWindow {
     NotificationCenter.default.removeObserver(self)
   }
 
-  private func syncSystemTitle(_ title: String) {
+  func syncMenuLanguage(_ language: String) {
+    isChineseMode = language == "zh"
+    syncSystemTitle(title)
+  }
+
+  func syncSystemTitle(_ title: String) {
     self.title = title
 
     guard let mainMenu = NSApp.mainMenu else {

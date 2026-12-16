@@ -47,3 +47,29 @@ Display Devices: size=2
     state(99): [{dispId: 0(ON), displayGroupName: , addr: {port=147, model=0x1234}, mLeadDisplayAddress: null}, {dispId: 6(ON), displayGroupName: , addr: {port=148, model=0x5678}, mLeadDisplayAddress: null}]
 Callbacks: size=0
 ''';
+
+/// 荣耀 PNM-AN10 的普通姿态与特殊姿态，编号与 Samsung、OPPO 不同。
+const honorFoldableScreenStates = '''
+Supported states: [
+  DeviceState{identifier=1, name='STATE_FLAT', app_accessible=true},
+  DeviceState{identifier=2, name='STATE_HALF_OPENED', app_accessible=true},
+  DeviceState{identifier=4, name='STATE_CLOSED', app_accessible=true},
+  DeviceState{identifier=8, name='STATE_REAR', app_accessible=true},
+  DeviceState{identifier=14, name='COORDINATION_DISPLAY_MODE', app_accessible=true},
+]
+''';
+
+/// 荣耀的默认布局列出双屏，普通姿态只列出启用的主屏。物理 ID 已替换。
+const honorFoldableScreenDisplayDump = '''
+Display Devices: size=2
+  DisplayDeviceInfo{"内置屏幕": uniqueId="local:2001", 2172 x 2352, type INTERNAL, state OFF}
+  DisplayDeviceInfo{"内置屏幕": uniqueId="local:2002", 1080 x 2420, type INTERNAL, state OFF}
+  DeviceStateToLayoutMap:
+    state(-1): [default_layout: [{dispId: 0(ON), addr: StablePhysical{id=2001, port=147}}, {dispId: 1(ON), addr: StablePhysical{id=2002, port=148}}]]
+    state(1): [[{dispId: 0(ON), addr: StablePhysical{id=2001, port=147}}]]
+    state(2): [[{dispId: 0(ON), addr: StablePhysical{id=2001, port=147}}]]
+    state(4): [[{dispId: 0(ON), addr: StablePhysical{id=2002, port=148}}]]
+    state(8): [[{dispId: 0(ON), addr: StablePhysical{id=2002, port=148}}]]
+    state(14): [[{dispId: 0(ON), addr: StablePhysical{id=2001, port=147}}]]
+Callbacks: size=0
+''';

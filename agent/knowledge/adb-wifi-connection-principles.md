@@ -12,6 +12,7 @@
 | 后台无设备 | ADB 保持事件订阅。iOS 和 HDC 各自在没有设备时降至 30 秒一次，显示窗口后立即刷新，恢复 5 秒和 2 秒间隔 |
 
 - `AdbReconnectController` 通过 SharedPreferences 的 `adb.wireless.reconnect.serials` 存储启用的身份集合，排除 IP、共享设备、模拟器、iOS 和 HDC。断线后分别等待 2、5、10、30、60 秒，五轮失败后休眠，网络变化、唤醒、重新启用或重新上线后再断开可重启退避。后台不执行 tcpip。
+- 手动断开和删除设备时，注册表会调用 `adbReconnectProvider` 撤销目标设备的授权。为避免 Riverpod 循环依赖，`AdbReconnectController.build()` 通过主窗口的 `ProviderContainer.listen` 独立订阅注册表，从同一订阅读取初始快照，`stop()` 或 Provider 销毁时关闭订阅。`test/adb_reconnect_test.dart` 覆盖手动断开、单台和批量删除、其他设备授权保留及订阅释放。
 - `AdbMdnsDiscovery` 按 AdbService 合并在途请求，网络变化作废旧结果。二维码页面每轮结束后等待 1.5 秒，关窗与切换标签丢弃迟到结果。普通连接最多 3 轮，自动重连每轮只查询一次。
 - `AdbTrackSession` 通过 `adb devices -l` 引导后的 ADB Server 订阅 `host:track-devices-l`，默认连接 127.0.0.1:5037，解析 4 字节十六进制长度和 UTF-8 负载。支持 TCP、localfilesystem 端点。握手和首帧限时 5 秒，空闲时无心跳。异常后按 2、4、8、16、32、60 秒退避，连续稳定 30 秒重置。服务端不支持订阅时每轮仍使用 CLI 快照。
 - 主窗口通过 `any_deck/adb_snapshots` 接受投屏窗口订阅，回调只发送 Android 设备字段和快照版本。托盘隐藏保留 Tracker，正式退出先停止重试和 Tracker，再释放快照通道、设备共享和 iOS 控制宿主，不关闭共享 ADB Server。

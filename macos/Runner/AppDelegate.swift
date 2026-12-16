@@ -8,6 +8,16 @@ class AppDelegate: FlutterAppDelegate {
   private var apkChannel: FlutterMethodChannel?
   private var apkReady = false
 
+  override func applicationDidFinishLaunching(_ notification: Notification) {
+    // AppKit 就绪后再启动 Dart VM，让 Flutter CLI 的 open 请求能送达重开事件。
+    guard let window = mainFlutterWindow as? MainFlutterWindow else {
+      NSLog("[AnyDeck] 未找到主窗口，无法启动 Flutter")
+      NSApp.terminate(nil)
+      return
+    }
+    window.startFlutter(appDelegate: self)
+  }
+
   func configureApkChannel(_ messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: "any_deck/apk_files", binaryMessenger: messenger)
     apkChannel = channel
@@ -58,14 +68,11 @@ class AppDelegate: FlutterAppDelegate {
   }
 
   override func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-    if !flag {
-      for window in sender.windows {
-        if window is MainFlutterWindow {
-          window.makeKeyAndOrderFront(nil)
-          NSApp.activate(ignoringOtherApps: true)
-          break
-        }
-      }
+    if !flag, let window = mainFlutterWindow as? MainFlutterWindow {
+      // Flutter CLI 的首次 open 可能早于首帧，首次显示仍交给 Dart。隐藏到托盘后允许正常唤回。
+      guard window.hasShownFlutterContent else { return false }
+      window.makeKeyAndOrderFront(nil)
+      sender.activate(ignoringOtherApps: true)
     }
     return true
   }

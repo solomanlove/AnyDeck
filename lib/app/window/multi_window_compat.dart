@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'desktop_window_title_service.dart';
+import 'mirror/debug_mirror_window_startup.dart';
 import 'model/desktop_chrome_policy.dart';
 
 const _windowFrameKey = '_windowFrame';
@@ -126,6 +127,11 @@ Future<WindowController> createAdbManageWindow({
                   if (type == 'mirror') {
                     final ready = await _waitForMirrorWindowReady(window);
                     if (ready != true) {
+                      if (DebugMirrorWindowStartup.enabled) {
+                        // 等子窗口首帧自行显示，重复点击不能提前露出空窗口。
+                        DebugMirrorWindowStartup.watch(window);
+                        return window;
+                      }
                       throw StateError('Mirror window is not ready');
                     }
                   }
@@ -181,7 +187,9 @@ Future<WindowController> createAdbManageWindow({
       arguments: jsonEncode(windowArguments),
     ),
   );
-  if (type != 'mirror') {
+  if (type == 'mirror') {
+    DebugMirrorWindowStartup.watch(controller);
+  } else {
     try {
       await controller.show();
     } catch (_) {}
