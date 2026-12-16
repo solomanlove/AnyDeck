@@ -6,6 +6,12 @@ HarmonyOS 手机继续使用官方 HDC USB/TCP 通道。AnyDeck 的无线入口�
 
 UART 仅位于高级折叠区，服务于 OpenHarmony 开发板。Remote HDC Server 默认关闭、默认监听 `127.0.0.1:18710`，用户显式切换后才启动独立前台进程，关闭页面 Provider 或退出应用时回收。
 
+## 配对弹窗 USB 选择
+
+设备注册表刷新会重建 RegisteredDevice。鸿蒙配对下拉框以在线 USB 设备的 `preferredCommandId` 去重并保存选中值，避免旧对象无法匹配新选项。原目标离线时选中剩余首项，全部离线时隐藏端口操作。开启或关闭 TCP 时固定使用点击瞬间的 USB 标识，刷新不会改变进行中的命令目标。
+
+运行 `script/flutter.sh test --no-pub test/harmony_wireless_usb_selection_test.dart`，验证手选双通道设备、刷新注册表、断开所选设备和移除最后一台设备。测试不切换真机端口。
+
 ## 数据与逻辑
 
 | 模块 | 职责 |

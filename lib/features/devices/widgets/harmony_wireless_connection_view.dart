@@ -23,7 +23,7 @@ class HarmonyWirelessConnectionView extends ConsumerStatefulWidget {
 class _HarmonyWirelessConnectionViewState
     extends ConsumerState<HarmonyWirelessConnectionView> {
   final _addressController = TextEditingController();
-  RegisteredDevice? _selectedUsbDevice;
+  String? _selectedUsbId;
   bool _isChangingMode = false;
 
   @override
@@ -51,11 +51,10 @@ class _HarmonyWirelessConnectionViewState
   }
 
   Future<void> _setTcpMode({required bool enabled}) async {
-    final device = _selectedUsbDevice;
-    if (device == null) return;
+    final key = _selectedUsbId;
+    if (key == null || _isChangingMode) return;
     setState(() => _isChangingMode = true);
     try {
-      final key = device.preferredCommandId;
       final notifier = ref.read(harmonyWirelessConnectionProvider.notifier);
       if (!enabled) {
         await notifier.closeTcp(key);
@@ -85,13 +84,13 @@ class _HarmonyWirelessConnectionViewState
         .watch(deviceRegistryProvider)
         .where((device) => device.isHarmony && device.isOnline)
         .toList();
-    final usbDevices = harmonyDevices
-        .where((device) => device.hasUsbConnection)
-        .toList();
-    final selected = _selectedUsbDevice;
-    if (selected == null ||
-        !usbDevices.any((device) => device.id == selected.id)) {
-      _selectedUsbDevice = usbDevices.firstOrNull;
+    // 注册表刷新会替换设备对象。按 USB 命令目标去重，保证选中值始终对应唯一选项。
+    final usbDevices = {
+      for (final device in harmonyDevices)
+        if (device.hasUsbConnection) device.preferredCommandId: device,
+    };
+    if (!usbDevices.containsKey(_selectedUsbId)) {
+      _selectedUsbId = usbDevices.keys.firstOrNull;
     }
 
     return SingleChildScrollView(
@@ -156,7 +155,7 @@ class _HarmonyWirelessConnectionViewState
 
   Widget _buildUsbModeSection(
     BuildContext context,
-    List<RegisteredDevice> usbDevices,
+    Map<String, RegisteredDevice> usbDevices,
   ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -171,24 +170,23 @@ class _HarmonyWirelessConnectionViewState
         if (usbDevices.isEmpty)
           Text(context.l10n.t('harmonyNoUsbDevice'))
         else ...[
-          AppDropdownFormField<RegisteredDevice>(
-            initialValue: _selectedUsbDevice,
+          AppDropdownFormField<String>(
+            initialValue: _selectedUsbId,
             isExpanded: true,
             decoration: const InputDecoration(isDense: true),
-            items: usbDevices
-                .map(
-                  (device) => AppDropdownItem(
-                    value: device,
-                    child: Text(
-                      '${device.displayName} (${device.preferredCommandId})',
-                      overflow: TextOverflow.ellipsis,
-                    ),
+            items: [
+              for (final entry in usbDevices.entries)
+                AppDropdownItem(
+                  value: entry.key,
+                  child: Text(
+                    '${entry.value.displayName} (${entry.key})',
+                    overflow: TextOverflow.ellipsis,
                   ),
-                )
-                .toList(),
+                ),
+            ],
             onChanged: _isChangingMode
                 ? null
-                : (device) => setState(() => _selectedUsbDevice = device),
+                : (id) => setState(() => _selectedUsbId = id),
           ),
           const SizedBox(height: 8),
           Row(
