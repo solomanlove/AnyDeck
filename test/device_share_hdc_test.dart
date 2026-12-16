@@ -1,5 +1,3 @@
-import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -16,6 +14,7 @@ import 'package:any_deck/core/harmony/hdc_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_adb_service.dart';
+import 'support/device_share_hdc_fixture.dart';
 
 AdbResult _ok(String value) =>
     AdbResult(exitCode: 0, stdout: value, stderr: '');
@@ -101,17 +100,6 @@ class _Receiver extends HdcService {
     }
     return _ok('');
   }
-}
-
-/// 独立 HDC Server，只向测试用端口发送 CLI 命令。
-class _Cli extends HdcService {
-  _Cli(this.endpoint, String path) : super(executable: path);
-  final String endpoint;
-  @override
-  Future<AdbResult> run(
-    List<String> args, {
-    Duration timeout = const Duration(seconds: 15),
-  }) => super.run(['-p', '-s', endpoint, ...args], timeout: timeout);
 }
 
 void main() {
@@ -282,37 +270,33 @@ void main() {
     expect(receiver.removed, startsWith('127.0.0.1:'));
     expect(client.history, isEmpty);
   });
-  test('真实 HDC CLI 经 AnyDeck 隧道列出目标并发送 shell 查询', () async {
-    final dir = await Directory.systemTemp.createTemp('anydeck-hdc-');
-    final reservation = await ServerSocket.bind(
-      InternetAddress.loopbackIPv4,
-      0,
-    );
-    final endpoint = '127.0.0.1:${reservation.port}';
-    await reservation.close();
-    final process = await Process.start(
-      'hdc',
-      ['-m', '-s', endpoint],
-      environment: {'TMPDIR': '${dir.path}/'},
-    );
-    unawaited(process.stdout.drain<void>());
-    unawaited(process.stderr.drain<void>());
-    final cli = _Cli(
-      endpoint,
-      (await Process.run('which', ['hdc'])).stdout.toString().trim(),
+  test('真实 HDC CLI 经共享隧道执行端口转发、并发 shell 与设备发现', () async {
+    final cli = await IsolatedHdc.startServer();
+    final sender = await IsolatedHdc.startServer();
+    final device = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(device.close);
+    device.listen(serveHdcFixture);
+    final usb = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(usb.close);
+    usb.listen((socket) => serveHdcFixture(socket, devicePort: device.port));
+    final target = '127.0.0.1:${usb.port}';
+    expect((await sender.connectWireless(target)).isSuccess, isTrue);
+    await host.dispose();
+    host = DeviceShareService(
+      FakeAdbService(),
+      hdc: UsbHdcFixture(sender, target),
     );
     final system = DeviceShareService(FakeAdbService(), hdc: cli);
     try {
-      await Future<void>.delayed(const Duration(milliseconds: 500));
-      source.respond = _testDaemon;
       final joined = await system.join((await share()).encode());
       final id = joined.deviceId;
       expect(
         (await cli.run(['list', 'targets', '-v'])).stdout,
         contains('$id\t'),
       );
-      final reply = await cli.run(['-t', id, 'shell', 'echo AnyDeck']);
-      expect(reply.stdout.trim(), 'AnyDeck');
+      final remote = 'tcp:${device.port}';
+      expect((await sender.listForwards(target)).stdout, contains(remote));
+      await _verifyForwardAndShell(cli, id);
       final discovered = (await cli.listDevices()).singleWhere(
         (d) => d.id == id,
       );
@@ -323,76 +307,62 @@ void main() {
         throwsStateError,
       );
       await joined.close();
+      await host.dispose();
+      final remaining = await sender.listForwards(target);
+      expect(remaining.isSuccess, isTrue, reason: remaining.message);
+      expect(remaining.stdout, isNot(contains(remote)));
       final targets = await cli.run(['list', 'targets', '-v']);
+      expect(targets.isSuccess, isTrue, reason: targets.message);
       expect(
         HdcService.parseConnectedTargetsWithStatus(targets.stdout),
         isNot(contains(id)),
       );
     } finally {
       await system.dispose();
-      process.kill();
-      await process.exitCode.timeout(const Duration(seconds: 4));
-      await dir.delete(recursive: true);
+      await host.dispose();
+      await sender.disconnectWireless(target);
     }
   }, skip: Platform.environment['ANYDECK_TEST_HDC'] != '1');
 }
 
-/// 最小 hdcd 测试替身，只返回固定名称与 echo 结果，不执行收到的命令。
-Future<void> _testDaemon(Socket socket) async {
-  final reader = ShareSocketReader(socket);
-  Future<(Uint8List, Uint8List)> frame() async {
-    final header = ByteData.sublistView(await reader.read(11));
-    expect(header.getUint16(0), 0x4857);
-    return (
-      await reader.read(header.getUint16(5)),
-      await reader.read(header.getUint32(7)),
-    );
-  }
-
-  void send(List<int> meta, List<int> data) {
-    final header = ByteData(11)
-      ..setUint16(0, 0x4857)
-      ..setUint8(4, 1)
-      ..setUint16(5, meta.length)
-      ..setUint32(7, data.length);
-    socket.add([...header.buffer.asUint8List(), ...meta, ...data]);
-  }
-
+/// 真实接收端 HDC 负责创建、转发和删除本地规则，设备替身只回显数据。
+Future<void> _verifyForwardAndShell(IsolatedHdc cli, String id) async {
+  final reservation = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+  final port = reservation.port;
+  await reservation.close();
+  const remote = 'tcp:18711';
+  final forward = await cli.forward(id, port, remote);
+  expect(forward.isSuccess, isTrue, reason: forward.message);
+  Socket? socket;
   try {
-    final (hello, body) = await frame();
-    expect(ascii.decode(body.sublist(2, 10)), 'OHOS HDC');
-    send(hello, [
-      10,
-      8,
-      ...ascii.encode('OHOS HDC'),
-      16,
-      4,
-      24,
-      0,
-      34,
-      0,
-      42,
-      7,
-      ...ascii.encode('AnyDeck'),
-      50,
-      11,
-      ...ascii.encode('Ver: 2.0.0a'),
-    ]);
+    expect((await cli.listForwards(id)).stdout, contains('tcp:$port $remote'));
+    socket = await Socket.connect(
+      InternetAddress.loopbackIPv4,
+      port,
+      timeout: const Duration(seconds: 3),
+    );
+    final reader = ShareSocketReader(socket);
+    final data = Uint8List.fromList(
+      List.generate(300000, (i) => (i * 7) % 256),
+    );
+    socket.add(data);
     await socket.flush();
-    for (final query in ['echo AnyDeck', 'param get const.product.name']) {
-      var (meta, command) = await frame();
-      while (meta[meta.length - 5] == 2) {
-        (meta, command) = await frame();
-      }
-      expect(utf8.decode(command), contains(query));
-      final channel = meta.sublist(0, meta.length - 7);
-      final value = query.startsWith('echo') ? 'AnyDeck' : 'AnyDeckPhone';
-      send([...channel, 16, 10, 24, 0, 32, 9], utf8.encode('$value\n'));
-      send([...channel, 16, 2, 24, 0, 32, 9], [1]);
-      await socket.flush();
-    }
-    while (await reader.readChunk() != null) {}
+    final echoed = reader.read(data.length).timeout(const Duration(seconds: 5));
+    final reply = await cli.run(['-t', id, 'shell', 'echo AnyDeck']);
+    expect(reply.stdout.trim(), 'AnyDeck');
+    expect(await echoed, data);
+    socket.add([0, 255, 1]);
+    expect(await reader.read(3).timeout(const Duration(seconds: 3)), [
+      0,
+      255,
+      1,
+    ]);
   } finally {
-    socket.destroy();
+    socket?.destroy();
+    final removed = await cli.removeForward(id, port, remote);
+    expect(removed.isSuccess, isTrue, reason: removed.message);
   }
+  final remaining = await cli.listForwards(id);
+  expect(remaining.isSuccess, isTrue, reason: remaining.message);
+  expect(remaining.stdout, isNot(contains('tcp:$port $remote')));
 }

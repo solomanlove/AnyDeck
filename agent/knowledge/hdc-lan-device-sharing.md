@@ -23,6 +23,6 @@
 ANYDECK_TEST_HDC=1 flutter test --no-pub test/device_share*test.dart test/device_context_action_test.dart test/device_list_context_menu_test.dart
 ```
 
-HDC 3.2.0f 实测覆盖真实接收端 CLI、模拟 hdcd、目标发现、型号读取、shell、断开及防止转分享。另用回环和本机 IPv4 测试 USB 转发替身、无线数据通道、二进制完整性、无效端口、协议不符、设备身份变化、共享撤销、自动准备及历史重连。
+HDC 3.2.0f 集成测试在同一台 Mac 启动两个独立的真实 HDC Server，以回环目标模拟手机 USB 连接和 hdcd。分享端执行实际的序列号与端口查询、fport 创建及删除。接收端通过 AnyDeck 的 TLS 隧道注册系统目标，检查设备发现、型号、禁止转分享、断开状态，并在第二条 fport 转发 300000 字节期间并发执行 Shell 查询，再校验同一连接仍可传输及转发规则已清理。额外用本机 IPv4 和回环测试无线数据通道、无效端口、协议不符、设备身份变化、共享撤销、自动准备及历史重连。
 
 真机验收需两台电脑，分别使用 USB 和无线源，验证授权同意与拒绝、拔线及到期清理、投屏和控制、文件双向传输、应用安装、日志、终端，以及 DevEco Studio 识别、运行和断点调试。模拟端无法证明具体手机系统对调试端口的限制或 IDE 兼容性。
