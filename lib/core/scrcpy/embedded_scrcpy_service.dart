@@ -54,11 +54,12 @@ class EmbeddedScrcpySession {
 }
 
 class EmbeddedScrcpyService {
-  EmbeddedScrcpyService(this._adbService, [RustDeviceBridge? bridge])
-      : _bridge = bridge ?? RustDeviceBridge.instance;
+  EmbeddedScrcpyService(this._adbService, [this._providedBridge]);
 
   final AdbService _adbService;
-  final RustDeviceBridge _bridge;
+  // 主窗口查询空会话时无需加载原生库，真正使用投屏的引擎再解析 FFI。
+  final RustDeviceBridge? _providedBridge;
+  RustDeviceBridge get _bridge => _providedBridge ?? RustDeviceBridge.instance;
   final Map<String, EmbeddedScrcpySession> _sessions = {};
   // 保留停止/重建期间最新的窗口音频焦点，避免旧快照在恢复后短暂漏音。
   final Map<String, bool> _audioMute = {};
@@ -335,7 +336,7 @@ class EmbeddedScrcpyService {
       handleLogData(line);
     });
 
-    // 4. Connect via Pure Rust VideoToolbox & AudioQueue
+    // 4. 由 Rust 建立音视频和控制连接。
     int textureId = 0;
     int rustHandle = 0;
     Timer? escapeGuardian;
@@ -355,7 +356,7 @@ class EmbeddedScrcpyService {
         _bridge.mute(rustHandle, 1);
       }
 
-      // 空虚拟副屏不会产生视频首帧；先启动 App，再等待 Rust/VideoToolbox 可渲染首帧。
+      // 空虚拟副屏不会产生视频首帧；先启动 App，再等待 Rust 可渲染首帧。
       if (newDisplay != null && startApp != null) {
         escapeGuardian = await launchAppOnVirtualDisplay(
           adbService: _adbService,
@@ -381,7 +382,7 @@ class EmbeddedScrcpyService {
         throw Exception('Rust mirror session failed to connect');
       }
 
-      // 注册至 Swift RustTexturePlugin 获得 Metal/TextureId
+      // 在当前引擎注册原生纹理并取得 Texture ID。
       await _textures.invokeMethod<void>('track', {'handle': rustHandle});
       final registered = await _textures.invokeMethod<int>('register', {
         'handle': rustHandle,

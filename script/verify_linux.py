@@ -30,7 +30,7 @@ def check_bundle(bundle):
     if not os.access(app, os.X_OK):
         raise RuntimeError('缺少可执行的 any_deck')
     for path in ('data/icudtl.dat', 'data/flutter_assets/assets/brand/app_logo.png',
-                 'lib/libflutter_linux_gtk.so', 'lib/libapp.so'):
+                 'lib/libflutter_linux_gtk.so', 'lib/libapp.so', 'lib/libanydeck_device_bridge.so'):
         if not (bundle / path).stat().st_size:
             raise RuntimeError(f'空文件 {path}')
     for binary in [app, *(bundle / 'lib').glob('*.so')]:

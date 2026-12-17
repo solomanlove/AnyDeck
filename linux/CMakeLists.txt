@@ -54,8 +54,23 @@ add_subdirectory(${FLUTTER_MANAGED_DIR})
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTK REQUIRED IMPORTED_TARGET gtk+-3.0)
 
+# 使用仓库锁定的 Rust 版本，Linux 不构建依赖 Apple 框架的 AirPlay。
+set(BRIDGE_DIR "${CMAKE_SOURCE_DIR}/../rust/device_bridge")
+set(BRIDGE_LIB "${CMAKE_BINARY_DIR}/cargo/release/libanydeck_device_bridge.so")
+add_custom_target(build_bridge
+  COMMAND cargo build --release --locked --no-default-features
+          --target-dir "${CMAKE_BINARY_DIR}/cargo"
+  WORKING_DIRECTORY "${BRIDGE_DIR}"
+  BYPRODUCTS "${BRIDGE_LIB}"
+  VERBATIM)
+add_library(device_bridge SHARED IMPORTED)
+set_target_properties(device_bridge PROPERTIES IMPORTED_LOCATION "${BRIDGE_LIB}"
+                      IMPORTED_NO_SONAME TRUE)
+add_dependencies(device_bridge build_bridge)
+
 # Application build; see runner/CMakeLists.txt.
 add_subdirectory("runner")
+target_link_libraries(${BINARY_NAME} PRIVATE device_bridge)
 
 # Run the Flutter tool portions of the build. This must not be removed.
 add_dependencies(${BINARY_NAME} flutter_assemble)
@@ -97,7 +112,7 @@ install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
 install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   COMPONENT Runtime)
 
-install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+install(FILES "${FLUTTER_LIBRARY}" "${BRIDGE_LIB}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 
 foreach(bundled_library ${PLUGIN_BUNDLED_LIBRARIES})

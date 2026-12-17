@@ -18,3 +18,9 @@ Ubuntu 24.04 x64 需要 GTK 3、Ayatana AppIndicator、SQLite 和 OpenGL。工�
 2. [验证脚本](../../script/verify_linux.py) 在另一台 Ubuntu Runner 校验下载目录的 ELF 架构和动态依赖，在 D-Bus、Xvfb 与软件渲染环境下启动 Release。60 秒内应看到属于该进程的 AnyDeck 窗口，且程序须从模拟的 adb devices -l 取得序列号并读取该设备 SDK。持续观察 30 秒，退出或窗口消失即失败。临时 HOME 隔离偏好和工具，结束时回收程序进程组。
 3. 在 AnyDeck-linux-verification 中核对 desktop.png、app.log 和 adb.log。模拟命令覆盖设备识别和属性查询，未覆盖真实 USB 权限、Wayland、音视频或持续连接。真机验收需使用已授权的 Android 设备，对照 `adb devices -l` 检查列表、进入工作区读取系统版本，再拔线确认离线变化。
 4. 修改验证脚本时运行 `python3 -m unittest discover -s test/script -p test_linux_verification.py`，覆盖错误架构、缺库、错误序列号和仅执行枚举的失败情况。
+
+## Linux 投屏与原生库
+
+- CMake 在构建目录调用 Cargo，使用 rust-toolchain.toml、Cargo.lock 和 --no-default-features 构建 libanydeck_device_bridge.so。需要 FFmpeg 的 libavcodec、libavutil、libswscale 以及 ALSA 开发包。GTK Runner 和 Dart 共享 bundle/lib 内的动态库与句柄表。仅检查设备是否已投屏时无需加载 FFI。
+- Rust 沿用 scrcpy 会话、控制回传和音频退避机制。Linux 使用 FFmpeg 软件解码 H.264，ALSA 以 48 kHz 双声道非阻塞播放。只发布最新 RGBA，渲染线程持有独立引用。每个 Engine 注册 anydeck/rust_texture，在有纹理时按帧计数通知，窗口销毁回收所属句柄。macOS 保留原有解码和音频后端。此处未开放虚拟设备、AirPlay 等 macOS 专属入口。
+- [投屏验证](../../script/test_linux_mirror.sh) 单独构建测试入口，接入本机模拟的三路 Socket，读取真实 Flutter Texture 桌面截图中心的红色色值，检查控制回传和 ALSA 文件输出的 PCM 内容。测试入口与正式程序分开构建。真机仍需核对旋转、音画同步、静音、拔线、关闭子窗口回收和多窗口焦点。

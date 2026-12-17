@@ -16,9 +16,15 @@ class RustDeviceBridge {
     if (customPath != null && customPath.isNotEmpty) {
       return DynamicLibrary.open(customPath);
     }
+    // 与 GTK Runner 链接同一份库，跨引擎共享 Rust 会话表。
+    if (Platform.isLinux) {
+      return DynamicLibrary.open(
+        '${File(Platform.resolvedExecutable).parent.path}/lib/libanydeck_device_bridge.so',
+      );
+    }
     if (!Platform.isMacOS) {
       throw UnsupportedError(
-        'RustDeviceBridge is currently only supported on macOS',
+        'RustDeviceBridge requires macOS or Linux',
       );
     }
     // 优先加载 App Bundle Frameworks 中的统一动态库，

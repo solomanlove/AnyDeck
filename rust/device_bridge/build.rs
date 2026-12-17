@@ -2,6 +2,16 @@
 use std::{env, path::Path};
 
 fn main() {
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
+        println!("cargo:rerun-if-changed=native/linux_media.c");
+        let mut build = cc::Build::new();
+        for name in ["libavcodec", "libswscale", "libavutil", "alsa"] {
+            let library = pkg_config::Config::new().probe(name).expect("Linux media dependency");
+            build.includes(library.include_paths);
+        }
+        build.file("native/linux_media.c").compile("anydeck_linux_media");
+        return;
+    }
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         println!("cargo:rerun-if-changed=native/microphone.c");
         println!("cargo:rustc-link-lib=framework=CoreAudio");

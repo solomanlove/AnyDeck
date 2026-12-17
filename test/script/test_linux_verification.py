@@ -14,7 +14,7 @@ class LinuxVerificationTest(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.bundle = Path(temporary.name)
         self.app = self.bundle / 'any_deck'
-        for item in ('any_deck', 'lib/libapp.so', 'lib/libflutter_linux_gtk.so',
+        for item in ('any_deck', 'lib/libapp.so', 'lib/libanydeck_device_bridge.so', 'lib/libflutter_linux_gtk.so',
                      'data/icudtl.dat', 'data/flutter_assets/assets/brand/app_logo.png'):
             path = self.bundle / item
             path.parent.mkdir(parents=True, exist_ok=True)
