@@ -11,6 +11,8 @@ import '../../apps/widgets/microphone_controls.dart';
 import '../../control/controller/virtual_camera_source.dart';
 import '../../control/widgets/virtual_camera_controls.dart';
 import '../../control/widgets/virtual_microphone_controls.dart';
+import '../../devices/model/device_list_presentation.dart';
+import '../../devices/widgets/device_tag_badge.dart';
 import '../../devices/widgets/device_workspace_popup_menu.dart';
 import 'settings_item.dart';
 
@@ -60,18 +62,19 @@ class DesktopExtensionSettings extends ConsumerWidget {
         (state) => state.enabled ? state.deviceId : null,
       ),
     );
-    final choices = {
+    final choices = <String, _SourceDevice>{
       for (final device in phones.values)
         device.id: (
           name: device.displayName,
           detail: device.displayName == device.id ? null : device.id,
+          tag: l10n.t(DeviceListPresentation.androidSourceLabelKey(device)),
         ),
     };
     // 已共享的手机即使掉线也保留在列表中，仍可关闭原生共享。
     if (sharing != null && sharing.isNotEmpty) {
       choices.putIfAbsent(
         sharing,
-        () => (name: sharing, detail: l10n.t('deviceOffline')),
+        () => (name: sharing, detail: l10n.t('deviceOffline'), tag: null),
       );
     }
     final deviceId = ref.watch(settingsCameraDeviceProvider);
@@ -145,7 +148,7 @@ class DesktopExtensionSettings extends ConsumerWidget {
 }
 
 /// 型号和连接标识分层显示，提示与共享说明仍使用完整名称。
-typedef _SourceDevice = ({String name, String? detail});
+typedef _SourceDevice = ({String name, String? detail, String? tag});
 
 extension on _SourceDevice {
   String get label => detail == null ? name : '$name · $detail';
@@ -212,10 +215,14 @@ class _SourceDeviceSelector extends StatelessWidget {
               ),
             ),
           ),
+          // 为通道标签和勾选图标保留空间，长型号或 mDNS 名称只在文字区省略。
+          if (device?.tag case final tag?) DeviceTagBadge(tag: tag),
           if (button)
             Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: muted)
           else if (checked)
-            Icon(Icons.check, size: 18, color: scheme.primary),
+            Icon(Icons.check, size: 18, color: scheme.primary)
+          else
+            const SizedBox(width: 18),
         ],
       );
     }

@@ -259,15 +259,22 @@ void main() {
     expect(fake.cancelled, true);
   });
 
-  testWidgets('深色窄窗中同型号来源可悬停查看完整连接标识', (tester) async {
+  testWidgets('深色窄窗中同型号来源按通道显示标签，悬停可查看完整连接标识', (tester) async {
     const model = 'Android Phone With A Very Long Model Name';
+    const sources = {
+      'phone': 'USB',
+      '192.168.1.8:5555': 'TCP/IP',
+      'adb-phone-xyz (2)._adb-tls-connect._tcp': 'Wi-Fi',
+      '192.168.1.8:37001': 'Wi-Fi',
+      'emulator-5554': 'Emulator',
+    };
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           discoveredDevicesProvider.overrideWith(
-            (_) => Stream.value(const [
-              DiscoveredDevice(id: 'A', status: 'device', model: model),
-              DiscoveredDevice(id: 'B', status: 'device', model: model),
+            (_) => Stream.value([
+              for (final id in sources.keys)
+                DiscoveredDevice(id: id, status: 'device', model: model),
             ]),
           ),
           virtualCameraHostProvider.overrideWithValue(false),
@@ -293,18 +300,23 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('desktop-extension-device')));
     await tester.pumpAndSettle();
-    for (final id in ['A', 'B']) {
+    for (final id in sources.keys) {
       final tooltip = find.ancestor(
         of: find.text('$model · $id'),
         matching: find.byType(Tooltip),
       );
       expect(tester.widget<Tooltip>(tooltip).message, '$model · $id');
+      expect(
+        find.descendant(of: tooltip, matching: find.text(sources[id]!)),
+        findsOneWidget,
+      );
     }
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('电脑扩展切换设备或离开页面会释放麦克风，选择设备不会自动采集', (tester) async {
-    final phones = {'A': AuxiliaryFake(), 'B': AuxiliaryFake()};
+    const wifi = 'adb-A-xyz._adb-tls-connect._tcp';
+    final phones = {'A': AuxiliaryFake(), wifi: AuxiliaryFake()};
     addTearDown(() async {
       for (final fake in phones.values) {
         await fake.texts.close();
@@ -316,7 +328,7 @@ void main() {
           discoveredDevicesProvider.overrideWith(
             (_) => Stream.value(const [
               DiscoveredDevice(id: 'A', status: 'device'),
-              DiscoveredDevice(id: 'B', status: 'device'),
+              DiscoveredDevice(id: wifi, status: 'device'),
             ]),
           ),
           virtualCameraHostProvider.overrideWithValue(false),
@@ -354,7 +366,7 @@ void main() {
       expect(first.left, closeTo(bounds.left, 0.5));
       expect(first.right, closeTo(bounds.right, 0.5));
       expect(first.top, greaterThan(bounds.bottom));
-      if (id == 'B') {
+      if (id == wifi) {
         expect(
           find.descendant(of: items.first, matching: find.byIcon(Icons.check)),
           findsOneWidget,
@@ -362,7 +374,9 @@ void main() {
       }
       await tester.tap(find.text(id).last);
       await tester.pumpAndSettle();
-      if (id == 'B') expect(phones['A']!.stops, 1);
+      final tag = find.text(id == wifi ? 'Wi-Fi' : 'USB');
+      expect(find.descendant(of: button, matching: tag), findsOneWidget);
+      if (id == wifi) expect(phones['A']!.stops, 1);
       expect(phones[id]!.starts, 0);
       await tester.tap(find.text('开启麦克风'));
       await tester.pumpAndSettle();
@@ -374,7 +388,7 @@ void main() {
     }
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
-    expect(phones['B']!.stops, 1);
+    expect(phones[wifi]!.stops, 1);
   });
 
   for (final locale in ['zh', 'en']) {

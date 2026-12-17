@@ -1,7 +1,10 @@
 import '../../../app/l10n/app_localizations.dart';
+import '../../../core/adb/discovered_device.dart';
+import '../../../core/emulator/emulator_connection.dart';
 import '../../../core/ios/ios_device_identity.dart';
 import '../../../core/ios/ios_overview_details.dart';
 import '../../../core/providers/modules/registered_device_model.dart';
+import '../../../core/scrcpy/mirror_transport_type.dart';
 
 /// 当前设备可用的连接通道；文案键供列表、设备墙和读屏说明共用。
 enum DeviceConnectionKind {
@@ -114,6 +117,19 @@ class DeviceListPresentation {
       'unauthorized' => 'deviceUnauthorizedLabel',
       'offline' => 'deviceOffline',
       _ => 'deviceUnavailableLabel',
+    };
+  }
+
+  /// 来源选择器按单条 Android 路由显示短标签，避免同一手机的多个通道混在一起。
+  static String androidSourceLabelKey(DiscoveredDevice device) {
+    if (device.isShared) return DeviceConnectionKind.tcp.shortLabelKey;
+    if (EmulatorConnectionService.isTransport(device.id)) {
+      return _emulatorTagKey;
+    }
+    return switch (MirrorTransportType.fromDeviceId(device.id)) {
+      MirrorTransportType.usb => DeviceConnectionKind.usb.shortLabelKey,
+      MirrorTransportType.tcp => DeviceConnectionKind.tcp.shortLabelKey,
+      MirrorTransportType.wifi => DeviceConnectionKind.wireless.shortLabelKey,
     };
   }
 
