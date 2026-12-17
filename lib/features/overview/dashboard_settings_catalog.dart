@@ -19,6 +19,7 @@ extension _SettingsTabCatalog on _SettingsTab {
           child: _buildDropdownSelector<AppLanguage>(
             context,
             alignMenu: true,
+            compact: true,
             value: settings.language,
             items: [
               _DropdownOption(
@@ -45,6 +46,7 @@ extension _SettingsTabCatalog on _SettingsTab {
           child: _buildDropdownSelector<ThemeMode>(
             context,
             alignMenu: true,
+            compact: true,
             value: settings.themeMode,
             items: [
               _DropdownOption(
@@ -82,6 +84,7 @@ extension _SettingsTabCatalog on _SettingsTab {
           child: _buildDropdownSelector<AppThemeColor>(
             context,
             alignMenu: true,
+            compact: true,
             value: settings.themeColor,
             items: [
               for (final color in AppThemeColor.values)

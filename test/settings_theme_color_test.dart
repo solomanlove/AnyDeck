@@ -153,7 +153,23 @@ void main() {
         for (final width in [1600.0, 900.0]) {
           tester.view.physicalSize = Size(width, 900);
           await tester.pumpAndSettle();
+          // 常规设置的箭头与右边框之间只保留内边距和边框。
+          for (final button in [
+            find.byType(PopupMenuButton<AppLanguage>),
+            find.byType(PopupMenuButton<ThemeMode>),
+            selector,
+          ]) {
+            final arrow = find.descendant(
+              of: button,
+              matching: find.byIcon(CupertinoIcons.chevron_down),
+            );
+            final right = tester.getRect(button).right;
+            expect(right - tester.getRect(arrow).right, closeTo(13, 0.01));
+          }
           final buttonRect = tester.getRect(selector);
+          if (language == 'zh') {
+            expect(buttonRect.width, 100);
+          }
           await tester.tap(selector);
           await tester.pumpAndSettle();
           final options = find.byType(PopupMenuItem<AppThemeColor>);

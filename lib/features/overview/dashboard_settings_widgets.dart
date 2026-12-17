@@ -21,12 +21,14 @@ extension _SettingsTabWidgets on _SettingsTab {
   /// [items]: 下拉选项列表。
   /// [onChanged]: 选项变更回调，为 null 时表示禁用。
   /// [alignMenu]: 让设置菜单与选择器等宽、边缘对齐并从下方展开。
+  /// [compact]: 常规设置缩小最小宽度并将箭头固定在右侧。
   Widget _buildDropdownSelector<T>(
     BuildContext context, {
     required T value,
     required List<_DropdownOption<T>> items,
     required ValueChanged<T>? onChanged,
     bool alignMenu = false,
+    bool compact = false,
   }) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -36,7 +38,7 @@ extension _SettingsTabWidgets on _SettingsTab {
     );
     // 对齐菜单按实际语言和文字缩放计算宽度，避免英文选项挤出箭头。
     final menuWidth = alignMenu
-        ? items.fold<double>(112, (width, item) {
+        ? items.fold<double>(compact ? 100 : 112, (width, item) {
             final painter = TextPainter(
               text: TextSpan(
                 text: item.label,
@@ -46,7 +48,7 @@ extension _SettingsTabWidgets on _SettingsTab {
               textScaler: MediaQuery.textScalerOf(context),
             )..layout();
             final colorWidth = item.color == null ? 0 : 22;
-            final measured = (painter.width + 44 + colorWidth).clamp(112.0, 240.0);
+            final measured = min(painter.width + 44 + colorWidth, 240.0);
             painter.dispose();
             return max(width, measured);
           })
@@ -132,6 +134,7 @@ extension _SettingsTabWidgets on _SettingsTab {
                 const SizedBox(width: 8),
               ],
               Flexible(
+                fit: compact ? FlexFit.tight : FlexFit.loose,
                 child: Text(
                   currentItem.label,
                   maxLines: 1,
