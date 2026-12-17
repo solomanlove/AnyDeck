@@ -1,0 +1,66 @@
+name: Windows x64 Package
+
+# 验证分支推送时直接运行，合入默认分支后也可在 Actions 手动选择 ref。
+on:
+  workflow_dispatch:
+  push:
+    branches: ['codex/windows-actions', main]
+    paths:
+      - '.github/workflows/windows-package.yml'
+      - 'windows/**'
+      - 'script/*windows*.ps1'
+      - '.fvmrc'
+      - 'pubspec.*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version-file: .fvmrc
+          channel: stable
+          cache: true
+      - name: 安装锁定的 Flutter 依赖
+        env:
+          PUB_HOSTED_URL: https://pub.flutter-io.cn
+        run: flutter pub get --enforce-lockfile
+      - name: 编译 Windows x64 Release
+        run: flutter build windows --release --no-pub --dart-define=ANYDECK_ENABLE_SHARE_CORE=false
+      - name: 打包 ZIP、Inno Setup EXE 和 SHA256
+        run: ./script/package_windows.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: AnyDeck-windows-x64
+          path: build/windows/dist/
+          if-no-files-found: error
+          compression-level: 0
+
+  verify:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: AnyDeck-windows-x64
+          path: build/windows/dist
+      - name: 校验制品、静默安装、启动观察 30 秒并卸载
+        run: ./script/verify_windows.ps1
+      - name: 保存安装、启动和卸载日志
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: AnyDeck-windows-verification
+          path: build/windows/logs/
+          if-no-files-found: warn
