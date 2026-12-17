@@ -21,7 +21,7 @@ extension _SettingsTabWidgets on _SettingsTab {
   /// [items]: 下拉选项列表。
   /// [onChanged]: 选项变更回调，为 null 时表示禁用。
   /// [alignMenu]: 让设置菜单与选择器等宽、边缘对齐并从下方展开。
-  /// [compact]: 常规设置缩小最小宽度并将箭头固定在右侧。
+  /// [compact]: 缩小最小宽度并将箭头固定在右侧。
   Widget _buildDropdownSelector<T>(
     BuildContext context, {
     required T value,

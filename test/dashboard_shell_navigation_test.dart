@@ -27,6 +27,7 @@ import 'package:any_deck/features/webview/in_app_webview_widget.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -398,10 +399,22 @@ void main() {
           matching: find.byType(PopupMenuButton<int>),
         );
         final buttonRect = tester.getRect(selector);
+        final arrow = find.descendant(
+          of: selector,
+          matching: find.byIcon(CupertinoIcons.chevron_down),
+        );
+        expect(buttonRect.right - tester.getRect(arrow).right, closeTo(13, 0.01));
         await tester.tap(selector);
         await tester.pumpAndSettle();
         final entries = find.byType(PopupMenuItem<int>);
         expectPopupMenuInkBounds(tester, entries);
+        // 最长选项也应在菜单内单行显示。
+        for (final label in tester.renderObjectList<RenderParagraph>(
+          find.descendant(of: entries, matching: find.byType(RichText)),
+        )) {
+          expect(label.getMaxIntrinsicWidth(double.infinity),
+              lessThanOrEqualTo(label.size.width + 0.01));
+        }
         final menuRect = tester.getRect(entries.first);
         expect(menuRect.left, closeTo(buttonRect.left, 0.01));
         expect(menuRect.right, closeTo(buttonRect.right, 0.01));

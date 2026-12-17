@@ -197,6 +197,7 @@ extension _SettingsTabMedia on _SettingsTab {
           child: _buildDropdownSelector<int>(
             context,
             alignMenu: true,
+            compact: true,
             value: settings.mirrorVideoBitrate,
             items: const [
               _DropdownOption(value: 2000000, label: '2 Mbps'),
@@ -222,6 +223,7 @@ extension _SettingsTabMedia on _SettingsTab {
           child: _buildDropdownSelector<int>(
             context,
             alignMenu: true,
+            compact: true,
             value: settings.mirrorMaxSize,
             items: [
               _DropdownOption(
