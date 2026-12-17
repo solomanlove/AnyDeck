@@ -30,8 +30,10 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
-  DesktopMultiWindowSetWindowCreatedCallback([](flutter::FlutterEngine* engine) {
-    RegisterPlugins(engine);
+  DesktopMultiWindowSetWindowCreatedCallback([](void* view_controller) {
+    // desktop_multi_window 传入子窗口控制器，插件注册需要它持有的引擎。
+    auto* controller = static_cast<flutter::FlutterViewController*>(view_controller);
+    RegisterPlugins(controller->engine());
   });
   window_channel_ =
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
