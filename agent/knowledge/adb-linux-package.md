@@ -1,6 +1,6 @@
 # AnyDeck Linux x64 构建与验证
 
-[Linux x64 Package](../../.github/workflows/linux-package.yml) 在 main、build/linux-actions 的相关文件推送时触发，也支持手动运行和其他工作流调用。工作流只读，不自行发布。选择通过 build 和 verify 的运行，下载 AnyDeck-linux-x64，解开外层 ZIP 后执行以下命令。
+[Linux x64 Package](../../.github/workflows/linux-package.yml) 在 main、build/linux-actions 的相关文件推送时触发，也支持手动运行和其他工作流调用。工作流只读，不自行发布。选择通过 build 和 verify 的运行，下载 AnyDeck-linux-x64，解开外层 ZIP 后参考 [Linux 安装说明](../distribution/INSTALL-Linux.md)。便携版可执行以下命令。
 
 ```bash
 sha256sum -c SHA256SUMS
@@ -24,3 +24,9 @@ Ubuntu 24.04 x64 需要 GTK 3、Ayatana AppIndicator、SQLite 和 OpenGL。工�
 - CMake 在构建目录调用 Cargo，使用 rust-toolchain.toml、Cargo.lock 和 --no-default-features 构建 libanydeck_device_bridge.so。需要 FFmpeg 的 libavcodec、libavutil、libswscale 以及 ALSA 开发包。GTK Runner 和 Dart 共享 bundle/lib 内的动态库与句柄表。仅检查设备是否已投屏时无需加载 FFI。
 - Rust 沿用 scrcpy 会话、控制回传和音频退避机制。Linux 使用 FFmpeg 软件解码 H.264，ALSA 以 48 kHz 双声道非阻塞播放。只发布最新 RGBA，渲染线程持有独立引用。每个 Engine 注册 anydeck/rust_texture，在有纹理时按帧计数通知，窗口销毁回收所属句柄。macOS 保留原有解码和音频后端。此处未开放虚拟设备、AirPlay 等 macOS 专属入口。
 - [投屏验证](../../script/test_linux_mirror.sh) 单独构建测试入口，接入本机模拟的三路 Socket，读取真实 Flutter Texture 桌面截图中心的红色色值，检查控制回传和 ALSA 文件输出的 PCM 内容。测试入口与正式程序分开构建。真机仍需核对旋转、音画同步、静音、拔线、关闭子窗口回收和多窗口焦点。
+
+## 安装包和发布
+
+[打包脚本](../../script/package_linux.sh) 使用 pubspec.yaml 版本构建 amd64 DEB，安装到 /opt/anydeck，并生成桌面菜单和 /usr/bin/anydeck。AppImage 使用固定 SHA256 的 Type 2 runtime 与 SquashFS，保留系统 GTK、FFmpeg、ALSA 依赖。仅在一次性 Ubuntu Runner 使用[安装验证脚本](../../script/verify_linux_packages.sh)。脚本比对解包内容、启动便携版、解出的 AppRun 和已安装的 DEB，最后卸载检查残留。无 FUSE 的 CI 不覆盖挂载运行。
+
+[正式版工作流](../../.github/workflows/release-macos.yml) 复用本流程。仅 v 开头的 Tag 触发发布任务，要求 macOS 双架构与 Linux 均成功，同一运行的三份制品汇总为一份 SHA256SUMS。手动运行仅构建和验证。补发也须使用含 Linux 制品的成功运行，缺少任一安装包时停止，不替换历史版本。正式发布后仍按原规则核对中英文官网。

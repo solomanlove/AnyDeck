@@ -6,7 +6,7 @@
 
 ## 发布入口
 
-- Workflow：`.github/workflows/release-macos.yml`。
+- Workflow：`.github/workflows/release-macos.yml`。新流程同时调用 [Linux x64 构建与验证](adb-linux-package.md)，正式发布和补发均从同一次成功运行合并 macOS 与 Linux 制品及 SHA256SUMS。
 - Flutter 版本从 `.fvmrc` 读取；macOS 15 arm64 与 Intel Runner 分别安装本机 OpenSSL、libplist、pkg-config 及对应 Rust target。
 - v1.0.4 起，Intel Runner 复用镜像自带的 Ruby 3，避免 Homebrew 从源码构建 Ruby、LLVM 和 Rust。两个架构都按 `Gemfile.lock` 安装 Bundler 和 CocoaPods，使用 `brew bundle --no-upgrade` 补齐缺失依赖。Intel 构建超时上限为 120 分钟。
 - Intel 先串行运行真实 ADB 传输和通知转发，再并行运行其余所有 Flutter 测试。两次执行均须成功。260 MiB 测试放宽整包传输的等待上限，传输中并发查询的 5 秒限制、字节数和 SHA-256 校验保持不变。

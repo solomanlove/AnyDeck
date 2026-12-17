@@ -53,11 +53,15 @@ jobs:
           python3 script/smoke_macos_release.py verify/x86_64/AnyDeck.app x86_64 --launch-app
       - name: 合并校验清单并发布
         run: |
+          gh run download "$SOURCE_RUN" --name AnyDeck-linux-x64 --dir release/linux
           cd release
+          (cd linux && shasum -a 256 -c SHA256SUMS)
+          cp linux/AnyDeck-linux-x64.{AppImage,deb,tar.gz} linux/INSTALL-Linux.md .
           cmp arm64/INSTALL-macOS.md x86_64/INSTALL-macOS.md
           cp arm64/INSTALL-macOS.md .
           cp arm64/*.dmg arm64/*.zip x86_64/*.dmg x86_64/*.zip .
-          cat arm64/SHA256SUMS x86_64/SHA256SUMS | sort -u > SHA256SUMS
+          cat arm64/SHA256SUMS x86_64/SHA256SUMS linux/SHA256SUMS | sort -u > SHA256SUMS
           shasum -a 256 -c SHA256SUMS
           gh release create "$RELEASE_TAG" AnyDeck-macOS-arm64.dmg AnyDeck-macOS-arm64.zip AnyDeck-macOS-x86_64.dmg AnyDeck-macOS-x86_64.zip SHA256SUMS INSTALL-macOS.md \
-            --verify-tag --title "AnyDeck $RELEASE_TAG · macOS Apple Silicon / Intel" --notes-file INSTALL-macOS.md
+            AnyDeck-linux-x64.{AppImage,deb,tar.gz} INSTALL-Linux.md \
+            --verify-tag --title "AnyDeck $RELEASE_TAG · macOS Apple Silicon / Intel · Linux x64" --notes-file INSTALL-macOS.md

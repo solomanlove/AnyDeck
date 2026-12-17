@@ -116,4 +116,6 @@ if __name__ == '__main__':
     directory = Path(sys.argv[2]).resolve()
     directory.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as temporary:
-        verify(check_bundle(Path(sys.argv[1]).resolve()), directory, Path(temporary))
+        app = check_bundle(Path(sys.argv[1]).resolve())
+        launcher = Path(sys.argv[3]).absolute() if len(sys.argv) > 3 else app
+        verify(launcher, directory, Path(temporary))

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=AnyDeck
+Comment=Manage connected mobile devices
+Comment[zh_CN]=管理已连接的移动设备
+Exec=anydeck
+Icon=anydeck
+Terminal=false
+Categories=Development;Utility;
+StartupWMClass=com.github.anydeck
