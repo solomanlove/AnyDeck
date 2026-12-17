@@ -1,4 +1,5 @@
 # 只在独立的 GitHub Windows Runner 上执行，保护已有安装和用户数据。
+param([switch]$CheckUI)
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows -or $env:GITHUB_ACTIONS -ne 'true') { throw '需要 Windows Actions Runner' }
 Set-Location "$PSScriptRoot/.."
@@ -66,6 +67,12 @@ function Test-Launch {
             if ($timer.Elapsed.TotalSeconds -gt 60) { throw '主窗口未就绪' }
         } until ($app.MainWindowHandle -ne 0 -and $app.MainWindowTitle -like '*AnyDeck*' -and $app.Responding)
         Write-Result "主窗口就绪 PID=$($app.Id) HWND=$($app.MainWindowHandle) $($app.MainWindowTitle)"
+        if ($CheckUI) {
+            # Windows PowerShell 提供原生 UI Automation 和 System.Drawing。
+            $env:ANYDECK_UI_PID = $app.Id
+            powershell.exe -NoProfile -STA -Command "& ([scriptblock]::Create((Get-Content script/windows_ui.ps1 -Raw -Encoding UTF8)))"
+            if ($LASTEXITCODE) { throw 'Windows 界面验证失败' }
+        }
         if ($app.WaitForExit(30000)) { throw "30 秒内退出 $($app.ExitCode)" }
         $app.Refresh()
         if (!$app.MainWindowHandle -or !$app.Responding) { throw '主窗口消失或无响应' }
