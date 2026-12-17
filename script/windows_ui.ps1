@@ -21,7 +21,16 @@ public static class AnyDeckWindow {
     [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr hwnd, int x, int y, int w, int h, bool repaint);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
     [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hwnd, out Rectangle rect);
-    [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hwnd, ref Point point);
+    [DllImport("user32.dll")] public static extern IntPtr ChildWindowFromPointEx(IntPtr hwnd, Point point, uint flags);
+
+    // 在标题或工具栏的固定区域检查文本笔画，不比较随时间变化的日志和 IP。
+    public static int Ink(Bitmap image, int x, int y, int w, int h) {
+        int count = 0;
+        for (int row = y; row < y + h; row++)
+            for (int col = x; col < x + w; col++)
+                if (image.GetPixel(col, row).GetBrightness() < 0.48) count++;
+        return count;
+    }
 
     // 采样内容区的明暗像素，避免黑屏、白屏或只有外框也通过。
     public static bool HasContent(Bitmap image) {
@@ -49,29 +58,65 @@ if ($app.ProcessName -ne 'any_deck' -or $screen.Width -lt 990 -or $screen.Height
 [void][AnyDeckWindow]::MoveWindow($hwnd, 5, 5, 980, 680, $true)
 $root = [Windows.Automation.AutomationElement]::FromHandle($hwnd)
 
-function Save-Window([string]$name) {
-    $app.Refresh()
-    if ($app.HasExited -or !$app.Responding -or $app.MainWindowHandle -ne $hwnd) {
-        throw "$name 应用退出、无响应或主窗口已变化"
-    }
-    $area = [Drawing.Rectangle]::Empty
-    $origin = [Drawing.Point]::Empty
-    if (![AnyDeckWindow]::GetClientRect($hwnd, [ref]$area) -or
-        ![AnyDeckWindow]::ClientToScreen($hwnd, [ref]$origin)) { throw '无法读取客户区' }
-    Write-Host "$name $area $origin"
-    $image = [Drawing.Bitmap]::new($area.Width, $area.Height)
-    $graphics = [Drawing.Graphics]::FromImage($image)
-    try {
-        $dc = $graphics.GetHdc()
-        try { $ok = [AnyDeckWindow]::PrintWindow($hwnd, $dc, 3) }
-        finally { $graphics.ReleaseHdc($dc) }
-        if (!$ok) { throw 'Win32 窗口截图失败' }
-        $image.Save("$logs\$name.png", [Drawing.Imaging.ImageFormat]::Png)
-        if (![AnyDeckWindow]::HasContent($image)) { throw "$name 客户区缺少有效内容" }
-    } finally {
-        $graphics.Dispose()
-        $image.Dispose()
-    }
+# 在 100% 缩放的默认浅色桌面检查侧栏高亮、标题和设备视图选中底色。
+function Test-Home([Drawing.Bitmap]$image, [bool]$list = $false) {
+    $nav = $image.GetPixel(21, 126)
+    $wallPixel = $image.GetPixel(767, 127)
+    $listPixel = $image.GetPixel(836, 127)
+    $difference = [int]$listPixel.R - [int]$wallPixel.R
+    return ($nav.G - $nav.R -gt 12 -and
+        [AnyDeckWindow]::Ink($image, 104, 47, 84, 28) -gt 150 -and
+        (($list -and $difference -lt -12) -or (!$list -and $difference -gt 12)))
+}
+
+function Test-Console([Drawing.Bitmap]$image) {
+    $nav = $image.GetPixel(21, 575)
+    return ($nav.G - $nav.R -gt 12 -and [AnyDeckWindow]::Ink($image, 90, 386, 67, 33) -gt 70)
+}
+
+function Test-Settings([Drawing.Bitmap]$image, [bool]$english = $false) {
+    $nav = $image.GetPixel(21, 627)
+    $tail = [AnyDeckWindow]::Ink($image, 147, 48, 46, 29)
+    return ($nav.G - $nav.R -gt 12 -and
+        [AnyDeckWindow]::Ink($image, 104, 47, 40, 28) -gt 50 -and
+        (($english -and $tail -gt 50) -or (!$english -and $tail -lt 10)))
+}
+
+# 同一帧同时用于校验和存档。异步切换未完成时有界重试，超时保留失败帧。
+function Save-Window([string]$name, [string]$description, [scriptblock]$check) {
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $app.Refresh()
+        if ($app.HasExited -or !$app.Responding -or $app.MainWindowHandle -ne $hwnd) {
+            throw "$name 应用退出、无响应或主窗口已变化"
+        }
+        $view = [AnyDeckWindow]::ChildWindowFromPointEx($hwnd, [Drawing.Point]::new(200, 200), 7)
+        $area = [Drawing.Rectangle]::Empty
+        if ($view -eq $hwnd -or ![AnyDeckWindow]::GetClientRect($view, [ref]$area) -or
+            $area.Width -lt 700 -or $area.Height -lt 400) { throw '无法读取 Flutter 视图' }
+        $image = [Drawing.Bitmap]::new($area.Width, $area.Height)
+        $graphics = [Drawing.Graphics]::FromImage($image)
+        try {
+            $dc = $graphics.GetHdc()
+            try { $ok = [AnyDeckWindow]::PrintWindow($view, $dc, 3) }
+            finally { $graphics.ReleaseHdc($dc) }
+            if (!$ok) { throw 'Win32 窗口截图失败' }
+            $passed = [AnyDeckWindow]::HasContent($image) -and (& $check $image)
+            if ($passed -or $timer.Elapsed.TotalSeconds -ge 8) {
+                $image.Save("$logs\$name.png", [Drawing.Imaging.ImageFormat]::Png)
+                if (!$passed) { throw "$name 未通过画面或状态校验" }
+                $result = "$name $description ($($area.Width) x $($area.Height))"
+                Write-Host $result
+                Add-Content "$logs\ui.txt" $result -Encoding UTF8
+                Add-Content $env:GITHUB_STEP_SUMMARY "- $result" -Encoding UTF8
+                return
+            }
+        } finally {
+            $graphics.Dispose()
+            $image.Dispose()
+        }
+        Start-Sleep -Milliseconds 300
+    } while ($true)
 }
 
 # 只有指定位置确实落在目标窗口时才允许发送鼠标事件。
@@ -94,53 +139,63 @@ function Invoke-Click([int]$x, [int]$y) {
 
 # 回读 Flutter 实际写入的设置，不修改用户偏好文件。
 function Test-Setting([string]$key, [string]$expected) {
-    $value = (Get-Content $preferences -Raw -Encoding UTF8 | ConvertFrom-Json)."flutter.settings.$key"
-    Write-Host "$key=$value"
-    if ($value -ne $expected) { throw "设置未生效 $key，应为 $expected" }
+    try {
+        $prefs = Get-Content $preferences -Raw -Encoding UTF8 | ConvertFrom-Json
+        return $prefs."flutter.settings.$key" -eq $expected
+    } catch { return $false }
 }
 
-Start-Sleep 5
-Save-Window '01-startup'
+Start-Sleep 3
+Save-Window '01-startup' '设备管理首页' { Test-Home $args[0] }
 Invoke-Click 840 138
-Save-Window '02-list'
+Save-Window '02-list' '选中列表' { Test-Home $args[0] $true }
 Invoke-Click 774 138
-Save-Window '03-wall'
+Save-Window '03-wall' '切回设备墙' { Test-Home $args[0] }
 Invoke-Click 46 575
-Save-Window '04-console'
+Save-Window '04-console' '展开控制台' { Test-Console $args[0] }
 Invoke-Click 46 575
-Save-Window '05-console-closed'
+Save-Window '05-console-closed' '收起控制台' {
+    (Test-Home $args[0]) -and !(Test-Console $args[0])
+}
 Invoke-Click 46 627
-Save-Window '06-settings'
+Save-Window '06-settings' '从侧栏进入常规设置' { Test-Settings $args[0] }
 
-# 常规设置菜单从下方展开，每项高度 34。
+# 常规设置菜单从下方展开，每项高度 34。同时验证画面和持久化值。
 Invoke-Click 910 294
 Invoke-Click 882 365
-Save-Window '07-dark'
-Test-Setting themeMode dark
+Save-Window '07-dark' '深色模式' {
+    ($args[0].GetPixel(200, 220).R -lt 80) -and (Test-Setting themeMode dark)
+}
 Invoke-Click 910 294
 Invoke-Click 882 331
-Save-Window '08-light'
-Test-Setting themeMode light
+Save-Window '08-light' '浅色模式' {
+    ($args[0].GetPixel(200, 220).R -gt 220) -and (Test-Setting themeMode light)
+}
 Invoke-Click 910 228
 Invoke-Click 882 300
-Save-Window '09-english'
-Test-Setting language en
+Save-Window '09-english' '切换至英文' {
+    (Test-Settings $args[0] $true) -and (Test-Setting language en)
+}
 Invoke-Click 910 228
 Invoke-Click 882 265
-Save-Window '10-chinese'
-Test-Setting language zh
+Save-Window '10-chinese' '切回简体中文' {
+    (Test-Settings $args[0]) -and (Test-Setting language zh)
+}
 
 [void][AnyDeckWindow]::ShowWindow($hwnd, 3)
 Start-Sleep 1
-Save-Window '11-maximized'
-if (![AnyDeckWindow]::IsZoomed($hwnd)) { throw '未最大化' }
+Save-Window '11-maximized' '最大化' {
+    [AnyDeckWindow]::IsZoomed($hwnd) -and $args[0].Width -ge $screen.Width
+}
 [void][AnyDeckWindow]::ShowWindow($hwnd, 9)
 Start-Sleep 1
-Save-Window '12-restored'
-if ([AnyDeckWindow]::IsZoomed($hwnd)) { throw '未还原' }
+Save-Window '12-restored' '还原设置窗口' {
+    ![AnyDeckWindow]::IsZoomed($hwnd) -and (Test-Settings $args[0])
+}
 Invoke-Click 46 138
-Save-Window '13-home'
+Save-Window '13-home' '返回设备管理' { Test-Home $args[0] }
 [void][AnyDeckWindow]::MoveWindow($hwnd, 5, 5, 760, 600, $true)
 Start-Sleep 1
-Save-Window '14-narrow'
-if ($root.Current.BoundingRectangle.Width -ne 760) { throw '未缩放' }
+Save-Window '14-narrow' '缩小窗口' {
+    $root.Current.BoundingRectangle.Width -eq 760 -and $args[0].Width -le 760
+}
