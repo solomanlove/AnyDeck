@@ -1,0 +1,101 @@
+name: Linux x64 Package
+
+# 与 Windows 一样允许独立分支验证，正式发布复用同一流程。
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    branches: ['codex/linux-actions', main]
+    paths:
+      - '.github/workflows/linux-package.yml'
+      - 'linux/**'
+      - 'script/*linux*'
+      - 'test/script/test_linux*'
+      - 'lib/**'
+      - 'assets/**'
+      - '.fvmrc'
+      - 'pubspec.*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 安装 GTK、托盘及 Flutter 编译依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libayatana-appindicator3-dev libsqlite3-dev
+      - name: 下载并校验锁定的 Flutter stable x64
+        working-directory: ${{ runner.temp }}
+        run: |
+          version=$(jq -er .flutter "$GITHUB_WORKSPACE/.fvmrc")
+          base=https://storage.googleapis.com/flutter_infra_release/releases
+          curl -fsSL --retry 3 "$base/releases_linux.json" -o releases.json
+          jq -e --arg version "$version" '
+            [.releases[] | select(.version == $version and .channel == "stable" and .dart_sdk_arch == "x64")]
+            | if length == 1 then .[0] else error("Flutter SDK 版本不唯一或缺失") end
+          ' releases.json > sdk.json
+          curl -fsSL --retry 3 "$base/$(jq -er .archive sdk.json)" -o flutter.tar.xz
+          echo "$(jq -er .sha256 sdk.json)  flutter.tar.xz" | sha256sum -c -
+          tar -xf flutter.tar.xz
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: 锁定依赖并验证设备发现、筛选和工作区导航
+        env:
+          PUB_HOSTED_URL: https://pub.flutter-io.cn
+        run: |
+          python3 -m unittest test.script.test_linux_verification
+          flutter pub get --enforce-lockfile
+          flutter test --no-pub -r expanded test/adb_service_test.dart test/device_discovery_transport_test.dart test/device_list_filters_test.dart test/device_wall_workspace_navigation_test.dart
+      - name: 编译并保留完整的 Linux x64 可执行目录
+        run: |
+          flutter build linux --release --no-pub --dart-define=ANYDECK_ENABLE_SHARE_CORE=false
+          cd build/linux/x64/release
+          mkdir -p dist
+          tar -czf dist/AnyDeck-linux-x64.tar.gz bundle
+          cd dist
+          sha256sum AnyDeck-linux-x64.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: AnyDeck-linux-x64
+          path: build/linux/x64/release/dist/
+          if-no-files-found: error
+          compression-level: 0
+
+  verify:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: AnyDeck-linux-x64
+          path: build/linux/dist
+      - name: 安装运行库和虚拟桌面
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-0t64 libayatana-appindicator3-1 libsqlite3-0 libgl1-mesa-dri fonts-noto-cjk xvfb xauth xdotool dbus-x11 scrot
+      - name: 在独立桌面验证下载的程序及 ADB 设备发现
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GDK_BACKEND: x11
+        run: |
+          cd build/linux/dist
+          sha256sum -c SHA256SUMS
+          tar -xzf AnyDeck-linux-x64.tar.gz
+          dbus-run-session -- xvfb-run -a -s '-screen 0 1440x960x24' python3 "$GITHUB_WORKSPACE/script/verify_linux.py" bundle logs
+      - name: 保留主窗口截图与验证日志
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: AnyDeck-linux-verification
+          path: build/linux/dist/logs/
+          if-no-files-found: warn

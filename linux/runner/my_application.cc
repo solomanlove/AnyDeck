@@ -10,7 +10,7 @@
 
 namespace {
 
-constexpr char kDefaultWindowTitle[] = "Phone Manager";
+constexpr char kDefaultWindowTitle[] = "AnyDeck";
 
 struct WindowTitleState {
   GtkWindow* window;
