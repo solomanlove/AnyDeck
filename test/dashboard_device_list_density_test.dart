@@ -68,7 +68,8 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   const windows = MethodChannel('mixin.one/desktop_multi_window');
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    // 头像布局测试不发起首页更新检查，避免后台计时器干扰卸载。
+    SharedPreferences.setMockInitialValues({'settings.automaticUpdates': false});
     messenger.setMockMethodCallHandler(
       windows,
       (call) async => call.method == 'getAllWindows' ? <Object>[] : null,
@@ -135,6 +136,9 @@ void main() {
         );
         await tester.tap(find.byKey(const Key('deviceView-list')));
         await tester.pumpAndSettle();
+        // 默认只显示在线设备，检查离线头像前切换到全部设备。
+        await tester.tap(find.byKey(const Key('deviceFilter-all')));
+        await tester.pumpAndSettle();
         const assets = [
           AppIcons.xiaomiSvg,
           AppIcons.honor,
@@ -185,6 +189,7 @@ void main() {
             matching: find.byType(DeviceStatusAvatar),
           );
           expect(tester.widget<DeviceStatusAvatar>(avatar).cacheOnly, isTrue);
+          expect(tester.widget<DeviceStatusAvatar>(avatar).showStatusDot, isTrue);
           expect(tester.getSize(avatar), const Size(36, 36));
           expect(
             tester

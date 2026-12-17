@@ -19,6 +19,38 @@ final cameraPhonesProvider = Provider.autoDispose((ref) {
   };
 });
 
+/// 来源头像复用主窗口已加载的物理设备身份，采集仍使用菜单选中的原始 ID。
+final cameraPhoneAvatarProvider = Provider.autoDispose
+    .family<RegisteredDevice, String>((ref, id) {
+      final phone = ref.watch(cameraPhonesProvider.select((list) => list[id]));
+      // 独立挂载设置时不为头像启动设备发现和注册表探测。
+      if (phone != null &&
+          !phone.isShared &&
+          ref.watch(deviceRegistryProvider.exists)) {
+        final registered = ref.watch(
+          deviceRegistryProvider.select((devices) {
+            for (final device in devices) {
+              if (device.isIos || device.isHarmony || device.isShared) continue;
+              if (device.id == id || device.connections.contains(id)) {
+                return device;
+              }
+            }
+            return null;
+          }),
+        );
+        if (registered != null) return registered;
+      }
+      // 注册表未就绪或已共享来源离线时，仍可通过 mDNS 序列号复用品牌缓存。
+      return RegisteredDevice(
+        id: id,
+        serial: DeviceRegistryStorage.getFallbackSerial(id),
+        model: phone?.model,
+        product: phone?.product,
+        status: phone?.status ?? 'offline',
+        isOnline: phone != null,
+      );
+    });
+
 typedef CameraChoice = ({String deviceId, bool front});
 
 /// 已交接的镜头由原生菜单控制，只有尚未共享的选择才需要覆盖原生朝向。

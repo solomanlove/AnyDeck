@@ -21,6 +21,7 @@ import '../../../core/providers/modules/registered_device_model.dart';
 /// - [device]：要渲染的设备注册模型，包含在线状态、系统类型、型号等；
 /// - [size]：头像尺寸正方形宽高，默认 38.0。
 /// - [showTooltip]：是否显示设备状态提示；外层已有 Tooltip 时可关闭。
+/// - [showStatusDot]：是否叠加状态点；来源选择器已有连接标签，只显示品牌图片。
 /// - [cacheOnly]：仅使用缓存概览解析品牌，适用于多设备列表，避免触发全量探测。
 class DeviceStatusAvatar extends ConsumerWidget {
   const DeviceStatusAvatar({
@@ -28,6 +29,7 @@ class DeviceStatusAvatar extends ConsumerWidget {
     required this.device,
     this.size = 38.0,
     this.showTooltip = true,
+    this.showStatusDot = true,
     this.cacheOnly = false,
   });
 
@@ -39,6 +41,9 @@ class DeviceStatusAvatar extends ConsumerWidget {
 
   /// 是否显示设备名称与状态 Tooltip
   final bool showTooltip;
+
+  /// 紧凑的品牌图标可隐藏右下角状态点。
+  final bool showStatusDot;
 
   /// 为 true 时仅订阅缓存概览，未命中时继续按设备名称与型号回退。
   final bool cacheOnly;
@@ -117,22 +122,23 @@ class DeviceStatusAvatar extends ConsumerWidget {
           child: logoWidget,
         ),
         // 右下角在线/离线状态指示小圆点
-        Positioned(
-          right: -1,
-          bottom: -1,
-          child: Container(
-            width: dotSize,
-            height: dotSize,
-            decoration: BoxDecoration(
-              color: statusDotColor,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: Theme.of(context).colorScheme.surface,
-                width: 1.5,
+        if (showStatusDot)
+          Positioned(
+            right: -1,
+            bottom: -1,
+            child: Container(
+              width: dotSize,
+              height: dotSize,
+              decoration: BoxDecoration(
+                color: statusDotColor,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.surface,
+                  width: 1.5,
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
     if (!showTooltip) return avatar;

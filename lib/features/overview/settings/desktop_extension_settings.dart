@@ -12,6 +12,7 @@ import '../../control/controller/virtual_camera_source.dart';
 import '../../control/widgets/virtual_camera_controls.dart';
 import '../../control/widgets/virtual_microphone_controls.dart';
 import '../../devices/model/device_list_presentation.dart';
+import '../../devices/widgets/device_status_avatar.dart';
 import '../../devices/widgets/device_tag_badge.dart';
 import '../../devices/widgets/device_workspace_popup_menu.dart';
 import 'settings_item.dart';
@@ -175,22 +176,24 @@ class _SourceDeviceSelector extends StatelessWidget {
       choices.isEmpty ? 'desktopConnectAndroid' : 'selectDevice',
     );
 
-    Widget row(
-      _SourceDevice? device, {
-      bool button = false,
-      bool checked = false,
-    }) {
+    Widget row(String? id, {bool button = false, bool checked = false}) {
+      final device = choices[id];
       final muted = scheme.onSurfaceVariant;
       return Row(
         spacing: 10,
         children: [
-          Icon(
-            Icons.smartphone_outlined,
-            size: 18,
-            color: checked || (button && device != null)
-                ? scheme.primary
-                : muted,
-          ),
+          if (id != null && device != null)
+            Consumer(
+              builder: (context, ref, _) => DeviceStatusAvatar(
+                device: ref.watch(cameraPhoneAvatarProvider(id)),
+                size: 24,
+                cacheOnly: true,
+                showTooltip: false,
+                showStatusDot: false,
+              ),
+            )
+          else
+            Icon(Icons.smartphone_outlined, size: 24, color: muted),
           Expanded(
             child: Text.rich(
               TextSpan(
@@ -245,13 +248,13 @@ class _SourceDeviceSelector extends StatelessWidget {
               child: Tooltip(
                 message: entry.value.label,
                 excludeFromSemantics: true,
-                child: row(entry.value, checked: entry.key == deviceId),
+                child: row(entry.key, checked: entry.key == deviceId),
               ),
             ),
         ],
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: row(current, button: true),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: row(deviceId, button: true),
         ),
       ),
     );
