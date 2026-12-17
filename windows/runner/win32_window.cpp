@@ -134,9 +134,10 @@ bool Win32Window::Create(const std::wstring& title,
   UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
   double scale_factor = dpi / 96.0;
 
-  // 主窗口标题和按钮由 Flutter 绘制。保留缩放边框与系统菜单，
-  // 避免经典主题重绘系统标题栏时覆盖 Flutter 子窗口。
-  constexpr DWORD style = (WS_OVERLAPPEDWINDOW & ~WS_CAPTION) | WS_CLIPCHILDREN;
+  // 普通顶层窗口创建时系统会补回 WS_CAPTION。使用无所有者的弹出式
+  // 主窗口，保留系统菜单、调整大小和最小化/最大化能力，标题由 Flutter 绘制。
+  constexpr DWORD style = WS_POPUP | WS_THICKFRAME | WS_SYSMENU |
+                          WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_CLIPCHILDREN;
   HWND window = CreateWindow(
       window_class, title.c_str(), style,
       Scale(origin.x, scale_factor), Scale(origin.y, scale_factor),

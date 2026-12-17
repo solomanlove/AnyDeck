@@ -10,7 +10,7 @@
 ## 构建与兼容
 
 1. 根据 `.fvmrc` 在 Flutter Windows 发布清单内选择 stable x64，校验 SDK SHA256 后用 7-Zip 解压。使用锁定的 Pub 依赖，关闭仅适用于 macOS 私有制品的 Share Core。
-2. [Windows Runner](../../windows/runner/flutter_window.cpp) 按 desktop_multi_window 的回调签名从控制器取得子引擎，并注册插件。主窗口首帧后显示，原生初始标题为 AnyDeck。主窗口创建时去掉 WS_CAPTION 并保留缩放边框和系统菜单，防止原生标题栏重绘覆盖 Flutter。
+2. [Windows Runner](../../windows/runner/flutter_window.cpp) 按 desktop_multi_window 的回调签名从控制器取得子引擎，并注册插件。主窗口首帧后显示，原生初始标题为 AnyDeck。主窗口使用 WS_POPUP 防止系统自动补回 WS_CAPTION，并保留缩放边框和系统菜单，防止原生标题栏重绘覆盖 Flutter。
 3. [打包脚本](../../script/package_windows.ps1) 从 Visual Studio Redist 复制 x64 CRT，检查 Flutter 引擎、AOT 和应用资源。版本来自 pubspec.yaml。[Inno Setup](../../windows/AnyDeck.iss) 将程序装入当前用户的 `%LOCALAPPDATA%\Programs\AnyDeck`，创建开始菜单快捷方式。ZIP 和 EXE 取自同一个 Release 目录。
 
 ## 验收与故障定位
@@ -33,5 +33,5 @@
 ## 三项回归的验证边界
 
 - UI 作业先校验 Google 官方 Windows Platform-Tools 37.0.4 的 SHA256。仅对 UI 子进程移除 ANDROID_HOME 和 ANDROID_SDK_ROOT，首次截图后才解压至 `%APPDATA%\github\AnyDeck\tools`，不改 PATH。点击重新检测，核对安装入口消失和指定路径的 adb.exe 进程。该步骤模拟下载完成，不覆盖一键下载的网络流程。工具仅供临时 Runner 使用，不随包分发。
-- 未安装时保留中英文引导和设备发现退避，安装后重新解析应用目录、Android SDK 及 PATH。用户显式指定的工具路径仍优先。Windows 在工具目录执行设备发现和服务启动，避免后台 ADB Server 占用安装目录。卸载验证保留外部 ADB 服务。Windows 没有注册 DLNA 原生播放器，名称同步跳过原生标题调用，未增加 Windows 播放能力。
+- 未安装时保留中英文引导和设备发现退避，安装后重新解析应用目录、Android SDK 及 PATH，复用已就绪的结果更新诊断计数。用户显式指定的工具路径仍优先。Windows 在工具目录执行设备发现和服务启动，避免后台 ADB Server 占用安装目录。卸载验证保留外部 ADB 服务。Windows 没有注册 DLNA 原生播放器，名称同步跳过原生标题调用，未增加 Windows 播放能力。
 - 两个验证作业按 PID 检查主进程日志。缺失日志、插件未注册、DLNA 标题更新失败、ADB 进程启动失败或设备监听的 AdbException 都视为失败。完整应用日志不上传。人工逐张检查 15 张原图，重点核对首次引导、控制台及最大化和还原时的窗口控件。

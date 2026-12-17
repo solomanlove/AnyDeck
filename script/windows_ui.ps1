@@ -25,6 +25,7 @@ public static class AnyDeckWindow {
 
     [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hwnd, ref Point point);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr hwnd, int index);
 
     // 对比桌面上实际可见的标题与窗口截图，上下底色需连续，关闭按钮需可见。
     public static bool CheckTitle(IntPtr hwnd, IntPtr view, Bitmap image) {
@@ -152,10 +153,12 @@ function Save-Window([string]$name, [string]$description, [scriptblock]$check) {
             finally { $graphics.ReleaseHdc($dc) }
             if (!$ok) { throw 'Win32 窗口截图失败' }
             $titleOk = [AnyDeckWindow]::CheckTitle($hwnd, $view, $image)
-            $passed = $titleOk -and [AnyDeckWindow]::HasContent($image) -and (& $check $image)
+            # 检查实际创建后的样式，防止系统在重绘时重新加上标题栏。
+            $caption = ([AnyDeckWindow]::GetWindowLong($hwnd, -16) -band 0x00C00000) -eq 0x00C00000
+            $passed = !$caption -and $titleOk -and [AnyDeckWindow]::HasContent($image) -and (& $check $image)
             if ($passed -or $timer.Elapsed.TotalSeconds -ge 8) {
                 $image.Save("$logs\$name.png", [Drawing.Imaging.ImageFormat]::Png)
-                if (!$passed) { throw "$name 未通过画面或状态校验，标题栏=$titleOk" }
+                if (!$passed) { throw "$name 未通过画面或状态校验，标题栏=$titleOk WS_CAPTION=$caption" }
                 $result = "$name $description ($($area.Width) x $($area.Height))"
                 Write-Host $result
                 Add-Content "$logs\ui.txt" $result -Encoding UTF8
@@ -218,10 +221,16 @@ if ($env:ANYDECK_RUNNER -ne 'github-hosted' -or (Test-Path "$tools\platform-tool
 Expand-Archive "$env:RUNNER_TEMP\platform-tools.zip" -DestinationPath $tools
 $adb = "$tools\platform-tools\adb.exe"
 $startup = [Drawing.Bitmap]::new("$logs\00-adb-missing.png")
-try { Invoke-Click 615 ([AnyDeckWindow]::RecheckY($startup)) }
+try {
+    $buttonY = [AnyDeckWindow]::RecheckY($startup)
+    Invoke-Click 615 $buttonY
+}
 finally { $startup.Dispose() }
 Save-Window '01-startup' '重新检测后 ADB 就绪' {
-    (Test-Home $args[0]) -and ![AnyDeckWindow]::NeedsAdb($args[0]) -and
+    # 等待刷新结束、重新检测按钮恢复可用，避免截到处理中间态。
+    $button = $args[0].GetPixel(630, $buttonY)
+    ($button.G - $button.R -gt 120) -and (Test-Home $args[0]) -and
+        ![AnyDeckWindow]::NeedsAdb($args[0]) -and
         @(Get-Process adb -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $adb }).Count -gt 0
 }
 Invoke-Click 840 138
