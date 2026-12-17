@@ -1,25 +1,9 @@
 import 'dart:async';
 import '../../app/settings/app_settings.dart';
+import '../providers/modules/registered_device_model.dart';
 import 'mac_notification_bridge.dart';
 
-/// 简化表示设备连接状态的不可变对象。
-class DeviceConnectionSnapshot {
-  const DeviceConnectionSnapshot({
-    required this.id,
-    required this.serial,
-    required this.displayName,
-    required this.isOnline,
-    required this.isAndroid,
-  });
-
-  final String id;
-  final String serial;
-  final String displayName;
-  final bool isOnline;
-  final bool isAndroid;
-}
-
-/// 负责 Android 设备连接检测、物理 serial 合并、2 秒防抖与系统通知分发。
+/// 三个平台共用连接通知，按物理序列号合并通道并对上下线防抖。
 class DeviceConnectionNotificationService {
   DeviceConnectionNotificationService({
     required this.bridge,
@@ -40,19 +24,19 @@ class DeviceConnectionNotificationService {
   final Map<String, Timer> _disconnectTimers = {};
 
   /// 当设备列表或状态更新时调用。
-  void onDevicesUpdated(List<DeviceConnectionSnapshot> devices) {
-    final onlineAndroidMap = <String, DeviceConnectionSnapshot>{};
+  void onDevicesUpdated(List<RegisteredDevice> devices) {
+    final onlineDevices = <String, RegisteredDevice>{};
 
     for (final d in devices) {
-      if (d.isAndroid && d.isOnline) {
-        final key = d.serial.isNotEmpty ? d.serial : d.id;
-        // 同一物理 serial 合并，保留已存在或具名对象
-        onlineAndroidMap.putIfAbsent(key, () => d);
+      if (d.isOnline && d.status == 'device') {
+        final key = d.serial?.isNotEmpty == true ? d.serial! : d.id;
+        // 没有硬件序列号时沿用注册表 ID（如 iOS UDID）。
+        onlineDevices.putIfAbsent(key, () => d);
       }
     }
 
     // 1. 处理上线事件（2 秒防抖）
-    for (final entry in onlineAndroidMap.entries) {
+    for (final entry in onlineDevices.entries) {
       final serial = entry.key;
       final device = entry.value;
 
@@ -78,9 +62,6 @@ class DeviceConnectionNotificationService {
           return;
         }
 
-        final title = device.displayName.isNotEmpty
-            ? device.displayName
-            : (device.serial.isNotEmpty ? device.serial : device.id);
         final body = bodyTextResolver();
 
         var authorization = await bridge.getAuthorizationStatus();
@@ -95,7 +76,7 @@ class DeviceConnectionNotificationService {
 
         await bridge.showNotification(
           id: 'conn_$serial',
-          title: title,
+          title: device.displayName,
           body: body,
           payload: {
             'type': 'device_connected',
@@ -109,7 +90,7 @@ class DeviceConnectionNotificationService {
     }
 
     // 2. 处理离线事件（防抖后重置已通知状态）
-    final currentOnlineKeys = onlineAndroidMap.keys.toSet();
+    final currentOnlineKeys = onlineDevices.keys.toSet();
     final disconnectedKeys = _notifiedSerials.difference(currentOnlineKeys);
 
     for (final serial in disconnectedKeys) {

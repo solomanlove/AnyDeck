@@ -10,6 +10,7 @@ import 'package:any_deck/core/notifications/notification_forwarding_client.dart'
 import 'package:any_deck/core/notifications/notification_forwarding_service.dart';
 import 'package:any_deck/core/notifications/notification_models.dart';
 import 'package:any_deck/core/notifications/notification_device_identity.dart';
+import 'package:any_deck/core/providers/modules/registered_device_model.dart';
 import 'package:any_deck/app/settings/app_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -169,6 +170,60 @@ void main() {
   });
 
   group('DeviceConnectionNotificationService', () {
+    testWidgets('鸿蒙和 iOS 上线后各通知一次，保留概览跳转信息', (tester) async {
+      final bridge = _FakeMacNotificationBridge();
+      final service = DeviceConnectionNotificationService(
+        bridge: bridge,
+        settingsGetter: () => const AppSettings(deviceConnectNotification: true),
+        bodyTextResolver: () => '设备已连接',
+      );
+      addTearDown(service.dispose);
+      const devices = [
+        RegisteredDevice(
+          id: 'hdc-route',
+          serial: 'HDC123',
+          customName: '鸿蒙测试机',
+          status: 'device',
+          isOnline: true,
+          isHarmony: true,
+        ),
+        RegisteredDevice(
+          id: 'ios-udid',
+          model: 'iPhone 16',
+          status: 'device',
+          isOnline: true,
+          isIos: true,
+        ),
+        RegisteredDevice(
+          id: 'pending',
+          status: 'unauthorized',
+          isOnline: true,
+          isHarmony: true,
+        ),
+      ];
+
+      service.onDevicesUpdated(devices);
+      await tester.pump(const Duration(seconds: 1));
+      expect(bridge.sentNotifications, isEmpty);
+      service.onDevicesUpdated(devices);
+      await tester.pump(const Duration(seconds: 1));
+      service.onDevicesUpdated(devices);
+      await tester.pump(const Duration(seconds: 2));
+
+      expect(bridge.sentNotifications, hasLength(2));
+      for (final device in devices.take(2)) {
+        final notice = bridge.sentNotifications.singleWhere(
+          (item) => item['title'] == device.displayName,
+        );
+        expect(notice['payload'], {
+          'type': 'device_connected',
+          'deviceId': device.id,
+          'deviceSerial': device.serial ?? device.id,
+          'targetTab': 0,
+        });
+      }
+    });
+
     test('deduplicates connection events for the same serial', () async {
       final fakeBridge = _FakeMacNotificationBridge();
       final service = DeviceConnectionNotificationService(
@@ -179,12 +234,12 @@ void main() {
         disconnectDebounce: const Duration(milliseconds: 50),
       );
 
-      final snapshot = DeviceConnectionSnapshot(
+      final snapshot = RegisteredDevice(
         id: '192.168.1.50:5555',
         serial: 'SERIAL_XYZ',
-        displayName: 'Pixel 8',
+        model: 'Pixel 8',
         isOnline: true,
-        isAndroid: true,
+        status: 'device',
       );
 
       // 第一次连接上线
@@ -204,12 +259,12 @@ void main() {
       expect(fakeBridge.sentNotifications.length, equals(1));
 
       // 断开连接后重新连接应再次通知
-      final offlineSnapshot = DeviceConnectionSnapshot(
+      final offlineSnapshot = RegisteredDevice(
         id: '192.168.1.50:5555',
         serial: 'SERIAL_XYZ',
-        displayName: 'Pixel 8',
+        model: 'Pixel 8',
         isOnline: false,
-        isAndroid: true,
+        status: 'device',
       );
       service.onDevicesUpdated([offlineSnapshot]);
       await Future.delayed(const Duration(milliseconds: 80));
@@ -231,12 +286,12 @@ void main() {
         disconnectDebounce: const Duration(milliseconds: 50),
       );
 
-      final snapshot = DeviceConnectionSnapshot(
+      final snapshot = RegisteredDevice(
         id: 'usb_1',
         serial: 'SERIAL_ABC',
-        displayName: 'Xiaomi 14',
+        model: 'Xiaomi 14',
         isOnline: true,
-        isAndroid: true,
+        status: 'device',
       );
 
       service.onDevicesUpdated([snapshot]);
@@ -261,12 +316,12 @@ void main() {
         );
 
         service.onDevicesUpdated([
-          const DeviceConnectionSnapshot(
+          const RegisteredDevice(
             id: 'usb_2',
             serial: 'SERIAL_PERMISSION',
-            displayName: 'Pixel 9',
+            model: 'Pixel 9',
             isOnline: true,
-            isAndroid: true,
+            status: 'device',
           ),
         ]);
         await Future.delayed(const Duration(milliseconds: 80));
