@@ -154,3 +154,10 @@ PATH="$PWD/.fvm/flutter_sdk/bin:$PATH" python3 test/native/run_airplay_video_smo
 - macOS「设置 → 投屏接收 → 窗口与控制」默认开启「窗口失焦时隐藏标题栏」。偏好保存在 `settings.hideReceiverTitlebarOnBlur`，通过 `update_receiver_titlebar` 同步 Flutter 窗口，主引擎通过 `any_deck/dlna_player` 的 `setHideTitlebarOnBlur` 更新原生共享设置。与镜像控制栏偏好独立。
 - DLNA 的 AVPlayer、libmpv 和 AirPlay 视频窗口共用 `DlnaTitlebarPinControl`，按各自 Key Window 通知收起或恢复系统按钮、标题和附件，失焦隐藏时清除悬停提示。使用 `fullSizeContentView` 配合透明标题栏，按视频区域换算窗口尺寸。恢复后主动重算标题宽度，避免窄窗口中长标题与播放按钮重叠。全屏中交给 AppKit 管理。
 - `flutter test --no-pub test/receiver_titlebar_settings_test.dart` 验证偏好恢复及原生调用。`python3 test/native/run_airplay_video_smoke.py` 使用 ffmpeg 生成本地样片，覆盖模拟焦点切换、标题布局和双协议 AVPlayer。实际手机投放、libmpv 播放与全屏切换仍需在重新构建的 AnyDeck 中目视验收。
+
+## 虎牙直播等 libmpv 子窗口启动恢复
+
+- 收到 `Play` 后若日志出现 `DLNA fallback window did not start`，说明旧版在 `isFlutterReady` 握手阶段超时，尚未下发 `dlnaOpen`。单凭此错误无法判断 CDN、鉴权或解码是否异常。
+- `DlnaFallbackPlayer.open` 创建隐藏窗口后复用 `DebugMirrorWindowStartup.watch`。仅 macOS Debug 启动暂停模式下读取本机 VM Service 状态，不主动恢复断点。实际超时是否由调试器引起仍需现场确认。
+- `startDlnaWindow` 每个窗口最多等待握手 5 秒，单次探测最多 500 毫秒。首次超时尝试隐藏和关闭旧窗口，重建一次。创建与清理耗时另计。停止或切源使旧启动请求失效。迟到的窗口若进入 Dart 并初始化后 15 秒未收到媒体，会自行关闭。已进入播放阶段的错误不会触发重建。
+- 回归命令为 `script/flutter.sh test --no-pub test/core/dlna test/app/window/mirror/debug_mirror_window_startup_test.dart`。实机需连续用虎牙投放、停止、换房，核对首帧与旧窗口清理。

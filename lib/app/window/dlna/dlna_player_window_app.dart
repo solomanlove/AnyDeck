@@ -39,6 +39,7 @@ class _DlnaPlayerWindowAppState extends ConsumerState<DlnaPlayerWindowApp>
   late final Player _player;
   late final VideoController _video;
   StreamSubscription<String>? _errorSubscription;
+  Timer? _startupTimer;
   bool _closing = false;
   bool _opening = false;
   bool _loading = true;
@@ -79,6 +80,10 @@ class _DlnaPlayerWindowAppState extends ConsumerState<DlnaPlayerWindowApp>
     unawaited(windowManager.setPreventClose(true));
     _pinBridge.listen(_toggleAlwaysOnTop);
     SubWindowMethodDispatcher.registerHandler(_handleCall);
+    // 超时后才进入 Dart 的隐藏窗口可能错过 dlnaStop，未收到媒体时自行退出。
+    _startupTimer = Timer(const Duration(seconds: 15), () {
+      unawaited(_close(notify: false));
+    });
   }
 
   /// 不记录媒体地址、签名参数或播放器返回的完整 URL。
@@ -102,6 +107,7 @@ class _DlnaPlayerWindowAppState extends ConsumerState<DlnaPlayerWindowApp>
     if (_closing) return null;
     switch (call.method) {
       case 'dlnaOpen':
+        _startupTimer?.cancel();
         final args = call.arguments;
         if (args is! Map) return false;
         final raw = args['url'];
@@ -293,6 +299,7 @@ class _DlnaPlayerWindowAppState extends ConsumerState<DlnaPlayerWindowApp>
 
   @override
   void dispose() {
+    _startupTimer?.cancel();
     _pinBridge.dispose();
     SubWindowMethodDispatcher.removeHandler(_handleCall);
     windowManager.removeListener(this);

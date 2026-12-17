@@ -68,6 +68,12 @@ void main() {
     expect(calls.single.path, '/local/_flutter.listViews');
   });
 
+  test('DLNA 窗口已进入 Dart 时不再查询其他视图', () async {
+    views.add(view(4, 'dlna_player_window_target'));
+    await check();
+    expect(calls.single.path, '/local/_flutter.listViews');
+  });
+
   for (final kind in ['PauseStart', 'PauseBreakpoint']) {
     test('批量投屏遇到 $kind 只读暂停状态，保留调试器控制权', () async {
       pauseKind = kind;

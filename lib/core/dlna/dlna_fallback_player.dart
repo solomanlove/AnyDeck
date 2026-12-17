@@ -5,6 +5,7 @@ import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../app/window/mirror/debug_mirror_window_startup.dart';
 import 'dlna_window_readiness.dart';
 
 /// 在独立 Flutter 窗口中使用内置 libmpv；媒体 URL 只通过窗口通道传递。
@@ -23,6 +24,7 @@ class DlnaFallbackPlayer {
     mode: ChannelMode.unidirectional,
   );
   WindowController? _window;
+  int _startupGeneration = 0;
   bool _registered = false;
   bool _mediaActive = false;
   String _pinLabel = '';
@@ -39,26 +41,39 @@ class DlnaFallbackPlayer {
     required bool muted,
     bool alwaysOnTop = false,
   }) async {
+    final generation = ++_startupGeneration;
     if (!_registered) {
       await _events.setMethodCallHandler(_handleEvent);
       _registered = true;
     }
-    final window =
-        _window ??
-        await WindowController.create(
+    if (generation != _startupGeneration) return false;
+    final window = _window ?? await startDlnaWindow<WindowController>(
+      isCurrent: () => generation == _startupGeneration,
+      create: () async {
+        final controller = await WindowController.create(
           WindowConfiguration(
             hiddenAtLaunch: true,
             arguments: jsonEncode({'type': 'dlna_player'}),
           ),
         );
-    try {
-      if (_window == null) {
-        final ready = await waitForDlnaWindowReady(
-          () => window.invokeMethod<bool>('isFlutterReady'),
-        );
-        if (!ready) throw StateError('DLNA fallback window did not start');
-        _window = window;
+        // macOS Debug 的新 Engine 可能尚未调度 Dart 入口。
+        DebugMirrorWindowStartup.watch(controller);
+        return controller;
+      },
+      probe: (controller) => controller.invokeMethod<bool>('isFlutterReady'),
+      discard: (controller) async {
+        debugPrint('[DLNA] discard unready window ${controller.windowId}');
+        await _closeWindow(controller);
+      },
+    );
+    if (window == null) {
+      if (generation == _startupGeneration) {
+        debugPrint('[DLNA] libmpv window handshake timed out after retry');
       }
+      return false;
+    }
+    _window = window;
+    try {
       final opened = await window
           .invokeMethod<bool>('dlnaOpen', {
             'url': url,
@@ -80,9 +95,7 @@ class DlnaFallbackPlayer {
       debugPrint('[DLNA] libmpv fallback failed: $error');
       if (_window?.windowId == window.windowId) _window = null;
       _mediaActive = false;
-      try {
-        await window.invokeMethod<void>('dlnaStop');
-      } catch (_) {}
+      await _closeWindow(window);
       return false;
     }
   }
@@ -150,6 +163,7 @@ class DlnaFallbackPlayer {
 
   /// 切片源时保留窗口，只释放当前媒体并显示加载状态。
   Future<void> prepare() async {
+    _startupGeneration++;
     final window = _window;
     _mediaActive = false;
     if (window == null) return;
@@ -164,12 +178,20 @@ class DlnaFallbackPlayer {
   }
 
   Future<void> stop() async {
+    _startupGeneration++;
     final window = _window;
     _window = null;
     _mediaActive = false;
     if (window == null) return;
+    await _closeWindow(window);
+  }
+
+  /// 未注册通道的子窗口可能无法应答，清理不能阻塞下一次投屏。
+  Future<void> _closeWindow(WindowController window) async {
     try {
-      await window.hide();
+      await window.hide().timeout(const Duration(seconds: 1));
+    } catch (_) {}
+    try {
       await window
           .invokeMethod<void>('dlnaStop')
           .timeout(const Duration(seconds: 3));

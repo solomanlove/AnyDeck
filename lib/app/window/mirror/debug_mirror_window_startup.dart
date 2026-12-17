@@ -97,7 +97,9 @@ abstract final class DebugMirrorWindowStartup {
       final isolates = (result['views'] as List)
           .map((view) => view['isolate'])
           .whereType<Map<String, dynamic>>();
-      if (isolates.any((item) => item['name'] == 'mirror_window_$windowId')) {
+      if (isolates.any((item) =>
+          item['name'] == 'mirror_window_$windowId' ||
+          item['name'] == 'dlna_player_window_$windowId')) {
         return;
       }
       // Flutter 在入口执行前用 main.dart$main-<port> 标识窗口。批量投屏时
