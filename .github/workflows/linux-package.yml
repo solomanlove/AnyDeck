@@ -49,7 +49,7 @@ jobs:
         env:
           PUB_HOSTED_URL: https://pub.flutter-io.cn
         run: |
-          python3 -m unittest test.script.test_linux_verification
+          python3 -m unittest discover -s test/script -p test_linux_verification.py
           flutter pub get --enforce-lockfile
           flutter test --no-pub -r expanded test/adb_service_test.dart test/device_discovery_transport_test.dart test/device_list_filters_test.dart test/device_wall_workspace_navigation_test.dart
       - name: 编译并保留完整的 Linux x64 可执行目录
