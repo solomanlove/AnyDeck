@@ -24,7 +24,7 @@
 | `adb-honor-share-poc` | 荣耀文件互传与统一入口 | experimental | Rust双协议/媒体预览、发送开始事件兼容、间歇回传诊断与有损/重复包完整性回归、实际UI视频与双架构边界 | `nearby_share/`, `harmony_share/`, 私有 `AnyDeck-Share-Core` |
 | [adb-macos-dual-architecture](adb-macos-dual-architecture.md) | macOS 双架构构建发布 | active | 原生 arm64/x86_64 matrix、私有制品锁定、安装包与 helper 验证、发布合并、官网入口、首页新版提示、更新检查与下载的系统 HTTPS 代理、连接超时与浏览器下载、断点续传与校验、原子替换及回滚 | `.github/workflows/`, `macos/`, `script/`, `lib/core/update/` |
 | `adb-developer-options-layout` | 开发者页面头部布局 | active | 模式开关移入正文、设置返回按钮与空白拖拽区、宽窄布局、主题与中英文、开关保存和入口激活回归 | `features/developer/`, `app/l10n/` |
-| [adb-windows-package](adb-windows-package.md) | Windows x64 打包与安装验证 | active | Flutter Release、ZIP 与 Inno Setup EXE、独立 Runner 校验安装文件、主窗口启动与卸载残留 | `.github/workflows/`, `windows/`, `script/` |
+| [adb-windows-package](adb-windows-package.md) | Windows x64 打包与安装验证 | active | Flutter Release、ZIP 与 Inno Setup EXE、独立 Runner 校验安装文件、主窗口启动与卸载残留、已安装 EXE 的 14 张截图及基础交互验证 | `.github/workflows/`, `windows/`, `script/` |
 | [adb-github-macos-release](adb-github-macos-release.md) | macOS ad-hoc 自动打包发布 | active | 双架构 Actions、只读私有制品凭据、DMG/ZIP/签名与依赖验证、Tag Releases、发布后同步中英文官网并核对线上链接、安装边界 | `.github/workflows/`, `script/`, `agent/distribution/` |
 | `adb-memory-performance-controls` | 内存与后台性能控制 | active | 设备发现和 DAL Shell 后台执行与超时、性能采样 worker、日志/终端与 PID 进程、可见性轮询、截图保存背压、SQLite 展示索引及原生 Texture 帧门控 | `core/dal/`, `core/performance/`, `core/logcat/`, `core/terminal/`, `core/apps/`, `features/ios/`, `features/screenshot/`, `macos/Runner/` |
 | `adb-screenshot-image-editing` | 截图图片编辑 | active | 右上角编辑入口、形状/画笔/马赛克与遮盖、撤销重做、原图坐标、PNG 合成、会话互斥与资源释放 | `features/screenshot/` |

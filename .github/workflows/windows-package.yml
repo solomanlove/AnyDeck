@@ -17,7 +17,6 @@ permissions:
 
 jobs:
   build:
-    if: github.ref != 'refs/heads/codex/windows-ui'
     runs-on: windows-2022
     timeout-minutes: 45
     steps:
@@ -75,13 +74,11 @@ jobs:
           path: build/windows/logs/
           if-no-files-found: warn
 
-  # 调试截图时先验证上一份已通过安装测试的 main 制品。
+  # 与安装验证并行，在独立桌面操作同一次构建的已安装程序。
   ui:
+    needs: build
     runs-on: windows-2022
     timeout-minutes: 10
-    permissions:
-      contents: read
-      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -90,8 +87,6 @@ jobs:
         with:
           name: AnyDeck-windows-x64
           path: build/windows/dist
-          run-id: 49968795442
-          github-token: ${{ github.token }}
       - name: 验证已安装的 AnyDeck 主窗口
         run: ./script/verify_windows.ps1 -CheckUI
       - name: 保存真实窗口截图和操作记录

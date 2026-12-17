@@ -2,10 +2,10 @@
 
 ## 使用入口
 
-[Windows x64 Package](../../.github/workflows/windows-package.yml) 在 `codex/windows-actions` 和 `main` 更新 Windows 工程、打包脚本、工作流或依赖配置时运行。工作流进入默认分支后，也可在 GitHub Actions 选择 **Run workflow** 和目标分支。仅使用只读仓库权限，不创建 Tag 或 Release。
+[Windows x64 Package](../../.github/workflows/windows-package.yml) 在 `codex/windows-actions`、`codex/windows-ui` 和 `main` 更新 Windows 工程、打包脚本、工作流或依赖配置时运行。工作流进入默认分支后，也可在 GitHub Actions 选择 **Run workflow** 和目标分支。仅使用只读仓库权限，不创建 Tag 或 Release。
 
 - 下载成功运行的 `AnyDeck-windows-x64` 制品，解压外层归档后可选择安装 EXE 或完整解压绿色版 ZIP 并运行 `any_deck.exe`。不要单独复制主程序。
-- 查看 `verify` 作业摘要和 `AnyDeck-windows-verification` 日志。只有两个作业都通过，才认定该次安装包验证成功。构建成功后即可下载产物，仍需查看验证状态。
+- 查看 `verify` 作业摘要和 `AnyDeck-windows-verification` 日志。`build` 成功后，`verify` 和 `ui` 分别在干净的 Runner 执行。三个作业均通过才算完整验证成功。构建成功后即可下载产物，仍需查看验证状态。
 
 ## 构建与兼容
 
@@ -20,3 +20,12 @@
 关闭主窗口会隐藏到托盘，因此在卸载前定向结束本次启动的进程树。安装成功后即使启动验证失败仍尝试卸载。检查安装目录、快捷方式、卸载项和进程，不删除用户偏好。安装和卸载各限时 120 秒。
 
 此流程覆盖未签名的 x64 安装包。开发工具预装环境不能代表所有用户电脑。ADB、HDC 等外部工具仍依赖用户配置，设备连接、Rust 投屏、私有互传、交互操作和系统兼容性需另行验收。
+
+## 已安装 EXE 的截图和交互回归
+
+`ui` 从同一次工作流下载制品，通过 `./script/verify_windows.ps1 -CheckUI` 复用校验、静默安装、进程回收和卸载检查。[窗口脚本](../../script/windows_ui.ps1) 使用已安装的 `any_deck.exe` 的 PID 获取窗口。脚本不向应用注入调试入口或预设偏好，不连接本地 USB 设备。
+
+- Windows PowerShell 在 STA 中操作桌面。Windows UI Automation 只能定位 Flutter 容器，因此按 100% 缩放、浅色初始主题、980 × 680 外窗的相对坐标点击，先确认点击位置属于目标窗口。布局或 Runner 显示参数变动时，需要重新检查坐标和取样区域。
+- `PrintWindow` 抓取 Flutter 视图。脚本验证内容区的明暗分布，对同一帧做状态检查并写入 PNG。每个状态最多重试 8 秒。校验失败保留最后一帧，工作流仍上传已有日志和截图。
+- 下载 `AnyDeck-windows-ui` 后解压，打开 `ui.html` 查看原图，`ui.txt` 记录通过的步骤和尺寸。01–03 检查设备首页、列表与设备墙选中背景，04–05 检查控制台开合，06–10 检查设置、深浅色和中英文切换并回读 SharedPreferences，11–14 检查最大化、还原、返回首页及缩小至 760 × 600 外窗。
+- 此流程只检查无设备时的交互状态、主题、语言、窗口和画面。像素检查不能代替文字内容与布局审查。Runner 缺少外部 CLI 时，需区分环境提示、日志告警和窗口启动失败。不要在包含私人数据的自托管桌面运行或上传截图。

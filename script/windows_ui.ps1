@@ -8,7 +8,7 @@ using System;
 using System.Drawing;
 using System.Runtime.InteropServices;
 
-// 仅捕获目标 HWND 的客户区，避免 PrintWindow 在自绘标题栏上叠加系统装饰。
+// 只捕获 Flutter 视图的客户区，不抓取整个桌面。
 public static class AnyDeckWindow {
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
@@ -51,7 +51,8 @@ $hwnd = $app.MainWindowHandle
 $logs = (Resolve-Path 'build/windows/logs').Path
 $screen = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $preferences = "$env:APPDATA\github\AnyDeck\shared_preferences.json"
-if ($app.ProcessName -ne 'any_deck' -or $screen.Width -lt 990 -or $screen.Height -lt 690) {
+if ($app.Path -ne "$env:LOCALAPPDATA\Programs\AnyDeck\any_deck.exe" -or
+    $screen.Width -lt 990 -or $screen.Height -lt 690) {
     throw "进程或桌面不符合验证要求 $screen"
 }
 [void][AnyDeckWindow]::SetForegroundWindow($hwnd)
@@ -69,9 +70,11 @@ function Test-Home([Drawing.Bitmap]$image, [bool]$list = $false) {
         (($list -and $difference -lt -12) -or (!$list -and $difference -gt 12)))
 }
 
-function Test-Console([Drawing.Bitmap]$image) {
+function Test-Console([Drawing.Bitmap]$image, [bool]$open) {
     $nav = $image.GetPixel(21, 575)
-    return ($nav.G - $nav.R -gt 12 -and [AnyDeckWindow]::Ink($image, 90, 386, 67, 33) -gt 70)
+    $highlight = $nav.G - $nav.R -gt 12
+    $visible = [AnyDeckWindow]::Ink($image, 90, 386, 67, 33) -gt 70
+    return ($highlight -eq $open -and $visible -eq $open)
 }
 
 function Test-Settings([Drawing.Bitmap]$image, [bool]$english = $false) {
@@ -108,6 +111,7 @@ function Save-Window([string]$name, [string]$description, [scriptblock]$check) {
                 $result = "$name $description ($($area.Width) x $($area.Height))"
                 Write-Host $result
                 Add-Content "$logs\ui.txt" $result -Encoding UTF8
+                Add-Content "$logs/ui.html" "<h2>$result</h2><img src='$name.png' alt='$description'>" -Encoding UTF8
                 Add-Content $env:GITHUB_STEP_SUMMARY "- $result" -Encoding UTF8
                 return
             }
@@ -122,7 +126,7 @@ function Save-Window([string]$name, [string]$description, [scriptblock]$check) {
 # 只有指定位置确实落在目标窗口时才允许发送鼠标事件。
 function Invoke-Click([int]$x, [int]$y) {
     $area = $root.Current.BoundingRectangle
-    if ($area.Width -ne 980 -or $area.Height -ne 680) { throw '窗口尺寸已变化' }
+    if ($app.HasExited -or $area.Width -ne 980 -or $area.Height -ne 680) { throw '窗口尺寸已变化' }
     $point = [Drawing.Point]::new($area.X + $x, $area.Y + $y)
     if ([AnyDeckWindow]::GetAncestor([AnyDeckWindow]::WindowFromPoint($point), 2) -ne $hwnd) {
         throw "目标被遮挡 $point"
@@ -145,6 +149,14 @@ function Test-Setting([string]$key, [string]$expected) {
     } catch { return $false }
 }
 
+# HTML 索引仅引用本次截图，便于从 Actions 下载后离线逐张检查。
+@'
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>AnyDeck Windows UI</title>
+<style>body{max-width:1024px;margin:2rem auto;padding:0 1rem;font:16px system-ui;color:#18302b}
+img{display:block;max-width:100%;height:auto;border:1px solid #cbd5e1}h2{margin-top:2em;font-size:18px}</style>
+<h1>AnyDeck Windows 界面验证</h1>
+<p>下方按实际操作顺序列出通过检查的画面。完整结果见 verification.txt 和 Actions 日志。</p>
+'@ | Set-Content "$logs/ui.html" -Encoding UTF8
 Start-Sleep 3
 Save-Window '01-startup' '设备管理首页' { Test-Home $args[0] }
 Invoke-Click 840 138
@@ -152,10 +164,10 @@ Save-Window '02-list' '选中列表' { Test-Home $args[0] $true }
 Invoke-Click 774 138
 Save-Window '03-wall' '切回设备墙' { Test-Home $args[0] }
 Invoke-Click 46 575
-Save-Window '04-console' '展开控制台' { Test-Console $args[0] }
+Save-Window '04-console' '展开控制台' { Test-Console $args[0] $true }
 Invoke-Click 46 575
 Save-Window '05-console-closed' '收起控制台' {
-    (Test-Home $args[0]) -and !(Test-Console $args[0])
+    (Test-Home $args[0]) -and (Test-Console $args[0] $false)
 }
 Invoke-Click 46 627
 Save-Window '06-settings' '从侧栏进入常规设置' { Test-Settings $args[0] }
@@ -197,5 +209,6 @@ Save-Window '13-home' '返回设备管理' { Test-Home $args[0] }
 [void][AnyDeckWindow]::MoveWindow($hwnd, 5, 5, 760, 600, $true)
 Start-Sleep 1
 Save-Window '14-narrow' '缩小窗口' {
-    $root.Current.BoundingRectangle.Width -eq 760 -and $args[0].Width -le 760
+    $root.Current.BoundingRectangle.Width -eq 760 -and $args[0].Width -le 760 -and
+        $args[0].Height -le 600 -and [AnyDeckWindow]::Ink($args[0], 104, 47, 84, 28) -gt 150
 }
