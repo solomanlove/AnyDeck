@@ -29,7 +29,7 @@ Priority: optional
 Architecture: amd64
 Maintainer: AnyDeck <solomanlove@users.noreply.github.com>
 Homepage: https://github.com/solomanlove/AnyDeck
-Depends: libgtk-3-0t64, libayatana-appindicator3-1, libsqlite3-0, libstdc++6, libgl1, libepoxy0, libavcodec60, libavutil58, libswscale7, libasound2t64
+Depends: libgtk-3-0t64, libayatana-appindicator3-1, libsqlite3-0, libstdc++6, libgl1, libegl1, libegl-mesa0, libgles2, libepoxy0, libavcodec60, libavutil58, libswscale7, libasound2t64
 Recommends: adb, libasound2-plugins
 Description: AnyDeck desktop toolbox for mobile devices
 CONTROL

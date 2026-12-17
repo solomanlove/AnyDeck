@@ -97,6 +97,12 @@ def verify(app, logs, home):
                     return
                 time.sleep(1)
             raise RuntimeError('主窗口或设备属性查询超时')
+        except Exception:
+            # 渲染库由 GTK 运行时加载，ldd 无法捕获全部缺失依赖。
+            for path in (logs / 'app.log', log):
+                if path.exists():
+                    print(path.name, path.read_text(errors='replace')[-4096:], file=sys.stderr)
+            raise
         finally:
             # 关闭窗口可能驻留托盘，仅回收本次创建的进程组。
             try:

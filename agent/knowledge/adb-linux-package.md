@@ -10,7 +10,7 @@ tar -xzf AnyDeck-linux-x64.tar.gz
 
 ## 构建和运行条件
 
-Ubuntu 24.04 x64 需要 GTK 3、Ayatana AppIndicator、SQLite 和 OpenGL。工作流查询 .fvmrc 指定的 Flutter stable x64 并校验 SHA256，使用 pubspec.lock 安装依赖，关闭 macOS 私有 Share Core。应用目录中的 data 和 lib 必须与可执行文件一起保留。ADB 需要用户安装并配置，验证用的模拟命令不包含在发行包中。
+Ubuntu 24.04 x64 需要 GTK 3、Ayatana AppIndicator、SQLite 和 OpenGL/EGL。GTK 运行时加载 libEGL.so.1，单独的 ldd 检查无法识别缺失的 EGL。工作流查询 .fvmrc 指定的 Flutter stable x64 并校验 SHA256，使用 pubspec.lock 安装依赖，关闭 macOS 私有 Share Core。应用目录中的 data 和 lib 必须与可执行文件一起保留。ADB 需要用户安装并配置，验证用的模拟命令不包含在发行包中。
 
 ## 验收和定位
 
