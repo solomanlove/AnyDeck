@@ -95,6 +95,8 @@ class DeviceWallCard extends StatelessWidget {
     final theme = Theme.of(context);
     final compact = MediaQuery.sizeOf(context).width <= 490;
     final checked = batchMode && selected;
+    final surface = batchMode ? theme.appColors.panelSurface : Colors.transparent;
+    final border = batchMode ? theme.appColors.subtleBorder : Colors.transparent;
     final onPreview = previewOpensWorkspace ? onInfo : onOpen;
     final previewActionLabel = batchMode
         ? context.l10n.t('selectDevice')
@@ -111,17 +113,22 @@ class DeviceWallCard extends StatelessWidget {
       label: '$name，${statusDescription ?? statusLabel}',
       selected: batchMode ? selected : null,
       child: Material(
-        color: checked ? theme.deviceSelectionBackground : Colors.transparent,
+        color: checked ? theme.deviceSelectionBackground : surface,
         shape: RoundedRectangleBorder(
           borderRadius: AppThemeSizes.radiusLarge,
           side: BorderSide(
-            color: checked ? theme.deviceSelectionBorder : Colors.transparent,
+            color: checked ? theme.deviceSelectionBorder : border,
+            width: checked
+                ? AppThemeSizes.strongBorderWidth
+                : AppThemeSizes.borderWidth,
           ),
         ),
         child: InkWell(
           onTap: batchMode ? _select : null,
           onSecondaryTapDown: batchMode ? null : onSecondaryTapDown,
-          hoverColor: theme.appColors.panelSurface,
+          hoverColor: batchMode
+              ? theme.appColors.hoverSurface
+              : theme.appColors.panelSurface,
           borderRadius: AppThemeSizes.radiusLarge,
           child: Padding(
             padding: compact
@@ -149,11 +156,10 @@ class DeviceWallCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 _buildCaption(context, logoAsset),
-                const SizedBox(height: 6),
-                if (batchMode)
-                  const SizedBox(height: 40)
-                else
+                if (!batchMode) ...[
+                  const SizedBox(height: 6),
                   _buildActions(context),
+                ],
               ],
             ),
           ),
@@ -167,8 +173,12 @@ class DeviceWallCard extends StatelessWidget {
     final foreground = online
         ? theme.appColors.success
         : theme.colorScheme.onSurfaceVariant;
+    // 批量模式使用整张卡片的宽度，双通道状态不会把预览挤到下一行。
     return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: phoneWidth, minHeight: 21),
+      constraints: BoxConstraints(
+        maxWidth: batchMode ? double.infinity : phoneWidth,
+        minHeight: 21,
+      ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
@@ -191,28 +201,56 @@ class DeviceWallCard extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
               ),
             ),
-            const Spacer(),
             const SizedBox(width: 5),
-          ],
-          if (online && MediaQuery.sizeOf(context).width > 490) ...[
-            Icon(Icons.circle, size: 5, color: foreground),
-            const SizedBox(width: 4),
-          ],
-          Flexible(
-            child: Tooltip(
-              message: statusDescription ?? statusLabel,
-              excludeFromSemantics: true,
-              child: Text(
-                statusLabel,
-                textAlign: TextAlign.right,
-                style: TextStyle(fontSize: 11, color: foreground),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: _buildConnectionBadge(theme),
               ),
             ),
-          ),
+          ] else ...[
+            if (online && MediaQuery.sizeOf(context).width > 490) ...[
+              Icon(Icons.circle, size: 5, color: foreground),
+              const SizedBox(width: 4),
+            ],
+            Flexible(child: _statusText(foreground)),
+          ],
         ],
       ),
     );
   }
+
+  // 用圆点表达在线状态，文字使用中性色，避免主题色在浅底上难以辨认。
+  Widget _buildConnectionBadge(ThemeData theme) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+    decoration: BoxDecoration(
+      color: theme.appColors.subtleSurface,
+      borderRadius: AppThemeSizes.radiusNavigation,
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (online) ...[
+          Icon(Icons.circle, size: 6, color: theme.appColors.success),
+          const SizedBox(width: 4),
+        ],
+        Flexible(child: _statusText(theme.colorScheme.onSurfaceVariant)),
+      ],
+    ),
+  );
+
+  // 保留完整连接说明，窄卡片上的省略文字可通过悬停查看。
+  Widget _statusText(Color color) => Tooltip(
+    message: statusDescription ?? statusLabel,
+    excludeFromSemantics: true,
+    child: Text(
+      statusLabel,
+      textAlign: TextAlign.right,
+      maxLines: batchMode ? 1 : null,
+      overflow: batchMode ? TextOverflow.ellipsis : null,
+      style: TextStyle(fontSize: 11, color: color),
+    ),
+  );
 
   Widget _buildCaption(BuildContext context, String logoAsset) {
     final theme = Theme.of(context);

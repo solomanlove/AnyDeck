@@ -13,6 +13,21 @@ extension _DeviceSelectionBar on _DeviceListPanelState {
     final inset = isList
         ? _DeviceTableLayout.insetFor(MediaQuery.sizeOf(context).width)
         : 8.0;
+    // 设备墙使用图文按钮，列表保留原表头的紧凑文字操作。
+    const icons = {
+      'mirror': LucideIcons.monitorPlay,
+      'screenshot': AppNavigationIcons.capture,
+      'record': LucideIcons.video,
+      'install': AppNavigationIcons.apps,
+      'push': LucideIcons.fileUp,
+      'script': AppNavigationIcons.terminal,
+      'schedule': LucideIcons.calendarClock,
+      'delete': LucideIcons.trash2,
+    };
+    final divider = SizedBox(
+      height: 16,
+      child: VerticalDivider(width: 12, color: scheme.outlineVariant),
+    );
     final count = visible.where((device) => device.isChecked).length;
     final all = visible.isNotEmpty && count == visible.length;
     final hidden = checked.length - count;
@@ -87,7 +102,7 @@ extension _DeviceSelectionBar on _DeviceListPanelState {
                 ],
               ),
             ),
-            const SizedBox(width: 12),
+            isList ? const SizedBox(width: 12) : divider,
             for (final item in [
               ('mirror', 'batchMirror', online.isNotEmpty),
               (
@@ -101,7 +116,9 @@ extension _DeviceSelectionBar on _DeviceListPanelState {
               ('script', 'batchScript', online.any((device) => !device.isIos)),
               ('schedule', 'deviceWorkspaceBatchSchedule', android.isNotEmpty),
               ('delete', 'deviceWorkspaceBatchDelete', checked.isNotEmpty),
-            ])
+            ]) ...[
+              if (!isList && (item.$1 == 'install' || item.$1 == 'delete'))
+                divider,
               TextButton(
                 key: Key('deviceBatch-${item.$1}'),
                 onPressed: item.$3 && !_batchActionRunning
@@ -122,8 +139,18 @@ extension _DeviceSelectionBar on _DeviceListPanelState {
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   textStyle: theme.textTheme.bodySmall?.copyWith(fontSize: 13),
                 ),
-                child: Text(context.l10n.t(item.$2)),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!isList) ...[
+                      Icon(icons[item.$1], size: 14),
+                      const SizedBox(width: 5),
+                    ],
+                    Text(context.l10n.t(item.$2)),
+                  ],
+                ),
               ),
+            ],
           ],
         ),
       ),

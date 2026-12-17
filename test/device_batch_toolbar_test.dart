@@ -2,6 +2,7 @@ import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/app/widget/app_dropdown.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
+import 'package:any_deck/features/devices/widgets/device_wall_phone.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -32,6 +33,27 @@ Future<void> _enterBatch(WidgetTester tester, {bool list = false}) async {
 }
 
 void main() {
+  testWidgets('批量设备墙双通道状态单行显示，手机预览顶部对齐', (tester) async {
+    final dual = deviceMenuAndroid.copyWith(
+      connections: ['device-a', 'adb-phone-xyz._adb-tls-connect._tcp'],
+    );
+    await withDeviceMenu(tester, (fixture) async {
+      await _enterBatch(tester);
+      final status = find.textContaining('USB · Wi-Fi');
+      expect(tester.widget<Text>(status).maxLines, 1);
+      final phones = find.byType(DeviceWallPhone);
+      expect(phones, findsNWidgets(2));
+      final top = tester.getTopLeft(phones.first).dy;
+      expect(tester.getTopLeft(phones.last).dy, top);
+      for (final action in _actions) {
+        expect(
+          find.descendant(of: _action(action), matching: find.byType(Icon)),
+          findsOneWidget,
+        );
+      }
+    }, devices: [dual, deviceMenuTarget]);
+  });
+
   for (final brightness in Brightness.values) {
     for (final themeColor in [AppThemeColor.green, AppThemeColor.blue]) {
       for (final list in [false, true]) {
@@ -78,7 +100,7 @@ void main() {
                 final theme = Theme.of(tester.element(toolbar));
                 final scheme = theme.colorScheme;
                 for (final key in [
-                  'deviceFilter-all',
+                  'deviceFilter-online',
                   'deviceView-${list ? 'list' : 'wall'}',
                   'deviceBatchManage',
                 ]) {
