@@ -475,17 +475,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(prefs.getBool('settings.autoIdentifyForegroundApp'), isTrue);
     row = await openSetting('autoIdentifyInterval');
-    expect(
-      tester
-          .widget<PopupMenuButton<int>>(
-            find.descendant(
-              of: row,
-              matching: find.byType(PopupMenuButton<int>),
-            ),
-          )
-          .enabled,
-      isTrue,
+    final interval = find.descendant(
+      of: row,
+      matching: find.byType(PopupMenuButton<int>),
     );
+    expect(tester.widget<PopupMenuButton<int>>(interval).enabled, isTrue);
+    // 切换到最长秒数时保持紧凑宽度，箭头与其他投屏设置对齐。
+    final intervalRect = tester.getRect(interval);
+    expect(intervalRect.width, 100);
+    final intervalArrow = find.descendant(
+      of: interval,
+      matching: find.byIcon(CupertinoIcons.chevron_down),
+    );
+    expect(intervalRect.right - tester.getRect(intervalArrow).right, 13);
+    await tester.tap(interval);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(PopupMenuItem<int>).last).width, 100);
+    await tester.tap(find.text('10 秒'));
+    await tester.pumpAndSettle();
+    expect(prefs.getInt('settings.autoIdentifyInterval'), 10);
+    expect(tester.getRect(interval).width, intervalRect.width);
     expect(
       container.read(appSettingsProvider).mirrorAudioEnabled,
       settingsBeforeNavigation.mirrorAudioEnabled,

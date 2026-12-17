@@ -131,6 +131,7 @@ extension _SettingsTabMedia on _SettingsTab {
           child: _buildDropdownSelector<int>(
             context,
             alignMenu: true,
+            compact: true,
             value: settings.autoIdentifyInterval,
             items: [1, 2, 3, 5, 10]
                 .map(
