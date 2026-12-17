@@ -46,12 +46,19 @@ void main() {
               IosConnectionType.network,
             },
           ),
+          deviceMenuIos.copyWith(
+            id: 'ios-wifi',
+            iosConnectionTypes: {IosConnectionType.network},
+          ),
           deviceMenuOffline,
         ];
         await withDeviceMenu(
           tester,
           (fixture) async {
             final copy = AppLocalizations(Locale(language));
+            // 同时检验离线和在线通道，设备管理默认仅显示在线设备。
+            await tester.tap(find.byKey(const Key('deviceFilter-all')));
+            await tester.pumpAndSettle();
             for (final device in devices) {
               final card = find.byKey(ValueKey('device-wall-${device.id}'));
               expect(card, findsOneWidget);

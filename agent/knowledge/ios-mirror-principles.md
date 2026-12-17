@@ -4,9 +4,16 @@
 
 ---
 
-## 1. 投屏机制（2026-10-06 更新）
+## 1. 投屏机制（2026-12-17 更新）
 
-- 设备列表的 iOS 投屏图标仅在设备在线且 `hasUsbConnection=true` 时显示，纯 Wi-Fi 或连接类型未知时隐藏；USB + Wi-Fi 双通道保留。该规则同时适用于列表内的 AirPlay 重开入口，不改变 AirPlay 接收服务本身及 Android/HarmonyOS 入口。
+设备列表、设备墙和更多菜单通过 `DeviceContextAction.mirrorFor` 选择单台设备的操作。在线 iOS 设备按以下顺序处理。
+
+1. 已匹配 AirPlay 镜像会话时，点击「投屏」恢复已有窗口。仅通过 AirPlay 出现的临时设备也走此路径。
+2. 有 USB 通道时保留原生投屏，包括 USB 与 Wi-Fi 同时在线的设备。
+3. 仅有 Network 通道时显示「AirPlay 投屏」。点击后提示在同一局域网内从手机「控制中心」打开「屏幕镜像」。macOS 可跳转到「投屏接收」开启服务，Bonjour 确认发布后使用 `airplaySessionProvider` 的实际广播名。其他平台显示 macOS 限制。引导不启动接收服务、不发送 go-ios 命令，也不创建 USB 投屏窗口。
+4. 通道未知时不推断为 Wi-Fi。设备墙的手机预览与设备名称仍进入工作区。
+
+定向回归使用 `script/flutter.sh test --no-pub test/device_wall_workspace_navigation_test.dart test/device_connection_status_labels_test.dart`。真机验收时拔出 USB，核对两种视图的引导和手机可见名称，再从手机发起镜像，检查窗口能否恢复。
 
 macOS 已将原 `go-ios screenshot --stream` / MJPEG / `Image.memory` 投屏替换为 CoreMediaIO + AVFoundation + Flutter Texture。单张截图功能继续独立保留。视频不再占用固定 3333 端口，也不再按端口清理其他进程。
 

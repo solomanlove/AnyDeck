@@ -1,12 +1,14 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:any_deck/core/airplay/airplay_server_state.dart';
 import 'package:any_deck/core/ios/ios_connection_type.dart';
+import 'package:any_deck/features/devices/model/device_context_action.dart';
 import 'package:any_deck/features/devices/widgets/device_wall_phone.dart';
 import 'package:any_deck/features/overview/controller/device_tabs_controller.dart';
 import 'package:any_deck/features/overview/model/platform_distribution_type.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/device_context_menu_fixture.dart';
@@ -91,6 +93,124 @@ void main() {
     });
   }
 
+  for (final view in ['wall', 'row']) {
+    testWidgets('$view 纯 Wi-Fi iPhone 引导从手机发起 AirPlay，支持进入投屏接收', (
+      tester,
+    ) async {
+      await withDeviceMenu(tester, (fixture) async {
+        if (view == 'row') {
+          await tester.tap(find.byKey(const Key('deviceView-list')));
+          await tester.pumpAndSettle();
+        }
+        final entry = find.byKey(ValueKey('device-$view-${wifiIos.id}'));
+        final button = find.descendant(
+          of: entry,
+          matching: find.text('AirPlay 投屏'),
+        );
+        expect(
+          find.descendant(of: entry, matching: find.text('投屏')),
+          findsNothing,
+        );
+        expect(button, findsOneWidget);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(created, isEmpty);
+        expect(
+          fixture.router.routeInformationProvider.value.uri.path,
+          '/devices',
+        );
+        if (!Platform.isMacOS) {
+          expect(find.textContaining('仅支持 macOS'), findsOneWidget);
+          expect(find.widgetWithText(FilledButton, '投屏接收'), findsNothing);
+          return;
+        }
+        expect(find.textContaining('屏幕镜像'), findsOneWidget);
+        await tester.tap(find.widgetWithText(FilledButton, '投屏接收'));
+        await tester.pumpAndSettle();
+        expect(
+          fixture.router.routeInformationProvider.value.uri.path,
+          '/receivers',
+        );
+        expect(tester.takeException(), isNull);
+      }, devices: [wifiIos]);
+    });
+  }
+
+  testWidgets('英文暗色窄窗从更多菜单提示选择已发布的 AirPlay 名称', (tester) async {
+    await withDeviceMenu(
+      tester,
+      (fixture) async {
+        await fixture.openMenu(tester, wifiIos);
+        expect(deviceMenuAction(DeviceContextAction.mirror), findsNothing);
+        final guide = deviceMenuAction(DeviceContextAction.airplayGuide);
+        expect(
+          find.descendant(of: guide, matching: find.text('AirPlay')),
+          findsOneWidget,
+        );
+        await tester.tap(guide);
+        await tester.pumpAndSettle();
+        if (Platform.isMacOS) {
+          expect(find.textContaining('Screen Mirroring'), findsOneWidget);
+          expect(find.textContaining('Study Mac (2)'), findsOneWidget);
+        } else {
+          expect(find.textContaining('macOS only'), findsOneWidget);
+        }
+        expect(created, isEmpty);
+        expect(tester.takeException(), isNull);
+      },
+      devices: [wifiIos],
+      airplay: airplay.copyWith(
+        status: AirPlayServerStatus.idle,
+        serverName: 'Study Mac (2)',
+      ),
+      language: 'en',
+      brightness: Brightness.dark,
+      windowSize: const Size(480, 720),
+    );
+  });
+
+  testWidgets('AirPlay 广播重名确认前不展示尚未发布的名称', (tester) async {
+    await withDeviceMenu(
+      tester,
+      (fixture) async {
+        await tester.tap(find.text('AirPlay 投屏'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('待确认名称'), findsNothing);
+        if (Platform.isMacOS) {
+          expect(find.textContaining('投屏名称确认后'), findsOneWidget);
+        }
+        await tester.tap(find.widgetWithText(TextButton, '关闭'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(created, isEmpty);
+      },
+      devices: [wifiIos],
+      airplay: airplay.copyWith(
+        status: AirPlayServerStatus.idle,
+        serverName: '待确认名称',
+        isPublished: false,
+      ),
+    );
+  });
+
+  testWidgets('iPhone 插拔 USB 时切换投屏入口，未知通道不显示 AirPlay 引导', (tester) async {
+    await withDeviceMenu(tester, (fixture) async {
+      for (final types in [
+        {IosConnectionType.usb},
+        {IosConnectionType.usb, IosConnectionType.network},
+        {IosConnectionType.network},
+        <IosConnectionType>{},
+      ]) {
+        fixture.registry.state = [wifiIos.copyWith(iosConnectionTypes: types)];
+        await tester.pumpAndSettle();
+        final guide =
+            types.length == 1 && types.contains(IosConnectionType.network);
+        expect(find.text('AirPlay 投屏'), guide ? findsOneWidget : findsNothing);
+        expect(find.text('投屏'), guide ? findsNothing : findsOneWidget);
+      }
+    }, devices: [wifiIos]);
+  });
+
   testWidgets('设备墙和列表使用当前系统排序后的首个可用标签', (tester) async {
     await withDeviceMenu(tester, (fixture) async {
       final tabs = fixture.container.read(
@@ -131,21 +251,6 @@ void main() {
         tester,
         (fixture) async {
           final card = find.byKey(ValueKey('device-wall-${device.id}'));
-          if (device.isIos) {
-            // 已注册的网络 iPhone 可以管理，USB 与 AirPlay 均缺失时无法投屏。
-            final button = find.descendant(of: card, matching: find.text('投屏'));
-            expect(
-              tester.getSemantics(button),
-              isSemantics(isButton: true, isEnabled: false),
-            );
-            await tester.tap(button);
-            await tester.pumpAndSettle();
-            expect(
-              fixture.router.routeInformationProvider.value.uri.path,
-              '/devices',
-            );
-            expect(created, isEmpty);
-          }
           final phone = find.descendant(
             of: card,
             matching: find.byType(DeviceWallPhone),

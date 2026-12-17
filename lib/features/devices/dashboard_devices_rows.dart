@@ -234,7 +234,15 @@ extension _DeviceListPanelRows on _DeviceListPanelState {
   }) => Consumer(
     builder: (context, ref, _) {
       final launch = _watchWorkspaceEmulatorLaunch(context, ref, device);
-      final (actionKey, actionIcon) = _workspaceActionAppearance(device, launch);
+      final mirrorAction = DeviceContextAction.mirrorFor(
+        device,
+        hasAirPlaySession: session != null,
+      );
+      final (actionKey, actionIcon) = _workspaceActionAppearance(
+        device,
+        launch,
+        mirrorAction,
+      );
       final onPressed = _deviceQuickActionRunning || launch?.starting == true
           ? null
           : () => _openWorkspaceDevice(context, device, session);

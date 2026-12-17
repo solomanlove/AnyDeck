@@ -7,6 +7,7 @@ enum DeviceContextAction {
   record('screenRecord'),
   preview('deviceWorkspacePreview'),
   mirror('screenMirror'),
+  airplayGuide('iosAirplayAction'),
   overview('deviceInfo', toolSlug: 'overview'),
   apps('apps', toolSlug: 'apps'),
   files('files', toolSlug: 'files'),
@@ -23,9 +24,23 @@ enum DeviceContextAction {
   final String labelKey;
   final String? toolSlug;
 
+  /// Wi-Fi 发现仅支持设备管理。已匹配的镜像会话和 USB 通道仍可直接开窗。
+  static DeviceContextAction mirrorFor(
+    RegisteredDevice device, {
+    required bool hasAirPlaySession,
+  }) {
+    final wifiOnly = device.hasIosNetworkConnection && !device.hasUsbConnection;
+    return device.isOnline && wifiOnly && !hasAirPlaySession
+        ? airplayGuide
+        : mirror;
+  }
+
   /// 纯 AirPlay 行没有 go-ios UDID，只提供已有投屏窗口入口。
-  bool isVisibleFor(RegisteredDevice device) {
+  bool isVisibleFor(RegisteredDevice device, {bool hasAirPlaySession = false}) {
     if (device.id.startsWith('airplay-')) return this == mirror;
+    if (this == mirror || this == airplayGuide) {
+      return this == mirrorFor(device, hasAirPlaySession: hasAirPlaySession);
+    }
     if (this == record) return !device.isIos;
     if (this == share || this == wireless) {
       return !device.isIos &&
@@ -48,7 +63,7 @@ enum DeviceContextAction {
 
   /// iOS 的 AirPlay LIVE 不代表 go-ios 在线，设备命令必须有真实连接。
   bool isEnabledFor(RegisteredDevice device, {bool hasAirPlaySession = false}) {
-    if (!isVisibleFor(device)) return false;
+    if (!isVisibleFor(device, hasAirPlaySession: hasAirPlaySession)) return false;
     final connected =
         device.isOnline &&
         (!device.isIos || device.iosConnectionTypes.isNotEmpty);

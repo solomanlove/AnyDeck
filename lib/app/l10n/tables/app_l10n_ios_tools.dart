@@ -12,6 +12,9 @@ const iosToolsZh = {
   'iosUsbVideo': 'USB 原生视频',
   'iosMirrorUsbNative': 'USB',
   'iosMirrorWifiAirPlay': 'AirPlay 手机镜像',
+  'iosAirplayAction': 'AirPlay 投屏',
+  'iosAirplayGuideOff': '请在「投屏接收」中开启 AirPlay 投屏。让手机和 Mac 连接同一局域网，然后在手机的「控制中心」打开「屏幕镜像」，选择这台 Mac 的接收端名称。',
+  'iosAirplayGuideReady': '让手机和 Mac 连接同一局域网，在手机的「控制中心」打开「屏幕镜像」，选择「{name}」。',
   'iosUsbDeviceAmbiguous': '无法唯一关联 iPhone 视频设备。本期请只连接目标 iPhone，断开其他 iOS 设备后重试。',
   'iosUsbTextureFailed': '视频纹理注册失败，请关闭投屏窗口后重试。',
   'iosWdaGestureHint': '拖动在松开后执行',
@@ -186,6 +189,11 @@ const iosToolsEn = {
   'iosUsbVideo': 'Native USB video',
   'iosMirrorUsbNative': 'USB',
   'iosMirrorWifiAirPlay': 'AirPlay Screen Mirroring',
+  'iosAirplayAction': 'AirPlay',
+  'iosAirplayGuideOff':
+      'Turn on AirPlay Mirroring in Cast Receiver. Connect your phone and Mac to the same network, then open Control Center on your phone, tap Screen Mirroring and select the receiver name shown on this Mac.',
+  'iosAirplayGuideReady':
+      'Connect your phone and Mac to the same network. Open Control Center on your phone, tap Screen Mirroring and select “{name}”.',
   'iosUsbDeviceAmbiguous': 'Cannot uniquely match the iPhone video device. Keep only the target iPhone connected and retry.',
   'iosUsbTextureFailed': 'Video texture registration failed. Close the mirror window and retry.',
   'iosWdaGestureHint': 'Drags execute on release',
