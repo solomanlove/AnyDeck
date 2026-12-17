@@ -1,6 +1,6 @@
 # AnyDeck Linux x64 构建与验证
 
-[Linux x64 Package](../../.github/workflows/linux-package.yml) 在 main、codex/linux-actions 的相关文件推送时触发，也支持手动运行和其他工作流调用。工作流只读，不自行发布。选择通过 build 和 verify 的运行，下载 AnyDeck-linux-x64，解开外层 ZIP 后执行以下命令。
+[Linux x64 Package](../../.github/workflows/linux-package.yml) 在 main、build/linux-actions 的相关文件推送时触发，也支持手动运行和其他工作流调用。工作流只读，不自行发布。选择通过 build 和 verify 的运行，下载 AnyDeck-linux-x64，解开外层 ZIP 后执行以下命令。
 
 ```bash
 sha256sum -c SHA256SUMS

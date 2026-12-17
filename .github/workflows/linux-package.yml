@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   workflow_call:
   push:
-    branches: ['codex/linux-actions', main]
+    branches: ['build/linux-actions', main]
     paths:
       - '.github/workflows/linux-package.yml'
       - 'linux/**'
