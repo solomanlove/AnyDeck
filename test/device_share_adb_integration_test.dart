@@ -413,7 +413,8 @@ void main() {
             expect(query.stdout, 'AnyDeck concurrent shell\n');
           },
         )
-        .timeout(const Duration(seconds: 90));
+        // Intel CI 上完整传输与双向 SHA-256 较慢，仍独立限制上面的并发查询耗时。
+        .timeout(const Duration(minutes: 4));
     expect(abb.request?.split('\u0000'), [
       'abb:package',
       'install-write',
@@ -429,7 +430,7 @@ void main() {
     expect(result.stdout, 'Success\n');
     expect(result.exitCode, 0);
     expect(joined!.closed, isFalse);
-  }, timeout: const Timeout(Duration(seconds: 100)));
+  }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('真实 adb reverse 回连接收端，list 和 remove 不泄露宿主其他规则', () async {
     final listener = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
