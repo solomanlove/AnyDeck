@@ -23,11 +23,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          flutter-version-file: .fvmrc
-          channel: stable
-          cache: true
+      - name: 下载并校验仓库锁定的 Flutter SDK
+        run: |
+          # Windows 镜像不再自带 unzip，使用预装的 7-Zip。
+          $version = (Get-Content .fvmrc -Raw | ConvertFrom-Json).flutter
+          $base = 'https://storage.googleapis.com/flutter_infra_release/releases'
+          $release = (Invoke-RestMethod "$base/releases_windows.json").releases |
+            Where-Object { $_.version -eq $version -and $_.channel -eq 'stable' -and $_.dart_sdk_arch -eq 'x64' }
+          if ($release.Count -ne 1) { throw "无法定位 Flutter $version" }
+          $zip = "$env:RUNNER_TEMP\flutter.zip"
+          curl.exe -fsSL --retry 3 "$base/$($release.archive)" -o $zip
+          if ($LASTEXITCODE -or (Get-FileHash $zip).Hash -ne $release.sha256) { throw 'Flutter SDK 校验失败' }
+          7z x $zip "-o$env:RUNNER_TEMP" -bd -bso0
+          if ($LASTEXITCODE) { throw 'Flutter SDK 解压失败' }
+          "$env:RUNNER_TEMP\flutter\bin" >> $env:GITHUB_PATH
       - name: 安装锁定的 Flutter 依赖
         env:
           PUB_HOSTED_URL: https://pub.flutter-io.cn
