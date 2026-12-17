@@ -113,8 +113,15 @@ void main() {
       jsonDecode(prefs.getString('devices.products')!)['test-phone'],
       '15.8.9',
     );
+    // 纯 Wi-Fi 短暂消失仍在线，USB 接管后拔线则立即离线。
     stream.add(const []);
     await pumpEventQueue();
+    expect(container.read(deviceRegistryProvider).single.isOnline, isTrue);
+    connect('15.8.9', connection: 'USB');
+    await pumpEventQueue();
+    stream.add(const []);
+    await pumpEventQueue();
+    expect(container.read(deviceRegistryProvider).single.isOnline, isFalse);
     container.invalidate(deviceRegistryProvider);
     await pumpEventQueue();
     device = container.read(deviceRegistryProvider).single;

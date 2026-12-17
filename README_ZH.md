@@ -10,6 +10,10 @@ AnyDeck 是一个基于 Flutter Desktop 开发的轻量级 Android 调试与辅�
 
 ---
 
+## 更新日志
+
+- 2026-12-17 · iOS 设备仅通过 Wi-Fi 连接时，连续消失 30 秒后才显示离线。同一设备 5 分钟内只提醒一次 Wi-Fi 连接，减少短暂断线造成的列表闪动和重复通知。
+
 ## 📷 界面截图与演示 (Screenshots & Demos)
 
 | 设备概览 (Overview) | 设备控制 (Device Control) | 设备列表 (Device List) |

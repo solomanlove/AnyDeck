@@ -16,6 +16,7 @@ import 'emulator_terminal_providers.dart';
 import 'device_metadata_probe_service.dart';
 import 'device_registry_storage.dart';
 import 'device_tracking_providers.dart';
+import 'ios_wifi_grace.dart';
 import 'registered_device_model.dart';
 import 'service_providers.dart';
 import 'adb_wireless_connection_provider.dart';
@@ -75,7 +76,12 @@ class DeviceRegistryNotifier extends Notifier<List<RegisteredDevice>>
   @override
   final Set<String> _attemptedFetchIds = {};
   final _harmonyChecks = <String, _HarmonyIdentityCheck>{};
+  late IosWifiGrace _iosWifiGrace;
   bool _isDisposed = false;
+
+  void _onWifiExpired() {
+    if (!_isDisposed) _publishRegistrySnapshot(_lastActiveDevices);
+  }
 
   /// Android 设备列表的统一入口，离线历史设备也经过 TLS 优先与 TCP 回退。
   Future<AdbResult> connectPreferredAdbWireless(RegisteredDevice device) async {
@@ -99,10 +105,12 @@ class DeviceRegistryNotifier extends Notifier<List<RegisteredDevice>>
     // 主窗口设备注册表常驻期间同步保持 HDC 自动重连控制器活跃。
     ref.read(harmonyWirelessConnectionProvider);
 
+    _iosWifiGrace = ref.watch(iosWifiGraceProvider);
     final activeDevicesAsync = ref.watch(discoveredDevicesProvider);
     final activeDevices = activeDevicesAsync.value ?? _lastActiveDevices;
     if (activeDevicesAsync.hasValue) {
       _lastActiveDevices = activeDevices;
+      _iosWifiGrace.observe(activeDevices, _onWifiExpired);
     }
     ref.listen(harmonyEmulatorProbesProvider, (_, _) {
       _publishRegistrySnapshot(_lastActiveDevices);
@@ -228,7 +236,11 @@ class DeviceRegistryNotifier extends Notifier<List<RegisteredDevice>>
     _verifyHarmonyChannels(activeMap);
     final emulatorNames = _syncEmulatorRecords(ref, resolvedActiveDevices);
     final merged = DeviceRegistryMerger.mergeDevices(
-      activeDevices: resolvedActiveDevices,
+      // 仅在展示合并时补齐短暂缺失的设备，不让缓存触发探测或续期。
+      activeDevices: [
+        ...resolvedActiveDevices,
+        ..._iosWifiGrace.pending(_historyIds).where((d) => !activeMap.containsKey(d.id)),
+      ],
       historyIds: {..._historyIds, ...emulatorNames.keys}.toList(),
       aliases: _aliases,
       models: _models,
@@ -450,7 +462,9 @@ class DeviceRegistryNotifier extends Notifier<List<RegisteredDevice>>
       harmonyDevices = await ref.read(deviceDiscoveryTrackerProvider).refreshHarmonyDevices();
     } catch (_) {}
     final activeDevices = [...androidDevices, ...iosDevices, ...harmonyDevices];
+    if (_isDisposed) return;
     _lastActiveDevices = activeDevices;
+    _iosWifiGrace.observe(activeDevices, _onWifiExpired);
     await _loadFromPrefs();
     state = _mergeDevices(activeDevices);
   }

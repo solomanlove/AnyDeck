@@ -19,6 +19,10 @@ class DeviceConnectionNotificationService {
   final Duration connectDebounce;
   final Duration disconnectDebounce;
 
+  // 按 UDID 冷却，USB 与双通道不参与。到期自动释放，不补发通知。
+  final _wifiCooldowns = <String, Timer>{};
+  final _pendingDevices = <String, RegisteredDevice>{};
+  bool _disposed = false;
   final Set<String> _notifiedSerials = {};
   final Map<String, Timer> _connectTimers = {};
   final Map<String, Timer> _disconnectTimers = {};
@@ -38,7 +42,6 @@ class DeviceConnectionNotificationService {
     // 1. 处理上线事件（2 秒防抖）
     for (final entry in onlineDevices.entries) {
       final serial = entry.key;
-      final device = entry.value;
 
       // 如果正在等待断线确认，取消断线计时
       _disconnectTimers.remove(serial)?.cancel();
@@ -48,6 +51,7 @@ class DeviceConnectionNotificationService {
         continue;
       }
 
+      _pendingDevices[serial] = entry.value;
       if (_connectTimers.containsKey(serial)) {
         // 已经在 2 秒防抖倒计时中
         continue;
@@ -56,6 +60,13 @@ class DeviceConnectionNotificationService {
       // 启动连接防抖
       _connectTimers[serial] = Timer(connectDebounce, () async {
         _connectTimers.remove(serial);
+        // 防抖期间可能切换 USB，按最后一次上报的通道判断。
+        final device = _pendingDevices.remove(serial)!;
+        final wifiOnly = device.hasIosNetworkConnection && !device.hasUsbConnection;
+        if (wifiOnly && _wifiCooldowns.containsKey(device.id)) {
+          _notifiedSerials.add(serial);
+          return;
+        }
         final settings = settingsGetter();
         if (!settings.deviceConnectNotification) {
           _notifiedSerials.add(serial);
@@ -74,7 +85,8 @@ class DeviceConnectionNotificationService {
           return;
         }
 
-        await bridge.showNotification(
+        if (_disposed) return;
+        final sent = await bridge.showNotification(
           id: 'conn_$serial',
           title: device.displayName,
           body: body,
@@ -85,6 +97,12 @@ class DeviceConnectionNotificationService {
             'targetTab': 0,
           },
         );
+        if (_disposed) return;
+        if (sent && wifiOnly) {
+          _wifiCooldowns[device.id] = Timer(const Duration(minutes: 5), () {
+            _wifiCooldowns.remove(device.id);
+          });
+        }
         _notifiedSerials.add(serial);
       });
     }
@@ -107,11 +125,18 @@ class DeviceConnectionNotificationService {
     for (final key in pendingKeys) {
       if (!currentOnlineKeys.contains(key)) {
         _connectTimers.remove(key)?.cancel();
+        _pendingDevices.remove(key);
       }
     }
   }
 
   void dispose() {
+    _disposed = true;
+    _pendingDevices.clear();
+    for (final timer in _wifiCooldowns.values) {
+      timer.cancel();
+    }
+    _wifiCooldowns.clear();
     for (final t in _connectTimers.values) {
       t.cancel();
     }
