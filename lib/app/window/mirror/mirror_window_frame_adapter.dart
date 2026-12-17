@@ -39,6 +39,7 @@ class MirrorWindowFrameAdapter {
     required double viewerW,
     required double viewerH,
     bool preserveViewerLongSide = false,
+    Size minimumWindowSize = Size.zero,
   }) {
     if (!_isValid(aspectRatio) || !_isValid(viewerW) || !_isValid(viewerH)) {
       return null;
@@ -64,10 +65,8 @@ class MirrorWindowFrameAdapter {
     final isOrientationSwapped =
         (isOldPortrait && isNewLandscape) || (isOldLandscape && isNewPortrait);
 
-    final double newWindowW;
-    final double newWindowH;
-    double newLeft;
-    double newTop;
+    double newWindowW;
+    double newWindowH;
 
     if (isOrientationSwapped) {
       var chromeHeight = frame.height - viewerH;
@@ -88,10 +87,6 @@ class MirrorWindowFrameAdapter {
         newWindowW = targetViewerW + chromeWidth;
         newWindowH = targetViewerH + chromeHeight;
       }
-
-      // 以原窗口中心点为锚点计算目标位置
-      newLeft = centerX - newWindowW / 2;
-      newTop = centerY - newWindowH / 2;
     } else {
       // 同方向常规比例微调
       var deltaW = 0.0;
@@ -110,10 +105,21 @@ class MirrorWindowFrameAdapter {
       if (deltaW.abs() < 4 && deltaH.abs() < 4) return null;
       newWindowW = frame.width + deltaW;
       newWindowH = frame.height + deltaH;
-      newLeft = frame.left - deltaW / 2;
-      newTop = frame.top - deltaH / 2;
     }
 
+    // 原生最小尺寸会单独限制宽或高，需按画面比例同步补足另一边。
+    if (newWindowW < minimumWindowSize.width) {
+      newWindowW = minimumWindowSize.width;
+      newWindowH = (newWindowW - chromeWidth) / aspectRatio +
+          mirrorWindowTopChromeHeight;
+    }
+    if (newWindowH < minimumWindowSize.height) {
+      newWindowH = minimumWindowSize.height;
+      newWindowW = (newWindowH - mirrorWindowTopChromeHeight) * aspectRatio +
+          chromeWidth;
+    }
+    var newLeft = centerX - newWindowW / 2;
+    var newTop = centerY - newWindowH / 2;
     if (newWindowW < 200 || newWindowH < 200) return null;
     if (!_isValid(newWindowW) || !_isValid(newWindowH)) return null;
     // 屏幕坐标可为零或负数，先校验有限值，再执行既有边界收敛。
@@ -132,6 +138,7 @@ class MirrorWindowFrameAdapter {
     required double viewerH,
     bool preserveViewerLongSide = false,
     bool animateOrientationChange = false,
+    Size minimumWindowSize = Size.zero,
   }) async {
     final frame = await getWindowFrame(windowChannel);
     if (frame == null) return;
@@ -142,6 +149,7 @@ class MirrorWindowFrameAdapter {
       viewerW: viewerW,
       viewerH: viewerH,
       preserveViewerLongSide: preserveViewerLongSide,
+      minimumWindowSize: minimumWindowSize,
     );
     if (newFrame == null) return;
 
