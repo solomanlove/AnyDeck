@@ -23,6 +23,53 @@ public static class AnyDeckWindow {
     [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hwnd, out Rectangle rect);
     [DllImport("user32.dll")] public static extern IntPtr ChildWindowFromPointEx(IntPtr hwnd, Point point, uint flags);
 
+    [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hwnd, ref Point point);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+
+    // 对比桌面上实际可见的标题与窗口截图，上下底色需连续，关闭按钮需可见。
+    public static bool CheckTitle(IntPtr hwnd, IntPtr view, Bitmap image) {
+        Point origin = Point.Empty;
+        if (GetForegroundWindow() != hwnd || !ClientToScreen(view, ref origin)) return false;
+        if (GetAncestor(WindowFromPoint(new Point(origin.X + 400, origin.Y + 14)), 2) != hwnd)
+            return false;
+        using (var title = new Bitmap(image.Width, 36))
+        using (var graphics = Graphics.FromImage(title)) {
+            graphics.CopyFromScreen(origin, Point.Empty, title.Size);
+            return HasTitle(title) && HasTitle(image) &&
+                Math.Abs(title.GetPixel(400, 14).R - image.GetPixel(400, 14).R) < 10;
+        }
+    }
+
+    static bool HasTitle(Bitmap image) {
+        Color fill = image.GetPixel(400, 33);
+        int strokes = 0;
+        for (int y = 10; y < 26; y++) {
+            if (Math.Abs(image.GetPixel(400, y).R - fill.R) > 10) return false;
+            for (int x = image.Width - 31; x < image.Width - 15; x++)
+                if (Math.Abs(image.GetPixel(x, y).R - fill.R) > 60) strokes++;
+        }
+        return strokes > 10;
+    }
+
+    // 识别安装入口以及重新检测按钮，避免向无关区域发送点击。
+    public static bool NeedsAdb(Bitmap image) {
+        int count = 0;
+        for (int y = 310; y < 390; y++)
+            for (int x = 680; x < 785; x++) {
+                Color c = image.GetPixel(x, y);
+                if (c.G - c.R > 50) count++;
+            }
+        return count > 100;
+    }
+
+    public static int RecheckY(Bitmap image) {
+        for (int y = 510; y < image.Height - 55; y++) {
+            Color c = image.GetPixel(620, y);
+            if (c.G - c.R > 120) return y + 20;
+        }
+        throw new InvalidOperationException("ADB recheck button not found");
+    }
+
     // 在标题或工具栏的固定区域检查文本笔画，不比较随时间变化的日志和 IP。
     public static int Ink(Bitmap image, int x, int y, int w, int h) {
         int count = 0;
@@ -104,10 +151,11 @@ function Save-Window([string]$name, [string]$description, [scriptblock]$check) {
             try { $ok = [AnyDeckWindow]::PrintWindow($view, $dc, 3) }
             finally { $graphics.ReleaseHdc($dc) }
             if (!$ok) { throw 'Win32 窗口截图失败' }
-            $passed = [AnyDeckWindow]::HasContent($image) -and (& $check $image)
+            $titleOk = [AnyDeckWindow]::CheckTitle($hwnd, $view, $image)
+            $passed = $titleOk -and [AnyDeckWindow]::HasContent($image) -and (& $check $image)
             if ($passed -or $timer.Elapsed.TotalSeconds -ge 8) {
                 $image.Save("$logs\$name.png", [Drawing.Imaging.ImageFormat]::Png)
-                if (!$passed) { throw "$name 未通过画面或状态校验" }
+                if (!$passed) { throw "$name 未通过画面或状态校验，标题栏=$titleOk" }
                 $result = "$name $description ($($area.Width) x $($area.Height))"
                 Write-Host $result
                 Add-Content "$logs\ui.txt" $result -Encoding UTF8
@@ -158,7 +206,24 @@ img{display:block;max-width:100%;height:auto;border:1px solid #cbd5e1}h2{margin-
 <p>下方按实际操作顺序列出通过检查的画面。完整结果见 verification.txt 和 Actions 日志。</p>
 '@ | Set-Content "$logs/ui.html" -Encoding UTF8
 Start-Sleep 3
-Save-Window '01-startup' '设备管理首页' { Test-Home $args[0] }
+Save-Window '00-adb-missing' '未安装 ADB 的首次引导' {
+    (Test-Home $args[0]) -and [AnyDeckWindow]::NeedsAdb($args[0])
+}
+
+# 仅在临时 Runner 中模拟完成官方工具解压，不改 PATH，验证应用能重新发现下载目录。
+$tools = "$env:APPDATA\github\AnyDeck\tools"
+if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or (Test-Path "$tools\platform-tools")) {
+    throw '仅允许在干净的 GitHub 托管环境配置 ADB'
+}
+Expand-Archive "$env:RUNNER_TEMP\platform-tools.zip" -DestinationPath $tools
+$adb = "$tools\platform-tools\adb.exe"
+$startup = [Drawing.Bitmap]::new("$logs\00-adb-missing.png")
+try { Invoke-Click 615 ([AnyDeckWindow]::RecheckY($startup)) }
+finally { $startup.Dispose() }
+Save-Window '01-startup' '重新检测后 ADB 就绪' {
+    (Test-Home $args[0]) -and ![AnyDeckWindow]::NeedsAdb($args[0]) -and
+        @(Get-Process adb -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $adb }).Count -gt 0
+}
 Invoke-Click 840 138
 Save-Window '02-list' '选中列表' { Test-Home $args[0] $true }
 Invoke-Click 774 138

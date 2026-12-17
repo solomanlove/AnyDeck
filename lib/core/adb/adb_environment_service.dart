@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../process/tool_path_resolver.dart';
+import '../process/tool_path_settings.dart';
 import '../process/bounded_process.dart';
 import '../providers/app_providers.dart';
 import '../../features/devices/widgets/adb_environment_dialog.dart';
@@ -94,6 +95,10 @@ class AdbEnvironmentService {
   Future<AdbEnvironmentInfo> checkEnvironment() async {
     try {
       final adbPath = resolveToolPath('adb');
+      // Windows 已搜索 SDK 和 PATH，缺失时进入安装引导，避免执行裸命令。
+      if (Platform.isWindows && !await isToolPathAvailable('adb', adbPath)) {
+        return const AdbEnvironmentInfo(status: AdbEnvironmentStatus.missing);
+      }
       final result = await runBoundedProcess(
         adbPath,
         ['--version'],

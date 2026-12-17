@@ -259,6 +259,28 @@ void main() {
     });
   });
 
+  test('Windows 优先使用应用下载目录，兼容重定向目录与两个 SDK 根路径', () {
+    expect(
+      windowsAdbCandidates({
+        'APPDATA': 'D:/Roaming Data',
+        'LOCALAPPDATA': 'D:/Local',
+        'ANDROID_HOME': 'D:/Android',
+        'ANDROID_SDK_ROOT': 'E:/SDK',
+      }),
+      [
+        'D:/Roaming Data/github/AnyDeck/tools/platform-tools/adb.exe',
+        'D:/Roaming Data/AnyDeck/tools/platform-tools/adb.exe',
+        'D:/Android/platform-tools/adb.exe',
+        'E:/SDK/platform-tools/adb.exe',
+        'D:/Local/Android/Sdk/platform-tools/adb.exe',
+      ],
+    );
+    expect(
+      windowsAdbCandidates({'USERPROFILE': 'C:/Users/测试'}).last,
+      'C:/Users/测试/AppData/Local/Android/Sdk/platform-tools/adb.exe',
+    );
+  });
+
   test('PATH 定位跳过目录和当前用户不可执行文件并返回绝对文件路径', () async {
     final invalid = Directory('${temporary.path}/invalid')..createSync();
     final denied = Directory('${temporary.path}/denied')..createSync();

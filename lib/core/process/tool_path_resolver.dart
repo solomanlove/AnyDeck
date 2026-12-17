@@ -27,6 +27,23 @@ void registerCustomToolPath(String toolName, String path) {
   customToolPaths[toolName] = path;
 }
 
+/// Windows 使用 path_provider 的应用支持目录，兼容旧目录和 Android Studio。
+Iterable<String> windowsAdbCandidates(Map<String, String> env) sync* {
+  final home = env['USERPROFILE'];
+  final roaming = env['APPDATA'] ?? (home == null ? null : '$home/AppData/Roaming');
+  final local = env['LOCALAPPDATA'] ?? (home == null ? null : '$home/AppData/Local');
+  if (roaming != null && roaming.isNotEmpty) {
+    yield '$roaming/github/AnyDeck/tools/platform-tools/adb.exe';
+    yield '$roaming/AnyDeck/tools/platform-tools/adb.exe';
+  }
+  for (final sdk in {env['ANDROID_HOME'], env['ANDROID_SDK_ROOT']}) {
+    if (sdk != null && sdk.isNotEmpty) yield '$sdk/platform-tools/adb.exe';
+  }
+  if (local != null && local.isNotEmpty) {
+    yield '$local/Android/Sdk/platform-tools/adb.exe';
+  }
+}
+
 /// 优先解析常见 Android 工具路径，找不到时回退到 PATH。
 String resolveToolPath(String toolName) {
   final userPath = _userToolPaths[_toolKey(toolName)];
@@ -45,10 +62,11 @@ String resolveToolPath(String toolName) {
 
   final candidates = <String>[
     // 优先检查应用内置下载的 platform-tools 工具目录
+    if (toolName == 'adb' && Platform.isWindows)
+      ...windowsAdbCandidates(Platform.environment),
     if (toolName == 'adb' && home != null) ...[
       '$home/Library/Application Support/AnyDeck/tools/platform-tools/adb',
       '$home/Library/Application Support/com.example.adbManage/tools/platform-tools/adb',
-      '$home/AppData/Roaming/AnyDeck/tools/platform-tools/adb.exe',
       '$home/.local/share/AnyDeck/tools/platform-tools/adb',
       '$home/Library/Caches/AnyDeck/tools/platform-tools/adb',
     ],

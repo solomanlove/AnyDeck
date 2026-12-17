@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import '../process/tool_path_resolver.dart';
+import '../process/tool_path_settings.dart';
 import 'discovered_device.dart';
 import 'adb_result.dart';
 import 'screenshot_display_selector.dart';
@@ -32,6 +33,9 @@ class AdbService {
 
   /// 获取已连接设备列表；adb 不可用时抛出异常。
   Future<List<DiscoveredDevice>> listDevices() async {
+    if (Platform.isWindows && !await isToolPathAvailable('adb', executable)) {
+      throw const AdbToolMissing();
+    }
     final result = await run(['devices', '-l']);
     if (!result.isSuccess) {
       throw AdbException(result.message);
@@ -456,6 +460,11 @@ class AdbService {
     }
     return true;
   }
+}
+
+/// 区分尚未安装的工具与已安装但执行失败的 ADB。
+class AdbToolMissing extends AdbException {
+  const AdbToolMissing() : super('adb.exe not found');
 }
 
 /// adb 无法返回有效设备列表时使用的异常。

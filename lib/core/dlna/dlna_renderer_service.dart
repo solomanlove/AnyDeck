@@ -26,6 +26,7 @@ part 'dlna_renderer_conflicts.dart';
 /// macOS DLNA MediaRenderer：SSDP 发现、UPnP 控制与原生播放器生命周期。
 class DlnaRendererService extends ChangeNotifier {
   DlnaRendererService._({
+    required this._nativePlayer,
     int httpPort = _defaultHttpPort,
     bool discovery = true,
     String? uuid,
@@ -73,10 +74,12 @@ class DlnaRendererService extends ChangeNotifier {
 
   @visibleForTesting
   DlnaRendererService.forTest({
+    bool nativePlayer = true,
     DlnaFallbackPlayer? fallback,
     Duration stopWindowDelay = const Duration(seconds: 5),
     String uuid = DlnaProtocol.uuid,
   }) : this._(
+         nativePlayer: nativePlayer,
          httpPort: 0,
          discovery: false,
          uuid: uuid,
@@ -84,7 +87,9 @@ class DlnaRendererService extends ChangeNotifier {
          stopWindowDelay: stopWindowDelay,
        );
 
-  static final instance = DlnaRendererService._();
+  // 只有 macOS Runner 注册了 DLNA 原生播放器。
+  static final instance = DlnaRendererService._(nativePlayer: Platform.isMacOS);
+  final bool _nativePlayer;
   static const _player = DlnaPlayerBridge.channel;
   static final _multicast = InternetAddress('239.255.255.250');
   static const _defaultHttpPort = 18583;
