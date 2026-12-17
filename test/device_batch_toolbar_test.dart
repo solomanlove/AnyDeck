@@ -58,7 +58,7 @@ void main() {
     for (final themeColor in [AppThemeColor.green, AppThemeColor.blue]) {
       for (final list in [false, true]) {
         testWidgets(
-          '批量栏满宽居左并使用中性色 $brightness $themeColor ${list ? '列表' : '设备墙'}',
+          '批量栏与内容对齐并使用中性色 $brightness $themeColor ${list ? '列表' : '设备墙'}',
           (tester) async {
             await withDeviceMenu(
               tester,
@@ -71,8 +71,9 @@ void main() {
                       ? find.byKey(const ValueKey('device-row-device-a'))
                       : find.byKey(const Key('deviceWall')),
                 );
-                expect(bar.left, closeTo(content.left, .1));
-                expect(bar.right, closeTo(content.right, .1));
+                final inset = list ? 0 : 28;
+                expect(bar.left, closeTo(content.left + inset, .1));
+                expect(bar.right, closeTo(content.right - inset, .1));
                 expect(
                   tester.widget<Container>(toolbar).alignment,
                   Alignment.centerLeft,
@@ -81,7 +82,7 @@ void main() {
                 final selection = find.text('全选(1)');
                 expect(
                   tester.getRect(all).left - bar.left,
-                  closeTo(list ? 16 : 8, .1),
+                  closeTo(list ? 28 : 8, .1),
                 );
                 expect(
                   tester.getRect(selection).left - tester.getRect(all).right,

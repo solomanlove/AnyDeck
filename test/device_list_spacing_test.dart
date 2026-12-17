@@ -7,6 +7,34 @@ import 'support/device_context_menu_fixture.dart';
 
 /// 在真实设备管理页对照普通列表与批量模式的几何位置。
 void main() {
+  for (final width in [490.0, 1100.0]) {
+    testWidgets('设备墙批量栏与筛选栏等宽，全选与首列复选框对齐 $width', (tester) async {
+      await withDeviceMenu(
+        tester,
+        (_) async {
+          Finder byKey(String id) => find.byKey(ValueKey(id));
+          await tester.tap(byKey('deviceBatchManage'));
+          await tester.pumpAndSettle();
+          final bar = tester.getRect(byKey('deviceBatchActions'));
+          final card = byKey('device-wall-device-a');
+          final check = find.descendant(of: card, matching: find.byType(Checkbox));
+          expect(bar.left, tester.getTopLeft(card).dx);
+          expect(
+            tester.getCenter(byKey('deviceSelectAll')).dx,
+            closeTo(tester.getCenter(check).dx, .1),
+          );
+          if (width > 490) {
+            expect(bar.left, tester.getRect(byKey('deviceFilter-all')).left);
+            expect(bar.right, tester.getRect(byKey('deviceBatchManage')).right);
+          }
+          expect(tester.takeException(), isNull);
+        },
+        devices: const [deviceMenuAndroid, deviceMenuTarget],
+        windowSize: Size(width, 1000),
+      );
+    });
+  }
+
   for (final language in ['zh', 'en']) {
     testWidgets('普通列表与批量模式共用对齐线 $language', (tester) async {
       await withDeviceMenu(

@@ -10,9 +10,10 @@ extension _DeviceSelectionBar on _DeviceListPanelState {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isList = _viewMode == DeviceViewMode.list;
+    final windowWidth = MediaQuery.sizeOf(context).width;
     final inset = isList
-        ? _DeviceTableLayout.insetFor(MediaQuery.sizeOf(context).width)
-        : 8.0;
+        ? _DeviceTableLayout.insetFor(windowWidth)
+        : DeviceWallCard.insetFor(windowWidth);
     // 设备墙使用图文按钮，列表保留原表头的紧凑文字操作。
     const icons = {
       'mirror': LucideIcons.monitorPlay,
@@ -66,7 +67,9 @@ extension _DeviceSelectionBar on _DeviceListPanelState {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   SizedBox(
-                    width: isList ? _DeviceTableLayout.selectionWidth : 24,
+                    width: isList
+                        ? _DeviceTableLayout.selectionWidth
+                        : DeviceWallCard.selectionSize,
                     height: 24,
                     child: Checkbox(
                       key: const Key('deviceSelectAll'),

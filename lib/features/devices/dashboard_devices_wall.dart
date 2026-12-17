@@ -11,7 +11,9 @@ extension _DeviceWallPanel on _DeviceListPanelState {
     builder: (context, constraints) {
       final windowWidth = MediaQuery.sizeOf(context).width;
       final gap = windowWidth <= 490 ? 4.0 : 12.0;
-      final availableWidth = constraints.maxWidth;
+      // 在滚动视口内留白，列数和卡宽只使用扣除两侧边距后的空间。
+      final inset = _DeviceTableLayout.insetFor(windowWidth);
+      final availableWidth = constraints.maxWidth - inset * 2;
       final columns = windowWidth <= 490
           ? 2
           : max(1, ((availableWidth + gap) / (148 + gap)).floor());
@@ -19,7 +21,7 @@ extension _DeviceWallPanel on _DeviceListPanelState {
       final rows = (devices.length / columns).ceil();
       return ListView.separated(
         key: const Key('deviceWall'),
-        padding: const EdgeInsets.only(top: 12),
+        padding: EdgeInsets.fromLTRB(inset, 12, inset, 0),
         scrollCacheExtent: const ScrollCacheExtent.pixels(0),
         shrinkWrap: !hasBoundedHeight,
         physics: hasBoundedHeight ? null : const NeverScrollableScrollPhysics(),

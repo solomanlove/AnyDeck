@@ -361,11 +361,8 @@ class _DeviceTableLayout {
   static const systemWidth = 160.0;
   static const selectionWidth = 36.0;
 
-  // 筛选栏、表头、批量栏和数据行共用工作区内侧的对齐线。
-  static double insetFor(double windowWidth) {
-    if (windowWidth <= 490) return 8;
-    return windowWidth <= 650 ? 12 : 16;
-  }
+  // 标题、筛选栏、设备墙与列表内容共用左右边界，窄窗为双列预览留空间。
+  static double insetFor(double windowWidth) => windowWidth <= 490 ? 10 : 28;
 
   // 表头与批量栏使用同一高度，大字号时同步抬高。
   static double headerHeight(BuildContext context) =>

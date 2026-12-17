@@ -60,6 +60,12 @@ class DeviceWallCard extends StatelessWidget {
     this.onSecondaryTapDown,
   });
 
+  /// 卡片与设备墙工具栏共用复选框尺寸及内边距，使全选和首列勾选框对齐。
+  static const selectionSize = 21.0;
+
+  /// 窄窗口双列布局适当缩减卡片内边距。
+  static double insetFor(double windowWidth) => windowWidth <= 490 ? 6 : 8;
+
   final String name;
   final String systemVersion;
   final String statusLabel;
@@ -93,7 +99,7 @@ class DeviceWallCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final compact = MediaQuery.sizeOf(context).width <= 490;
+    final inset = insetFor(MediaQuery.sizeOf(context).width);
     final checked = batchMode && selected;
     final surface = batchMode ? theme.appColors.panelSurface : Colors.transparent;
     final border = batchMode ? theme.appColors.subtleBorder : Colors.transparent;
@@ -131,9 +137,7 @@ class DeviceWallCard extends StatelessWidget {
               : theme.appColors.panelSurface,
           borderRadius: AppThemeSizes.radiusLarge,
           child: Padding(
-            padding: compact
-                ? const EdgeInsets.all(6)
-                : const EdgeInsets.all(8),
+            padding: EdgeInsets.all(inset),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -177,14 +181,14 @@ class DeviceWallCard extends StatelessWidget {
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth: batchMode ? double.infinity : phoneWidth,
-        minHeight: 21,
+        minHeight: selectionSize,
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
           if (batchMode) ...[
             SizedBox.square(
-              dimension: 21,
+              dimension: selectionSize,
               child: Checkbox(
                 activeColor: theme.colorScheme.onSurface,
                 checkColor: theme.colorScheme.surface,

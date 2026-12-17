@@ -91,11 +91,7 @@ void main() {
         expect(bar.padding, const EdgeInsets.symmetric(horizontal: 28));
         expect(tester.getSize(find.byWidget(bar)).height, 72);
       }
-      final padding = width <= 490
-          ? 8
-          : width <= 650
-          ? 12
-          : 16;
+      final padding = width <= 490 ? 10 : 28;
       expect(filters.left, footer.left + padding);
       expect(filters.right, footer.right - padding);
       final wall = tester.widget<ListView>(find.byKey(const Key('deviceWall')));
@@ -109,9 +105,9 @@ void main() {
       if (width <= 490) {
         expect(alpha.top, closeTo(beta.top, .1));
         expect(beta.left - alpha.right, closeTo(4, .1));
-        expect(beta.right, closeTo(footer.right, .1));
+        expect(beta.right, closeTo(filters.right, .1));
       }
-      expect(alpha.left, footer.left);
+      expect(alpha.left, filters.left);
       expect(beta.right, lessThanOrEqualTo(width));
       expect(tester.widget<DeviceWallCard>(alphaCard).ipAddress, '192.168.1.219');
 

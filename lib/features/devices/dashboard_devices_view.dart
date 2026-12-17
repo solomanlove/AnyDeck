@@ -73,6 +73,7 @@ extension _DeviceListPanelView on _DeviceListPanelState {
     return LayoutBuilder(
       builder: (context, constraints) {
         final windowWidth = MediaQuery.sizeOf(context).width;
+        final inset = _DeviceTableLayout.insetFor(windowWidth);
         final selectionBar = _batchMode
             ? _buildSelectionBar(context, selectable, checked)
             : null;
@@ -98,7 +99,7 @@ extension _DeviceListPanelView on _DeviceListPanelState {
             // 筛选栏保留响应式留白，设备列表和设备墙占满下方内容区。
             Padding(
               padding: EdgeInsets.symmetric(
-                horizontal: _DeviceTableLayout.insetFor(windowWidth),
+                horizontal: inset,
               ).copyWith(top: windowWidth <= 650 ? 10 : 12),
               child: DeviceListFilters(
                 controller: _searchController,
@@ -130,7 +131,13 @@ extension _DeviceListPanelView on _DeviceListPanelState {
               ),
             if (selectionBar != null &&
                 (_viewMode == DeviceViewMode.wall || sortedItems.isEmpty))
-              selectionBar,
+              Padding(
+                // 列表工具栏内部已留白，设备墙工具栏外框与卡片对齐。
+                padding: EdgeInsets.symmetric(
+                  horizontal: _viewMode == DeviceViewMode.wall ? inset : 0,
+                ),
+                child: selectionBar,
+              ),
             if (constraints.hasBoundedHeight)
               Expanded(child: content)
             else

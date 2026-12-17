@@ -175,9 +175,10 @@ class _ContentTitleBar extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         // macOS 的原生按钮已由 Shell 避让，窄屏不再重复增加顶部留白。
+        final inset = _DeviceTableLayout.insetFor(windowWidth);
         final padding = stackControls && !chrome.usesMacChrome
-            ? const EdgeInsets.fromLTRB(10, 32, 10, 12)
-            : EdgeInsets.symmetric(horizontal: stackControls ? 10 : 28);
+            ? EdgeInsets.fromLTRB(inset, 32, inset, 12)
+            : EdgeInsets.symmetric(horizontal: inset);
         // 先折叠刷新文案，空间更小时连接入口也以图标和 Tooltip 提供。
         final available = constraints.maxWidth - padding.horizontal;
         final scale = labelSize / 13;
