@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +8,8 @@ import '../process/tool_path_resolver.dart';
 import '../process/bounded_process.dart';
 import '../providers/app_providers.dart';
 import '../../features/devices/widgets/adb_environment_dialog.dart';
+import 'platform_tools_download.dart';
+import 'platform_tools_package.dart';
 
 /// ADB 环境检测与可用状态枚举。
 enum AdbEnvironmentStatus {
@@ -35,7 +36,7 @@ class AdbEnvironmentInfo {
     this.version = '',
     this.adbPath = '',
     this.downloadProgress = 0.0,
-    this.stepDescription = '',
+    this.transfer,
     this.errorMessage = '',
   });
 
@@ -43,7 +44,7 @@ class AdbEnvironmentInfo {
   final String version;
   final String adbPath;
   final double downloadProgress;
-  final String stepDescription;
+  final PlatformToolsProgress? transfer;
   final String errorMessage;
 
   bool get isReady => status == AdbEnvironmentStatus.ready;
@@ -58,7 +59,6 @@ class AdbEnvironmentInfo {
     String? version,
     String? adbPath,
     double? downloadProgress,
-    String? stepDescription,
     String? errorMessage,
   }) {
     return AdbEnvironmentInfo(
@@ -66,7 +66,7 @@ class AdbEnvironmentInfo {
       version: version ?? this.version,
       adbPath: adbPath ?? this.adbPath,
       downloadProgress: downloadProgress ?? this.downloadProgress,
-      stepDescription: stepDescription ?? this.stepDescription,
+      transfer: transfer,
       errorMessage: errorMessage ?? this.errorMessage,
     );
   }
@@ -74,21 +74,10 @@ class AdbEnvironmentInfo {
 
 /// ADB 环境自检与一键下载安装核心服务。
 ///
-/// 启动时通过 `adb --version` 进行自检；若系统中缺失 ADB，
-/// 提供直接从 Google 官方下载最新版 Platform-Tools 并解压至应用存储目录的能力。
+/// 启动时仅通过 `adb --version` 自检。用户发起安装后才自动选源下载
+/// Platform-Tools，验证完整性和可执行性后安装到应用目录。
 class AdbEnvironmentService {
   AdbEnvironmentService();
-
-  /// Google 官方各操作系统 Platform-Tools 最新压缩包下载地址
-  static String get officialPlatformToolsUrl {
-    if (Platform.isMacOS) {
-      return 'https://dl.google.com/android/repository/platform-tools-latest-darwin.zip';
-    } else if (Platform.isWindows) {
-      return 'https://dl.google.com/android/repository/platform-tools-latest-windows.zip';
-    } else {
-      return 'https://dl.google.com/android/repository/platform-tools-latest-linux.zip';
-    }
-  }
 
   /// 执行 `adb --version` 检测当前环境是否可用
   Future<AdbEnvironmentInfo> checkEnvironment() async {
@@ -121,121 +110,108 @@ class AdbEnvironmentService {
     }
   }
 
-  /// 一键从 Google 官方下载并解压配置 Platform-Tools
+  /// 下载和自检都在临时目录完成，失败时原有 ADB 仍可用。
   Future<AdbEnvironmentInfo> downloadAndInstall({
-    void Function(double progress, String step)? onProgress,
+    required void Function(PlatformToolsProgress) onProgress,
+    required void Function() onExtracting,
   }) async {
-    final client = HttpClient();
-    client.connectionTimeout = const Duration(seconds: 15);
-    File? tempZipFile;
-
+    Directory? staging;
+    Directory? backup;
     try {
-      final appSupportDir = await getApplicationSupportDirectory();
-      final toolsDir = Directory('${appSupportDir.path}/tools');
-      await toolsDir.create(recursive: true);
-
-      tempZipFile = File('${toolsDir.path}/platform-tools.zip');
-      if (tempZipFile.existsSync()) {
-        try {
-          await tempZipFile.delete();
-        } catch (_) {}
-      }
-
-      onProgress?.call(0.01, 'downloading');
-      final url = officialPlatformToolsUrl;
-      final request = await client.getUrl(Uri.parse(url));
-      final response = await request.close();
-
-      if (response.statusCode != 200) {
-        throw Exception('下载失败，HTTP 状态码: ${response.statusCode}');
-      }
-
-      final totalBytes = response.contentLength;
-      var receivedBytes = 0;
-      final sink = tempZipFile.openWrite();
-
-      await for (final chunk in response) {
-        sink.add(chunk);
-        receivedBytes += chunk.length;
-        if (totalBytes > 0) {
-          final ratio = (receivedBytes / totalBytes).clamp(0.0, 0.95);
-          onProgress?.call(ratio, 'downloading');
-        }
-      }
-      await sink.flush();
-      await sink.close();
-
-      // 解压并配置权限
-      onProgress?.call(0.96, 'extracting');
-      if (Platform.isWindows) {
-        final tarResult = await Process.run(
-          'tar',
-          ['-xf', tempZipFile.path, '-C', toolsDir.path],
-        );
-        if (tarResult.exitCode != 0) {
-          await Process.run('powershell', [
-            '-Command',
-            'Expand-Archive -Path "${tempZipFile.path}" -DestinationPath "${toolsDir.path}" -Force',
-          ]);
-        }
-      } else {
-        // macOS / Linux 优先使用系统 unzip
-        final unzipResult = await Process.run(
-          'unzip',
-          ['-o', tempZipFile.path, '-d', toolsDir.path],
-        );
-        if (unzipResult.exitCode != 0) {
-          await Process.run('tar', ['-xf', tempZipFile.path, '-C', toolsDir.path]);
-        }
-
-        final adbBin = File('${toolsDir.path}/platform-tools/adb');
-        if (adbBin.existsSync()) {
-          await Process.run('chmod', ['+x', adbBin.path]);
-        }
-      }
-
-      // 清理临时压缩包
-      try {
-        if (tempZipFile.existsSync()) await tempZipFile.delete();
-      } catch (_) {}
-
-      final expectedBinary = File(
-        '${toolsDir.path}/platform-tools/${Platform.isWindows ? 'adb.exe' : 'adb'}',
+      final support = await getApplicationSupportDirectory();
+      final tools = Directory('${support.path}/tools');
+      await tools.create(recursive: true);
+      staging = await tools.createTemp('adb-download-');
+      final archive = await const PlatformToolsDownload().download(
+        staging,
+        PlatformToolsPackage.forSystem(Platform.operatingSystem),
+        onProgress,
       );
-      if (!expectedBinary.existsSync()) {
-        throw Exception('解压完成，但在 ${expectedBinary.path} 未找到 adb 可执行文件');
-      }
+      onExtracting();
+      await _extract(archive, staging);
 
-      // 注册到全局工具解析器
-      registerCustomToolPath('adb', expectedBinary.path);
+      final name = Platform.isWindows ? 'adb.exe' : 'adb';
+      final unpacked = Directory('${staging.path}/platform-tools');
+      final binary = '${unpacked.path}/$name';
+      if (!Platform.isWindows) await _run('chmod', ['+x', binary]);
+      final verify = await _run(binary, ['--version']);
 
-      // 校验安装后的 adb
-      final verify = await Process.run(expectedBinary.path, ['--version']);
-      if (verify.exitCode == 0) {
-        final output = (verify.stdout as String).trim();
-        final firstLine = output.split('\n').firstOrNull ?? output;
-        onProgress?.call(1.0, 'ready');
-        return AdbEnvironmentInfo(
-          status: AdbEnvironmentStatus.ready,
-          version: firstLine,
-          adbPath: expectedBinary.path,
-        );
-      } else {
-        throw Exception('ADB 自检未通过: ${verify.stderr}');
+      // 同卷重命名，切换失败时还原旧目录。若还原也失败则保留备份。
+      final target = Directory('${tools.path}/platform-tools');
+      if (await target.exists()) {
+        backup = await target.rename('${staging.path}/previous');
       }
+      try {
+        await unpacked.rename(target.path);
+      } catch (_) {
+        await backup?.rename(target.path);
+        backup = null;
+        rethrow;
+      }
+      backup = null;
+      final adbPath = '${target.path}/$name';
+      registerCustomToolPath('adb', adbPath);
+      return AdbEnvironmentInfo(
+        status: AdbEnvironmentStatus.ready,
+        version: (verify.stdout as String).trim().split('\n').first,
+        adbPath: adbPath,
+      );
     } catch (e) {
       return AdbEnvironmentInfo(
         status: AdbEnvironmentStatus.failed,
         errorMessage: e.toString(),
       );
     } finally {
-      client.close();
-      try {
-        if (tempZipFile != null && tempZipFile.existsSync()) {
-          await tempZipFile.delete();
+      if (backup == null) {
+        try {
+          await staging?.delete(recursive: true);
+        } on FileSystemException {
+          // 被系统占用的临时文件不改变安装结果。
         }
-      } catch (_) {}
+      }
     }
+  }
+
+  /// 解压命令使用独立参数，Windows 备用命令用单引号字面量处理特殊路径。
+  Future<void> _extract(File archive, Directory staging) async {
+    final tar = ['-xf', archive.path, '-C', staging.path];
+    if (Platform.isWindows) {
+      try {
+        await _run('tar', tar);
+      } on ProcessException {
+        String literal(String path) => "'${path.replaceAll("'", "''")}'";
+        await _run('powershell', [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          'Expand-Archive -LiteralPath ${literal(archive.path)} '
+              '-DestinationPath ${literal(staging.path)} -Force -ErrorAction Stop',
+        ]);
+      }
+    } else {
+      try {
+        await _run('unzip', ['-o', archive.path, '-d', staging.path]);
+      } on ProcessException {
+        await _run('tar', tar);
+      }
+    }
+  }
+
+  Future<ProcessResult> _run(String tool, List<String> args) async {
+    final result = await runBoundedProcess(
+      tool,
+      args,
+      timeout: const Duration(seconds: 15),
+    );
+    if (result.exitCode != 0) {
+      throw ProcessException(
+        tool,
+        args,
+        result.stderr.toString(),
+        result.exitCode,
+      );
+    }
+    return result;
   }
 }
 
@@ -254,6 +230,7 @@ class AdbEnvironmentNotifier extends Notifier<AdbEnvironmentInfo> {
 
   /// 异步执行环境检测
   Future<AdbEnvironmentInfo> check() async {
+    if (state.isBusy) return state;
     state = state.copyWith(status: AdbEnvironmentStatus.checking);
     final result = await _service.checkEnvironment();
     if (ref.mounted) state = result;
@@ -282,25 +259,27 @@ class AdbEnvironmentNotifier extends Notifier<AdbEnvironmentInfo> {
 
   /// 执行一键下载安装
   Future<bool> downloadAndInstall() async {
-    state = state.copyWith(
-      status: AdbEnvironmentStatus.downloading,
-      downloadProgress: 0.01,
-      stepDescription: 'downloading',
-      errorMessage: '',
-    );
-
+    if (state.isBusy) return false;
+    state = const AdbEnvironmentInfo(status: AdbEnvironmentStatus.downloading);
     final result = await _service.downloadAndInstall(
-      onProgress: (progress, step) {
-        state = state.copyWith(
-          status: step == 'extracting'
-              ? AdbEnvironmentStatus.extracting
-              : AdbEnvironmentStatus.downloading,
-          downloadProgress: progress,
-          stepDescription: step,
+      onProgress: (transfer) {
+        if (!ref.mounted) return;
+        state = AdbEnvironmentInfo(
+          status: AdbEnvironmentStatus.downloading,
+          transfer: transfer,
+          downloadProgress: transfer.received / transfer.total,
+        );
+      },
+      onExtracting: () {
+        if (!ref.mounted) return;
+        state = const AdbEnvironmentInfo(
+          status: AdbEnvironmentStatus.extracting,
+          downloadProgress: 1,
         );
       },
     );
 
+    if (!ref.mounted) return false;
     state = result;
     if (result.isReady) {
       // 刷新 ADB 服务并触发设备轮询，让设备列表立即开始工作

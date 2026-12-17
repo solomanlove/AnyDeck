@@ -11,6 +11,7 @@
 | [anydeck-ui-rules](anydeck-ui-rules.md) | AnyDeck 桌面 UI 规则 | active | 从归档会话汇总已实施的水波纹、菜单、电脑扩展来源设备品牌 Logo 及 USB、TCP/IP、Wi-Fi 标签、配色、图标与间距、开关尺寸与点击范围、滚动和入口规则，附对应实现与验证入口 | `app/theme/`, `features/` |
 | `adb-development-toolchain` | 多机开发工具链统一 | active | Flutter 3.50.0、Material 与 Cupertino 独立包迁移、Rust/Cargo、CocoaPods 固定版本，初始化/检查、CLI/IDE/CI 共用入口和 SDK 补丁边界 | `.fvmrc`, `pubspec.yaml`, `rust-toolchain.toml`, `Gemfile`, `script/`, `.github/workflows/` |
 | `adb-flutter-test-isolation` | Flutter 测试隔离与异步回归 | active | Flutter 3.50.0 失败/挂起修复，平台与 FakeAsync 隔离、Tracker 订阅、UDP 释放、WDA 超时注入及 CI 全量门禁 | `test/`, `core/device_share/`, `core/providers/`, `features/overview/`, `.github/workflows/` |
+| [adb-platform-tools-download](adb-platform-tools-download.md) | ADB 自动选源与安装 | active | 三源并行测速、失败与低速切换、稳定版 SHA-256 校验、下载速度、临时目录自检与替换 | `core/adb/`、`features/devices/widgets/` |
 | [adb-device-quick-start](adb-device-quick-start.md) | 首次设备连接与快速上手 | active | 三平台内嵌教程、历史与进度恢复、启动检测复用、首次连接推荐和手动帮助入口 | `features/devices/`、`features/overview/` |
 | `adb-device-system-version-sort` | 设备系统版本排序 | active | 系统版本表头升降序、数字分段与 API 比较、未知值置底、在线/投屏优先及视图筛选回归 | `features/devices/` |
 | `adb-device-groups` | 设备平台与自定义分组 | active | 默认 Android/Harmony/iOS 自动归类、自定义多成员分组、物理身份升级、串行本地持久化、组合筛选、读写失败重试、统一菜单背景与平台 Logo、管理弹窗浮动标签裁切修复、窄屏回归 | `core/device_groups/`, `features/devices/` |
