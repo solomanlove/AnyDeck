@@ -8,6 +8,7 @@ DefaultDirName={localappdata}\Programs\AnyDeck
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+UninstallDisplayName=AnyDeck
 UninstallDisplayIcon={app}\any_deck.exe
 SetupIconFile=runner\resources\app_icon.ico
 OutputDir=..\build\windows\dist

@@ -36,8 +36,14 @@ function Test-Package {
     }
     [IO.Compression.ZipFile]::ExtractToDirectory($zip.FullName, $portable)
     Invoke-Setup $setup.FullName 'install'
-    if (!(Test-Path $uninstaller) -or !(Test-Path $link) -or
-        (Get-ItemProperty $key).DisplayName -ne 'AnyDeck') { throw '安装登记不完整' }
+    if (!(Test-Path $uninstaller)) { throw "缺少卸载程序 $uninstaller" }
+    if (!(Test-Path $link)) { throw "缺少快捷方式 $link" }
+    $entry = Get-ItemProperty $key
+    Write-Result "卸载项 $($entry.DisplayName)，版本 $($entry.DisplayVersion)"
+    if ($entry.DisplayName -ne 'AnyDeck' -or
+        $setup.Name -ne "AnyDeck-$($entry.DisplayVersion)-windows-x64-setup.exe") {
+        throw '卸载项产品名或版本与安装包不一致'
+    }
 
     # 用绿色版逐文件比对，覆盖所有插件 DLL、AOT、资源和本地 CRT。
     $files = Get-ChildItem $portable -Recurse -File -Force
@@ -82,8 +88,8 @@ try {
     if ($zip.Count -ne 1 -or $setup.Count -ne 1) { throw '制品缺失或不唯一' }
     try {
         Test-Package
+        $installed = $true
         Test-Launch
-        $launched = $true
     } finally {
         if (Test-Path $uninstaller) {
             Invoke-Setup $uninstaller 'uninstall'
@@ -94,7 +100,7 @@ try {
             }
             if (Get-Process -Name any_deck -ErrorAction SilentlyContinue) { throw '仍有应用进程' }
             Write-Result '卸载通过，安装目录、快捷方式、卸载项和应用进程均已清除'
-        } elseif ($launched) { throw '未找到卸载程序' }
+        } elseif ($installed) { throw '未找到卸载程序' }
     }
 } catch {
     Write-Result "验证失败 $($_.Exception.Message)"
