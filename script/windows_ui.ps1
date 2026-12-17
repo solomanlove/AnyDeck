@@ -212,7 +212,7 @@ Save-Window '00-adb-missing' '未安装 ADB 的首次引导' {
 
 # 仅在临时 Runner 中模拟完成官方工具解压，不改 PATH，验证应用能重新发现下载目录。
 $tools = "$env:APPDATA\github\AnyDeck\tools"
-if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or (Test-Path "$tools\platform-tools")) {
+if ($env:ANYDECK_RUNNER -ne 'github-hosted' -or (Test-Path "$tools\platform-tools")) {
     throw '仅允许在干净的 GitHub 托管环境配置 ADB'
 }
 Expand-Archive "$env:RUNNER_TEMP\platform-tools.zip" -DestinationPath $tools

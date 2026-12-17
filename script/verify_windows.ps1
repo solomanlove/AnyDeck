@@ -66,7 +66,12 @@ function Test-Launch {
             throw 'Platform-Tools 校验失败'
         }
     }
-    $app = Start-Process "$install\any_deck.exe" -WorkingDirectory $install -PassThru
+    $options = @{}
+    if ($CheckUI) {
+        # 仅隔离待测子进程的预装 SDK，保留 verify 作业的真实 SDK 环境。
+        $options.Environment = @{ ANDROID_HOME = $null; ANDROID_SDK_ROOT = $null }
+    }
+    $app = Start-Process "$install\any_deck.exe" -WorkingDirectory $install -PassThru @options
     try {
         # 主窗口在 Flutter 首帧后显示。拒绝只活着但没有窗口的进程。
         $timer = [Diagnostics.Stopwatch]::StartNew()
@@ -88,6 +93,8 @@ function Test-Launch {
         $app.Refresh()
         if (!$app.MainWindowHandle -or !$app.Responding) { throw '主窗口消失或无响应' }
         Write-Result '启动后 30 秒主窗口仍可响应'
+        $servers = @(Get-Process adb -ErrorAction SilentlyContinue)
+        foreach ($server in $servers) { Write-Result "运行中的 ADB Server $($server.Path)" }
         # 按 PID 读取本次会话，不上传包含设备信息的完整应用日志。
         $log = Get-Content "$env:APPDATA\github\AnyDeck\logs\anydeck_$($app.Id)_main.log" -Raw
         if (!$log -or $log -notmatch "Session started; windows; pid=$($app.Id)" -or

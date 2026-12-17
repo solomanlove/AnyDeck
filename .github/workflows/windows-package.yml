@@ -88,6 +88,8 @@ jobs:
           name: AnyDeck-windows-x64
           path: build/windows/dist
       - name: 验证已安装的 AnyDeck 主窗口
+        env:
+          ANYDECK_RUNNER: ${{ runner.environment }}
         run: ./script/verify_windows.ps1 -CheckUI
       - name: 保存真实窗口截图和操作记录
         if: always()

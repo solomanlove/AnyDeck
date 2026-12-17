@@ -33,7 +33,9 @@ class AdbService {
 
   /// 获取已连接设备列表；adb 不可用时抛出异常。
   Future<List<DiscoveredDevice>> listDevices() async {
-    if (Platform.isWindows && !await isToolPathAvailable('adb', executable)) {
+    if (Platform.isWindows &&
+        _executable == null &&
+        !await isToolPathAvailable('adb', executable)) {
       throw const AdbToolMissing();
     }
     final result = await run(['devices', '-l']);
@@ -62,7 +64,18 @@ class AdbService {
     _onLog?.call(cmdStr, tag: 'adb', level: 'I');
     Process? process;
     try {
-      process = await Process.start(executable, args);
+      // 自动拉起的 ADB Server 会继承工作目录，不能让它长期占用安装目录。
+      // 仅切换不接收相对文件路径的发现与启动命令。
+      final tool = executable;
+      final startsServer = args.firstOrNull == 'devices' ||
+          args.firstOrNull == 'start-server';
+      process = await Process.start(
+        tool,
+        args,
+        workingDirectory: Platform.isWindows && startsServer && File(tool).isAbsolute
+            ? File(tool).parent.path
+            : null,
+      );
       final stdoutFuture = process.stdout.transform(utf8.decoder).join();
       final stderrFuture = process.stderr.transform(utf8.decoder).join();
       final exitCode = await process.exitCode.timeout(timeout);
