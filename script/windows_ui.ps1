@@ -44,7 +44,7 @@ public static class AnyDeckWindow {
     static bool HasTitle(Bitmap image) {
         Color fill = image.GetPixel(400, 33);
         int strokes = 0;
-        for (int y = 10; y < 26; y++) {
+        for (int y = 0; y < 26; y++) {
             if (Math.Abs(image.GetPixel(400, y).R - fill.R) > 10) return false;
             for (int x = image.Width - 31; x < image.Width - 15; x++)
                 if (Math.Abs(image.GetPixel(x, y).R - fill.R) > 60) strokes++;
@@ -119,14 +119,14 @@ function Test-Home([Drawing.Bitmap]$image, [bool]$list = $false) {
 }
 
 function Test-Console([Drawing.Bitmap]$image, [bool]$open) {
-    $nav = $image.GetPixel(21, 575)
+    $nav = $image.GetPixel(21, ($image.Height - 97))
     $highlight = $nav.G - $nav.R -gt 12
-    $visible = [AnyDeckWindow]::Ink($image, 90, 386, 67, 33) -gt 70
+    $visible = [AnyDeckWindow]::Ink($image, 90, ($image.Height - 286), 67, 33) -gt 70
     return ($highlight -eq $open -and $visible -eq $open)
 }
 
 function Test-Settings([Drawing.Bitmap]$image, [bool]$english = $false) {
-    $nav = $image.GetPixel(21, 627)
+    $nav = $image.GetPixel(21, ($image.Height - 45))
     $tail = [AnyDeckWindow]::Ink($image, 147, 48, 46, 29)
     return ($nav.G - $nav.R -gt 12 -and
         [AnyDeckWindow]::Ink($image, 104, 47, 40, 28) -gt 50 -and
@@ -178,7 +178,12 @@ function Save-Window([string]$name, [string]$description, [scriptblock]$check) {
 function Invoke-Click([int]$x, [int]$y) {
     $area = $root.Current.BoundingRectangle
     if ($app.HasExited -or $area.Width -ne 980 -or $area.Height -ne 680) { throw '窗口尺寸已变化' }
-    $point = [Drawing.Point]::new($area.X + $x, $area.Y + $y)
+    # 按客户区定位，负数 y 表示从底部起算，避免系统边框改变点击目标。
+    $client = [Drawing.Rectangle]::Empty
+    if (![AnyDeckWindow]::GetClientRect($hwnd, [ref]$client)) { throw '无法获取客户区' }
+    if ($y -lt 0) { $y += $client.Height }
+    $point = [Drawing.Point]::new($x, $y)
+    if (![AnyDeckWindow]::ClientToScreen($hwnd, [ref]$point)) { throw '无法定位客户区' }
     if ([AnyDeckWindow]::GetAncestor([AnyDeckWindow]::WindowFromPoint($point), 2) -ne $hwnd) {
         throw "目标被遮挡 $point"
     }
@@ -233,17 +238,17 @@ Save-Window '01-startup' '重新检测后 ADB 就绪' {
         ![AnyDeckWindow]::NeedsAdb($args[0]) -and
         @(Get-Process adb -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $adb }).Count -gt 0
 }
-Invoke-Click 840 138
+Invoke-Click 832 138
 Save-Window '02-list' '选中列表' { Test-Home $args[0] $true }
-Invoke-Click 774 138
+Invoke-Click 766 138
 Save-Window '03-wall' '切回设备墙' { Test-Home $args[0] }
-Invoke-Click 46 575
+Invoke-Click 38 -97
 Save-Window '04-console' '展开控制台' { Test-Console $args[0] $true }
-Invoke-Click 46 575
+Invoke-Click 38 -97
 Save-Window '05-console-closed' '收起控制台' {
     (Test-Home $args[0]) -and (Test-Console $args[0] $false)
 }
-Invoke-Click 46 627
+Invoke-Click 38 -45
 Save-Window '06-settings' '从侧栏进入常规设置' { Test-Settings $args[0] }
 
 # 常规设置菜单从下方展开，每项高度 34。同时验证画面和持久化值。
@@ -271,14 +276,17 @@ Save-Window '10-chinese' '切回简体中文' {
 [void][AnyDeckWindow]::ShowWindow($hwnd, 3)
 Start-Sleep 1
 Save-Window '11-maximized' '最大化' {
-    [AnyDeckWindow]::IsZoomed($hwnd) -and $args[0].Width -ge $screen.Width
+    $origin = [Drawing.Point]::Empty
+    [AnyDeckWindow]::IsZoomed($hwnd) -and [AnyDeckWindow]::ClientToScreen($hwnd, [ref]$origin) -and
+        $origin.X -eq $screen.X -and $origin.Y -eq $screen.Y -and
+        $args[0].Width -eq $screen.Width -and $args[0].Height -eq $screen.Height
 }
 [void][AnyDeckWindow]::ShowWindow($hwnd, 9)
 Start-Sleep 1
 Save-Window '12-restored' '还原设置窗口' {
     ![AnyDeckWindow]::IsZoomed($hwnd) -and (Test-Settings $args[0])
 }
-Invoke-Click 46 138
+Invoke-Click 38 138
 Save-Window '13-home' '返回设备管理' { Test-Home $args[0] }
 [void][AnyDeckWindow]::MoveWindow($hwnd, 5, 5, 760, 600, $true)
 Start-Sleep 1

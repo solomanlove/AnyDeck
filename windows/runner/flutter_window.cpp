@@ -83,6 +83,33 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // 无系统标题的主窗口仍有缩放边框。交给 Win32 按当前 DPI 计算四边，
+  // 避免 window_manager 隐藏标题时将 Flutter 客户区延伸到顶部边框。
+  if (message == WM_NCCALCSIZE &&
+      (GetWindowLong(hwnd, GWL_STYLE) & WS_THICKFRAME)) {
+    return DefWindowProc(hwnd, message, wparam, lparam);
+  }
+
+  // WS_POPUP 默认可能按整块屏幕最大化。按当前显示器工作区反算外框，
+  // 再让插件继续处理 Dart 配置的最小和最大拖动尺寸。
+  if (message == WM_GETMINMAXINFO) {
+    const auto style = static_cast<DWORD>(GetWindowLong(hwnd, GWL_STYLE));
+    const auto monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO info{};
+    info.cbSize = sizeof(info);
+    if ((style & WS_THICKFRAME) && GetMonitorInfo(monitor, &info)) {
+      RECT frame = info.rcWork;
+      const auto ex_style = static_cast<DWORD>(GetWindowLong(hwnd, GWL_EXSTYLE));
+      if (AdjustWindowRectExForDpi(&frame, style, FALSE, ex_style,
+                                   GetDpiForWindow(hwnd))) {
+        auto* limits = reinterpret_cast<MINMAXINFO*>(lparam);
+        limits->ptMaxPosition = {frame.left - info.rcMonitor.left,
+                                 frame.top - info.rcMonitor.top};
+        limits->ptMaxSize = {frame.right - frame.left, frame.bottom - frame.top};
+      }
+    }
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =
