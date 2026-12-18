@@ -5,6 +5,8 @@ import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/core/scrcpy/auxiliary_backend.dart';
 import 'package:any_deck/core/scrcpy/device_capture_compatibility.dart';
 import 'package:any_deck/core/virtual_camera/virtual_camera_controller.dart';
+import 'package:any_deck/core/virtual_camera/virtual_camera_state.dart';
+import 'package:any_deck/core/virtual_microphone/microphone_driver.dart';
 import 'package:any_deck/features/apps/widgets/device_clipboard_view.dart';
 import 'package:any_deck/features/apps/widgets/microphone_controls.dart';
 import 'package:any_deck/features/control/controller/virtual_camera_source.dart';
@@ -15,6 +17,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+// 模拟未注册的 DirectShow 扩展，测试不会查询 Windows 注册表。
+class _Camera extends VirtualCameraController {
+  @override
+  VirtualCameraState build() => const VirtualCameraState(
+    supported: true,
+    managementBlocker: 'virtualCameraNotInstalled',
+  );
+}
+
 void main() {
   for (final language in ['zh', 'en']) {
     testWidgets('Windows 手机工具仅显示可用入口 $language', (tester) async {
@@ -22,7 +33,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            virtualCameraHostProvider.overrideWithValue(false),
+            virtualCameraHostProvider.overrideWithValue(true),
+            virtualCameraProvider.overrideWith(_Camera.new),
+            micDriverProvider.overrideWith((_) async => MicDriver.unavailable),
             captureHostSupportedProvider.overrideWithValue(true),
             settingsCameraDeviceProvider.overrideWith((_) => 'phone'),
             cameraPhonesProvider.overrideWith(
@@ -64,8 +77,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(MicrophoneControls), findsOneWidget);
       expect(find.byType(DeviceClipboardView), findsOneWidget);
-      expect(find.byType(VirtualCameraControls), findsNothing);
-      expect(find.byType(VirtualMicrophoneControls), findsNothing);
+      expect(find.byType(VirtualCameraControls), findsOneWidget);
+      expect(find.byType(VirtualMicrophoneControls), findsOneWidget);
+      final labels = AppLocalizations(Locale(language));
+      expect(find.text(labels.t('virtualCameraInstall')), findsNothing);
+      expect(find.text(labels.t('micInstall')), findsNothing);
       expect(started, isFalse);
       expect(tester.takeException(), isNull);
     });
