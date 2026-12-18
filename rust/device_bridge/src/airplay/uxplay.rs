@@ -253,6 +253,9 @@ impl Receiver {
             }
             if let Some(dec) = audio_guard.as_mut() {
                 let slice = unsafe { std::slice::from_raw_parts(data, len as usize) };
+                #[cfg(windows)]
+                dec.enqueue(slice, &context.frame);
+                #[cfg(not(windows))]
                 dec.enqueue(slice);
             }
         });

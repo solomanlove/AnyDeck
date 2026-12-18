@@ -1,6 +1,9 @@
 //! Windows H.264 解码和 Flutter RGBA 租约。每个会话仅保存最新帧。
 #[path = "camera.rs"]
 mod camera;
+#[cfg(feature = "airplay-uxplay")]
+#[path = "ios_recording.rs"]
+pub(crate) mod ios_recording;
 use crate::recording::protocol;
 use std::{
     ffi::c_void,
@@ -36,6 +39,8 @@ struct Pixels {
 
 #[derive(Default)]
 pub struct Frame {
+    #[cfg(feature = "airplay-uxplay")]
+    pub(crate) capture: Mutex<ios_recording::Capture>,
     camera: Mutex<Option<camera::Output>>,
     latest: Mutex<Option<Arc<Pixels>>>,
     produced: AtomicU64,
@@ -165,6 +170,10 @@ impl Decoder {
             return Err("Oversized H.264 packet".into());
         }
         let nals = protocol::nals(packet)?;
+        #[cfg(feature = "airplay-uxplay")]
+        if let Ok(mut capture) = self.frame.capture.lock() {
+            capture.video(&nals, packet, self.frame.dimensions());
+        }
         let picture = nals.iter().any(|nal| matches!(nal[0] & 31, 1..=5));
         // scrcpy 将 SPS/PPS 作为独立配置包发送，MFT 需要将其与下一张图像合并。
         if !picture {

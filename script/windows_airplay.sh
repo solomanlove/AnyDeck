@@ -28,7 +28,7 @@ copy_dependencies() {
 }
 copy_dependencies "$target/anydeck_uxplay.dll"
 
-# 锁定上游源码，只启用两个音频解码器和重采样。不编译网络、容器、播放器或命令行。
+# 锁定上游源码，仅启用音频解码、AAC 录屏编码和重采样。不编译网络、容器、播放器或命令行。
 cd "$target"
 archive=ffmpeg-7.1.6.tar.xz
 curl -fsSL --retry 3 "https://ffmpeg.org/releases/$archive" -o "$archive"
@@ -37,9 +37,10 @@ tar -xf "$archive"
 cd ffmpeg-7.1.6
 ./configure --disable-everything --disable-autodetect --disable-x86asm --disable-doc \
   --disable-debug --disable-programs --disable-network --disable-avdevice --disable-avformat \
-  --disable-swscale --disable-avfilter --enable-decoder=aac,alac --enable-swresample
+  --disable-swscale --disable-avfilter --enable-decoder=aac,alac --enable-encoder=aac --enable-swresample
 make -j4 libavcodec/libavcodec.a libavutil/libavutil.a libswresample/libswresample.a
 gcc -O2 -I. -shared "$root/rust/device_bridge/native/windows/airplay_audio.c" \
+  "$root/rust/device_bridge/native/windows/ios_aac.c" \
   -o "$target/anydeck_airplay_audio.dll" -Wl,--export-all-symbols \
   libavcodec/libavcodec.a libswresample/libswresample.a libavutil/libavutil.a \
   -lbcrypt -lwinpthread -lm -lole32 -luuid

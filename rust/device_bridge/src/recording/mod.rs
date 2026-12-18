@@ -1,5 +1,5 @@
 //! 独立电脑录制会话与 C ABI；生命周期接口沿用现有窗口句柄跟踪。
-mod muxer;
+pub(crate) mod muxer;
 pub(crate) mod protocol;
 mod receiver;
 #[cfg(test)]

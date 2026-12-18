@@ -60,7 +60,7 @@ impl AirPlayAudioDecoder {
         self.is_stalled() || self.kind != kind || (samples != 0 && samples != self.samples)
     }
 
-    pub fn enqueue(&mut self, packet: &[u8]) {
+    pub fn enqueue(&mut self, packet: &[u8], frame: &crate::video::Frame) {
         let bytes = unsafe {
             anydeck_audio_decode(
                 self.decoder,
@@ -75,6 +75,9 @@ impl AirPlayAudioDecoder {
             return;
         }
         self.failures = 0;
+        if let Ok(mut capture) = frame.capture.lock() {
+            capture.audio(&self.pcm[..bytes as usize]);
+        }
         if !ENABLED.load(Ordering::Acquire) {
             self.player.take();
             return;

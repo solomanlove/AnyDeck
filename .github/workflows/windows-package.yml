@@ -40,7 +40,7 @@ jobs:
       - name: 验证 AirPlay 解码与重置（无广播、无音频设备）
         run: |
           $env:PATH = "$(Resolve-Path build/windows/airplay);$env:PATH"
-          cargo test --manifest-path rust/device_bridge/Cargo.toml --locked --lib -- airplay::audio::tests airplay::media::tests airplay::uxplay::tests::invalid_video_and_reset
+          cargo test --manifest-path rust/device_bridge/Cargo.toml --locked --lib -- video::ios_recording::tests airplay::audio::tests airplay::media::tests airplay::uxplay::tests::invalid_video_and_reset
       - name: 下载并校验仓库锁定的 Flutter SDK
         run: |
           # Windows 镜像不再自带 unzip，使用预装的 7-Zip。
