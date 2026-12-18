@@ -9,12 +9,14 @@ class HostMediaCapabilities {
     required this.iosUsb,
     required this.playback,
     required this.recording,
+    required this.capture,
   });
 
   final bool mirror;
   final bool iosUsb;
   final bool playback;
   final bool recording;
+  final bool capture;
 
   static final current = HostMediaCapabilities.forHost(
     windows: Platform.isWindows,
@@ -66,7 +68,22 @@ class HostMediaCapabilities {
               ])),
       iosUsb: !windows,
       playback: !windows || (lifecycle && all(const ['anydeck_start'])),
-      recording: !windows,
+      recording:
+          !windows ||
+          (lifecycle &&
+              all(const [
+                'anydeck_start_recording',
+                'anydeck_recording_error',
+              ])),
+      capture:
+          !windows ||
+          (textures &&
+              all(const [
+                'anydeck_start',
+                'anydeck_revision',
+                'anydeck_refresh',
+                'anydeck_clipboard',
+              ])),
     );
   }
 

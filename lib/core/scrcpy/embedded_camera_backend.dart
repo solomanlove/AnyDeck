@@ -9,6 +9,8 @@ import 'rust_device_session.dart';
 
 import 'embedded_scrcpy_service.dart';
 import 'scrcpy_camera_options.dart';
+import 'windows_camera_photo.dart';
+import 'host_media_capabilities.dart';
 
 const _textures = MethodChannel('anydeck/rust_texture');
 const _frontCameraKind = 3;
@@ -20,6 +22,15 @@ Future<String> saveCameraPhoto({
   required bool front,
 }) async {
   try {
+    if (Platform.isWindows) {
+      final handle = await _textures.invokeMethod<int>('cameraFrameHandle', {
+        'textureId': textureId,
+      });
+      if (handle == null) throw const CameraPreviewException('cameraPhotoNoFrame');
+      final saved = await saveWindowsCameraPhoto(handle, directory, front);
+      if (saved == null) throw const CameraPreviewException('cameraPhotoNoFrame');
+      return saved;
+    }
     final path = await _textures.invokeMethod<String>('saveCameraPhoto', {
       'textureId': textureId,
       'directory': directory,
@@ -30,6 +41,8 @@ Future<String> saveCameraPhoto({
       throw const CameraPreviewException('cameraPhotoSaveFailed');
     }
     return path;
+  } on FileSystemException {
+    throw const CameraPreviewException('cameraPhotoSaveFailed');
   } on MissingPluginException {
     // 热重载可更新快门按钮，而原生方法需要重新构建并启动 macOS 宿主。
     throw const CameraPreviewException('cameraPhotoHostUpdateRequired');
@@ -93,11 +106,12 @@ class RustCameraBackend implements CameraBackend {
   @override
   Future<int> start() => _starting = _start();
   Future<int> _start() async {
-    if (!Platform.isMacOS) {
+    if (!Platform.isMacOS &&
+        !(Platform.isWindows && !systemFormat && HostMediaCapabilities.current.capture)) {
       throw const CameraPreviewException('cameraPlatformRequired');
     }
     // 原生租约跨 Engine 防止本地预览和会议采集抢占同设备镜头。
-    await _acquirePreview();
+    if (Platform.isMacOS) await _acquirePreview();
     if (_cancelled) throw const CameraPreviewException('cameraStopped');
     await session.start();
     if (_cancelled) throw const CameraPreviewException('cameraStopped');

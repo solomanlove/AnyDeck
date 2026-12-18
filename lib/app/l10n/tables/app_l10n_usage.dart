@@ -5,10 +5,10 @@ const usageZh = {
   'captureUnknown': '版本未知，请连接设备后重新打开页面',
   'captureUnsupported': '版本不支持',
   'captureSupported': '版本满足，实际可用性取决于设备',
-  'captureHostUnsupported': '当前功能仅支持 macOS',
-  'cameraCompatibility': '摄像头：Android 12+（API 31），当前仅 macOS；被其他 App 占用时可能无法开启。',
-  'microphoneCompatibility': '麦克风：Android 11+（API 30），当前仅 macOS。Android 11 启动前需解锁；Android 10 及以下不支持。系统麦克风开关、通话或其他录音 App 可能导致无声。静音仍在采集，停止才释放麦克风；可不开摄像头单独使用。',
-  'clipboardCompatibility': '文本剪贴板：Android 5+（API 21），当前 Rust 集成仅 macOS，通过 ADB 读取。Android 10+ 普通后台 App 读取受限，本功能依赖 scrcpy；部分 ROM、锁屏或工作资料可能限制同步。仅文本，不含图片、文件和历史记录。',
+  'captureHostUnsupported': '当前版本缺少采集组件',
+  'cameraCompatibility': '摄像头：Android 12+（API 31）。被其他 App 占用时可能无法开启。',
+  'microphoneCompatibility': '麦克风：Android 11+（API 30）。Android 11 启动前需解锁；Android 10 及以下不支持。系统麦克风开关、通话或其他录音 App 可能导致无声。静音仍在采集，停止才释放麦克风；可不开摄像头单独使用。',
+  'clipboardCompatibility': '文本剪贴板：Android 5+（API 21），通过 ADB 读取。Android 10+ 普通后台 App 读取受限，本功能依赖 scrcpy；部分 ROM、锁屏或工作资料可能限制同步。仅文本，不含图片、文件和历史记录。',
   'microphoneStart': '开启麦克风',
   'microphoneStop': '停止采集',
   'microphoneMute': '监听静音',
@@ -121,7 +121,7 @@ const usageZh = {
   'cameraStartFailed': '摄像头启动或画面读取失败，请检查连接、镜头占用和手机权限后重试。',
   'cameraStopFailed': '预览清理失败，请检查手机摄像头是否已停止。',
   'cameraAndroidRequired': '摄像头预览需要 Android 12 或更高版本。',
-  'cameraPlatformRequired': '当前内嵌摄像头预览仅支持 macOS。',
+  'cameraPlatformRequired': '当前版本无法提供内嵌摄像头预览。',
 };
 
 const usageEn = {
@@ -130,10 +130,10 @@ const usageEn = {
   'captureUnknown': 'Unknown version; connect the device and reopen this page',
   'captureUnsupported': 'Unsupported Android version',
   'captureSupported': 'Version eligible; device support may vary',
-  'captureHostUnsupported': 'This feature currently requires macOS',
-  'cameraCompatibility': 'Camera: Android 12+ (API 31), currently macOS only. Other apps may block camera access.',
-  'microphoneCompatibility': 'Microphone: Android 11+ (API 30), currently macOS only. Unlock before starting on Android 11; Android 10 and earlier are unsupported. Privacy controls, calls or other recorders may silence capture. Mute keeps capturing; Stop releases the mic. Works without the camera.',
-  'clipboardCompatibility': 'Text clipboard: Android 5+ (API 21), via ADB; this Rust integration currently requires macOS. Android 10+ restricts ordinary background apps; this feature uses scrcpy. ROMs, lock screens or work profiles may restrict sync. Text only; no images, files or history.',
+  'captureHostUnsupported': 'Capture components are unavailable in this build',
+  'cameraCompatibility': 'Camera: Android 12+ (API 31). Other apps may block camera access.',
+  'microphoneCompatibility': 'Microphone: Android 11+ (API 30). Unlock before starting on Android 11; Android 10 and earlier are unsupported. Privacy controls, calls or other recorders may silence capture. Mute keeps capturing; Stop releases the mic. Works without the camera.',
+  'clipboardCompatibility': 'Text clipboard: Android 5+ (API 21), via ADB. Android 10+ restricts ordinary background apps; this feature uses scrcpy. ROMs, lock screens or work profiles may restrict sync. Text only; no images, files or history.',
   'microphoneStart': 'Start microphone',
   'microphoneStop': 'Stop capture',
   'microphoneMute': 'Mute playback',
@@ -269,5 +269,5 @@ const usageEn = {
       'Preview cleanup failed. Check that the phone camera has stopped.',
   'cameraAndroidRequired': 'Camera preview requires Android 12 or later.',
   'cameraPlatformRequired':
-      'Embedded camera preview currently supports macOS only.',
+      'Embedded camera preview is unavailable in this build.',
 };

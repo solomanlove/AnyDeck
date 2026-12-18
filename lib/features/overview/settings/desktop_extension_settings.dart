@@ -7,6 +7,7 @@ import '../../../app/widget/app_dropdown.dart';
 import '../../../app/widget/settings_group.dart';
 import '../../../core/scrcpy/device_capture_compatibility.dart';
 import '../../../core/virtual_camera/virtual_camera_controller.dart';
+import '../../apps/widgets/device_clipboard_view.dart';
 import '../../apps/widgets/microphone_controls.dart';
 import '../../control/controller/virtual_camera_source.dart';
 import '../../control/widgets/virtual_camera_controls.dart';
@@ -18,7 +19,7 @@ import '../../devices/widgets/device_workspace_popup_menu.dart';
 import 'settings_item.dart';
 
 /// 将两个手机功能及常用操作加入设置搜索，进入分类后才订阅设备状态。
-SettingsItem desktopExtensionSettingsItem(BuildContext context) {
+SettingsItem desktopExtensionSettingsItem(BuildContext context, {bool phoneToolsOnly = false}) {
   final l10n = context.l10n;
   return SettingsItem(
     id: 'desktopExtensions',
@@ -27,7 +28,13 @@ SettingsItem desktopExtensionSettingsItem(BuildContext context) {
     title: l10n.t('settingsDesktopExtensions'),
     standalone: true,
     searchLabels: [
-      for (final key in const [
+      for (final key in phoneToolsOnly ? const [
+        'desktopPhoneMicrophone',
+        'microphoneStart',
+        'microphoneMute',
+        'clipboardTitle',
+        'clipboardStart',
+      ] : const [
         'virtualCameraTitle',
         'desktopPhoneMicrophone',
         'virtualCameraInstall',
@@ -44,15 +51,18 @@ SettingsItem desktopExtensionSettingsItem(BuildContext context) {
       ])
         l10n.t(key),
     ],
-    keywords: 'Android AnyDeck Camera ${l10n.t('virtualCameraIntro')}',
-    child: const DesktopExtensionSettings(),
+    keywords: phoneToolsOnly ? 'Android' : 'Android AnyDeck Camera ${l10n.t('virtualCameraIntro')}',
+    child: DesktopExtensionSettings(phoneToolsOnly: phoneToolsOnly),
   );
 }
 
 /// 设置中的手机摄像头与麦克风共享及监听，共用设备选择器。
 /// 直接嵌入设置卡片即可，选择设备只决定操作对象，采集由用户手动开启。
 class DesktopExtensionSettings extends ConsumerWidget {
-  const DesktopExtensionSettings({super.key});
+  const DesktopExtensionSettings({super.key, this.phoneToolsOnly = false});
+
+  /// 未提供系统虚拟设备的宿主只展示手机监听和文本读取。
+  final bool phoneToolsOnly;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -117,7 +127,7 @@ class DesktopExtensionSettings extends ConsumerWidget {
               ),
           ],
         ),
-        VirtualCameraControls(
+        if (!phoneToolsOnly) VirtualCameraControls(
           key: ValueKey(deviceId),
           deviceId: deviceId,
           deviceName: deviceId == null
@@ -127,7 +137,7 @@ class DesktopExtensionSettings extends ConsumerWidget {
         SettingsSectionCard(
           title: l10n.t('desktopPhoneMicrophone'),
           children: [
-            if (ref.watch(captureHostSupportedProvider))
+            if (!phoneToolsOnly && ref.watch(captureHostSupportedProvider))
               VirtualMicrophoneControls(deviceId: deviceId),
             if (deviceId != null)
               MicrophoneControls(deviceId: deviceId)
@@ -143,6 +153,20 @@ class DesktopExtensionSettings extends ConsumerWidget {
               ),
           ],
         ),
+        if (phoneToolsOnly && deviceId != null)
+          SettingsSectionCard(
+            title: l10n.t('clipboardTitle'),
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: DeviceClipboardView(
+                  key: ValueKey(deviceId),
+                  deviceId: deviceId,
+                  historyHeight: 240,
+                ),
+              ),
+            ],
+          ),
       ],
     );
   }

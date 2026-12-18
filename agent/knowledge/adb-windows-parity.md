@@ -19,3 +19,10 @@
 - Windows H.264 MFT 在会话线程解码 Annex-B，支持独立 SPS/PPS 包和输出尺寸重新协商。NV12 依据步长和显示区域转成 RGBA。每个会话保留最新帧，Flutter 光栅线程通过 Arc 租约读取，释放回调归还。Windows 音频采用独立的 48 kHz 立体声 WinMM 环形缓冲，静音只清空当前会话。
 - 主引擎和每个子引擎各自注册 anydeck/rust_texture，接收 track、register、unregister、untrack 和 probe。按帧通知引擎，无定时轮询。窗口销毁先关闭监听再释放未正常结束的会话。Dart 以 EXE 同目录绝对路径打开 DLL。诊断检查所需符号、原生通道以及内置服务资源。
 - 在 Windows 使用 `cargo test --manifest-path rust/device_bridge/Cargo.toml --locked --no-default-features --lib -- video::tests mirror_audio::tests pcm_playback::tests worker::tests`。仓库内固定 H.264 测试图案覆盖解码、裁切和帧租约，回环 socket 覆盖握手与控制。没有连接手机或验证扬声器。
+
+## 第四阶段 · 鸿蒙投屏与采集
+
+- 鸿蒙桥接 JAR 的 Main.class 版本为 65。Windows 启动时依次查找配置的 Java、IDE 自带运行时和 PATH，要求 Java 21 及以上。沿用 HDC 和本机 sidecar 端口协议。macOS 保持原有 java 启动方式。
+- 电脑端录屏按 DLL 导出选择，复用 Rust 的 H.264/AAC 封装和按会话停止流程。手机监听、摄像头和剪贴板由用户手动开启。Windows 电脑扩展页提供监听和剪贴板，macOS 继续使用原系统扩展设置。
+- 快门只读取当前引擎注册的纹理。Dart FFI 取得帧租约后交给独立 Isolate 旋转并编码 JPEG，结束或失败均归还。前镜头逆时针、后镜头顺时针旋转 90°。
+- Windows CI 将 Release DLL 复制到独立临时目录。运行 `tool/verify_windows_media.dart` 编译出的测试程序，向本机投屏端口发送固定 H.264 数据，检查首帧、画面尺寸、反控字节、JPEG 文件和会话关闭。测试不启动 AnyDeck。设备录屏、扬声器、摄像头和 HDC 真机行为仍待实际环境验收。

@@ -128,6 +128,17 @@ class RustTextures final : public flutter::Plugin {
       result->Success(Value(textures_ != nullptr));
       return;
     }
+    // 快门只能访问当前引擎已注册的画面，像素通过 Rust 租约留在进程内。
+    if (method == "cameraFrameHandle") {
+      const auto id = Argument(call.arguments(), "textureId");
+      auto entry = id ? entries_.find(*id) : entries_.end();
+      if (entry == entries_.end()) {
+        result->Error("cameraPhotoNoFrame");
+      } else {
+        result->Success(Value(static_cast<int64_t>(entry->second.handle)));
+      }
+      return;
+    }
     if (method == "unregister") {
       const auto id = Argument(call.arguments(), "textureId");
       if (id) Remove(*id);

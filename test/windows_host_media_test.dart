@@ -48,6 +48,15 @@ void main() {
     );
     expect(ready.mirrorBlockReason(ios: false), isNull);
     expect(ready.iosUsb, isFalse);
+    expect(ready.capture, isTrue);
+    expect(ready.recording, isTrue);
+    final partial = HostMediaCapabilities.forHost(
+      windows: true,
+      hasSymbol: (name) =>
+          !{'anydeck_start_recording', 'anydeck_clipboard'}.contains(name),
+    );
+    expect(partial.capture || partial.recording, isFalse);
+    expect(partial.mirror, isTrue);
   });
 
   test('macOS 继续进入原生服务检查', () {

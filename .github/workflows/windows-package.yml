@@ -57,7 +57,7 @@ jobs:
           flutter test --no-pub --reporter expanded test/windows_host_media_test.dart test/windows
       - name: 验证 Windows 解码、音频恢复和反控协议
         run: |
-          cargo test --manifest-path rust/device_bridge/Cargo.toml --locked --no-default-features --lib -- video::tests mirror_audio::tests pcm_playback::tests worker::tests
+          cargo test --manifest-path rust/device_bridge/Cargo.toml --locked --no-default-features --lib -- video::tests mirror_audio::tests pcm_playback::tests worker::tests recording::tests
       - name: 编译 Windows x64 Release
         run: flutter build windows --release --no-pub --dart-define=ANYDECK_ENABLE_SHARE_CORE=false
       - name: 校验 Windows 托盘图标
@@ -69,6 +69,15 @@ jobs:
           if ((Get-FileHash $icon).Hash -ne (Get-FileHash windows/runner/resources/app_icon.ico).Hash) {
             throw '托盘图标与 Runner 源文件不一致'
           }
+      - name: 使用回环测试流验证 Release DLL、画面、反控和拍照
+        run: |
+          $verify = Join-Path $env:RUNNER_TEMP 'AnyDeck media test'
+          New-Item -ItemType Directory -Force $verify | Out-Null
+          Copy-Item 'build/windows/x64/runner/Release/anydeck_device_bridge.dll' $verify
+          dart compile exe tool/verify_windows_media.dart -o "$verify/verify.exe"
+          if ($LASTEXITCODE) { throw '验证程序编译失败' }
+          & "$verify/verify.exe"
+          if ($LASTEXITCODE) { throw '媒体回环测试失败' }
       - name: 打包 ZIP、Inno Setup EXE 和 SHA256
         if: ${{ !inputs.code_only }}
         run: ./script/package_windows.ps1
