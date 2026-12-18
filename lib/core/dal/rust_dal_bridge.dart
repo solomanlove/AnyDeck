@@ -4,6 +4,7 @@ import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
 
+import '../scrcpy/rust_device_bridge.dart';
 import 'device_driver.dart';
 
 typedef _BatchExecuteNative =
@@ -139,6 +140,7 @@ class RustDalBridge {
       if (customPath != null && customPath.isNotEmpty) {
         return DynamicLibrary.open(customPath);
       }
+      if (Platform.isWindows) return RustDeviceBridge.instance.library;
       if (!Platform.isMacOS) {
         return null;
       }
