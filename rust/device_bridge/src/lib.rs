@@ -1,6 +1,7 @@
 //! 三个功能共用的 Rust 会话核心：ADB、协议、解码/播放、剪贴板与资源回收。
 mod adb;
 mod adb_socket;
+#[cfg_attr(windows, path = "windows/audio.rs")]
 mod audio_queue;
 mod pcm_playback;
 mod mirror_audio;
@@ -8,10 +9,14 @@ mod mirror_health;
 pub mod performance;
 pub mod core;
 pub mod c_api_ios;
+#[cfg(not(windows))]
 pub mod airplay;
+#[cfg(not(windows))]
 pub mod c_api_airplay;
 mod stream;
+#[cfg_attr(windows, path = "windows/video.rs")]
 mod video;
+#[cfg(not(windows))]
 mod video_ffi;
 mod worker;
 #[cfg(target_os = "macos")]
@@ -19,7 +24,9 @@ mod microphone;
 mod recording;
 
 use std::collections::HashMap;
-use std::ffi::{c_char, c_void, CStr};
+use std::ffi::{c_char, CStr};
+#[cfg(not(windows))]
+use std::ffi::c_void;
 use std::net::{Shutdown, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -265,8 +272,13 @@ pub extern "C" fn anydeck_video_size(id: u64) -> u64 {
         let (width, height) = s.frame.dimensions();
         return ((width as u64) << 32) | height as u64;
     }
+    #[cfg(windows)]
+    return 0;
+    #[cfg(not(windows))]
     let mut w = 0u32;
+    #[cfg(not(windows))]
     let mut h = 0u32;
+    #[cfg(not(windows))]
     if unsafe { c_api_airplay::anydeck_airplay_get_dimensions(id, &mut w, &mut h) } {
         ((w as u64) << 32) | h as u64
     } else {
@@ -279,8 +291,12 @@ pub extern "C" fn anydeck_decoded_frames(id: u64) -> u64 {
     if let Some(s) = session(id) {
         return s.frame.produced();
     }
+    #[cfg(windows)]
+    return 0;
+    #[cfg(not(windows))]
     c_api_airplay::anydeck_airplay_decoded_frames(id)
 }
+#[cfg(not(windows))]
 /// 返回 retain 后的 CVPixelBuffer，由 Flutter Texture 协议接管 release。
 #[no_mangle]
 pub extern "C" fn anydeck_copy_pixel_buffer(id: u64) -> *mut c_void {
@@ -295,6 +311,9 @@ pub extern "C" fn anydeck_has_surface(id: u64) -> bool {
     if let Some(s) = session(id) {
         return s.frame.has_surface();
     }
+    #[cfg(windows)]
+    return false;
+    #[cfg(not(windows))]
     c_api_airplay::anydeck_airplay_has_surface(id)
 }
 /// 停止只发信号和关闭 socket；状态变为 2 时 ADB 与原生资源已清理完成。
@@ -314,12 +333,17 @@ pub extern "C" fn anydeck_stop(id: u64) {
             }
         }
     }
+    #[cfg(not(windows))]
     c_api_airplay::anydeck_airplay_stop(id);
 }
 /// Flutter 在停止完成后释放句柄；重复调用安全。
 #[no_mangle]
 pub extern "C" fn anydeck_release(id: u64) {
     anydeck_stop(id);
+    #[cfg(windows)]
+    if let Some(s) = session(id) {
+        s.frame.detach();
+    }
     recording::release(id);
     if let Ok(mut registry) = sessions().lock() {
         registry.remove(&id);

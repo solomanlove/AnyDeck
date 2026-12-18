@@ -12,3 +12,10 @@
 - `script/flutter.sh test --no-pub test/windows` 临时编译独立 Dart CLI，向测试 Isolate 注入绝对路径。设备、文件及网络连接状态均隔离在临时目录，不访问 ADB Server。固定地址使用文档保留地址。
 - 覆盖 USB 在线、未授权和离线解析，错误无线序列号断开，APK 安装成功与失败、卸载，中文与空格路径文件推拉，PNG 字节，按路径停止录屏后拉取，Logcat 与交互终端进程回收。录屏输出为测试字节，仅验证命令、生命周期和文件取回。
 - Windows 工作流通过 `code_only` 复用编译过程。适配分支仅运行代码测试、Release 编译和资源校验，跳过分发、安装和 UI。原发布调用默认保留安装及 UI 验证。
+
+## 第三阶段 · Windows 原生音视频
+
+- Windows CMake 使用仓库指定的 Cargo 工具链、MSVC 和 Windows SDK，在安装目录生成 anydeck_device_bridge.dll。Rust 根据目标选择 Windows 实现，复用原有 scrcpy 传输、重连、控制 socket、会话表和 PCM 重试机制。macOS 继续编译 VideoToolbox、AudioQueue 和原生 AirPlay 代码。
+- Windows H.264 MFT 在会话线程解码 Annex-B，支持独立 SPS/PPS 包和输出尺寸重新协商。NV12 依据步长和显示区域转成 RGBA。每个会话保留最新帧，Flutter 光栅线程通过 Arc 租约读取，释放回调归还。Windows 音频采用独立的 48 kHz 立体声 WinMM 环形缓冲，静音只清空当前会话。
+- 主引擎和每个子引擎各自注册 anydeck/rust_texture，接收 track、register、unregister、untrack 和 probe。按帧通知引擎，无定时轮询。窗口销毁先关闭监听再释放未正常结束的会话。Dart 以 EXE 同目录绝对路径打开 DLL。诊断检查所需符号、原生通道以及内置服务资源。
+- 在 Windows 使用 `cargo test --manifest-path rust/device_bridge/Cargo.toml --locked --no-default-features --lib -- video::tests mirror_audio::tests pcm_playback::tests worker::tests`。仓库内固定 H.264 测试图案覆盖解码、裁切和帧租约，回环 socket 覆盖握手与控制。没有连接手机或验证扬声器。

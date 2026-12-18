@@ -27,6 +27,29 @@ void main() {
     }
   });
 
+  test('Windows 缺少任意一项纹理或控制导出时仍能独立判断音频', () {
+    for (final missing in [
+      'anydeck_windows_acquire',
+      'anydeck_windows_drop_frame',
+      'anydeck_windows_listen',
+      'anydeck_send_control',
+      'anydeck_start_mirror',
+    ]) {
+      final host = HostMediaCapabilities.forHost(
+        windows: true,
+        hasSymbol: (name) => name != missing,
+      );
+      expect(host.mirror, isFalse);
+      expect(host.playback, isTrue);
+    }
+    final ready = HostMediaCapabilities.forHost(
+      windows: true,
+      hasSymbol: (_) => true,
+    );
+    expect(ready.mirrorBlockReason(ios: false), isNull);
+    expect(ready.iosUsb, isFalse);
+  });
+
   test('macOS 继续进入原生服务检查', () {
     final host = HostMediaCapabilities.forHost(windows: false);
     expect(host.mirrorBlockReason(ios: false), isNull);

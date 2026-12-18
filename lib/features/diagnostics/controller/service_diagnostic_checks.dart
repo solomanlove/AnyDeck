@@ -163,9 +163,17 @@ Future<ServiceDiagnostic> checkMirrorHost(HostMediaCapabilities host) async {
       advice: 'mirrorHostAdvice',
     );
   }
-  if (Platform.isMacOS) {
+  if (Platform.isMacOS || Platform.isWindows) {
     try {
       final library = RustDeviceBridge.instance.library;
+      if (Platform.isWindows) {
+        const channel = MethodChannel('anydeck/rust_texture');
+        final ready = await channel.invokeMethod<bool>('probe')
+            .timeout(const Duration(seconds: 3));
+        if (ready != true) {
+          return diagnosticResult(id, ServiceDiagnosticStatus.missing);
+        }
+      }
       if (!library.providesSymbol('anydeck_start_mirror') ||
           !library.providesSymbol('anydeck_start')) {
         return diagnosticResult(id, ServiceDiagnosticStatus.missing);

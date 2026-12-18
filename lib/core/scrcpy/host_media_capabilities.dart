@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'rust_device_bridge.dart';
+
 /// 各窗口使用相同的宿主能力边界。外部 scrcpy 不能替代内嵌纹理和音频会话。
 class HostMediaCapabilities {
   const HostMediaCapabilities({
@@ -16,14 +18,54 @@ class HostMediaCapabilities {
 
   static final current = HostMediaCapabilities.forHost(
     windows: Platform.isWindows,
+    hasSymbol: _hasWindowsSymbol,
   );
 
+  static bool _hasWindowsSymbol(String name) {
+    try {
+      return RustDeviceBridge.instance.library.providesSymbol(name);
+    } catch (_) {
+      // 缺少 DLL 或系统媒体组件时仍允许打开其他设备工具。
+      return false;
+    }
+  }
+
   /// 非 Windows 平台保留各原生服务已有的二次检查。
-  factory HostMediaCapabilities.forHost({required bool windows}) {
+  factory HostMediaCapabilities.forHost({
+    required bool windows,
+    bool Function(String)? hasSymbol,
+  }) {
+    bool all(List<String> names) => hasSymbol != null && names.every(hasSymbol);
+    final lifecycle =
+        windows &&
+        all(const [
+          'anydeck_status',
+          'anydeck_stop',
+          'anydeck_release',
+          'anydeck_alloc',
+          'anydeck_free',
+          'anydeck_mute',
+        ]);
+    final textures =
+        lifecycle &&
+        all(const [
+          'anydeck_windows_acquire',
+          'anydeck_windows_drop_frame',
+          'anydeck_windows_listen',
+          'anydeck_decoded_frames',
+          'anydeck_video_size',
+        ]);
     return HostMediaCapabilities(
-      mirror: !windows,
+      mirror:
+          !windows ||
+          (textures &&
+              all(const [
+                'anydeck_start_mirror',
+                'anydeck_send_control',
+                'anydeck_mirror_health',
+              ])),
       iosUsb: !windows,
-      playback: !windows,
+      playback: !windows || (lifecycle && all(const ['anydeck_start'])),
       recording: !windows,
     );
   }

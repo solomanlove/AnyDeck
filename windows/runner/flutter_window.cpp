@@ -8,6 +8,7 @@
 #include "flutter/generated_plugin_registrant.h"
 #include "desktop_multi_window/desktop_multi_window_plugin.h"
 #include "utils.h"
+#include "rust_texture_plugin.h"
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -30,10 +31,12 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  RegisterRustTextures(flutter_controller_->engine());
   DesktopMultiWindowSetWindowCreatedCallback([](void* view_controller) {
     // desktop_multi_window 传入子窗口控制器，插件注册需要它持有的引擎。
     auto* controller = static_cast<flutter::FlutterViewController*>(view_controller);
     RegisterPlugins(controller->engine());
+    RegisterRustTextures(controller->engine());
   });
   window_channel_ =
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
