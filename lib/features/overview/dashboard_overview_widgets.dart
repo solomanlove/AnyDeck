@@ -219,7 +219,11 @@ class _OverviewIdentityCard extends ConsumerWidget {
                   ],
                 ),
                 const Divider(height: 17),
-                fields,
+                // 极窄窗口下两列连图标和间距都放不下，改为每行展示一个字段。
+                if (constraints.maxWidth < 210)
+                  for (final item in items) _OverviewIdentityItem(data: item)
+                else
+                  fields,
               ],
             );
           }

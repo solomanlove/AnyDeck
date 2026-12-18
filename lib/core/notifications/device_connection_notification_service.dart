@@ -1,25 +1,9 @@
 import 'dart:async';
 import '../../app/settings/app_settings.dart';
+import '../providers/modules/registered_device_model.dart';
 import 'mac_notification_bridge.dart';
 
-/// 简化表示设备连接状态的不可变对象。
-class DeviceConnectionSnapshot {
-  const DeviceConnectionSnapshot({
-    required this.id,
-    required this.serial,
-    required this.displayName,
-    required this.isOnline,
-    required this.isAndroid,
-  });
-
-  final String id;
-  final String serial;
-  final String displayName;
-  final bool isOnline;
-  final bool isAndroid;
-}
-
-/// 负责 Android 设备连接检测、物理 serial 合并、2 秒防抖与系统通知分发。
+/// 三个平台共用连接通知，按物理序列号合并通道并对上下线防抖。
 class DeviceConnectionNotificationService {
   DeviceConnectionNotificationService({
     required this.bridge,
@@ -35,26 +19,29 @@ class DeviceConnectionNotificationService {
   final Duration connectDebounce;
   final Duration disconnectDebounce;
 
+  // 按 UDID 冷却，USB 与双通道不参与。到期自动释放，不补发通知。
+  final _wifiCooldowns = <String, Timer>{};
+  final _pendingDevices = <String, RegisteredDevice>{};
+  bool _disposed = false;
   final Set<String> _notifiedSerials = {};
   final Map<String, Timer> _connectTimers = {};
   final Map<String, Timer> _disconnectTimers = {};
 
   /// 当设备列表或状态更新时调用。
-  void onDevicesUpdated(List<DeviceConnectionSnapshot> devices) {
-    final onlineAndroidMap = <String, DeviceConnectionSnapshot>{};
+  void onDevicesUpdated(List<RegisteredDevice> devices) {
+    final onlineDevices = <String, RegisteredDevice>{};
 
     for (final d in devices) {
-      if (d.isAndroid && d.isOnline) {
-        final key = d.serial.isNotEmpty ? d.serial : d.id;
-        // 同一物理 serial 合并，保留已存在或具名对象
-        onlineAndroidMap.putIfAbsent(key, () => d);
+      if (d.isOnline && d.status == 'device') {
+        final key = d.serial?.isNotEmpty == true ? d.serial! : d.id;
+        // 没有硬件序列号时沿用注册表 ID（如 iOS UDID）。
+        onlineDevices.putIfAbsent(key, () => d);
       }
     }
 
     // 1. 处理上线事件（2 秒防抖）
-    for (final entry in onlineAndroidMap.entries) {
+    for (final entry in onlineDevices.entries) {
       final serial = entry.key;
-      final device = entry.value;
 
       // 如果正在等待断线确认，取消断线计时
       _disconnectTimers.remove(serial)?.cancel();
@@ -64,6 +51,7 @@ class DeviceConnectionNotificationService {
         continue;
       }
 
+      _pendingDevices[serial] = entry.value;
       if (_connectTimers.containsKey(serial)) {
         // 已经在 2 秒防抖倒计时中
         continue;
@@ -72,15 +60,19 @@ class DeviceConnectionNotificationService {
       // 启动连接防抖
       _connectTimers[serial] = Timer(connectDebounce, () async {
         _connectTimers.remove(serial);
+        // 防抖期间可能切换 USB，按最后一次上报的通道判断。
+        final device = _pendingDevices.remove(serial)!;
+        final wifiOnly = device.hasIosNetworkConnection && !device.hasUsbConnection;
+        if (wifiOnly && _wifiCooldowns.containsKey(device.id)) {
+          _notifiedSerials.add(serial);
+          return;
+        }
         final settings = settingsGetter();
         if (!settings.deviceConnectNotification) {
           _notifiedSerials.add(serial);
           return;
         }
 
-        final title = device.displayName.isNotEmpty
-            ? device.displayName
-            : (device.serial.isNotEmpty ? device.serial : device.id);
         final body = bodyTextResolver();
 
         var authorization = await bridge.getAuthorizationStatus();
@@ -93,9 +85,10 @@ class DeviceConnectionNotificationService {
           return;
         }
 
-        await bridge.showNotification(
+        if (_disposed) return;
+        final sent = await bridge.showNotification(
           id: 'conn_$serial',
-          title: title,
+          title: device.displayName,
           body: body,
           payload: {
             'type': 'device_connected',
@@ -104,12 +97,18 @@ class DeviceConnectionNotificationService {
             'targetTab': 0,
           },
         );
+        if (_disposed) return;
+        if (sent && wifiOnly) {
+          _wifiCooldowns[device.id] = Timer(const Duration(minutes: 5), () {
+            _wifiCooldowns.remove(device.id);
+          });
+        }
         _notifiedSerials.add(serial);
       });
     }
 
     // 2. 处理离线事件（防抖后重置已通知状态）
-    final currentOnlineKeys = onlineAndroidMap.keys.toSet();
+    final currentOnlineKeys = onlineDevices.keys.toSet();
     final disconnectedKeys = _notifiedSerials.difference(currentOnlineKeys);
 
     for (final serial in disconnectedKeys) {
@@ -126,11 +125,18 @@ class DeviceConnectionNotificationService {
     for (final key in pendingKeys) {
       if (!currentOnlineKeys.contains(key)) {
         _connectTimers.remove(key)?.cancel();
+        _pendingDevices.remove(key);
       }
     }
   }
 
   void dispose() {
+    _disposed = true;
+    _pendingDevices.clear();
+    for (final timer in _wifiCooldowns.values) {
+      timer.cancel();
+    }
+    _wifiCooldowns.clear();
     for (final t in _connectTimers.values) {
       t.cancel();
     }

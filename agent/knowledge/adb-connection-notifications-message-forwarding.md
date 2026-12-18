@@ -1,10 +1,10 @@
-# Android 连接通知与手机消息转发机制
+# 多平台设备连接通知与 Android 消息转发机制
 
 ## 1. 概述与设计原则
 
-本项目实现了 Android 设备连接感知与手机实时通知转发到 macOS 桌面的完整端到端链路。
+AnyDeck 在 macOS 上提供多平台设备连接提醒和 Android 手机消息转发。
 包含：
-1. **设备连接通知**：Android 设备连接后发送 macOS 本地通知，点击通知唤起并恢复主窗口至前台，自动定位至该设备概览（Tab 0）。
+1. **设备连接通知**：Android、鸿蒙或 iOS 设备连接后发送 macOS 本地通知，点击通知唤起并恢复主窗口至前台，自动定位至该设备概览（Tab 0）。
 2. **手机消息转发**：通过 Android 端 Companion (v0.3.0) 的 `NotificationListenerService` 捕获手机普通通知，过滤常驻、进度条、分组汇总和 Companion 自身通知后放入有界环形队列；电脑端通过 ADB `content call` 轮询拉取并持久化至 SQLite，同时发送桌面通知。
 3. **离线浏览与上限淘汰**：电脑端在独立 Worker Isolate 中维护 SQLite 数据库，单设备上限 10,000 条，保留 7 天内消息；断开连接后仍可在左侧导航第 15 项（“消息”）查看历史，清空历史同步移除桌面通知。
 4. **权限与全局开关**：提供“设备连接通知”与“显示消息正文”全局开关；首次使用检测 macOS 通知权限，若用户拒绝则展示前往“系统设置”的引导，不再无休止弹窗骚扰。
@@ -54,7 +54,8 @@ flowchart LR
 ### 3.2 设备的全局单例监听 (`DeviceDiscoveryTracker`)
 - 在主窗口进程内托管唯一的 `adb track-devices -l` 长驻子进程 (`Process.start`)。
 - 当窗口隐藏、最小化或切换不同功能 Tab 时保持长连接监听，应用退出时自动销毁进程树。
-- `DeviceConnectionNotificationService` 基于设备硬件序列号（Hardware Serial）维护 2s 的连接与断开防抖窗口，过滤无线调试配对探测或短暂重连造成的通知风暴。
+- `deviceConnectionNotificationServiceProvider` 订阅 `deviceRegistryProvider`，复用 ADB、HDC 和 go-ios 的发现结果，不额外启动扫描命令。只有 `isOnline` 且 `status == 'device'` 的设备参与连接通知。
+- `DeviceConnectionNotificationService` 优先按 serial 合并通道，缺失时使用注册表 ID。上线和断开均防抖 2 秒，通知标题取 `RegisteredDevice.displayName`。三端共用“设备连接通知”开关。
 
 ### 3.3 Android Companion 通知监听与会话管理 (`tool/usage_companion`)
 - **权限与开关**：

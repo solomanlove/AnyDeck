@@ -7,6 +7,10 @@
 - 下载成功运行的 `AnyDeck-windows-x64` 制品，解压外层归档后可选择安装 EXE 或完整解压绿色版 ZIP 并运行 `any_deck.exe`。不要单独复制主程序。
 - 查看 `verify` 作业摘要和 `AnyDeck-windows-verification` 日志。只有两个作业都通过，才认定该次安装包验证成功。构建成功后即可下载产物，仍需查看验证状态。
 
+## 正式发布
+
+v1.0.5 起，桌面发布工作流通过 `workflow_call` 调用同一份构建与安装验证，Windows 作业不接收 macOS 的私有密钥。独立验证通过后由上层发布作业统一上传 `AnyDeck-Windows-x64-Setup.exe`、`AnyDeck-Windows-x64.zip` 和 [Windows 安装说明](../distribution/INSTALL-Windows.md)，与 macOS 使用同一个版本和校验清单。中英文官网同步这两个入口并注明未签名。
+
 ## 构建与兼容
 
 1. 根据 `.fvmrc` 在 Flutter Windows 发布清单内选择 stable x64，校验 SDK SHA256 后用 7-Zip 解压。使用锁定的 Pub 依赖，关闭仅适用于 macOS 私有制品的 Share Core。

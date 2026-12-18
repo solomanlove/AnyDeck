@@ -21,6 +21,13 @@ Semantic Versioning while the project is in early development.
 
 - No fixes yet.
 
+## [1.0.5]
+
+- First Windows x64 release with a per-user installer and a portable ZIP.
+- Added automatic download source selection for ADB and updated the bundled scrcpy server to 5.1.
+- Improved device list and wall layouts, iOS Wi-Fi discovery, and HarmonyOS device identification.
+- Improved macOS DLNA playback controls, iPhone volume control, and desktop connection notifications.
+
 ## [1.0.4]
 
 - Reorder and hide device tabs separately for each platform. The main sidebar remembers its collapsed state.

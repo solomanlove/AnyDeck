@@ -5,6 +5,7 @@ import 'package:any_deck/core/adb/adb_service.dart';
 import 'package:any_deck/core/adb/device_discovery_tracker.dart';
 import 'package:any_deck/core/adb/discovered_device.dart';
 import 'package:any_deck/core/harmony/hdc_service.dart';
+import 'package:any_deck/core/ios/ios_connection_type.dart';
 import 'package:any_deck/core/ios/ios_device_service.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,7 +54,41 @@ const _harmonyDevice = DiscoveredDevice(
   isHarmony: true,
 );
 
+/// 固定设备身份，仅改变通道，模拟 USB 插拔。
+class _SwitchingIos extends IosDeviceService {
+  IosConnectionType channel = IosConnectionType.network;
+
+  @override
+  Future<List<DiscoveredDevice>> listDevices() async => [
+    DiscoveredDevice(
+      id: 'phone',
+      status: 'device',
+      isIos: true,
+      iosConnectionTypes: {channel},
+    ),
+  ];
+}
+
 void main() {
+  test('同一 UDID 仅通道改变时也发布，重复扫描不重复发布', () async {
+    final ios = _SwitchingIos();
+    final tracker = DeviceDiscoveryTracker(
+      adbService: _UnavailableAdb(),
+      iosDeviceService: ios,
+      isSubWindow: true,
+    );
+    addTearDown(tracker.dispose);
+    final events = <List<DiscoveredDevice>>[];
+    tracker.deviceStream.listen(events.add);
+    await tracker.refreshIosDevices();
+    ios.channel = IosConnectionType.usb;
+    await tracker.refreshIosDevices();
+    await tracker.refreshIosDevices();
+    await pumpEventQueue();
+    expect(events, hasLength(2));
+    expect(events.last.single.iosConnectionTypes, {IosConnectionType.usb});
+  });
+
   test('后台无设备时 HDC 降至 30 秒，返回前台立即恢复', () {
     fakeAsync((clock) {
       final hdc = _HarmonyDevices();

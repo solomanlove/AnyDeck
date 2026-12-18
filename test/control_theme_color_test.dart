@@ -1,5 +1,6 @@
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
+import 'package:any_deck/app/window/mirror/mirror_toolbar_button.dart';
 import 'package:any_deck/app/window/mirror/widget/mirror_app_quick_action_item.dart';
 import 'package:any_deck/app/window/mirror/widget/mirror_app_quick_actions_dialog.dart';
 import 'package:any_deck/core/apps/adb_package.dart';
@@ -111,7 +112,7 @@ void main() {
         color.value = selected;
         await tester.pumpAndSettle();
         expect(
-          tester.widget<Icon>(find.byIcon(Icons.play_arrow_rounded)).color,
+          tester.widget<Icon>(find.byIcon(MirrorToolIcons.play)).color,
           selected.color,
         );
         expect(
@@ -141,19 +142,19 @@ void main() {
 
       expectRecorder(MouseRecorderStatus.playing);
       expect(
-        tester.widget<Icon>(find.byIcon(CupertinoIcons.pause_fill)).color,
+        tester.widget<Icon>(find.byIcon(MirrorToolIcons.pause)).color,
         color.value.color,
       );
       expect(
         tester.widget<Text>(find.text('50%')).style?.color,
         color.value.color,
       );
-      await tester.tap(find.byIcon(CupertinoIcons.pause_fill));
+      await tester.tap(find.byIcon(MirrorToolIcons.pause));
       await tester.pumpAndSettle();
       expect(recorder.pauses, 1);
       expectRecorder(MouseRecorderStatus.paused);
       expect(
-        tester.widget<Icon>(find.byIcon(Icons.play_arrow_rounded)).color,
+        tester.widget<Icon>(find.byIcon(MirrorToolIcons.play)).color,
         color.value.color,
       );
       expect(
@@ -164,14 +165,14 @@ void main() {
       await tester.pumpAndSettle();
       expectRecorder(MouseRecorderStatus.paused);
       expect(
-        tester.widget<Icon>(find.byIcon(Icons.play_arrow_rounded)).color,
+        tester.widget<Icon>(find.byIcon(MirrorToolIcons.play)).color,
         color.value.color,
       );
       expect(
         tester.widget<Text>(find.text('50% (暂停)')).style?.color,
         color.value.color,
       );
-      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.tap(find.byIcon(MirrorToolIcons.play));
       await tester.pumpAndSettle();
       expect(recorder.resumes, 1);
       expectRecorder(MouseRecorderStatus.playing);
@@ -179,7 +180,7 @@ void main() {
       await tester.pumpAndSettle();
       expectRecorder(MouseRecorderStatus.playing);
       expect(
-        tester.widget<Icon>(find.byIcon(CupertinoIcons.pause_fill)).color,
+        tester.widget<Icon>(find.byIcon(MirrorToolIcons.pause)).color,
         color.value.color,
       );
       expect(

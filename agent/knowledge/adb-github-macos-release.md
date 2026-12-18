@@ -15,7 +15,7 @@
 - `script/package_macos_release.sh` 调用验证器后生成 DMG、保留权限与符号链接的 ZIP、`SHA256SUMS` 与 `INSTALL-macOS.md`。
 - 安装说明源文件：`agent/distribution/INSTALL-macOS.md`。
 
-手动运行 Actions 的 `macOS Release` 只构建与上传 Artifact；推送与 App 版本相同的 Tag 自动创建公开 Release：
+手动运行 Actions 的 `AnyDeck Desktop Release` 只构建与上传 Artifact；推送与 App 版本相同的 Tag 自动创建公开 Release：
 
 ```bash
 git tag v1.0.0
@@ -23,6 +23,8 @@ git push origin v1.0.0
 ```
 
 版本读取构建后 Info.plist，Tag 必须等于 `v<CFBundleShortVersionString>`。先更新 `pubspec.yaml` 再发布新版本。已有 Release 不自动覆盖，避免相同版本下悄悄替换安装包。
+
+从 v1.0.5（构建号 6）起，发布工作流同时调用 [Windows x64 打包和安装验证](adb-windows-package.md)。两个 macOS 架构与 Windows 验证均通过后，正式发布和补发共用 `script/publish_desktop.py`。脚本核对 Tag、版本与各平台文件摘要，保留 macOS 自动更新 ZIP 的文件名，将 Windows 内部带版本号的文件改为固定名称，并生成覆盖六个安装包和两份安装说明的 `SHA256SUMS`。补发须使用包含三种平台制品的成功工作流。
 
 v1.0.4 使用 `pubspec.yaml` 中的 `1.0.4+5`，构建号为 `5`。版本变更见 [Changelog](../../CHANGELOG.md#104)。本次 Share Core 锁定到 `e5b26e9553321a571ad5584f7b81d869b529a465`。发布前使用 `fetch_archive` 分别从私有远端读取 arm64 和 x86_64 制品，并与锁文件中的 SHA-256 核对。
 
@@ -43,8 +45,8 @@ Workflow 在临时 SSH agent 中加载 key，通过 GitHub HTTPS metadata 取得
 
 每次发布新的稳定版，包括通过恢复流程补发，都要完成以下步骤。草稿、预发布版和仅生成 Artifact 的构建不切换官网。
 
-1. 确认目标 Tag 是 GitHub 最新正式版，公开下载并校验 Apple Silicon 和 Intel 的 DMG、ZIP 与 `SHA256SUMS`。附件不全或校验失败时保留原链接。
-2. 在相邻的 `../AnyDeckWeb` 仓库同步 `download.html` 和 `en/download.html` 的版本文案、两个 DMG 按钮、两个 ZIP 链接、校验清单与 Release 页面。链接固定到同一 Tag，更新下载页测试和知识库。
+1. 确认目标 Tag 是 GitHub 最新正式版，公开下载并校验 Apple Silicon 和 Intel 的 DMG、ZIP，Windows x64 的 EXE、ZIP，以及 `SHA256SUMS`。附件不全或校验失败时保留原链接。
+2. 在相邻的 `../AnyDeckWeb` 仓库同步 `download.html` 和 `en/download.html` 的版本文案、两个 DMG 按钮、两个 macOS ZIP 链接、Windows 安装版与便携版、校验清单与 Release 页面。链接固定到同一 Tag，更新下载页测试和知识库。
 3. 在官网仓库运行 `npm test` 和 `npm run build`，检查差异，仅提交并推送本次官网改动，等待对应提交的 GitHub Pages 部署成功。
 4. 回读线上[中文下载页](https://solomanlove.github.io/AnyDeckWeb/download.html)和[英文下载页](https://solomanlove.github.io/AnyDeckWeb/en/download.html)，逐项比对版本号、架构与公开附件地址。交付时附官网和 Release 链接。若同步失败，明确说明官网尚未更新，修复后重新核对。
 

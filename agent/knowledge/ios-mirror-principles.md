@@ -4,6 +4,13 @@
 
 ---
 
+## 纯 Wi-Fi 离线与通知（2026-12-17）
+
+- `DeviceDiscoveryTracker` 比较 `iosConnectionTypes`，通道改变即发布。保留原有扫描周期和 go-ios 命令。
+- `DeviceRegistryNotifier` 将发现流和主动刷新结果交给 `IosWifiGrace`。仅当上次在线通道为 Network 且本次扫描中 UDID 消失时，注册表保留在线快照 30 秒。重复缺失不续期，恢复即取消计时，到期主动更新。USB、双通道、未知通道及明确离线立即按扫描结果处理。宽限期内实际命令仍可能失败。
+- `DeviceConnectionNotificationService` 成功发送纯 Wi-Fi 连接通知后按 UDID 冷却 5 分钟。冷却期内重连不补发，USB 和双通道不受冷却限制。计时仅在当前服务生命周期内有效。
+- 定向验证使用 `script/flutter.sh test --no-pub test/device_discovery_poll_test.dart test/ios_device_registry_test.dart test/ios_wifi_stability_test.dart test/notification_forwarding_test.dart`。虚拟时间测试不验证真实 Bonjour 链路。
+
 ## 1. 投屏机制（2026-12-17 更新）
 
 设备列表、设备墙和更多菜单通过 `DeviceContextAction.mirrorFor` 选择单台设备的操作。在线 iOS 设备按以下顺序处理。

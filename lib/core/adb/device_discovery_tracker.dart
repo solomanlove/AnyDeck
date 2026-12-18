@@ -271,6 +271,8 @@ class DeviceDiscoveryTracker {
           a[i].status != b[i].status ||
           a[i].model != b[i].model ||
           a[i].transportId != b[i].transportId ||
+          // 同一 UDID 切换 USB 与 Wi-Fi 时，注册表需要立即更新离线策略。
+          !setEquals(a[i].iosConnectionTypes, b[i].iosConnectionTypes) ||
           a[i].product != b[i].product) {
         return false;
       }

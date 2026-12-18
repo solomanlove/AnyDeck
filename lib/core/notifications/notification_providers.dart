@@ -135,21 +135,7 @@ final deviceConnectionNotificationServiceProvider =
 
       // 订阅注册表设备列表变化
       ref.listen<List<RegisteredDevice>>(deviceRegistryProvider, (_, next) {
-        final snapshots = next.map((d) {
-          final serial =
-              (d.serial?.isNotEmpty == true) ? d.serial! : d.id;
-          final displayName = (d.customName?.isNotEmpty == true)
-              ? d.customName!
-              : (d.model ?? d.id);
-          return DeviceConnectionSnapshot(
-            id: d.id,
-            serial: serial,
-            displayName: displayName,
-            isOnline: d.isOnline && d.status == 'device',
-            isAndroid: !d.isIos && !d.isHarmony,
-          );
-        }).toList();
-        service.onDevicesUpdated(snapshots);
+        service.onDevicesUpdated(next);
       }, fireImmediately: true);
 
       ref.onDispose(service.dispose);

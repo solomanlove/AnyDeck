@@ -94,9 +94,11 @@ void main() {
                   !device.isIos &&
                   !device.isHarmony &&
                   !device.id.startsWith('emulator-');
+              // 鸿蒙真机支持设备共享，ADB 重连和无线调试仍仅适用于 Android。
+              final canShare = localAndroid || device == harmonyDevice;
               expect(
                 deviceMenuAction(DeviceContextAction.share),
-                localAndroid ? findsOneWidget : findsNothing,
+                canShare ? findsOneWidget : findsNothing,
               );
               expect(
                 deviceMenuAction(DeviceContextAction.reconnect),
@@ -106,7 +108,7 @@ void main() {
                 deviceMenuAction(DeviceContextAction.wireless),
                 localAndroid ? findsOneWidget : findsNothing,
               );
-              if (localAndroid) {
+              if (canShare) {
                 expect(
                   tester
                       .widget<PopupMenuItem<DeviceContextAction>>(

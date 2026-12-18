@@ -1,4 +1,4 @@
-name: macOS Release
+name: AnyDeck Desktop Release
 
 # Tag 自动发布；手动运行只验证和上传构建产物，不意外发布正式版本。
 on:
@@ -128,15 +128,20 @@ jobs:
           path: release/
           if-no-files-found: error
           retention-days: 14
+  windows:
+    uses: ./.github/workflows/windows-package.yml
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, windows]
     runs-on: macos-15
     timeout-minutes: 10
     permissions:
       contents: write
       actions: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: 下载已验证产物并发布
         env:
           GH_TOKEN: ${{ github.token }}
@@ -146,12 +151,5 @@ jobs:
         run: |
           gh run download "$RELEASE_RUN" --name AnyDeck-macOS-arm64 --dir release/arm64
           gh run download "$RELEASE_RUN" --name AnyDeck-macOS-x86_64 --dir release/x86_64
-          cd release
-          cmp arm64/INSTALL-macOS.md x86_64/INSTALL-macOS.md
-          cp arm64/INSTALL-macOS.md .
-          cp arm64/*.dmg arm64/*.zip x86_64/*.dmg x86_64/*.zip .
-          cat arm64/SHA256SUMS x86_64/SHA256SUMS | sort -u > SHA256SUMS
-          shasum -a 256 -c SHA256SUMS
-          # 不覆盖已有 Release，避免重复运行悄悄替换用户正在下载的版本。
-          gh release create "$RELEASE_TAG" AnyDeck-macOS-arm64.dmg AnyDeck-macOS-arm64.zip AnyDeck-macOS-x86_64.dmg AnyDeck-macOS-x86_64.zip SHA256SUMS INSTALL-macOS.md \
-            --verify-tag --title "AnyDeck $RELEASE_TAG · macOS Apple Silicon / Intel" --notes-file INSTALL-macOS.md
+          gh run download "$RELEASE_RUN" --name AnyDeck-windows-x64 --dir release/windows
+          python3 script/publish_desktop.py "$RELEASE_TAG"
