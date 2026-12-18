@@ -40,14 +40,20 @@ class IosCommandService {
   late final _screenshotCapture = IosScreenshotCapture(
     run,
     tunnel: _tunnel,
-    fallback: Platform.isMacOS
+    fallback: Platform.isMacOS || Platform.isWindows
         ? (udid) => captureIosScreenshotFallback(
             udid,
             iosExecutable: executable,
-            runPython: IosCommandService(executable: 'python3', onLog: _onLog).run,
+            runPython: IosCommandService(
+              executable: pythonExecutable,
+              onLog: _onLog,
+            ).run,
           )
         : null,
   );
+
+  /// Windows 官方 Python 安装提供 python.exe，macOS 沿用 python3。
+  static String get pythonExecutable => Platform.isWindows ? 'python.exe' : 'python3';
 
   static String _resolveBinary() {
     final ios = resolveToolPath('ios');

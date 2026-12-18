@@ -77,3 +77,7 @@
 - Windows CI 在 Flutter 前执行 script/windows_airplay.ps1。CMake 仅在协议和音频模块均存在时开启 airplay-uxplay。macOS 保留原音视频模块。检查 DLL 依赖时同时复制协议目录的运行库。
 
 - Windows AirPlay 在启动接收前检查桥接符号与系统 Bonjour。HTTP 视频与 DLNA 使用两个独立的子窗口事件通道，音量、暂停、进度、定位和结束状态按各自媒体代次传递。仅使用窗口替身、静态素材和本机回环，未做 Bonjour 发布、真实手机或公网视频测试。
+
+## 第七阶段 · iOS 自动化
+
+Windows 主引擎注册 iOS 控制网关。图标和截图回退通过 python.exe 访问 Apple Mobile Device Service 的本机 usbmux 端口 27015，macOS 沿用 python3 和 Unix socket。测试编译独立模拟 CLI，配合本机 WDA HTTP 服务验证手势、按键、输入、页面和停止清理，不访问设备。需要用户已有的 go-ios、转发工具、开发者环境及已签名 WDA，测试未签名或部署 WDA。

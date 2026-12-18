@@ -246,6 +246,8 @@ Future<void> _startApplication(List<String> args) async {
     await ApkOpenCoordinator(container).initialize(
       startupFiles: paths.where((path) => File(path).isAbsolute).toList(),
     );
+    // Windows 子窗口与 MCP 同样复用主引擎的 WDA 连接，按设备串行执行。
+    await IosControlGateway.initializeHost();
   }
   //主窗口
   runApp(UncontrolledProviderScope(container: container, child: const AnyDeckApp()));

@@ -57,7 +57,9 @@ jobs:
         env:
           PUB_HOSTED_URL: https://pub.flutter-io.cn
         run: flutter pub get --enforce-lockfile
-      - name: 使用模拟 ADB 验证 Windows 子进程和文件传输
+      - name: 验证 iOS 图标与 usbmux 传输边界
+        run: python -B test/ios_icon_helper_test.py
+      - name: 使用模拟 ADB 和 WDA 验证 Windows 子进程和文件传输
         run: |
           $env:FLUTTER_ROOT = "$env:RUNNER_TEMP\flutter"
           flutter test --no-pub --reporter expanded test/windows_host_media_test.dart test/windows
