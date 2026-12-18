@@ -7,6 +7,7 @@ import 'package:any_deck/features/devices/model/device_context_action.dart';
 import 'package:any_deck/features/devices/widgets/device_wall_phone.dart';
 import 'package:any_deck/features/overview/controller/device_tabs_controller.dart';
 import 'package:any_deck/features/overview/model/platform_distribution_type.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -92,6 +93,58 @@ void main() {
       );
     });
   }
+
+  for (final width in [480.0, 1200.0]) {
+    testWidgets('设备墙 $width 下 AirPlay 与普通投屏按钮等宽等高，文字完整单行', (tester) async {
+      await withDeviceMenu(
+        tester,
+        (fixture) async {
+          final guide = find.widgetWithText(OutlinedButton, 'AirPlay 投屏');
+          final mirror = find.widgetWithText(OutlinedButton, '投屏');
+          final label = find.text('AirPlay 投屏');
+          // 检查实际排版，避免仅限制行数后截掉最后一个字。
+          final paragraph = tester.renderObject<RenderParagraph>(label);
+          final boxes = paragraph.getBoxesForSelection(
+            TextSelection(
+              baseOffset: 0,
+              extentOffset: paragraph.text.toPlainText().length,
+            ),
+          );
+          expect(boxes.map((box) => box.top).toSet(), hasLength(1));
+          expect(paragraph.didExceedMaxLines, isFalse);
+          expect(tester.getSize(guide), tester.getSize(mirror));
+          expect(tester.getSize(guide).height, 40);
+          expect(tester.takeException(), isNull);
+        },
+        devices: [wifiIos, deviceMenuAndroid],
+        windowSize: Size(width, 900),
+        brightness: width == 480 ? Brightness.dark : Brightness.light,
+      );
+    });
+  }
+
+  testWidgets('设备墙极窄时保留 AirPlay 图标、完整提示和投屏引导', (tester) async {
+    await withDeviceMenu(
+      tester,
+      (fixture) async {
+        final guide = find.byTooltip('AirPlay 投屏');
+        expect(
+          find.descendant(
+            of: guide,
+            matching: find.byIcon(Icons.airplay_rounded),
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(guide);
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(created, isEmpty);
+        expect(tester.takeException(), isNull);
+      },
+      devices: [wifiIos],
+      windowSize: const Size(320, 900),
+    );
+  });
 
   for (final view in ['wall', 'row']) {
     testWidgets('$view 纯 Wi-Fi iPhone 引导从手机发起 AirPlay，支持进入投屏接收', (
