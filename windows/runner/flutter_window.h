@@ -8,6 +8,7 @@
 
 #include <memory>
 
+#include "desktop_notifications.h"
 #include "desktop_settings.h"
 #include "win32_window.h"
 
@@ -33,6 +34,7 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
 
   std::unique_ptr<DesktopSettings> settings_;
+  std::unique_ptr<DesktopNotifications> notifications_;
 
   // Flutter 到 Win32 标题栏的同步通道。
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>

@@ -83,6 +83,16 @@ jobs:
           if ($LASTEXITCODE) { throw '验证程序编译失败' }
           & "$verify/verify.exe"
           if ($LASTEXITCODE) { throw '媒体回环测试失败' }
+      - name: 仅编译安装脚本检查文件关联、快捷方式和卸载逻辑
+        if: ${{ inputs.code_only }}
+        run: |
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) {
+            choco install innosetup --version=6.4.3 --yes --no-progress
+            if ($LASTEXITCODE) { throw 'Inno Setup 编译工具不可用' }
+          }
+          & $compiler "/DAppVersion=0.0.0+0" "/O$env:RUNNER_TEMP" '/Q' 'windows/AnyDeck.iss'
+          if ($LASTEXITCODE) { throw 'Inno Setup 脚本编译失败' }
       - name: 打包 ZIP、Inno Setup EXE 和 SHA256
         if: ${{ !inputs.code_only }}
         run: ./script/package_windows.ps1

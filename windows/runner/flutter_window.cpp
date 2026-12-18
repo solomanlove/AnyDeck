@@ -38,6 +38,8 @@ bool FlutterWindow::OnCreate() {
     RegisterPlugins(controller->engine());
     RegisterRustTextures(controller->engine());
   });
+  notifications_ = std::make_unique<DesktopNotifications>(
+      GetHandle(), flutter_controller_->engine()->messenger());
   settings_ = std::make_unique<DesktopSettings>(
       GetHandle(), flutter_controller_->engine()->messenger());
   window_channel_ =
@@ -80,6 +82,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  notifications_.reset();
   settings_.reset();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
@@ -93,6 +96,10 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (message == DesktopNotifications::kDispatch && notifications_) {
+    notifications_->Dispatch();
+    return 0;
+  }
   if (message == WM_HOTKEY && settings_ && settings_->OnHotKey(wparam)) {
     return 0;
   }

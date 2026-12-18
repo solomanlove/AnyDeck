@@ -197,7 +197,7 @@ void main() {
           isFalse,
         );
       }
-      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
       response = true;
       expect(
         await bridge.showIncomingFileOffer(

@@ -59,7 +59,7 @@ class ServiceSessionChecks {
 
   Future<ServiceDiagnostic> notifications() async {
     const id = DiagnosticService.notifications;
-    if (!Platform.isMacOS) {
+    if (!Platform.isMacOS && !Platform.isWindows) {
       return diagnosticResult(id, ServiceDiagnosticStatus.unsupported);
     }
     await ref.read(appSettingsProvider.notifier).settingsLoaded;

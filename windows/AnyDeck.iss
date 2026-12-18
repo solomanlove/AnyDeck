@@ -22,7 +22,7 @@ ChangesAssociations=yes
 Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{userprograms}\AnyDeck"; Filename: "{app}\any_deck.exe"; WorkingDir: "{app}"
+Name: "{userprograms}\AnyDeck"; Filename: "{app}\any_deck.exe"; WorkingDir: "{app}"; AppUserModelID: "solomanlove.AnyDeck"
 
 ; 只加入“打开方式”列表，保留用户为各文件类型选择的默认程序。
 [Registry]

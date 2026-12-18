@@ -46,3 +46,8 @@
 - Windows x64 正式版按 script/publish_desktop.py 的公开附件名 AnyDeck-Windows-x64-Setup.exe 匹配，限定仓库和对应版本。缺少摘要时仅提示手动下载。沿用分段下载，EXE 与 macOS ZIP 缓存分离。
 - 用户点击“退出并安装”后重查文件类型、版本、长度和 SHA-256，成功打开当前用户安装向导后才请求正常退出。未实现 Authenticode 签名验证，不以摘要替代签名提示。绿色版打开同一安装向导。
 - 测试通过本机 HTTP 和临时文件验证缓存、篡改、降级与交接顺序，不实际执行安装器。
+
+### 系统通知
+
+- Windows 安装包开始菜单快捷方式与 Runner 使用 solomanlove.AnyDeck。WinRT Toast 接入现有通知通道，设备消息只插入 XML 文本节点。来件动作只取自通知本身，普通 payload 不能指定接收动作。Flutter 未就绪的回调在当前进程排队，当前进程退出后的点击唤起仍待实现。
+- 缺少快捷方式或禁用通知时保留应用内来件确认。测试用独立 MethodChannel 覆盖状态、发送、点击队列和按前缀清理。Windows 仅编译验证同时检查 Inno 脚本，不执行安装器。
