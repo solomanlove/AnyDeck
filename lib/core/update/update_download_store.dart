@@ -36,7 +36,7 @@ class UpdateDownloadStore {
   Future<bool> hasPending(UpdateArchive asset) async {
     final dir = _directory(asset);
     return await File('${dir.path}/update.part').exists() ||
-        await File('${dir.path}/update.zip').exists();
+        await File('${dir.path}/${asset.cacheName}').exists();
   }
 
   Future<File> download(
@@ -77,7 +77,7 @@ class UpdateDownloadStore {
       }
       try {
         if ((await entry.stat()).modified.isBefore(cutoff)) {
-          for (final name in ['update.part', 'update.zip']) {
+          for (final name in ['update.part', 'update.zip', 'update.exe']) {
             final file = File('${entry.path}/$name');
             if (await file.exists()) await file.delete();
           }
@@ -94,7 +94,7 @@ class UpdateDownloadStore {
     Directory dir,
     void Function(int) progress,
   ) async {
-    final ready = File('${dir.path}/update.zip');
+    final ready = File('${dir.path}/${asset.cacheName}');
     if (await ready.exists()) {
       if (await ready.length() == asset.size &&
           await _hashFile(ready.path) == asset.digest) {

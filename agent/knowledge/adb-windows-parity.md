@@ -40,3 +40,9 @@
 - Windows 仅在用户开启后写入 HKCU Run。开关、系统禁用状态与实际路径独立检查，不覆盖其他安装的值。卸载时只清理匹配当前 EXE 的登录项。
 - Windows 原有 Ctrl+1 等单修饰键留在应用内。Ctrl+Shift、Ctrl+Alt、Alt+Shift 或 Meta 组合通过主引擎绑定，先申请新组合再释放旧组合。窗口销毁时注销。macOS 仍用原来的键码表和全局判定。
 - 定向测试使用 MethodChannel mock，不更改主机登录项、键盘或注册表。实际桌面热键竞争、系统禁用和卸载需在 Windows 上另验。
+
+### 更新
+
+- Windows x64 正式版按 script/publish_desktop.py 的公开附件名 AnyDeck-Windows-x64-Setup.exe 匹配，限定仓库和对应版本。缺少摘要时仅提示手动下载。沿用分段下载，EXE 与 macOS ZIP 缓存分离。
+- 用户点击“退出并安装”后重查文件类型、版本、长度和 SHA-256，成功打开当前用户安装向导后才请求正常退出。未实现 Authenticode 签名验证，不以摘要替代签名提示。绿色版打开同一安装向导。
+- 测试通过本机 HTTP 和临时文件验证缓存、篡改、降级与交接顺序，不实际执行安装器。

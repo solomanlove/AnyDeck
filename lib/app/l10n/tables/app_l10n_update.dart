@@ -1,5 +1,9 @@
 /// 首页与设置页共用的版本检查、下载、校验和安装提示。
 const updateZh = {
+  'windowsUpdateDownloadHint': '请下载安装包，按 Windows 安装向导操作。',
+  'windowsUpdateVerified': '安装包已通过 SHA-256 校验。打开安装向导后，AnyDeck 将退出。',
+  'windowsUpdatePreparingRestart': '正在复核安装包并打开安装向导…',
+  'windowsUpdateRestart': '退出并安装',
   'checkUpdate': '检查更新',
   'checkingUpdate': '正在检查更新，请稍候...',
   'currentIsLatest': '当前已是最新版本',
@@ -30,6 +34,10 @@ const updateZh = {
 };
 
 const updateEn = {
+  'windowsUpdateDownloadHint': 'Download the installer and follow the Windows setup wizard.',
+  'windowsUpdateVerified': 'SHA-256 verified. AnyDeck will quit when the setup wizard opens.',
+  'windowsUpdatePreparingRestart': 'Verifying the installer and opening setup…',
+  'windowsUpdateRestart': 'Quit and install',
   'checkUpdate': 'Check for Updates',
   'checkingUpdate': 'Checking for updates, please wait...',
   'currentIsLatest': 'You are on the latest version',
