@@ -88,7 +88,11 @@ class _AirPlayReceiverCardState extends ConsumerState<AirPlayReceiverCard> {
 
   Future<void> _toggle(bool enabled) async {
     if (_isProcessing) return;
-    if (!Platform.isMacOS) {
+    if (enabled && Platform.isWindows && !AirPlayServerService.instance.isSupported) {
+      AppToast.show(context, context.l10n.t('windowsAirplayMissing'), isError: true);
+      return;
+    }
+    if (!Platform.isMacOS && !Platform.isWindows) {
       AppToast.show(context, context.l10n.t('receiverMacOnly'), isError: true);
       return;
     }

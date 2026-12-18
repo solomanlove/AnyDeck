@@ -215,7 +215,7 @@ Future<ServiceDiagnostic> checkMirrorHost(HostMediaCapabilities host) async {
 
 Future<ServiceDiagnostic> _airplay(Ref ref) async {
   const id = DiagnosticService.airplay;
-  if (!Platform.isMacOS) {
+  if (!Platform.isMacOS && !Platform.isWindows) {
     return diagnosticResult(id, ServiceDiagnosticStatus.unsupported);
   }
   final service = AirPlayServerService.instance;

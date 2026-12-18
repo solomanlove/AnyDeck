@@ -15,14 +15,16 @@ class DlnaFallbackPlayer {
     required this.onFailed,
     this.onPinChanged,
     this.onAction,
+    this.airplay = false,
   });
 
   final void Function() onStopped;
   final void Function(String) onFailed;
   final void Function(bool)? onPinChanged;
   final Future<void> Function(Object?)? onAction;
-  static const _events = WindowMethodChannel(
-    'any_deck/dlna_fallback_events',
+  final bool airplay;
+  late final _events = WindowMethodChannel(
+    airplay ? 'any_deck/airplay_video_events' : 'any_deck/dlna_fallback_events',
     mode: ChannelMode.unidirectional,
   );
   WindowController? _window;
@@ -78,6 +80,7 @@ class DlnaFallbackPlayer {
     try {
       final opened = await window
           .invokeMethod<bool>('dlnaOpen', {
+            if (airplay) 'airplay': true,
             'url': url,
             'title': title,
             'loadingText': loadingText,

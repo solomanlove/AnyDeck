@@ -33,7 +33,7 @@ class DlnaPlayerWindowApp extends ConsumerStatefulWidget {
 
 class _DlnaPlayerWindowAppState extends ConsumerState<DlnaPlayerWindowApp>
     with WindowListener {
-  static const _events = WindowMethodChannel(
+  WindowMethodChannel _events = const WindowMethodChannel(
     'any_deck/dlna_fallback_events',
     mode: ChannelMode.unidirectional,
   );
@@ -125,6 +125,12 @@ class _DlnaPlayerWindowAppState extends ConsumerState<DlnaPlayerWindowApp>
         _startupTimer?.cancel();
         final args = call.arguments;
         if (args is! Map) return false;
+        if (args['airplay'] == true) {
+          _events = const WindowMethodChannel(
+            'any_deck/airplay_video_events',
+            mode: ChannelMode.unidirectional,
+          );
+        }
         final raw = args['url'];
         final uri = raw is String ? Uri.tryParse(raw) : null;
         if (uri == null ||
@@ -205,6 +211,27 @@ class _DlnaPlayerWindowAppState extends ConsumerState<DlnaPlayerWindowApp>
         }
         await _syncPinButton();
         return true;
+      case 'airplayShow':
+        await showCurrentAdbManageSubWindow();
+        return true;
+      case 'airplayRate':
+        final rate = (call.arguments as num).toDouble();
+        if (!rate.isFinite || rate < 0 || rate > 4) return false;
+        if (rate == 0) {
+          await _player.pause();
+        } else {
+          await _player.setRate(rate);
+          await _player.play();
+        }
+        return true;
+      case 'airplayState':
+        final state = _player.state;
+        return {
+          'state': state.completed ? 2 : (state.buffering ? 0 : 1),
+          'position': state.position.inMilliseconds / 1000,
+          'duration': state.duration.inMilliseconds / 1000,
+          'rate': state.playing ? state.rate : 0,
+        };
       case 'dlnaPlay':
         await _player.play();
         return true;
