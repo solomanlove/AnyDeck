@@ -40,6 +40,7 @@ bool FlutterWindow::OnCreate() {
   });
   notifications_ = std::make_unique<DesktopNotifications>(
       GetHandle(), flutter_controller_->engine()->messenger());
+  network_ = std::make_unique<HostNetwork>(flutter_controller_->engine()->messenger());
   settings_ = std::make_unique<DesktopSettings>(
       GetHandle(), flutter_controller_->engine()->messenger());
   window_channel_ =
@@ -83,6 +84,7 @@ bool FlutterWindow::OnCreate() {
 
 void FlutterWindow::OnDestroy() {
   notifications_.reset();
+  network_.reset();
   settings_.reset();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;

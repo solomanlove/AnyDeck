@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import '../network/windows_network_snapshot.dart';
+
 /// 供私有核心使用的本机 IPv4 与广播地址，不暴露给普通界面。
 class ShareNetwork {
   const ShareNetwork(this.local, this.broadcast);
@@ -21,7 +23,18 @@ class ShareNetwork {
   }
 
   static Future<ShareNetwork> detect() async {
-    if (!Platform.isMacOS) throw const FileSystemException('macOS required');
+    if (Platform.isWindows) {
+      final current = await WindowsNetworkSnapshot.read(forSharing: true);
+      final ip = current.network.address?.ipv4;
+      final prefix = current.prefix;
+      if (ip == null || prefix == null) {
+        throw const FileSystemException('No active IPv4 network with netmask');
+      }
+      final address = InternetAddress(ip);
+      final mask = (0xffffffff << (32 - prefix)) & 0xffffffff;
+      return ShareNetwork(address, broadcastFor(address, mask));
+    }
+    if (!Platform.isMacOS) throw const FileSystemException('Unsupported host');
     final interfaces = await NetworkInterface.list(
       includeLoopback: false,
       type: InternetAddressType.IPv4,
