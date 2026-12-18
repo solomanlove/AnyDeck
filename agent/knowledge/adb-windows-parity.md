@@ -94,3 +94,9 @@ Windows 主引擎注册 iOS 控制网关。图标和截图回退通过 python.ex
 - `windows/ios_usb/AnyDeckUsb.inx` 是未签名的 WinUSB 子接口绑定模板。没有从实机确认 PID、MI 和活动配置，不能直接安装。禁止将未核对的硬件 ID 套用于整个复合设备。控制请求需要独立可访问的控制接口，切换配置和与原有 usbmux 并行工作的能力待实机验证。
 - 媒体进程的有界管道输出 H.264 和 48 kHz 双声道 PCM。Rust 解码首帧后才注册 Flutter 纹理。Windows USB 与 AirPlay 镜像录屏共用 H.264/AAC MP4 封装，等待关键帧，macOS 继续使用 AVFoundation MOV。未验证实际设备的音画同步、旋转和休眠恢复。
 - 验证程序在临时目录用测试图案代替 USB 进程，检查 Windows Release DLL 解码、录屏与停止。该回环不加载驱动，也不构成硬件可用性证明。
+
+## 逐项复核补充
+
+- Windows 设备抽象层（DAL）和性能采集优先使用原生桥，HDC、go-ios 保留用户指定路径。DevEco Studio 区分 IDE 和模拟器目录，侧栏手动展开收起与标题栏分别处理。
+- 电脑扩展的蓝牙发送使用 Windows 已配对设备列表、RFCOMM 和 OBEX Object Push，无需文件互传私有核心。只验证模拟应答与页面状态，远端设备必须支持接收。
+- Windows 在线图标缺失时，通过 HDC 临时读取不超过 64 MiB 的 HAP，使用内置解析器读取同模块的命名 PNG 或 WebP 资源，上限 4 MiB。未覆盖编译后的资源索引和分层图标，失败时保留原占位。macOS 不调用该回退。
