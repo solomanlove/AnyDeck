@@ -79,8 +79,9 @@ v1.0.1 已公开发布，含 arm64/x86_64 的 DMG 与 ZIP、共用安装说明�
 ### 更新弹窗布局与发布说明
 
 - 首页与设置页共用 `DashboardUpdateDialog`。顶部固定新版标题与当前版本，底部固定下载进度、实际校验结果和操作按钮。只有中间的 `UpdateReleaseNotes` 滚动，进度刷新时复用正文，保留阅读位置。
-- `UpdateNoteBlock.parse` 按发布模板识别标题、列表和代码块。弹窗隐藏「校验下载」章节及其子章节，遇到同级或更高级标题、模板末尾的「问题反馈」行时恢复展示。保留其他安装说明，不改动 GitHub Release 原文和应用内 SHA-256 校验。
-- `test/dashboard_update_dialog_test.dart` 验证中英文、明暗主题、700 × 400 最小窗口下的固定区域、进度更新和章节过滤。
+- `script/publish_desktop.py` 将 Windows 和 macOS 安装文档合并为 Release 正文。`UpdateNoteBlock.parse` 根据目标版本匹配其中的 `## vX.Y.Z 更新内容`，只展示本次变更，跳过旧版升级引导、平台安装说明、设备工具、功能边界、手动校验和反馈链接。GitHub Release 原文与应用内 SHA-256 校验保持不变。
+- 没有版本化更新标题时，兼容通用更新标题和无标题的简短纯文本。若只有其他版本的更新或安装章节，隐藏正文，避免误展示旧版说明。
+- `test/dashboard_update_dialog_test.dart` 验证多版本匹配、双平台说明过滤、纯文本兼容、中英文、明暗主题、700 × 400 最小窗口下的固定区域和进度更新。
 
 ```bash
 script/flutter.sh test --no-pub test/anydeck_update_proxy_test.dart test/anydeck_update_download_test.dart test/anydeck_update_test.dart test/dashboard_update_dialog_test.dart test/home_update_prompt_test.dart test/automatic_update_settings_test.dart

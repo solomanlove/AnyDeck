@@ -2,22 +2,26 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/l10n/app_localizations.dart';
 import '../../app/theme/app_theme.dart';
+import '../../core/update/anydeck_release.dart';
 import 'model/update_note_block.dart';
 
 /// 更新弹框中可独立滚动、跨段复制的发布说明。
 ///
-/// 将 GitHub Release 原文传入 [notes]，在有界的 Flexible 中使用。
+/// 传入目标版本 [release]，在有界的 Flexible 中展示该版本的更新内容。
 /// 仅展示文本，不打开链接或执行代码。
 class UpdateReleaseNotes extends StatelessWidget {
-  const UpdateReleaseNotes({super.key, required this.notes});
-  final String notes;
+  const UpdateReleaseNotes({super.key, required this.release});
+  final AnyDeckRelease release;
 
   static final _inlineCode = RegExp(r'`([^`]+)`');
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final blocks = UpdateNoteBlock.parse(notes).toList();
+    final blocks = UpdateNoteBlock.parse(
+      release.notes,
+      version: release.version.toString(),
+    ).toList();
     if (blocks.isEmpty) return const SizedBox.shrink();
     return DecoratedBox(
       decoration: BoxDecoration(

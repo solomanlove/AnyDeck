@@ -142,8 +142,8 @@ class _DashboardUpdateDialogState extends State<DashboardUpdateDialog> {
           ),
         };
         // 下载进度频繁变化时复用同一份正文，保留选择及滚动位置。
-        if (showDetails && _notes?.notes != release!.notes) {
-          _notes = UpdateReleaseNotes(notes: release.notes);
+        if (showDetails && _notes?.release != release) {
+          _notes = UpdateReleaseNotes(release: release!);
         }
         return _UpdateDialogLayout(
           title: title,
