@@ -22,6 +22,9 @@ mod worker;
 #[cfg(any(target_os = "macos", windows))]
 mod microphone;
 mod recording;
+#[cfg(windows)]
+#[path = "windows/ios_usb.rs"]
+mod ios_usb;
 
 use std::collections::HashMap;
 use std::ffi::{c_char, CStr};
@@ -32,6 +35,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
+#[cfg_attr(windows, derive(Default))]
 pub(crate) struct Session {
     pub(crate) stopped: AtomicBool,
     pub(crate) muted: AtomicBool,

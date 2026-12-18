@@ -87,3 +87,10 @@ Windows 主引擎注册 iOS 控制网关。图标和截图回退通过 python.ex
 - `script/windows_extensions.ps1 -Target microphone` 锁定 VirtualDrivers/Virtual-Audio-Driver 源码和 WDK，生成采集专用的 AnyDeckMicrophone.sys、INF，禁用播放设备和示例文件输出。上游 LICENSE 和 THIRD_PARTY_NOTICES.md 随独立构建目录保留。仅 Windows 11 x64 编译，未签名、未安装，安装包不分发。
 - 手机 PCM 通过指定硬件 ID 和 WaveMicArray1 的专有 KS 属性写入，20 ms 每包，最多 120 ms，超过 200 ms 无数据则清空。不上送到默认音箱。模拟环形缓冲区，无法代替真实 PortCls 权限和时序验证。
 - `script/windows_extensions.ps1 -Target camera` 从锁定的 tshino/softcam 构建 x64 DirectShow 用户态过滤器，独立 CLSID、名称、共享内存和互斥量。保留上游 MIT LICENSE，未签名、未注册。CI 不更改系统设置。
+
+## 第七阶段 · Windows iOS 采集和录屏
+
+- 构建前用 `python script/windows_ios_usb.py` 从固定 Git 版本获取 MIT 授权的 QuickTime 协议解析，编译独立的 x64 Go 进程，保留 LICENSE。设备选择核对 Apple VID、完整 UDID、接口子类及双向 Bulk 端点。只枚举 AnyDeck 的设备接口 GUID，未绑定时明确报错。常规 Apple Mobile Device Service 本身不能代替该接口。
+- `windows/ios_usb/AnyDeckUsb.inx` 是未签名的 WinUSB 子接口绑定模板。没有从实机确认 PID、MI 和活动配置，不能直接安装。禁止将未核对的硬件 ID 套用于整个复合设备。控制请求需要独立可访问的控制接口，切换配置和与原有 usbmux 并行工作的能力待实机验证。
+- 媒体进程的有界管道输出 H.264 和 48 kHz 双声道 PCM。Rust 解码首帧后才注册 Flutter 纹理。Windows USB 与 AirPlay 镜像录屏共用 H.264/AAC MP4 封装，等待关键帧，macOS 继续使用 AVFoundation MOV。未验证实际设备的音画同步、旋转和休眠恢复。
+- 验证程序在临时目录用测试图案代替 USB 进程，检查 Windows Release DLL 解码、录屏与停止。该回环不加载驱动，也不构成硬件可用性证明。

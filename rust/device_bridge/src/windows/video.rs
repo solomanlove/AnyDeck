@@ -39,6 +39,7 @@ struct Pixels {
 
 #[derive(Default)]
 pub struct Frame {
+    pub(crate) usb_audio: crate::ios_usb::Audio,
     #[cfg(feature = "airplay-uxplay")]
     pub(crate) capture: Mutex<ios_recording::Capture>,
     camera: Mutex<Option<camera::Output>>,

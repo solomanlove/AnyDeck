@@ -1,6 +1,11 @@
 // Windows 设备只展示本平台实际可用的共享方式和驱动状态。
 const windowsDeviceLabels = {
   'zh': {
+    'iosUsbMacOnly': '未找到 Windows USB 采集组件，请检查 AnyDeck 安装目录。',
+    'iosUsbDeviceMissing':
+        '未找到可用的 iPhone QuickTime 接口。需要匹配的 WinUSB 绑定，本版本未安装驱动。',
+    'iosUsbRecord': '录制 USB 投屏（.mp4）',
+    'iosAirplayRecord': '录制 AirPlay 投屏（.mp4）',
     'desktopMicrophoneLifetime': '在这台电脑上监听手机声音。切换设备或离开此页会停止监听。',
     'virtualCameraEnable': '提供给 Windows 应用',
     'virtualCameraIntro': '在支持 DirectShow 的 64 位视频应用中选择 AnyDeck Camera。',
@@ -13,6 +18,10 @@ const windowsDeviceLabels = {
     'virtualCameraUnsupported': '正在检查 Windows 摄像头扩展。',
   },
   'en': {
+    'iosUsbMacOnly': 'Windows USB capture components are missing from the AnyDeck installation.',
+    'iosUsbDeviceMissing': 'No iPhone QuickTime interface is available. This build does not install the required WinUSB binding.',
+    'iosUsbRecord': 'Record USB mirroring (.mp4)',
+    'iosAirplayRecord': 'Record AirPlay mirroring (.mp4)',
     'desktopMicMonitor': 'Listen on this PC',
     'desktopMicrophoneLifetime': 'Listen on this PC. Switching devices or leaving this page stops monitoring.',
     'virtualCameraEnable': 'Share with Windows apps',

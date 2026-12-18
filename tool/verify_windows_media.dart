@@ -8,6 +8,8 @@ import 'package:any_deck/core/scrcpy/rust_device_bridge.dart';
 import 'package:any_deck/core/scrcpy/windows_camera_photo.dart';
 import 'package:image/image.dart' as img;
 
+import 'verify_windows_ios.dart';
+
 const _timeout = Duration(seconds: 10);
 
 /// 测试流的每个 IDR 都是独立图像，携带之前的参数集和 SEI。
@@ -34,8 +36,12 @@ Iterable<Uint8List> _pictures(Uint8List bytes) sync* {
   if (picture) yield Uint8List.sublistView(bytes, start);
 }
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   if (!Platform.isWindows) throw UnsupportedError('Windows verification only');
+  if (Platform.resolvedExecutable.endsWith('anydeck-ios-usb.exe')) {
+    final data = await File('rust/device_bridge/src/recording/testdata/video.h264').readAsBytes();
+    return emitIosFixture(args, _pictures(data).toList());
+  }
   final caps = HostMediaCapabilities.current;
   if (!caps.mirror || !caps.playback || !caps.recording || !caps.capture) {
     throw StateError('Missing Windows media exports');
@@ -47,6 +53,10 @@ Future<void> main() async {
   ).toList();
   if (frames.length < 2) throw StateError('Missing test frames');
   final folder = await Directory.systemTemp.createTemp('AnyDeck 视频 ');
+  if (args.contains('--usb-fixture')) {
+    if (!caps.iosUsb) throw StateError('Missing USB exports');
+    await verifyIosFixture(bridge, folder);
+  }
   final listener = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
   final incoming = StreamIterator(listener);
   final handle = bridge.startMirror('127.0.0.1', listener.port, false);

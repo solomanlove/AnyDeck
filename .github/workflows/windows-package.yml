@@ -67,7 +67,7 @@ jobs:
           flutter test --no-pub --reporter expanded test/windows_host_media_test.dart test/windows
       - name: 验证 Windows 解码、音频恢复和反控协议
         run: |
-          cargo test --manifest-path rust/device_bridge/Cargo.toml --locked --no-default-features --lib -- video::tests video::camera::tests mirror_audio::tests pcm_playback::tests worker::tests recording::tests
+          cargo test --manifest-path rust/device_bridge/Cargo.toml --locked --no-default-features --lib -- ios_usb::tests video::tests video::camera::tests mirror_audio::tests pcm_playback::tests worker::tests recording::tests
       - name: 验证 Windows Android 安装包离线解析
         run: cargo test --manifest-path rust/apk_inspector/Cargo.toml --locked --lib --bins
       - name: 编译 Windows x64 Release
@@ -101,7 +101,8 @@ jobs:
           Copy-Item 'build/windows/airplay/*.dll' $verify
           dart compile exe tool/verify_windows_media.dart -o "$verify/verify.exe"
           if ($LASTEXITCODE) { throw '验证程序编译失败' }
-          & "$verify/verify.exe"
+          Copy-Item "$verify/verify.exe" "$verify/anydeck-ios-usb.exe"
+          & "$verify/verify.exe" --usb-fixture
           if ($LASTEXITCODE) { throw '媒体回环测试失败' }
       - name: 仅编译安装脚本检查文件关联、快捷方式和卸载逻辑
         if: ${{ inputs.code_only }}

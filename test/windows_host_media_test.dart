@@ -59,6 +59,24 @@ void main() {
     expect(partial.mirror, isTrue);
   });
 
+  test('Windows USB 需要采集进程、纹理和完整音视频接口', () {
+    for (final missing in [
+      'anydeck_windows_ios_start',
+      'anydeck_windows_ios_volume',
+      'anydeck_windows_ios_record',
+      'anydeck_windows_listen',
+      null,
+    ]) {
+      final host = HostMediaCapabilities.forHost(
+        windows: true,
+        usbHelper: true,
+        hasSymbol: (name) => name != missing,
+      );
+      expect(host.iosUsb, missing == null);
+      expect(host.playback, isTrue);
+    }
+  });
+
   test('macOS 继续进入原生服务检查', () {
     final host = HostMediaCapabilities.forHost(windows: false);
     expect(host.mirrorBlockReason(ios: false), isNull);

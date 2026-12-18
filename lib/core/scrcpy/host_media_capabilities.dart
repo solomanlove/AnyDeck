@@ -20,6 +20,9 @@ class HostMediaCapabilities {
 
   static final current = HostMediaCapabilities.forHost(
     windows: Platform.isWindows,
+    usbHelper: Platform.isWindows && File(
+      '${File(Platform.resolvedExecutable).parent.path}/anydeck-ios-usb.exe',
+    ).existsSync(),
     hasSymbol: _hasWindowsSymbol,
   );
 
@@ -35,6 +38,7 @@ class HostMediaCapabilities {
   /// 非 Windows 平台保留各原生服务已有的二次检查。
   factory HostMediaCapabilities.forHost({
     required bool windows,
+    bool usbHelper = false,
     bool Function(String)? hasSymbol,
   }) {
     bool all(List<String> names) => hasSymbol != null && names.every(hasSymbol);
@@ -66,7 +70,12 @@ class HostMediaCapabilities {
                 'anydeck_send_control',
                 'anydeck_mirror_health',
               ])),
-      iosUsb: !windows,
+      iosUsb: !windows ||
+          (usbHelper && textures && all(const [
+            'anydeck_windows_ios_start',
+            'anydeck_windows_ios_volume',
+            'anydeck_windows_ios_record',
+          ])),
       playback: !windows || (lifecycle && all(const ['anydeck_start'])),
       recording:
           !windows ||
