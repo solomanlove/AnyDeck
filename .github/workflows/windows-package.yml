@@ -33,6 +33,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: 编译 WinUSB 采集进程并模拟 QuickTime 数据
+        run: python script/windows_ios_usb.py
       - name: 编译 Windows UxPlay 和独立音频解码模块
         run: ./script/windows_airplay.ps1
       - name: 验证 AirPlay 解码与重置（无广播、无音频设备）
@@ -72,6 +74,9 @@ jobs:
         run: flutter build windows --release --no-pub --dart-define=ANYDECK_ENABLE_SHARE_CORE=false
       - name: 校验 Windows 托盘图标
         run: |
+          if (!(Test-Path 'build/windows/x64/runner/Release/anydeck-ios-usb.exe')) {
+            throw '缺少 WinUSB 采集进程'
+          }
           if (!(Test-Path 'build/windows/x64/runner/Release/anydeck_device_bridge.dll')) {
             throw '缺少 Windows 设备桥接 DLL'
           }
