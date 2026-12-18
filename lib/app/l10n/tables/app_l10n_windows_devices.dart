@@ -1,6 +1,10 @@
 // Windows 设备只展示本平台实际可用的共享方式和驱动状态。
 const windowsDeviceLabels = {
   'zh': {
+    'shareBluetoothPairHint': '请在 Windows 中配对手机，再点击刷新。接收设备需要支持蓝牙 Object Push。',
+    'shareBluetoothConfirm': '将通过蓝牙发送至所选设备。请在接收设备上确认。',
+    'shareBluetoothHandedOff': '对方已确认接收蓝牙文件。',
+    'shareBluetoothUnavailable': '蓝牙传输不可用或被拒绝，请确认设备已配对并支持 Object Push。',
     'iosUsbMacOnly': '未找到 Windows USB 采集组件，请检查 AnyDeck 安装目录。',
     'iosUsbDeviceMissing':
         '未找到可用的 iPhone QuickTime 接口。需要匹配的 WinUSB 绑定，本版本未安装驱动。',
@@ -18,6 +22,11 @@ const windowsDeviceLabels = {
     'virtualCameraUnsupported': '正在检查 Windows 摄像头扩展。',
   },
   'en': {
+    'shareBluetoothPairHint': 'Pair the phone in Windows and refresh. The receiver must support Bluetooth Object Push.',
+    'shareBluetoothConfirm': 'Send this file to the selected Bluetooth device and accept it on the receiver.',
+    'shareBluetoothHandedOff':
+        'The receiver acknowledged the Bluetooth transfer.',
+    'shareBluetoothUnavailable': 'Transfer unavailable or declined. Check pairing and Object Push support.',
     'iosUsbMacOnly': 'Windows USB capture components are missing from the AnyDeck installation.',
     'iosUsbDeviceMissing': 'No iPhone QuickTime interface is available. This build does not install the required WinUSB binding.',
     'iosUsbRecord': 'Record USB mirroring (.mp4)',

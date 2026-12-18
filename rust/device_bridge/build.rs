@@ -8,6 +8,7 @@ fn main() {
         println!("cargo:rerun-if-changed=native/windows_audio.cpp");
         println!("cargo:rerun-if-changed=native/windows_microphone.cpp");
         println!("cargo:rerun-if-changed=native/windows_camera.cpp");
+        println!("cargo:rerun-if-changed=native/windows_bluetooth.cpp");
         cc::Build::new()
             .cpp(true)
             .flag_if_supported("/std:c++17")
@@ -18,8 +19,9 @@ fn main() {
             .file("native/windows_audio.cpp")
             .file("native/windows_microphone.cpp")
             .file("native/windows_camera.cpp")
+            .file("native/windows_bluetooth.cpp")
             .compile("anydeck_windows_media");
-        for lib in ["ole32", "mfplat", "mfuuid", "wmcodecdspuuid", "winmm", "setupapi", "advapi32"] {
+        for lib in ["ole32", "mfplat", "mfuuid", "wmcodecdspuuid", "winmm", "setupapi", "advapi32", "bthprops", "ws2_32"] {
             println!("cargo:rustc-link-lib={lib}");
         }
         return;

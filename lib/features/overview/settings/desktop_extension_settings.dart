@@ -7,6 +7,7 @@ import '../../../app/widget/app_dropdown.dart';
 import '../../../app/widget/settings_group.dart';
 import '../../../core/scrcpy/device_capture_compatibility.dart';
 import '../../../core/virtual_camera/virtual_camera_controller.dart';
+import '../../harmony_share/widgets/harmony_bluetooth_send_panel.dart';
 import '../../apps/widgets/device_clipboard_view.dart';
 import '../../apps/widgets/microphone_controls.dart';
 import '../../control/controller/virtual_camera_source.dart';
@@ -37,6 +38,7 @@ SettingsItem desktopExtensionSettingsItem(BuildContext context, {bool phoneTools
         'microphoneMute',
         'clipboardTitle',
         'clipboardStart',
+        'shareBluetoothTitle',
       ] : const [
         'virtualCameraTitle',
         'desktopPhoneMicrophone',
@@ -156,6 +158,7 @@ class DesktopExtensionSettings extends ConsumerWidget {
               ),
           ],
         ),
+        if (phoneToolsOnly) const HarmonyBluetoothSendPanel(),
         if (phoneToolsOnly && deviceId != null)
           SettingsSectionCard(
             title: l10n.t('clipboardTitle'),

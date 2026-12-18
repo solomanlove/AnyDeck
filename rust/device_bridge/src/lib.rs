@@ -25,6 +25,12 @@ mod recording;
 #[cfg(windows)]
 #[path = "windows/ios_usb.rs"]
 mod ios_usb;
+#[cfg(any(windows, test))]
+#[path = "windows/obex.rs"]
+mod obex;
+#[cfg(windows)]
+#[path = "windows/bluetooth.rs"]
+mod bluetooth;
 
 use std::collections::HashMap;
 use std::ffi::{c_char, CStr};

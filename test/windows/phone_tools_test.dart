@@ -82,6 +82,7 @@ void main() {
       final labels = AppLocalizations(Locale(language));
       expect(find.text(labels.t('virtualCameraInstall')), findsNothing);
       expect(find.text(labels.t('micInstall')), findsNothing);
+      expect(find.text(labels.t('shareBluetoothTitle')), findsOneWidget);
       expect(started, isFalse);
       expect(tester.takeException(), isNull);
     });
