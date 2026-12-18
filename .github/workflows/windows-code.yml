@@ -1,0 +1,15 @@
+name: Windows code verification
+
+# 适配分支只运行代码级测试和编译，不安装、启动 AnyDeck 或连接设备。
+on:
+  push:
+    branches: ['codex/windows-parity']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/windows-package.yml
+    with:
+      code_only: true

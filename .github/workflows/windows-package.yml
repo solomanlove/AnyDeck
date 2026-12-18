@@ -3,7 +3,16 @@ name: Windows x64 Package
 # 验证分支推送时直接运行，合入默认分支后也可在 Actions 手动选择 ref。
 on:
   workflow_call:
+    inputs:
+      code_only:
+        type: boolean
+        default: false
   workflow_dispatch:
+    inputs:
+      code_only:
+        description: 仅运行代码测试和编译，不安装或启动应用
+        type: boolean
+        default: false
   push:
     branches: ['codex/windows-actions', 'codex/windows-ui', main]
     paths:
@@ -42,11 +51,23 @@ jobs:
         env:
           PUB_HOSTED_URL: https://pub.flutter-io.cn
         run: flutter pub get --enforce-lockfile
+      - name: 使用模拟 ADB 验证 Windows 子进程和文件传输
+        run: |
+          $env:FLUTTER_ROOT = "$env:RUNNER_TEMP\flutter"
+          flutter test --no-pub --reporter expanded test/windows_host_media_test.dart test/windows
       - name: 编译 Windows x64 Release
         run: flutter build windows --release --no-pub --dart-define=ANYDECK_ENABLE_SHARE_CORE=false
+      - name: 校验 Windows 托盘图标
+        run: |
+          $icon = 'build/windows/x64/runner/Release/data/flutter_assets/assets/brand/app_icon.ico'
+          if ((Get-FileHash $icon).Hash -ne (Get-FileHash windows/runner/resources/app_icon.ico).Hash) {
+            throw '托盘图标与 Runner 源文件不一致'
+          }
       - name: 打包 ZIP、Inno Setup EXE 和 SHA256
+        if: ${{ !inputs.code_only }}
         run: ./script/package_windows.ps1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !inputs.code_only }}
         with:
           name: AnyDeck-windows-x64
           path: build/windows/dist/
@@ -54,6 +75,7 @@ jobs:
           compression-level: 0
 
   verify:
+    if: ${{ !inputs.code_only }}
     needs: build
     runs-on: windows-2022
     timeout-minutes: 12
@@ -77,6 +99,7 @@ jobs:
 
   # 与安装验证并行，在独立桌面操作同一次构建的已安装程序。
   ui:
+    if: ${{ !inputs.code_only }}
     needs: build
     runs-on: windows-2022
     timeout-minutes: 10
