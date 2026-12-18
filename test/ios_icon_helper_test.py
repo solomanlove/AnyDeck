@@ -33,6 +33,7 @@ class IconHelperTest(unittest.TestCase):
 
     def test_mac_socket_path_unchanged(self):
         with mock.patch.object(helper.sys, 'platform', 'darwin'), \
+             mock.patch.object(helper.socket, 'AF_UNIX', 1, create=True), \
              mock.patch.object(helper.socket, 'socket') as factory:
             self.assertIs(helper.connect_usbmuxd(), factory.return_value)
             factory.return_value.connect.assert_called_once_with('/var/run/usbmuxd')
