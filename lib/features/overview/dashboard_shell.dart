@@ -69,7 +69,7 @@ class _WechatStyleShell extends ConsumerWidget {
       ),
     );
     final chrome = DesktopChromePolicy.current;
-    if (!chrome.usesMacChrome) {
+    if (!chrome.supportsSidebarToggle) {
       return Row(children: [navigation, Expanded(child: workspace)]);
     }
 

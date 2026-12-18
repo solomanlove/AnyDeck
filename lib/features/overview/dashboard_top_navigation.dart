@@ -1,6 +1,6 @@
 part of '../dashboard_screen.dart';
 
-/// macOS 折叠后复用侧栏入口，窗口按钮、设备返回和固定工具不参与标签排序。
+/// 折叠后复用侧栏入口，窗口按钮、设备返回和固定工具不参与标签排序。
 class _DashboardTopNavigation extends StatelessWidget {
   const _DashboardTopNavigation({
     required this.tools,

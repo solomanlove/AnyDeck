@@ -242,6 +242,7 @@ Future<void> _startApplication(List<String> args) async {
     await ApkOpenCoordinator(container).initialize();
     await IosControlGateway.initializeHost();
   } else if (Platform.isWindows) {
+    await container.read(sidebarVisibleProvider.notifier).restore();
     final paths = args.firstOrNull == '--open-package' ? args.skip(1) : args;
     await ApkOpenCoordinator(container).initialize(
       startupFiles: paths.where((path) => File(path).isAbsolute).toList(),
