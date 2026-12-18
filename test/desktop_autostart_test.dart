@@ -80,8 +80,25 @@ void main() {
     expect(calls, ['openSettings']);
   });
 
-  test('非macOS不调用登录项接口', () async {
+  test('Windows 仅显式操作写入登录项并读取系统批准状态', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    final changes = <bool>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'status') return 'requiresApproval';
+      expect(call.method, 'setEnabled');
+      changes.add(call.arguments as bool);
+      return true;
+    });
+    expect(await DesktopAutoStartService.status(),
+        DesktopAutoStartStatus.requiresApproval);
+    expect(changes, isEmpty);
+    expect(await DesktopAutoStartService.setEnabled(true), isTrue);
+    expect(await DesktopAutoStartService.setEnabled(false), isTrue);
+    expect(changes, [true, false]);
+  });
+
+  test('移动端不调用登录项接口', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
     messenger.setMockMethodCallHandler(
       channel,
       (_) async => fail('must not call native'),

@@ -34,3 +34,9 @@
 - Windows 的 CMake 构建复用 rust/apk_inspector，产物 anydeck-apk-inspector.exe 位于 EXE 同目录。资源管理器通过用户级 OpenWithProgids 提供 APK、APKS、AAB 和 XAPK 的“打开方式”，不强制修改系统默认关联。
 - 启动参数按文件独立传递，主窗口初始化 ApkOpenCoordinator 后等待首帧再派发。详情预览与安装分开，打开文件不会触发安装。macOS 保留原生 ready/openFiles 以及 Helpers 路径。
 - 运行 `cargo test --manifest-path rust/apk_inspector/Cargo.toml --locked --lib --bins`，以及 Flutter 的 local_apk、apk_window_open、apk_install_coordinator、apk_details_page 定向测试。
+
+### 登录项和主窗口热键
+
+- Windows 仅在用户开启后写入 HKCU Run。开关、系统禁用状态与实际路径独立检查，不覆盖其他安装的值。卸载时只清理匹配当前 EXE 的登录项。
+- Windows 原有 Ctrl+1 等单修饰键留在应用内。Ctrl+Shift、Ctrl+Alt、Alt+Shift 或 Meta 组合通过主引擎绑定，先申请新组合再释放旧组合。窗口销毁时注销。macOS 仍用原来的键码表和全局判定。
+- 定向测试使用 MethodChannel mock，不更改主机登录项、键盘或注册表。实际桌面热键竞争、系统禁用和卸载需在 Windows 上另验。

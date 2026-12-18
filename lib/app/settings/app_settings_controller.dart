@@ -360,7 +360,7 @@ class AppSettingsController extends Notifier<AppSettings>
 
   /// 用户切换更新系统；接收广播只保存状态，避免子窗口重复注册登录项。
   Future<void> setLaunchAtStartup(bool value, {bool broadcast = true, bool applySystem = true}) async {
-    if (applySystem && Platform.isMacOS && !await DesktopAutoStartService.setEnabled(value, registerCancellation: ref.onDispose)) {
+    if (applySystem && DesktopAutoStartService.supported && !await DesktopAutoStartService.setEnabled(value, registerCancellation: ref.onDispose)) {
       throw PlatformException(code: 'autostart_update_failed');
     }
     final preferences = await SharedPreferences.getInstance();
@@ -430,7 +430,7 @@ class AppSettingsController extends Notifier<AppSettings>
         preferences.getBool(_notificationBodyPreviewKey) ?? true;
     bool launchAtStartup =
         preferences.getBool(_launchAtStartupKey) ?? false;
-    if (Platform.isMacOS) {
+    if (DesktopAutoStartService.supported) {
       try {
         launchAtStartup = await DesktopAutoStartService.isEnabled();
       } catch (_) {}

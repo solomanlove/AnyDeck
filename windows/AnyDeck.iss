@@ -36,3 +36,17 @@ Root: HKCU; Subkey: "Software\Classes\.xapk\OpenWithProgids"; ValueType: string;
 
 [Run]
 Filename: "{app}\any_deck.exe"; WorkingDir: "{app}"; Description: "AnyDeck"; Flags: nowait postinstall skipifsilent
+
+[Code]
+// 只移除与本次卸载路径一致的登录项，保留其他安装的偏好。
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Key, Command: String;
+begin
+  if CurUninstallStep = usUninstall then begin
+    Key := 'Software\Microsoft\Windows\CurrentVersion\Run';
+    if RegQueryStringValue(HKCU, Key, 'AnyDeck', Command) and
+       (CompareText(Command, ExpandConstant('"{app}\any_deck.exe"')) = 0) then
+      RegDeleteValue(HKCU, Key, 'AnyDeck');
+  end;
+end;

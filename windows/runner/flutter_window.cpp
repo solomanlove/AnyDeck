@@ -38,6 +38,8 @@ bool FlutterWindow::OnCreate() {
     RegisterPlugins(controller->engine());
     RegisterRustTextures(controller->engine());
   });
+  settings_ = std::make_unique<DesktopSettings>(
+      GetHandle(), flutter_controller_->engine()->messenger());
   window_channel_ =
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
           flutter_controller_->engine()->messenger(), "any_deck/window",
@@ -46,6 +48,10 @@ bool FlutterWindow::OnCreate() {
       [this](const flutter::MethodCall<flutter::EncodableValue>& call,
              std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
                  result) {
+        if (call.method_name() == "setMainWindowHotKey") {
+          result->Success(flutter::EncodableValue(settings_->Bind(call.arguments())));
+          return;
+        }
         if (call.method_name() != "setWindowTitle") {
           result->NotImplemented();
           return;
@@ -74,6 +80,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  settings_.reset();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -86,6 +93,9 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (message == WM_HOTKEY && settings_ && settings_->OnHotKey(wparam)) {
+    return 0;
+  }
   // 无系统标题的主窗口仍有缩放边框。交给 Win32 按当前 DPI 计算四边，
   // 避免 window_manager 隐藏标题时将 Flutter 客户区延伸到顶部边框。
   if (message == WM_NCCALCSIZE &&
