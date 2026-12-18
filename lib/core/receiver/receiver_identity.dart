@@ -7,15 +7,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// 本机接收端身份：只保存随机安装 UUID，不读取硬件序列号或 MAC。
 class ReceiverIdentity {
-  const ReceiverIdentity({required this.uuid, required this.computerName});
+  const ReceiverIdentity({
+    required this.uuid,
+    required this.computerName,
+    this.userName = '',
+  });
 
   static const preferenceKey = 'settings.receiverIdentityUuid';
   static Future<ReceiverIdentity>? _loading;
   final String uuid;
   final String computerName;
+  final String userName;
+
+  static const shortCodeLength = 4;
 
   String get shortCode =>
-      uuid.replaceAll('-', '').substring(0, 6).toUpperCase();
+      uuid.replaceAll('-', '').substring(0, shortCodeLength).toUpperCase();
 
   /// 同一 Isolate 的并发请求复用初始化；窗口间由主窗口负责首次创建。
   static Future<ReceiverIdentity> load({
@@ -50,15 +57,24 @@ class ReceiverIdentity {
         throw StateError('Cannot persist AnyDeck receiver identity');
       }
     }
-    String name;
-    try {
-      name = await (computerNameReader ?? _readComputerName)();
-    } catch (_) {
-      name = '';
+    // 优先使用登录短名，只有取不到用户名时才需要读取电脑名称。
+    final user = computerNameReader == null
+        ? cleanName(
+            Platform.environment[Platform.isWindows ? 'USERNAME' : 'USER'] ?? '',
+          )
+        : '';
+    var name = '';
+    if (user.isEmpty) {
+      try {
+        name = await (computerNameReader ?? _readComputerName)();
+      } catch (_) {
+        // 两者均不可读时由命名规则使用平台名。
+      }
     }
     return ReceiverIdentity(
       uuid: uuid.toLowerCase(),
       computerName: cleanName(name),
+      userName: user,
     );
   }
 
@@ -108,7 +124,7 @@ class ReceiverIdentity {
         final name = await output.timeout(const Duration(milliseconds: 200));
         if (exitCode == 0 && cleanName(name).isNotEmpty) return name;
       } catch (_) {
-        // 系统名称不可读时继续使用 hostname，仍不可读则由稳定短码兜底。
+        // 系统名称不可读时继续使用 hostname，仍不可读则由平台名兜底。
       } finally {
         if (process != null) await _stopProcess(process);
       }

@@ -26,7 +26,6 @@ class DlnaNameConflictMonitor {
   static const _maxDevices = 32;
   static const _maxConcurrent = 2;
   static const _maxBytes = 64 * 1024;
-  static const _lengths = [6, 12, 32];
   final String uuid;
   final String Function() _currentName;
   final Future<void> Function(String, String) _onConflict;
@@ -175,9 +174,9 @@ class DlnaNameConflictMonitor {
         }
         if (existingLength == 0 && published != observation.baseName) return;
         final remoteCode = _compactUuid(observation.remoteUuid);
-        var length = 6;
+        var length = ReceiverNames.codeLengths.first;
         if (remoteCode != null) {
-          length = _lengths.firstWhere(
+          length = ReceiverNames.codeLengths.firstWhere(
             (size) =>
                 ownCode.substring(0, size) != remoteCode.substring(0, size),
             orElse: () => 32,
@@ -208,7 +207,7 @@ class DlnaNameConflictMonitor {
   }
 
   static int _codeLength(String base, String name, String code) {
-    for (final length in _lengths.reversed) {
+    for (final length in ReceiverNames.recognizedLengths.reversed) {
       if (ReceiverNames.stableFallback(
             base,
             'DLNA',

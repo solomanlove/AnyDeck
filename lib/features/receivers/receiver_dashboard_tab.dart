@@ -13,7 +13,6 @@ import '../../core/airplay/airplay_server_state.dart';
 import '../../core/dlna/dlna_renderer_service.dart';
 import '../../core/providers/app_providers.dart';
 import '../airplay/airplay_mirror_target.dart';
-import '../overview/widget/receiver_name_setting_field.dart';
 import '../widgets/dashboard_header_bar.dart';
 import 'widgets/receiver_app_support_guide.dart';
 import 'widgets/receiver_name_section.dart';
@@ -142,14 +141,9 @@ class _AirPlayReceiverCardState extends ConsumerState<AirPlayReceiverCard> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final session = ref.watch(airplaySessionProvider);
-    final settings = ref.watch(appSettingsProvider);
     final isMirroring = session?.hasAnyMirroring ?? false;
     final isVideoPlaying = session?.isVideoPlaying ?? false;
-    final isRunning =
-        session != null &&
-        (session.allSessions.any(
-              (slot) => slot.status != AirPlayServerStatus.stopped,
-            ) || isVideoPlaying);
+    final isRunning = session != null && session.isRunning;
     final isNamePending =
         session != null && !session.isPublished && isRunning;
     final activeCount = session?.mirroringSessions.length ?? 0;
@@ -208,22 +202,7 @@ class _AirPlayReceiverCardState extends ConsumerState<AirPlayReceiverCard> {
               ],
             )
           : null,
-      content: ReceiverNameSection(
-        configuredName: settings.airplayServerName,
-        broadcastName: isRunning || isVideoPlaying ? session?.serverName : null,
-        broadcastNameKey: const Key('airplayBroadcastName'),
-        isNamePending: isNamePending,
-        pendingNameKey: const Key('airplayNamePending'),
-        field: ReceiverNameSettingField(
-          value: settings.airplayServerName,
-          defaultName: settings.defaultAirplayReceiverName,
-          resetTooltip: context.l10n.t('iosAirplayNameReset'),
-          onChanged: (value) => ref
-              .read(appSettingsProvider.notifier)
-              .setAirplayServerName(value),
-          onApplied: restartAirplayBroadcastIfIdle,
-        ),
-      ),
+      content: const ReceiverNameSection.airplay(),
     );
   }
 }
@@ -310,7 +289,6 @@ class _DlnaReceiverCardState extends ConsumerState<DlnaReceiverCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final settings = ref.watch(appSettingsProvider);
     final hasError = _service.error != null && !_service.isRunning;
     final playbackFailed = _service.isRunning && _service.playbackError != null;
     final statusLabel = playbackFailed
@@ -352,18 +330,7 @@ class _DlnaReceiverCardState extends ConsumerState<DlnaReceiverCard> {
       isBusy: _service.isBusy || _isProcessing,
       switchKey: const Key('dlnaReceiverSwitch'),
       onChanged: _toggle,
-      content: ReceiverNameSection(
-        configuredName: settings.dlnaServerName,
-        broadcastName: _service.isRunning ? _service.serverName : null,
-        broadcastNameKey: const Key('dlnaBroadcastName'),
-        field: ReceiverNameSettingField(
-          value: settings.dlnaServerName,
-          defaultName: settings.defaultDlnaReceiverName,
-          resetTooltip: context.l10n.t('androidDlnaNameReset'),
-          onChanged: (value) =>
-              ref.read(appSettingsProvider.notifier).setDlnaServerName(value),
-        ),
-      ),
+      content: ReceiverNameSection.dlna(service: _service),
     );
   }
 }

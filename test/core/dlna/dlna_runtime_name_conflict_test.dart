@@ -105,8 +105,8 @@ void main() {
       first.observeNameAnnouncement(advertisement(second, secondUuid)),
       second.observeNameAnnouncement(advertisement(first, firstUuid)),
     ]);
-    expect(first.serverName, 'AnyDeck-MacBook-A7B2C3-DLNA');
-    expect(second.serverName, 'AnyDeck-MacBook-B8C3D4-DLNA');
+    expect(first.serverName, 'AnyDeck-MacBook-A7B2-DLNA');
+    expect(second.serverName, 'AnyDeck-MacBook-B8C3-DLNA');
     expect(services.map((service) => service.httpPort).toList(), ports);
     expect(
       await get(first),
@@ -117,11 +117,11 @@ void main() {
       contains('<friendlyName>${second.serverName}</friendlyName>'),
     );
     await first.observeNameAnnouncement(advertisement(second, secondUuid));
-    expect(first.serverName, 'AnyDeck-MacBook-A7B2C3-DLNA');
+    expect(first.serverName, 'AnyDeck-MacBook-A7B2-DLNA');
   });
 
-  test('后读取对端已改名的描述仍识别同源冲突；相同6位前缀升级至12位', () async {
-    const peerUuid = 'a7b2c311-0000-4000-8000-000000000002';
+  test('后读取对端已改名的描述仍识别同源冲突；相同4位前缀升级至12位', () async {
+    const peerUuid = 'a7b2ff11-0000-4000-8000-000000000002';
     final first = await start(firstUuid);
     final second = await start(peerUuid);
     await first.observeNameAnnouncement(advertisement(second, peerUuid));

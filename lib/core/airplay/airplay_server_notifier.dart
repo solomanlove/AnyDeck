@@ -48,7 +48,7 @@ class AirPlayServerNotifier extends Notifier<AirPlaySessionData?> {
     );
     final configuredName = name ?? ref.read(appSettingsProvider).airplayServerName;
     final fallbackNames = await Future.wait([
-      for (final length in [6, 12, 32])
+      for (final length in ReceiverNames.codeLengths)
         settings.receiverNameFallbackForStart('AirPlay', name: resolvedName, codeLength: length),
     ]);
     await stopServer();

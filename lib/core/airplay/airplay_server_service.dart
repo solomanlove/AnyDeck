@@ -14,6 +14,7 @@ import 'airplay_server_state.dart';
 import 'airplay_video_bridge.dart';
 import 'airplay_video_player.dart';
 import 'airplay_publication.dart';
+import '../receiver/receiver_names.dart';
 import '../../app/l10n/app_localizations.dart';
 import '../../app/settings/app_settings_controller.dart';
 

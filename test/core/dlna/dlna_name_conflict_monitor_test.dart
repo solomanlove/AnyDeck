@@ -142,8 +142,8 @@ void main() {
       packet(uuid: _uuidA, location: '$firstLocation', notification: 'alive'),
     );
     await Future.wait([firstMonitor.idle, secondMonitor.idle]);
-    expect(first.serverName, 'AnyDeck-办公室 Mac-111111-DLNA');
-    expect(second.serverName, 'AnyDeck-办公室 Mac-222222-DLNA');
+    expect(first.serverName, 'AnyDeck-办公室 Mac-1111-DLNA');
+    expect(second.serverName, 'AnyDeck-办公室 Mac-2222-DLNA');
     expect(first.serverName, isNot(second.serverName));
     expect(
       ReceiverNameProbe.friendlyName(await read(firstLocation)),
@@ -258,7 +258,7 @@ void main() {
     await value.idle;
     expect(reads, 2);
     expect(changes, 1);
-    expect(current, 'AnyDeck-办公室 Mac-111111-DLNA');
+    expect(current, 'AnyDeck-办公室 Mac-1111-DLNA');
   });
 
   test('只查询可信设备，NOTIFY与HTTP重复报文共用缓存', () async {

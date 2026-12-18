@@ -58,6 +58,12 @@ mixin ReceiverNameSettings on Notifier<AppSettings>, SettingsBroadcast {
       dlnaServerName: names.dlna,
       defaultAirplayReceiverName: names.defaultAirplay,
       defaultDlnaReceiverName: names.defaultDlna,
+      airplayConflictName: ReceiverNames.conflictName(
+        prefs, identity, 'AirPlay', names.airplay, names.defaultAirplay,
+      ),
+      dlnaConflictName: ReceiverNames.conflictName(
+        prefs, identity, 'DLNA', names.dlna, names.defaultDlna,
+      ),
     );
     if (!DlnaRendererService.instance.isRunning) {
       await DlnaRendererService.instance.setServerName(names.dlna);
@@ -69,6 +75,8 @@ mixin ReceiverNameSettings on Notifier<AppSettings>, SettingsBroadcast {
     'dlna': state.dlnaServerName,
     'defaultAirplay': state.defaultAirplayReceiverName,
     'defaultDlna': state.defaultDlnaReceiverName,
+    'airplayConflict': state.airplayConflictName,
+    'dlnaConflict': state.dlnaConflictName,
   };
 
   void _applyReceiverNamesSnapshot(Map snapshot) {
@@ -77,6 +85,8 @@ mixin ReceiverNameSettings on Notifier<AppSettings>, SettingsBroadcast {
       dlnaServerName: snapshot['dlna'] as String,
       defaultAirplayReceiverName: snapshot['defaultAirplay'] as String,
       defaultDlnaReceiverName: snapshot['defaultDlna'] as String,
+      airplayConflictName: snapshot['airplayConflict'] as String? ?? '',
+      dlnaConflictName: snapshot['dlnaConflict'] as String? ?? '',
     );
   }
 
@@ -90,7 +100,7 @@ mixin ReceiverNameSettings on Notifier<AppSettings>, SettingsBroadcast {
   Future<String> receiverNameFallbackForStart(
     String protocol, {
     String? name,
-    int codeLength = 6,
+    int codeLength = ReceiverIdentity.shortCodeLength,
   }) async {
     await ensureReceiverNames();
     final identity = await ref.read(receiverIdentityProvider.future);
@@ -122,7 +132,7 @@ mixin ReceiverNameSettings on Notifier<AppSettings>, SettingsBroadcast {
     final automatic =
         configured == savedAuto &&
         (originalName == autoRoot ||
-            [6, 12, 32].any(
+            ReceiverNames.recognizedLengths.any(
               (length) =>
                   ReceiverNames.stableFallback(
                     autoRoot,
@@ -145,7 +155,7 @@ mixin ReceiverNameSettings on Notifier<AppSettings>, SettingsBroadcast {
     // 启动前探测可能已加过短码；升级记录仍须绑定用户保存的原始名称。
     if (configured != null &&
         configured != originalName &&
-        [6, 12, 32].any(
+        ReceiverNames.recognizedLengths.any(
           (length) =>
               ReceiverNames.stableFallback(
                 configured,
@@ -210,9 +220,14 @@ mixin ReceiverNameSettings on Notifier<AppSettings>, SettingsBroadcast {
       throw StateError('Cannot persist AnyDeck receiver name');
     }
     if (!ref.mounted) return;
+    final identity = await ref.read(receiverIdentityProvider.future);
+    if (!ref.mounted) return;
+    final conflict = ReceiverNames.conflictName(
+      prefs, identity, protocol, clean, fallback,
+    );
     state = protocol == 'AirPlay'
-        ? state.copyWith(airplayServerName: clean)
-        : state.copyWith(dlnaServerName: clean);
+        ? state.copyWith(airplayServerName: clean, airplayConflictName: conflict)
+        : state.copyWith(dlnaServerName: clean, dlnaConflictName: conflict);
     if (protocol == 'DLNA') {
       final service = DlnaRendererService.instance;
       await service.setServerName(

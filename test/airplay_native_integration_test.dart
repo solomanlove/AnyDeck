@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:any_deck/core/airplay/airplay_server_service.dart';
 import 'package:any_deck/core/airplay/airplay_server_state.dart';
 import 'package:any_deck/core/airplay/airplay_video_bridge.dart';
+import 'package:any_deck/core/receiver/receiver_names.dart';
 
 /// 显式指定本机构建的 dylib 才运行，验证后台 Isolate 与主 Isolate 共享 native 会话。
 void main() {
@@ -57,12 +58,18 @@ void main() {
       }
       messenger.setMockMethodCallHandler(channel, null);
     });
-    final requested = 'AnyDeck-FFI-Concurrent-$pid';
+    // 使用产品的短码生成规则验证真实 Bonjour 注册与重启。
+    final requested = 'test$pid-AirPlay';
+    final uuids = ['aa001111-0000-4000-8000-000000000001', 'bb002222-0000-4000-8000-000000000002'];
+    List<String> fallbacks(String uuid) => [
+      for (final length in ReceiverNames.codeLengths)
+        ReceiverNames.stableFallback(requested, 'AirPlay', uuid, codeLength: length),
+    ];
     final names = await Future.wait([
-      for (final code in ['AA0011', 'BB0022'])
+      for (final uuid in uuids)
         service.start(
           name: requested,
-          fallbackNames: ['$requested-$code', '$requested-${code}112233', '$requested-${code}11223344556677889900'],
+          fallbackNames: fallbacks(uuid),
           rtspPort: 0,
         ).then((session) {
           sessions.add(session);
@@ -78,11 +85,12 @@ void main() {
     }
     final loser = names.firstWhere((session) => session.serverName != requested);
     final stableName = loser.serverName;
+    expect(stableName, isIn(['test$pid-AA00-AirPlay', 'test$pid-BB00-AirPlay']));
     await service.stop(loser);
     sessions.remove(loser);
     final restarted = await service.start(
       name: requested,
-      fallbackNames: [stableName, '$stableName-112233', '$stableName-445566'],
+      fallbackNames: fallbacks(uuids[names.indexOf(loser)]),
       rtspPort: 0,
     );
     sessions.add(restarted);
