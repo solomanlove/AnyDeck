@@ -3,11 +3,16 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/l10n/app_localizations.dart';
+import '../../app/theme/app_icon.dart';
+import '../../app/theme/app_theme.dart';
+import '../../app/widget/app_asset_image.dart';
 import '../../core/update/anydeck_release.dart';
 import '../../core/update/app_update_controller.dart';
 import 'update_release_notes.dart';
 
-/// 设置页检查更新弹窗。通过 showDialog 打开，[controller] 由主窗口持有；
+part 'update_dialog_layout.dart';
+
+/// 首页与设置页共用的更新弹窗。通过 showDialog 打开，[controller] 由主窗口持有；
 /// [quit] 复用正常退出流程，[openUri] 用于手动下载与发布页。
 class DashboardUpdateDialog extends StatefulWidget {
   const DashboardUpdateDialog({
@@ -31,6 +36,7 @@ class DashboardUpdateDialog extends StatefulWidget {
 class _DashboardUpdateDialogState extends State<DashboardUpdateDialog> {
   bool _opening = false;
   Uri? _failedUri;
+  UpdateReleaseNotes? _notes;
 
   @override
   void initState() {
@@ -135,49 +141,26 @@ class _DashboardUpdateDialogState extends State<DashboardUpdateDialog> {
             installer == null ? 'updateReleaseHint' : 'updateDownloadHint',
           ),
         };
-        return AlertDialog(
-          scrollable: true,
-          constraints: const BoxConstraints(maxWidth: 620),
-          title: Text(title),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (showDetails) ...[
-                Text(
-                  l10n
-                      .t('updateInstalledVersion')
-                      .replaceAll('{version}', 'v${controller.currentVersion}'),
-                ),
-                if (release!.notes.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n.t('updateReleaseNotes'),
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  UpdateReleaseNotes(notes: release.notes),
-                ],
-                if (!canDownload) const SizedBox(height: 16),
-              ],
-              if (!canDownload) Text(message),
-              if (phase == UpdatePhase.connecting ||
-                  phase == UpdatePhase.downloading) ...[
-                const SizedBox(height: 12),
-                LinearProgressIndicator(
-                  value: controller.percent == 0
-                      ? null
-                      : controller.percent / 100,
-                ),
-              ],
-              if (_failedUri != null)
-                SelectableText(
-                  l10n
-                      .t('openInBrowserFailed')
-                      .replaceAll('{error}', _failedUri.toString()),
-                ),
-            ],
-          ),
+        // 下载进度频繁变化时复用同一份正文，保留选择及滚动位置。
+        if (showDetails && _notes?.notes != release!.notes) {
+          _notes = UpdateReleaseNotes(notes: release.notes);
+        }
+        return _UpdateDialogLayout(
+          title: title,
+          installed: showDetails
+              ? l10n
+                    .t('updateInstalledVersion')
+                    .replaceAll('{version}', 'v${controller.currentVersion}')
+              : null,
+          notes: showDetails ? _notes : null,
+          message: canDownload ? null : message,
+          phase: phase,
+          percent: controller.percent,
+          linkError: _failedUri == null
+              ? null
+              : l10n
+                    .t('openInBrowserFailed')
+                    .replaceAll('{error}', _failedUri.toString()),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),

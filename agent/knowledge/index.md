@@ -23,7 +23,7 @@
 | `adb-rust-host-recording` | Rust 电脑本地音视频录制 | active | 内置 server 5.1、H.264/AAC MP4、录制收尾与取消、各入口录屏文件的顶部提示与打开操作、有界背压与无线突发修复、真机验证边界 | `rust/device_bridge/src/recording/`, `lib/core/scrcpy/`, `features/screenshot/` |
 | [小米文件互传](adb-xiaomi-share-integration.md) | 小米系统分享与统一入口 | experimental | IPC 3 能力判断、本次运行的匿名设备标识、批次确认、历史与验收边界 | `nearby_share/`, `harmony_share/`, 私有 Share Core |
 | `adb-honor-share-poc` | 荣耀文件互传与统一入口 | experimental | Rust双协议/媒体预览、发送开始事件兼容、间歇回传诊断与有损/重复包完整性回归、实际UI视频与双架构边界 | `nearby_share/`, `harmony_share/`, 私有 `AnyDeck-Share-Core` |
-| [adb-macos-dual-architecture](adb-macos-dual-architecture.md) | macOS 双架构构建发布 | active | 原生 arm64/x86_64 matrix、私有制品锁定、安装包与 helper 验证、发布合并、官网入口、首页新版提示、更新检查与下载的系统 HTTPS 代理、连接超时与浏览器下载、断点续传与校验、原子替换及回滚 | `.github/workflows/`, `macos/`, `script/`, `lib/core/update/` |
+| [adb-macos-dual-architecture](adb-macos-dual-architecture.md) | macOS 双架构构建发布 | active | 原生 arm64/x86_64 matrix、私有制品锁定、安装包与 helper 验证、发布合并、官网入口、首页新版提示、更新弹窗的固定版本栏、下载进度与发布说明过滤、更新检查与下载的系统 HTTPS 代理、连接超时与浏览器下载、断点续传与校验、原子替换及回滚 | `.github/workflows/`, `macos/`, `script/`, `lib/core/update/` |
 | `adb-developer-options-layout` | 开发者页面头部布局 | active | 模式开关移入正文、设置返回按钮与空白拖拽区、宽窄布局、主题与中英文、开关保存和入口激活回归 | `features/developer/`, `app/l10n/` |
 | [adb-windows-package](adb-windows-package.md) | Windows x64 打包与安装验证 | active | Flutter Release、ZIP 与 Inno Setup EXE、独立 Runner 校验安装文件、主窗口启动与卸载残留、已安装 EXE 的 15 张截图、ADB 重新检测、DLNA 日志与标题栏检查、桌面正式版联合发布 | `.github/workflows/`, `windows/`, `script/` |
 | [adb-github-macos-release](adb-github-macos-release.md) | macOS ad-hoc 自动打包发布 | active | macOS 双架构与 Windows x64 Actions、只读私有制品凭据、DMG/ZIP/EXE 和依赖验证、Tag Releases、发布后同步中英文官网并核对线上链接、安装边界 | `.github/workflows/`, `script/`, `agent/distribution/` |
