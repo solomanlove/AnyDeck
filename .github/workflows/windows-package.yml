@@ -2,6 +2,7 @@ name: Windows x64 Package
 
 # 验证分支推送时直接运行，合入默认分支后也可在 Actions 手动选择 ref。
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: ['codex/windows-actions', main]
