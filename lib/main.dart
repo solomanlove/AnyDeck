@@ -241,6 +241,11 @@ Future<void> _startApplication(List<String> args) async {
     await container.read(sidebarVisibleProvider.notifier).restore();
     await ApkOpenCoordinator(container).initialize();
     await IosControlGateway.initializeHost();
+  } else if (Platform.isWindows) {
+    final paths = args.firstOrNull == '--open-package' ? args.skip(1) : args;
+    await ApkOpenCoordinator(container).initialize(
+      startupFiles: paths.where((path) => File(path).isAbsolute).toList(),
+    );
   }
   //主窗口
   runApp(UncontrolledProviderScope(container: container, child: const AnyDeckApp()));

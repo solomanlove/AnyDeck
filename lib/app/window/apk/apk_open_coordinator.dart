@@ -27,7 +27,7 @@ class ApkOpenCoordinator {
   Future<Map<String, dynamic>>? _deviceRead;
   DateTime _deviceReadAt = DateTime.fromMillisecondsSinceEpoch(0);
 
-  Future<void> initialize() async {
+  Future<void> initialize({List<String>? startupFiles}) async {
     _mainWindowId = (await WindowController.fromCurrentEngine()).windowId;
     _opens = ApkFileOpenQueue(
       ready: _uiReady.future,
@@ -36,6 +36,11 @@ class ApkOpenCoordinator {
     );
     WidgetsBinding.instance.addPostFrameCallback((_) => _uiReady.complete());
     SubWindowMethodDispatcher.registerHandler(handleWindowCall);
+    // Windows 由资源管理器传入独立参数，macOS 继续接收原生文件事件。
+    if (startupFiles != null) {
+      _opens.add(startupFiles);
+      return;
+    }
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'openFiles') _opens.add(call.arguments);
     });

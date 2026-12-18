@@ -58,12 +58,17 @@ jobs:
       - name: 验证 Windows 解码、音频恢复和反控协议
         run: |
           cargo test --manifest-path rust/device_bridge/Cargo.toml --locked --no-default-features --lib -- video::tests mirror_audio::tests pcm_playback::tests worker::tests recording::tests
+      - name: 验证 Windows Android 安装包离线解析
+        run: cargo test --manifest-path rust/apk_inspector/Cargo.toml --locked --lib --bins
       - name: 编译 Windows x64 Release
         run: flutter build windows --release --no-pub --dart-define=ANYDECK_ENABLE_SHARE_CORE=false
       - name: 校验 Windows 托盘图标
         run: |
           if (!(Test-Path 'build/windows/x64/runner/Release/anydeck_device_bridge.dll')) {
             throw '缺少 Windows 设备桥接 DLL'
+          }
+          if (!(Test-Path 'build/windows/x64/runner/Release/anydeck-apk-inspector.exe')) {
+            throw '缺少 Windows APK 离线解析器'
           }
           $icon = 'build/windows/x64/runner/Release/data/flutter_assets/assets/brand/app_icon.ico'
           if ((Get-FileHash $icon).Hash -ne (Get-FileHash windows/runner/resources/app_icon.ico).Hash) {

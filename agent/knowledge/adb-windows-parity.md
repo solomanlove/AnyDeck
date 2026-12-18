@@ -26,3 +26,11 @@
 - 电脑端录屏按 DLL 导出选择，复用 Rust 的 H.264/AAC 封装和按会话停止流程。手机监听、摄像头和剪贴板由用户手动开启。Windows 电脑扩展页提供监听和剪贴板，macOS 继续使用原系统扩展设置。
 - 快门只读取当前引擎注册的纹理。Dart FFI 取得帧租约后交给独立 Isolate 旋转并编码 JPEG，结束或失败均归还。前镜头逆时针、后镜头顺时针旋转 90°。
 - Windows CI 将 Release DLL 复制到独立临时目录。运行 `tool/verify_windows_media.dart` 编译出的测试程序，向本机投屏端口发送固定 H.264 数据，检查首帧、画面尺寸、反控字节、JPEG 文件和会话关闭。测试不启动 AnyDeck。设备录屏、扬声器、摄像头和 HDC 真机行为仍待实际环境验收。
+
+## 第五阶段 · 桌面集成
+
+### 安装包分析
+
+- Windows 的 CMake 构建复用 rust/apk_inspector，产物 anydeck-apk-inspector.exe 位于 EXE 同目录。资源管理器通过用户级 OpenWithProgids 提供 APK、APKS、AAB 和 XAPK 的“打开方式”，不强制修改系统默认关联。
+- 启动参数按文件独立传递，主窗口初始化 ApkOpenCoordinator 后等待首帧再派发。详情预览与安装分开，打开文件不会触发安装。macOS 保留原生 ready/openFiles 以及 Helpers 路径。
+- 运行 `cargo test --manifest-path rust/apk_inspector/Cargo.toml --locked --lib --bins`，以及 Flutter 的 local_apk、apk_window_open、apk_install_coordinator、apk_details_page 定向测试。

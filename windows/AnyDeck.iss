@@ -16,12 +16,23 @@ OutputBaseFilename=AnyDeck-{#AppVersion}-windows-x64-setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+ChangesAssociations=yes
 
 [Files]
 Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{userprograms}\AnyDeck"; Filename: "{app}\any_deck.exe"; WorkingDir: "{app}"
+
+; 只加入“打开方式”列表，保留用户为各文件类型选择的默认程序。
+[Registry]
+Root: HKCU; Subkey: "Software\Classes\AnyDeck.AndroidPackage"; ValueType: string; ValueData: "AnyDeck Android Package"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\AnyDeck.AndroidPackage\DefaultIcon"; ValueType: string; ValueData: """{app}\any_deck.exe"",0"
+Root: HKCU; Subkey: "Software\Classes\AnyDeck.AndroidPackage\shell\open\command"; ValueType: string; ValueData: """{app}\any_deck.exe"" --open-package ""%1"""
+Root: HKCU; Subkey: "Software\Classes\.apk\OpenWithProgids"; ValueType: string; ValueName: "AnyDeck.AndroidPackage"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.apks\OpenWithProgids"; ValueType: string; ValueName: "AnyDeck.AndroidPackage"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.aab\OpenWithProgids"; ValueType: string; ValueName: "AnyDeck.AndroidPackage"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.xapk\OpenWithProgids"; ValueType: string; ValueName: "AnyDeck.AndroidPackage"; Flags: uninsdeletevalue
 
 [Run]
 Filename: "{app}\any_deck.exe"; WorkingDir: "{app}"; Description: "AnyDeck"; Flags: nowait postinstall skipifsilent
