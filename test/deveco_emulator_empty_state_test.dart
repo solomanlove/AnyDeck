@@ -273,7 +273,7 @@ void main() {
     expect(service.detectionCount, 0);
   });
 
-  testWidgets('其他平台显示通用安装引导', (tester) async {
+  testWidgets('Windows 未找到 DevEco Studio 时提供安装引导', (tester) async {
     final service = _StudioService(
       platform: TargetPlatform.windows,
       detect: () async => null,
@@ -285,8 +285,8 @@ void main() {
       scan: () async => [],
     );
     await tester.pumpAndSettle();
-    expect(service.detectionCount, 0);
-    expect(find.text('未发现本地 HarmonyOS 模拟器'), findsOneWidget);
+    expect(service.detectionCount, 1);
+    expect(find.text('未检测到 DevEco Studio'), findsOneWidget);
     expect(
       find.widgetWithText(FilledButton, '下载 DevEco Studio'),
       findsOneWidget,
