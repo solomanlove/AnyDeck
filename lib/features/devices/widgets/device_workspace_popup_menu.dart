@@ -10,6 +10,7 @@ import '../../../app/theme/app_theme.dart';
 /// [itemBuilder] 构建业务菜单项，[onSelected] 接收所选值，[child] 为触发入口。
 /// [baseWidth] 为默认字号下的逻辑像素宽度，随字号放大并限制在窗口内。
 /// [matchButtonWidth] 用于宽度由工具栏约束的入口，使菜单与入口两侧对齐。
+/// [maxHeight] 限制弹出菜单高度，超过时在菜单内滚动，默认使用窗口可用高度。
 /// 连接设备和分组菜单的选项铺满整行，首尾水波纹由外框统一裁切。
 class DeviceWorkspacePopupMenu<T> extends StatelessWidget {
   const DeviceWorkspacePopupMenu({
@@ -22,6 +23,7 @@ class DeviceWorkspacePopupMenu<T> extends StatelessWidget {
     this.enabled = true,
     this.baseWidth = 240,
     this.matchButtonWidth = false,
+    this.maxHeight,
   });
 
   final Key buttonKey;
@@ -32,6 +34,7 @@ class DeviceWorkspacePopupMenu<T> extends StatelessWidget {
   final bool enabled;
   final double baseWidth;
   final bool matchButtonWidth;
+  final double? maxHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +61,8 @@ class DeviceWorkspacePopupMenu<T> extends StatelessWidget {
       borderRadius: AppThemeSizes.radiusMedium,
       position: PopupMenuPosition.under,
       offset: const Offset(0, 6),
-      constraints: BoxConstraints.tightFor(width: menuWidth),
+      constraints: BoxConstraints.tightFor(width: menuWidth)
+          .copyWith(maxHeight: maxHeight),
       menuPadding: EdgeInsets.zero,
       color: theme.appColors.panelSurface,
       surfaceTintColor: Colors.transparent,

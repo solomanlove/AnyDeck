@@ -14,7 +14,7 @@
 | [adb-platform-tools-download](adb-platform-tools-download.md) | ADB 自动选源与安装 | active | 三源并行测速、失败与低速切换、稳定版 SHA-256 校验、下载速度、临时目录自检与替换 | `core/adb/`、`features/devices/widgets/` |
 | [adb-device-quick-start](adb-device-quick-start.md) | 首次设备连接与快速上手 | active | 三平台内嵌教程、历史与进度恢复、启动检测复用、首次连接推荐和手动帮助入口 | `features/devices/`、`features/overview/` |
 | `adb-device-system-version-sort` | 设备系统版本排序 | active | 系统版本表头升降序、数字分段与 API 比较、未知值置底、在线/投屏优先及视图筛选回归 | `features/devices/` |
-| `adb-device-groups` | 设备平台与自定义分组 | active | 默认 Android/Harmony/iOS 自动归类、自定义多成员分组、物理身份升级、串行本地持久化、组合筛选、读写失败重试、统一菜单背景与平台 Logo、管理弹窗浮动标签裁切修复、窄屏回归 | `core/device_groups/`, `features/devices/` |
+| `adb-device-groups` | 设备平台与自定义分组 | active | 默认 Android/Harmony/iOS 自动归类、自定义多成员分组、物理身份升级、串行本地持久化、组合筛选、读写失败重试、统一菜单背景与平台 Logo、管理分组等宽下拉菜单、名称输入和紧凑成员行、窄屏回归 | `core/device_groups/`, `features/devices/` |
 | `adb-device-workspace-diagnostics` | 设备墙与全局服务诊断 | active | 紧凑手机墙/列表、在线设备预览进入工作区、投屏按钮单行显示与极窄卡片图标提示、完整版本与横排多通道状态、设备提示的 AXTree 语义修复、设备墙连接短名与离线提示精简、无 IP 时操作区上移、截图居中铺满与品牌封面白底、恢复原侧栏与主题隔离、图标连接菜单、原品牌Logo与设备标签、可见设备自动截图与有界并发、显式批量选择、本机IP状态栏与标题栏共用背景及图文同色、网络详情在工作区左下角展开、十二项服务启动自检、最近状态本地保存与手动复查、ADB/HDC/iOS 连接服务手动重启、文件互传能力判断与局域网设备共享空闲状态、开发者入口复用与验证边界 | `features/devices/`, `features/diagnostics/`, `core/diagnostics/` |
 | `adb-device-batch-toolbar` | 设备批量管理单行工具栏 | active | 设备列表与设备墙响应式对齐、批量卡片连接徽标与图文操作分组、批量工具栏居左与中性色配色、筛选/视图/分组与批量选中灰色统一、固定顺序直接操作、全选计数与三态、列表表头原位替换、窄屏横向滚动、平台能力与防重复执行、批量截图与录屏跟随文件保存设置、定时截图目录回读及回归边界 | `features/devices/`, `app/l10n/`, `test/` |
 | `adb-custom-os-detection` | Android 厂商系统版本识别 | active | 多品牌 getprop 属性巡检、Oplus/OnePlus 与 OriginOS 兼容字段分流、显式 ROM 名称、刷机优先级、原生 Android 兜底及测试/真机验证边界 | `core/device_info/`, `app/l10n/`, `features/overview/` |

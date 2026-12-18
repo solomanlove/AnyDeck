@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/l10n/app_localizations.dart';
-import '../../../app/widget/app_dropdown.dart';
+import '../../../app/theme/app_theme.dart';
 import '../../../core/device_groups/device_groups_controller.dart';
 import '../../../core/providers/modules/registered_device_model.dart';
+import 'device_group_field.dart';
 import 'device_group_name_dialog.dart';
+import 'device_group_selector.dart';
 
 /// 管理默认分组与自定义分组，并按物理设备保存自定义成员。
 ///
@@ -170,15 +172,7 @@ class _DeviceGroupsDialogState extends ConsumerState<DeviceGroupsDialog> {
         child: CustomScrollView(
           slivers: [
             // 操作区与成员共用滚动，避免窄屏及大字号下固定头部挤出列表。
-            SliverPadding(
-              // OutlineInputBorder 浮动标签向上绘制，预留随字号缩放的空间。
-              padding: EdgeInsets.only(
-                top: MediaQuery.textScalerOf(context).scale(12),
-              ),
-              sliver: SliverToBoxAdapter(
-                child: _buildHeader(context, groups, group),
-              ),
-            ),
+            SliverToBoxAdapter(child: _buildHeader(context, groups, group)),
             if (widget.devices.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
@@ -205,21 +199,15 @@ class _DeviceGroupsDialogState extends ConsumerState<DeviceGroupsDialog> {
   ) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      AppDropdownFormField<String>(
-        key: ValueKey('deviceGroupEditor-${group.id}'),
-        initialValue: group.id,
-        isExpanded: true,
-        decoration: InputDecoration(
-          labelText: context.l10n.t('deviceGroupFilter'),
+      DeviceGroupField(
+        label: context.l10n.t('deviceGroupFilter'),
+        child: DeviceGroupSelector(
+          groups: groups.groups,
+          selectedGroupId: group.id,
+          enabled: !_busy,
+          inEditor: true,
+          onSelected: (value) => _selection.value = value,
         ),
-        items: [
-          for (final entry in groups.groups)
-            AppDropdownItem(
-              value: entry.id,
-              child: Text(entry.name, overflow: TextOverflow.ellipsis),
-            ),
-        ],
-        onChanged: _busy ? null : (value) => _selection.value = value,
       ),
       const SizedBox(height: 8),
       Wrap(
@@ -249,14 +237,17 @@ class _DeviceGroupsDialogState extends ConsumerState<DeviceGroupsDialog> {
           ],
         ],
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: 4),
       Text(
         context.l10n.t(
           group.isBuiltIn ? 'deviceGroupAutomatic' : 'deviceGroupMembersHint',
         ),
-        style: Theme.of(context).textTheme.bodySmall,
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: 10),
+      const Divider(height: 1),
+      const SizedBox(height: 4),
     ],
   );
 
@@ -275,14 +266,32 @@ class _DeviceGroupsDialogState extends ConsumerState<DeviceGroupsDialog> {
                 .setMembership(group.id, device, value!),
           ),
     controlAffinity: ListTileControlAffinity.leading,
+    // 缩小双行成员的留白，放大字号时仍按两行文字的实际高度增长。
+    minTileHeight: 48,
+    minVerticalPadding: 7,
+    horizontalTitleGap: 6,
+    shape: const RoundedRectangleBorder(
+      borderRadius: AppThemeSizes.radiusMedium,
+    ),
     contentPadding: EdgeInsets.zero,
     title: Text(
       widget.names[device.id] ?? device.displayName,
+      style: TextStyle(
+        fontSize: 14,
+        height: 18 / 14,
+        fontWeight: FontWeight.w500,
+        color: Theme.of(context).colorScheme.onSurface,
+      ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     ),
     subtitle: Text(
       device.serial ?? device.id,
+      style: TextStyle(
+        fontSize: 12,
+        height: 16 / 12,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     ),

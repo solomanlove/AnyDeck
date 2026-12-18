@@ -14,6 +14,8 @@
 | `lib/core/device_groups/device_groups_controller.dart` | `deviceGroupsProvider`、串行 CRUD、成员身份补全 |
 | `lib/core/device_groups/device_groups_store.dart` | SharedPreferences 单 JSON 快照读写 |
 | `lib/features/devices/widgets/device_group_filter.dart` | 工具栏菜单、默认平台与自定义分组入口、读取失败重试 |
+| `lib/features/devices/widgets/device_group_selector.dart` | 工具栏与管理弹框共用的分组选择器、图标和选中标记 |
+| `lib/features/devices/widgets/device_group_field.dart` | 分组选择和名称输入共用的上方标签与间距 |
 | `lib/features/devices/widgets/device_workspace_popup_menu.dart` | 分组与连接菜单共用的背景、圆角、边框、阴影和自适应宽度 |
 | `lib/features/devices/widgets/device_groups_dialog.dart` | 默认分组查看、自定义组管理与成员勾选 |
 | `lib/features/devices/widgets/device_group_name_dialog.dart` | 复用数据层规则校验名称 |
@@ -62,6 +64,13 @@
 按钮显示选中分组的图标，与对应菜单项共用 18px 图标占位和 10px 图文间距。平台组显示平台 Logo，自定义组显示文件夹，全部分组显示打开的文件夹。
 
 分组菜单项铺满菜单横向空间，由外框裁切水波纹。首项沿用顶部圆角，末项沿用底部圆角，各项交界处保持直角。图标和文字留白由行内边距提供，分隔线保留两侧留白。
+
+## 管理分组弹框的字段和成员列表
+
+- 分组选择、新建和重命名使用独立的上方标签，替代原先浮动标签及额外的顶部留白。常规字号下选择器和名称输入框均高 40 px，使用 8 px 圆角，平台组展示平台 Logo，自定义组使用文件夹图标。
+- 管理弹框只列出平台和自定义分组。菜单与选择器左右对齐，在下方留出 6 px 间距。为避免长菜单遮住入口，高度上限取窗口高度的 45% 和 240 px 中的较小值，超出后在菜单内滚动。工具栏和连接设备菜单沿用原有高度策略。
+- 常规字号下成员行由 72 px 收紧至约 48 px，保留设备名和序列号两行。放大字号时按实际文字高度增长。默认组仍为只读，自定义组仍可点击整行勾选。
+- `test/device_group_dialog_test.dart` 覆盖字段等高、成员行高度、长菜单对齐、末项选择和大字号标签可见性。
 
 ## 验证与交接
 
