@@ -36,7 +36,7 @@ struct Pixels {
 pub struct Frame {
     latest: Mutex<Option<Arc<Pixels>>>,
     produced: AtomicU64,
-    listener: Mutex<Option<(Notify, usize, i64)>>,
+    listeners: Mutex<Vec<(Notify, usize, i64)>>,
 }
 
 impl Frame {
@@ -57,9 +57,16 @@ impl Frame {
         self.latest.lock().ok()?.clone()
     }
 
+    #[cfg(feature = "airplay-uxplay")]
+    pub fn clear(&self) {
+        if let Ok(mut latest) = self.latest.lock() {
+            *latest = None;
+        }
+    }
+
     pub fn detach(&self) {
-        if let Ok(mut listener) = self.listener.lock() {
-            *listener = None;
+        if let Ok(mut listeners) = self.listeners.lock() {
+            listeners.clear();
         }
     }
 
@@ -71,8 +78,8 @@ impl Frame {
         drop(latest);
         self.produced.fetch_add(1, Ordering::Release);
         // 同步解绑会等待在途回调，Flutter 引擎销毁后不会再访问 registrar。
-        if let Ok(guard) = self.listener.lock() {
-            if let Some((notify, context, id)) = *guard {
+        if let Ok(guard) = self.listeners.lock() {
+            for &(notify, context, id) in guard.iter() {
                 notify(context, id);
             }
         }
@@ -197,6 +204,14 @@ impl Drop for Decoder {
     }
 }
 
+fn find_frame(id: u64) -> Option<Arc<Frame>> {
+    #[cfg(feature = "airplay-uxplay")]
+    if id >= 1 << 48 {
+        return crate::c_api_airplay::get_server(id).map(|s| s.frame.clone());
+    }
+    crate::session(id).map(|s| s.frame.clone())
+}
+
 /// 仅在本窗口注册纹理期间监听新帧。空回调用于同步解绑。
 #[no_mangle]
 pub extern "C" fn anydeck_windows_listen(
@@ -205,16 +220,12 @@ pub extern "C" fn anydeck_windows_listen(
     context: usize,
     texture: i64,
 ) -> bool {
-    let Some(session) = crate::session(id) else {
-        return false;
-    };
-    let Ok(mut listener) = session.frame.listener.lock() else {
-        return false;
-    };
-    if notify.is_some() && listener.is_some() {
-        return false;
+    let Some(frame) = find_frame(id) else { return false; };
+    let Ok(mut listeners) = frame.listeners.lock() else { return false; };
+    listeners.retain(|&(_, owner, key)| owner != context || key != texture);
+    if let Some(callback) = notify {
+        listeners.push((callback, context, texture));
     }
-    *listener = notify.map(|f| (f, context, texture));
     true
 }
 
@@ -229,7 +240,7 @@ pub unsafe extern "C" fn anydeck_windows_acquire(
     if data.is_null() || width.is_null() || height.is_null() {
         return ptr::null();
     }
-    let Some(pixels) = crate::session(id).and_then(|s| s.frame.copy()) else {
+    let Some(pixels) = find_frame(id).and_then(|frame| frame.copy()) else {
         return ptr::null();
     };
     *data = pixels.rgba.as_ptr();

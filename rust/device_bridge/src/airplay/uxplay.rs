@@ -3,13 +3,22 @@
 
 use super::audio::AirPlayAudioDecoder;
 use super::{AirPlayServer, AirPlayStatus};
-use crate::video::{Decoder, Frame};
+use crate::video::Frame;
+#[cfg(not(windows))]
+use crate::video::Decoder;
+#[cfg(windows)]
+#[path = "../windows/airplay_video.rs"]
+mod windows_decoder;
+#[cfg(windows)]
+use windows_decoder::Decoder;
 use std::collections::HashMap;
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
+#[cfg_attr(windows, link(name = "anydeck_uxplay", kind = "raw-dylib"))]
 extern "C" {
     fn anydeck_uxplay_start(
         name: *const c_char,
@@ -66,12 +75,19 @@ unsafe impl Send for Receiver {}
 
 impl Receiver {
     pub fn start(server: &Arc<AirPlayServer>, name: &str, fallback: Option<[&str; 3]>, port: u16) -> Result<Self, String> {
+        #[cfg(unix)]
         let base = std::env::var_os("HOME").ok_or("HOME unavailable for AirPlay identity")?;
+        #[cfg(windows)]
+        let directory = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")
+            .ok_or("Missing LOCALAPPDATA")?).join("AnyDeck/AirPlay");
+        #[cfg(unix)]
         let directory = std::path::PathBuf::from(base).join("Library/Application Support/com.github.anydeck/airplay");
         std::fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
+        #[cfg(unix)]
         std::fs::set_permissions(&directory, std::fs::Permissions::from_mode(0o700)).map_err(|e| e.to_string())?;
         let keyfile = directory.join("receiver.pem");
         let receiver = Self::start_with_names(server, name, fallback, port, &keyfile, true)?;
+        #[cfg(unix)]
         std::fs::set_permissions(&keyfile, std::fs::Permissions::from_mode(0o600)).map_err(|e| e.to_string())?;
         Ok(receiver)
     }

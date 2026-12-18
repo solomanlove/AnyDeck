@@ -27,3 +27,20 @@ copy_dependencies() {
   done < <(objdump -p "$1" | awk '/DLL Name:/ {print $3}')
 }
 copy_dependencies "$target/anydeck_uxplay.dll"
+
+# 锁定上游源码，只启用两个音频解码器和重采样。不编译网络、容器、播放器或命令行。
+cd "$target"
+archive=ffmpeg-7.1.6.tar.xz
+curl -fsSL --retry 3 "https://ffmpeg.org/releases/$archive" -o "$archive"
+echo "d1406dea139dba8b99409d78222272fe25fe30cc5dad7e11c70874f45e4ed17f  $archive" | sha256sum -c -
+tar -xf "$archive"
+cd ffmpeg-7.1.6
+./configure --disable-everything --disable-autodetect --disable-x86asm --disable-doc \
+  --disable-debug --disable-programs --disable-network --disable-avdevice --disable-avformat \
+  --disable-swscale --disable-avfilter --enable-decoder=aac,alac --enable-swresample
+make -j4 libavcodec/libavcodec.a libavutil/libavutil.a libswresample/libswresample.a
+gcc -O2 -I. -shared "$root/rust/device_bridge/native/windows/airplay_audio.c" \
+  -o "$target/anydeck_airplay_audio.dll" -Wl,--export-all-symbols \
+  libavcodec/libavcodec.a libswresample/libswresample.a libavutil/libavutil.a \
+  -lbcrypt -lwinpthread -lm -lole32 -luuid
+copy_dependencies "$target/anydeck_airplay_audio.dll"

@@ -1,6 +1,7 @@
 //! AirPlay 投屏服务端总控模块：
 //! 组合 Bonjour 发现、RTSP 信令处理、TCP/RTP 视频流接收、解密及 VideoToolbox 原生硬解码。
 
+#[cfg_attr(windows, path = "../windows/airplay_audio.rs")]
 pub mod audio;
 pub mod media;
 pub mod bonjour;
@@ -83,6 +84,15 @@ impl AirPlayServer {
         Err(format!("Could not bind port in range {start_port}..{max}"))
     }
 
+    #[cfg(windows)]
+    pub fn get_local_mac() -> String {
+        // 本地管理地址用于稳定区分接收端，不运行 macOS CLI 或公开真实硬件地址。
+        use sha2::{Digest, Sha256};
+        let key = Sha256::digest(std::env::var("COMPUTERNAME").unwrap_or_default().as_bytes());
+        format!("02:{:02X}:{:02X}:{:02X}:{:02X}:{:02X}", key[0], key[1], key[2], key[3], key[4])
+    }
+
+    #[cfg(not(windows))]
     /// 获取本机活跃网络接口 (en0 等) 的真实硬件 MAC 地址
     pub fn get_local_mac() -> String {
         // 1. 尝试通过路由表获取默认出口网卡 (如 en0)

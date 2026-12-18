@@ -72,3 +72,6 @@
 ### AirPlay
 
 - 使用现有 UxPlay 协议核心。旧 Rust RTSP 实现仅做协议回归，会拒绝媒体 SETUP。Windows 通过 UCRT64 工具链单独构建协议 DLL，按接口指标选择物理 IPv4 网卡。Bonjour 动态库限定系统目录，不从当前目录加载。
+
+- Windows UxPlay 通过 Rust 的 raw-dylib 接口调用。独立 MFT 工作线程处理解码和释放，主窗口与镜像窗口分开订阅同一帧。音频用锁定源码编译的 FFmpeg，仅启用 AAC、ALAC 和重采样，输出 48 kHz 立体声 PCM。
+- Windows CI 在 Flutter 前执行 script/windows_airplay.ps1。CMake 仅在协议和音频模块均存在时开启 airplay-uxplay。macOS 保留原音视频模块。检查 DLL 依赖时同时复制协议目录的运行库。

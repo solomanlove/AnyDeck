@@ -33,6 +33,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: 编译 Windows UxPlay 和独立音频解码模块
+        run: ./script/windows_airplay.ps1
+      - name: 验证 AirPlay 解码与重置（无广播、无音频设备）
+        run: |
+          $env:PATH = "$(Resolve-Path build/windows/airplay);$env:PATH"
+          cargo test --manifest-path rust/device_bridge/Cargo.toml --locked --lib -- airplay::audio::tests airplay::media::tests airplay::uxplay::tests::invalid_video_and_reset
       - name: 下载并校验仓库锁定的 Flutter SDK
         run: |
           # Windows 镜像不再自带 unzip，使用预装的 7-Zip。
@@ -81,7 +87,11 @@ jobs:
         run: |
           $verify = Join-Path $env:RUNNER_TEMP 'AnyDeck media test'
           New-Item -ItemType Directory -Force $verify | Out-Null
+          foreach ($name in @('anydeck_uxplay.dll','anydeck_airplay_audio.dll')) {
+            if (!(Test-Path "build/windows/x64/runner/Release/$name")) { throw "缺少 $name" }
+          }
           Copy-Item 'build/windows/x64/runner/Release/anydeck_device_bridge.dll' $verify
+          Copy-Item 'build/windows/airplay/*.dll' $verify
           dart compile exe tool/verify_windows_media.dart -o "$verify/verify.exe"
           if ($LASTEXITCODE) { throw '验证程序编译失败' }
           & "$verify/verify.exe"

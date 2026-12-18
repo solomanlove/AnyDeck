@@ -3,8 +3,17 @@ find_program(ANYDECK_CARGO cargo HINTS "$ENV{USERPROFILE}/.cargo/bin" REQUIRED)
 set(BRIDGE_SOURCE "${CMAKE_CURRENT_LIST_DIR}/../rust/device_bridge")
 set(BRIDGE_TARGET "${CMAKE_BINARY_DIR}/cargo")
 set(BRIDGE_LIBRARY "${BRIDGE_TARGET}/release/anydeck_device_bridge.dll")
+# CI 在编译 Flutter 前生成 UxPlay 和音频解码库。只构建基础环境时保持 Android 可用。
+set(AIRPLAY_OUTPUT "${CMAKE_CURRENT_LIST_DIR}/../build/windows/airplay")
+set(BRIDGE_FEATURES --no-default-features)
+if(EXISTS "${AIRPLAY_OUTPUT}/anydeck_uxplay.dll" AND
+   EXISTS "${AIRPLAY_OUTPUT}/anydeck_airplay_audio.dll")
+  list(APPEND BRIDGE_FEATURES --features airplay-uxplay)
+  file(GLOB AIRPLAY_LIBS "${AIRPLAY_OUTPUT}/*.dll")
+  install(FILES ${AIRPLAY_LIBS} DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
+endif()
 add_custom_target(anydeck_windows_bridge
-  COMMAND "${ANYDECK_CARGO}" build --locked --release --lib --no-default-features
+  COMMAND "${ANYDECK_CARGO}" build --locked --release --lib ${BRIDGE_FEATURES}
           --manifest-path "${BRIDGE_SOURCE}/Cargo.toml" --target-dir "${BRIDGE_TARGET}"
   WORKING_DIRECTORY "${BRIDGE_SOURCE}"
   BYPRODUCTS "${BRIDGE_LIBRARY}"

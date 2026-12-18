@@ -9,9 +9,9 @@ mod mirror_health;
 pub mod performance;
 pub mod core;
 pub mod c_api_ios;
-#[cfg(not(windows))]
+#[cfg(any(not(windows), feature = "airplay-uxplay"))]
 pub mod airplay;
-#[cfg(not(windows))]
+#[cfg(any(not(windows), feature = "airplay-uxplay"))]
 pub mod c_api_airplay;
 mod stream;
 #[cfg_attr(windows, path = "windows/video.rs")]
@@ -272,13 +272,13 @@ pub extern "C" fn anydeck_video_size(id: u64) -> u64 {
         let (width, height) = s.frame.dimensions();
         return ((width as u64) << 32) | height as u64;
     }
-    #[cfg(windows)]
+    #[cfg(all(windows, not(feature = "airplay-uxplay")))]
     return 0;
-    #[cfg(not(windows))]
+    #[cfg(any(not(windows), feature = "airplay-uxplay"))]
     let mut w = 0u32;
-    #[cfg(not(windows))]
+    #[cfg(any(not(windows), feature = "airplay-uxplay"))]
     let mut h = 0u32;
-    #[cfg(not(windows))]
+    #[cfg(any(not(windows), feature = "airplay-uxplay"))]
     if unsafe { c_api_airplay::anydeck_airplay_get_dimensions(id, &mut w, &mut h) } {
         ((w as u64) << 32) | h as u64
     } else {
@@ -291,9 +291,9 @@ pub extern "C" fn anydeck_decoded_frames(id: u64) -> u64 {
     if let Some(s) = session(id) {
         return s.frame.produced();
     }
-    #[cfg(windows)]
+    #[cfg(all(windows, not(feature = "airplay-uxplay")))]
     return 0;
-    #[cfg(not(windows))]
+    #[cfg(any(not(windows), feature = "airplay-uxplay"))]
     c_api_airplay::anydeck_airplay_decoded_frames(id)
 }
 #[cfg(not(windows))]
@@ -311,9 +311,9 @@ pub extern "C" fn anydeck_has_surface(id: u64) -> bool {
     if let Some(s) = session(id) {
         return s.frame.has_surface();
     }
-    #[cfg(windows)]
+    #[cfg(all(windows, not(feature = "airplay-uxplay")))]
     return false;
-    #[cfg(not(windows))]
+    #[cfg(any(not(windows), feature = "airplay-uxplay"))]
     c_api_airplay::anydeck_airplay_has_surface(id)
 }
 /// 停止只发信号和关闭 socket；状态变为 2 时 ADB 与原生资源已清理完成。
@@ -333,7 +333,7 @@ pub extern "C" fn anydeck_stop(id: u64) {
             }
         }
     }
-    #[cfg(not(windows))]
+    #[cfg(any(not(windows), feature = "airplay-uxplay"))]
     c_api_airplay::anydeck_airplay_stop(id);
 }
 /// Flutter 在停止完成后释放句柄；重复调用安全。

@@ -110,7 +110,7 @@ class RustTextures final : public flutter::Plugin {
   void Remove(int64_t id) {
     auto item = entries_.find(id);
     if (item == entries_.end()) return;
-    api_.listen(item->second.handle, nullptr, 0, id);
+    api_.listen(item->second.handle, nullptr, reinterpret_cast<uintptr_t>(textures_), id);
     auto texture = std::move(item->second.texture);
     entries_.erase(item);
     // 引擎确认解除注册后才能释放可能仍被光栅线程访问的对象。
@@ -155,7 +155,8 @@ class RustTextures final : public flutter::Plugin {
       tracked_.insert(handle);
     } else if (method == "untrack") {
       tracked_.erase(handle);
-    } else if (method == "register" && tracked_.count(handle)) {
+    } else if (method == "register" &&
+               (tracked_.count(handle) || handle >= (1ULL << 48))) {
       const auto api = api_;
       auto texture = std::make_shared<Texture>(
           flutter::PixelBufferTexture([api, handle](size_t, size_t) {
