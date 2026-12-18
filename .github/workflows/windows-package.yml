@@ -70,6 +70,9 @@ jobs:
           if (!(Test-Path 'build/windows/x64/runner/Release/anydeck-apk-inspector.exe')) {
             throw '缺少 Windows APK 离线解析器'
           }
+          if (!(Test-Path 'build/windows/x64/runner/Release/libmpv-2.dll')) {
+            throw '缺少 Windows DLNA 播放库'
+          }
           $icon = 'build/windows/x64/runner/Release/data/flutter_assets/assets/brand/app_icon.ico'
           if ((Get-FileHash $icon).Hash -ne (Get-FileHash windows/runner/resources/app_icon.ico).Hash) {
             throw '托盘图标与 Runner 源文件不一致'

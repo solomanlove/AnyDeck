@@ -249,7 +249,7 @@ Future<ServiceDiagnostic> _airplay(Ref ref) async {
 
 Future<ServiceDiagnostic> _dlna() async {
   const id = DiagnosticService.dlna;
-  if (!Platform.isMacOS) {
+  if (!Platform.isMacOS && !Platform.isWindows) {
     return diagnosticResult(id, ServiceDiagnosticStatus.unsupported);
   }
   final service = DlnaRendererService.instance;

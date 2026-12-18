@@ -51,3 +51,10 @@
 
 - Windows 安装包开始菜单快捷方式与 Runner 使用 solomanlove.AnyDeck。WinRT Toast 接入现有通知通道，设备消息只插入 XML 文本节点。来件动作只取自通知本身，普通 payload 不能指定接收动作。Flutter 未就绪的回调在当前进程排队，当前进程退出后的点击唤起仍待实现。
 - 缺少快捷方式或禁用通知时保留应用内来件确认。测试用独立 MethodChannel 覆盖状态、发送、点击队列和按前缀清理。Windows 仅编译验证同时检查 Inno 脚本，不执行安装器。
+
+## 第六阶段 · 局域网
+
+### DLNA
+
+- Windows 通过 media_kit_libs_windows_video 随包携带 libmpv-2.dll，SSDP 和 SOAP 沿用现有服务，所有媒体直接进入独立 Flutter 播放窗口。Windows 服务保存首帧前的音量和静音状态，播放控件经主窗口串行处理。macOS 仍优先 AVPlayer，保留原有回退逻辑。
+- Windows 定向测试在回环 HTTP 上发送播放、暂停、继续、定位和音量等 SOAP 命令。播放器替身检查没有调用 AppKit 通道。未访问公网媒体或验证真实窗口。

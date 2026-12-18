@@ -250,7 +250,7 @@ class _DlnaReceiverCardState extends ConsumerState<DlnaReceiverCard> {
 
   Future<void> _toggle(bool enabled) async {
     if (_service.isBusy || _isProcessing) return;
-    if (!Platform.isMacOS) {
+    if (!Platform.isMacOS && !Platform.isWindows) {
       AppToast.show(context, context.l10n.t('receiverMacOnly'), isError: true);
       return;
     }

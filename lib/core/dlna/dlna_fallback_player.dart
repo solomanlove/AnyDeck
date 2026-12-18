@@ -14,11 +14,13 @@ class DlnaFallbackPlayer {
     required this.onStopped,
     required this.onFailed,
     this.onPinChanged,
+    this.onAction,
   });
 
   final void Function() onStopped;
   final void Function(String) onFailed;
   final void Function(bool)? onPinChanged;
+  final Future<void> Function(Object?)? onAction;
   static const _events = WindowMethodChannel(
     'any_deck/dlna_fallback_events',
     mode: ChannelMode.unidirectional,
@@ -111,6 +113,8 @@ class DlnaFallbackPlayer {
       _window = null;
       _mediaActive = false;
       onFailed('${data['detail'] ?? 'libmpv playback failed'}');
+    } else if (call.method == 'playbackAction') {
+      await onAction?.call(data);
     } else if (call.method == 'pinChanged' && data['pinned'] is bool) {
       onPinChanged?.call(data['pinned'] as bool);
     }
