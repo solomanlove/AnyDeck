@@ -108,6 +108,13 @@ class DeviceDiscoveryTracker {
             .whereType<DiscoveredDevice>());
         _publish();
       });
+    } on AdbToolMissing {
+      // 安装前不连接空会话，保留 finally 的退避探测，工具就绪后自动恢复。
+      if (!_isDisposed && !_refreshPending) {
+        _androidDevices = [];
+        lastError = null;
+        _publish();
+      }
     } catch (error) {
       if (!_isDisposed && !_refreshPending) {
         lastError = error.runtimeType.toString();

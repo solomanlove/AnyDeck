@@ -4,8 +4,10 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/adb/adb_environment_service.dart';
 import '../../../core/diagnostics/service_diagnostic.dart';
 import '../../../core/diagnostics/service_diagnostics_store.dart';
+import '../../../core/environment/connection_environment_service.dart';
 import 'service_diagnostic_checks.dart';
 import 'service_diagnostic_restart.dart';
 
@@ -36,6 +38,27 @@ class ServiceDiagnosticsController extends Notifier<ServiceDiagnosticsState> {
     final startup = _startup;
     if (startup != null) return startup;
     _store = store;
+    // 首次引导安装或重新检测后，复用完成的版本探测，避免重复启动 ADB。
+    ref.listen(adbEnvironmentProvider, (_, info) async {
+      if (!info.isReady) return;
+      await _pendingAll;
+      if (!ref.mounted ||
+          !identical(ref.read(adbEnvironmentProvider), info) ||
+          state.isCheckingService(DiagnosticService.adb) ||
+          !state.entries.any(
+            (item) =>
+                item.service == DiagnosticService.adb &&
+                item.status == ServiceDiagnosticStatus.missing,
+          )) {
+        return;
+      }
+      final result = diagnosticForPlatformTool(
+        DiagnosticService.adb,
+        ConnectionEnvironmentService.androidEnvironment(info),
+      );
+      _publishSingle(result, DateTime.now());
+      await store.save(state);
+    });
     return _startup = _runAll(startup: true);
   }
 

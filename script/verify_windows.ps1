@@ -1,4 +1,5 @@
 # 只在独立的 GitHub Windows Runner 上执行，保护已有安装和用户数据。
+param([switch]$CheckUI)
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows -or $env:GITHUB_ACTIONS -ne 'true') { throw '需要 Windows Actions Runner' }
 Set-Location "$PSScriptRoot/.."
@@ -56,7 +57,21 @@ function Test-Package {
 }
 
 function Test-Launch {
-    $app = Start-Process "$install\any_deck.exe" -WorkingDirectory $install -PassThru
+    # 只在 UI 作业准备官方测试工具，首次截图前不解压，不随安装包分发。
+    if ($CheckUI) {
+        $url = 'https://dl.google.com/android/repository/platform-tools_r37.0.4-win.zip'
+        $sdk = "$env:RUNNER_TEMP\platform-tools.zip"
+        curl.exe -fsSL --retry 3 --max-time 60 $url -o $sdk
+        if ($LASTEXITCODE -or (Get-FileHash $sdk).Hash -ne '03970b47fa3fa4115287c1ed1a47226bbee4d7af467abf42b31ddcdbac02722a') {
+            throw 'Platform-Tools 校验失败'
+        }
+    }
+    $options = @{}
+    if ($CheckUI) {
+        # 仅隔离待测子进程的预装 SDK，保留 verify 作业的真实 SDK 环境。
+        $options.Environment = @{ ANDROID_HOME = $null; ANDROID_SDK_ROOT = $null }
+    }
+    $app = Start-Process "$install\any_deck.exe" -WorkingDirectory $install -PassThru @options
     try {
         # 主窗口在 Flutter 首帧后显示。拒绝只活着但没有窗口的进程。
         $timer = [Diagnostics.Stopwatch]::StartNew()
@@ -66,10 +81,27 @@ function Test-Launch {
             if ($timer.Elapsed.TotalSeconds -gt 60) { throw '主窗口未就绪' }
         } until ($app.MainWindowHandle -ne 0 -and $app.MainWindowTitle -like '*AnyDeck*' -and $app.Responding)
         Write-Result "主窗口就绪 PID=$($app.Id) HWND=$($app.MainWindowHandle) $($app.MainWindowTitle)"
+        if ($CheckUI) {
+            # Windows PowerShell 提供原生 UI Automation 和 System.Drawing。
+            $env:ANYDECK_UI_PID = $app.Id
+            powershell.exe -NoProfile -STA -Command "& ([scriptblock]::Create((Get-Content script/windows_ui.ps1 -Raw -Encoding UTF8)))"
+            if ($LASTEXITCODE -or @(Get-ChildItem "$logs/*.png").Count -ne 15) {
+                throw 'Windows 界面验证失败或截图不完整'
+            }
+        }
         if ($app.WaitForExit(30000)) { throw "30 秒内退出 $($app.ExitCode)" }
         $app.Refresh()
         if (!$app.MainWindowHandle -or !$app.Responding) { throw '主窗口消失或无响应' }
         Write-Result '启动后 30 秒主窗口仍可响应'
+        $servers = @(Get-Process adb -ErrorAction SilentlyContinue)
+        foreach ($server in $servers) { Write-Result "运行中的 ADB Server $($server.Path)" }
+        # 按 PID 读取本次会话，不上传包含设备信息的完整应用日志。
+        $log = Get-Content "$env:APPDATA\github\AnyDeck\logs\anydeck_$($app.Id)_main.log" -Raw
+        if (!$log -or $log -notmatch "Session started; windows; pid=$($app.Id)" -or
+            $log -match 'MissingPluginException|\[DLNA\] player title update failed|Process error: adb|\[DeviceDiscoveryTracker\] AdbException') {
+            throw '主进程日志缺失或出现 ADB、插件异常'
+        }
+        Write-Result '本次主进程日志未发现 ADB 进程错误、设备发现异常或 DLNA 标题调用失败'
     } finally {
         # 关闭窗口会隐藏到托盘，只回收本次启动的进程树。
         if (!$app.HasExited) {

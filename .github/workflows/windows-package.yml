@@ -5,7 +5,7 @@ on:
   workflow_call:
   workflow_dispatch:
   push:
-    branches: ['codex/windows-actions', main]
+    branches: ['codex/windows-actions', 'codex/windows-ui', main]
     paths:
       - '.github/workflows/windows-package.yml'
       - 'windows/**'
@@ -74,3 +74,28 @@ jobs:
           name: AnyDeck-windows-verification
           path: build/windows/logs/
           if-no-files-found: warn
+
+  # 与安装验证并行，在独立桌面操作同一次构建的已安装程序。
+  ui:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: AnyDeck-windows-x64
+          path: build/windows/dist
+      - name: 验证已安装的 AnyDeck 主窗口
+        env:
+          ANYDECK_RUNNER: ${{ runner.environment }}
+        run: ./script/verify_windows.ps1 -CheckUI
+      - name: 保存真实窗口截图和操作记录
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: AnyDeck-windows-ui
+          path: build/windows/logs/
+          if-no-files-found: error

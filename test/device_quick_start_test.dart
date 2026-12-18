@@ -23,7 +23,7 @@ class _MissingAdb extends AdbEnvironmentNotifier {
   @override
   AdbEnvironmentInfo build() => const AdbEnvironmentInfo(
     status: AdbEnvironmentStatus.missing,
-    errorMessage: 'adb not found',
+    errorMessage: 'ProcessException: adb --version',
   );
 
   @override
@@ -82,6 +82,8 @@ void main() {
         discovery.add([]);
         await tester.pumpAndSettle();
         expect(find.textContaining('device discovery failed'), findsNothing);
+        expect(find.text('ADB Environment Missing'), findsOneWidget);
+        expect(find.textContaining('ProcessException'), findsNothing);
         final button = find.text('Install or configure');
         await tester.ensureVisible(button);
         await tester.tap(button);
@@ -146,7 +148,8 @@ void main() {
       (fixture) async {
         expect(guide, findsOneWidget);
         expect(adb.prompted, isFalse);
-        expect(find.text('adb not found'), findsOneWidget);
+        expect(find.text('未检测到 ADB 环境'), findsOneWidget);
+        expect(find.textContaining('ProcessException'), findsNothing);
         expect(find.text('安装或配置'), findsOneWidget);
         await tester.tap(find.text('查看教程'));
         await tester.pumpAndSettle();

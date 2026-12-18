@@ -27,10 +27,12 @@ extension DlnaRendererName on DlnaRendererService {
       if (isRunning) await _advertise(alive: false);
       if (generation != _nameGeneration) return;
       _serverName = name;
-      try {
-        await DlnaRendererService._player.invokeMethod<void>('setTitle', name);
-      } catch (error) {
-        debugPrint('[DLNA] player title update failed: $error');
+      if (_nativePlayer) {
+        try {
+          await DlnaRendererService._player.invokeMethod<void>('setTitle', name);
+        } catch (error) {
+          debugPrint('[DLNA] player title update failed: $error');
+        }
       }
       if (_fallback.hasWindow) {
         try {
