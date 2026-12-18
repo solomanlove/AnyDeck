@@ -8,6 +8,7 @@
 
 | Knowledge | 中文名 | 状态 | 用途 | 关联模块 |
 | --- | --- | --- | --- | --- |
+| [adb-windows-parity](adb-windows-parity.md) | Windows 功能适配 | active | 宿主能力、投屏诊断、托盘和跨平台回归验证 | `windows/`, `core/scrcpy/`, `features/diagnostics/` |
 | [anydeck-ui-rules](anydeck-ui-rules.md) | AnyDeck 桌面 UI 规则 | active | 从归档会话汇总已实施的水波纹、菜单、电脑扩展来源设备品牌 Logo 及 USB、TCP/IP、Wi-Fi 标签、配色、图标与间距、开关尺寸与点击范围、滚动和入口规则，附对应实现与验证入口 | `app/theme/`, `features/` |
 | `adb-development-toolchain` | 多机开发工具链统一 | active | Flutter 3.50.0、Material 与 Cupertino 独立包迁移、Rust/Cargo、CocoaPods 固定版本，初始化/检查、CLI/IDE/CI 共用入口和 SDK 补丁边界 | `.fvmrc`, `pubspec.yaml`, `rust-toolchain.toml`, `Gemfile`, `script/`, `.github/workflows/` |
 | `adb-flutter-test-isolation` | Flutter 测试隔离与异步回归 | active | Flutter 3.50.0 失败/挂起修复，平台与 FakeAsync 隔离、默认在线筛选与概览窄屏回归、Tracker 订阅、UDP 释放、WDA 超时注入及 CI 全量门禁 | `test/`, `core/device_share/`, `core/providers/`, `features/overview/`, `.github/workflows/` |

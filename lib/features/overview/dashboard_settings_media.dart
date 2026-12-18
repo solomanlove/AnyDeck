@@ -240,6 +240,7 @@ extension _SettingsTabMedia on _SettingsTab {
           ),
         ),
       ),
+      if (HostMediaCapabilities.current.recording)
       SettingsItem(
         id: 'forceHostRecording',
         category: SettingsCategory.mirroring,

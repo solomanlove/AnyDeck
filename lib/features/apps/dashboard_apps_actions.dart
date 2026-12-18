@@ -98,6 +98,7 @@ extension _AndroidAppActions on _AppsTabState {
 
   /// 投屏继续由协调器选择融合副屏或普通主屏，并复用已有窗口。
   Future<void> _mirrorPackage(String deviceId, AdbPackage package) async {
+    if (!_canLaunchMirror(context)) return;
     try {
       final overviewAsync = ref.read(deviceOverviewProvider(deviceId));
       final resolution = overviewAsync.maybeWhen(

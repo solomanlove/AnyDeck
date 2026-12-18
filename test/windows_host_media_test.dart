@@ -1,0 +1,49 @@
+// 验证平台能力边界，测试期间不加载设备服务或连接真机。
+import 'dart:io';
+
+import 'package:any_deck/app/l10n/tables/app_l10n_service_diagnostics.dart';
+import 'package:any_deck/core/diagnostics/service_diagnostic.dart';
+import 'package:any_deck/core/scrcpy/host_media_capabilities.dart';
+import 'package:any_deck/features/diagnostics/controller/service_diagnostic_checks.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('没有 Windows 媒体组件时诊断和投屏入口一致，外部 CLI 无法覆盖', () async {
+    final host = HostMediaCapabilities.forHost(windows: true);
+    final result = await checkMirrorHost(host);
+    expect(result.status, ServiceDiagnosticStatus.unsupported);
+    expect(result.reasonKey, host.mirrorBlockReason(ios: false));
+    expect(host.mirrorBlockReason(ios: true), 'iosUsbMacOnly');
+    expect(host.playback, isFalse);
+    expect(host.recording, isFalse);
+    for (final table in [serviceDiagnosticsZh, serviceDiagnosticsEn]) {
+      for (final key in [
+        result.reasonKey,
+        result.adviceKey,
+        'audioHostUnavailable',
+      ]) {
+        expect(table[key], isNotEmpty);
+      }
+    }
+  });
+
+  test('macOS 继续进入原生服务检查', () {
+    final host = HostMediaCapabilities.forHost(windows: false);
+    expect(host.mirrorBlockReason(ios: false), isNull);
+    expect(host.mirrorBlockReason(ios: true), isNull);
+    expect(host.recording && host.playback, isTrue);
+  });
+
+  test('Windows 托盘资源使用现有多尺寸 ICO，安装在 Flutter 资源复制后', () {
+    final icon = File('windows/runner/resources/app_icon.ico')
+        .readAsBytesSync();
+    expect(icon.take(4), [0, 0, 1, 0]);
+    expect(icon[4], greaterThan(1));
+    final cmake = File('windows/CMakeLists.txt').readAsStringSync();
+    expect(
+      cmake.indexOf('runner/resources/app_icon.ico'),
+      greaterThan(cmake.indexOf('file(REMOVE_RECURSE')),
+    );
+    expect(cmake, contains(r'${FLUTTER_ASSET_DIR_NAME}/assets/brand'));
+  });
+}

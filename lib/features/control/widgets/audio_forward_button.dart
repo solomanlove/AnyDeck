@@ -117,7 +117,9 @@ class AudioForwardButton extends ConsumerWidget {
                   AppToast.show(context, context.l10n.t('audioOnlyStarted'));
                 } else {
                   final err = ref.read(audioForwardControllerProvider(device.id)).errorMessage;
-                  if (err == 'unsupported') {
+                  if (err == 'audioHostUnavailable') {
+                    AppToast.show(context, context.l10n.t(err!), isError: true);
+                  } else if (err == 'unsupported') {
                     AppToast.show(
                       context,
                       context.l10n.t('audioForwardingNotSupported'),

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/settings/app_settings_controller.dart';
 import '../providers/app_providers.dart';
+import 'host_media_capabilities.dart';
 import 'host_recording_backend.dart';
 
 /// 单台设备的录屏状态，结束后保留本次文件或后台错误供批量进度展示。
@@ -125,10 +126,13 @@ class ScreenRecordNotifier extends Notifier<ScreenRecordState> {
         // 虚拟副屏始终走设备端录制，避免录到主屏。
         final useHost =
             displayId == null &&
-            (settings.forceHostRecording ||
+            ((HostMediaCapabilities.current.recording && settings.forceHostRecording) ||
                 !await adb.isScreenRecordSupported(deviceId));
         if (!_mayStart) return;
         if (useHost) {
+          if (!HostMediaCapabilities.current.recording) {
+            throw UnsupportedError('screenrecord');
+          }
           final host = _hostRecording = ref.read(hostRecordingFactoryProvider)(
             deviceId,
             _localPath,

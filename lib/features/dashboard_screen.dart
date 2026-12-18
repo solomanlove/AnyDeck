@@ -19,6 +19,7 @@ import 'package:sqlite3/sqlite3.dart' hide Row;
 import 'package:path_provider/path_provider.dart';
 
 import '../app/l10n/app_localizations.dart';
+import '../core/scrcpy/host_media_capabilities.dart';
 import '../app/config/build_features.dart';
 import '../app/router/dashboard_route.dart';
 import '../app/theme/app_icon.dart';
