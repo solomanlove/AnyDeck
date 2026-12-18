@@ -65,7 +65,7 @@ jobs:
           flutter test --no-pub --reporter expanded test/windows_host_media_test.dart test/windows
       - name: 验证 Windows 解码、音频恢复和反控协议
         run: |
-          cargo test --manifest-path rust/device_bridge/Cargo.toml --locked --no-default-features --lib -- video::tests mirror_audio::tests pcm_playback::tests worker::tests recording::tests
+          cargo test --manifest-path rust/device_bridge/Cargo.toml --locked --no-default-features --lib -- video::tests video::camera::tests mirror_audio::tests pcm_playback::tests worker::tests recording::tests
       - name: 验证 Windows Android 安装包离线解析
         run: cargo test --manifest-path rust/apk_inspector/Cargo.toml --locked --lib --bins
       - name: 编译 Windows x64 Release

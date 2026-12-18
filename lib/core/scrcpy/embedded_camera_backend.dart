@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 
 import '../providers/app_providers.dart';
+import '../virtual_camera/windows_camera.dart';
 import 'rust_device_session.dart';
 
 import 'embedded_scrcpy_service.dart';
@@ -107,7 +108,7 @@ class RustCameraBackend implements CameraBackend {
   Future<int> start() => _starting = _start();
   Future<int> _start() async {
     if (!Platform.isMacOS &&
-        !(Platform.isWindows && !systemFormat && HostMediaCapabilities.current.capture)) {
+        !(Platform.isWindows && HostMediaCapabilities.current.capture)) {
       throw const CameraPreviewException('cameraPlatformRequired');
     }
     // 原生租约跨 Engine 防止本地预览和会议采集抢占同设备镜头。
@@ -115,8 +116,9 @@ class RustCameraBackend implements CameraBackend {
     if (_cancelled) throw const CameraPreviewException('cameraStopped');
     await session.start();
     if (_cancelled) throw const CameraPreviewException('cameraStopped');
+    if (Platform.isWindows && systemFormat) WindowsCamera.instance.attach(session);
     final registering = _textures.invokeMethod<int>(
-      systemFormat ? 'registerCameraOutput' : 'register',
+      systemFormat && !Platform.isWindows ? 'registerCameraOutput' : 'register',
       {
         'handle': session.handle,
         if (systemFormat) 'deviceId': session.deviceId,
@@ -144,6 +146,7 @@ class RustCameraBackend implements CameraBackend {
   @override
   Future<Map<String, int>?> videoSize() async {
     if (!systemFormat) return session.videoSize();
+    if (Platform.isWindows) return {'width': 1280, 'height': 720};
     return _textures.invokeMapMethod<String, int>('cameraOutputSize', {
       'textureId': _texture,
     });
@@ -205,6 +208,7 @@ class RustCameraBackend implements CameraBackend {
       }
     } finally {
       try {
+        if (Platform.isWindows && systemFormat) WindowsCamera.instance.detach(session);
         await session.stop();
       } finally {
         final lease = _previewLease;

@@ -29,6 +29,9 @@ SettingsItem desktopExtensionSettingsItem(BuildContext context, {bool phoneTools
     standalone: true,
     searchLabels: [
       for (final key in phoneToolsOnly ? const [
+        'virtualCameraTitle',
+        'virtualCameraPreviewTitle',
+        'micShareHint',
         'desktopPhoneMicrophone',
         'microphoneStart',
         'microphoneMute',
@@ -127,7 +130,7 @@ class DesktopExtensionSettings extends ConsumerWidget {
               ),
           ],
         ),
-        if (!phoneToolsOnly) VirtualCameraControls(
+        VirtualCameraControls(
           key: ValueKey(deviceId),
           deviceId: deviceId,
           deviceName: deviceId == null

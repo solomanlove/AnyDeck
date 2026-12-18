@@ -1,4 +1,6 @@
 //! Windows H.264 解码和 Flutter RGBA 租约。每个会话仅保存最新帧。
+#[path = "camera.rs"]
+mod camera;
 use crate::recording::protocol;
 use std::{
     ffi::c_void,
@@ -34,6 +36,7 @@ struct Pixels {
 
 #[derive(Default)]
 pub struct Frame {
+    camera: Mutex<Option<camera::Output>>,
     latest: Mutex<Option<Arc<Pixels>>>,
     produced: AtomicU64,
     listeners: Mutex<Vec<(Notify, usize, i64)>>,
@@ -71,6 +74,9 @@ impl Frame {
     }
 
     fn update(&self, pixels: Pixels) -> bool {
+        let pixels = self.camera.lock().ok()
+            .and_then(|mut slot| slot.as_mut().map(|output| output.render(&pixels)))
+            .unwrap_or(pixels);
         let Ok(mut latest) = self.latest.lock() else {
             return false;
         };
