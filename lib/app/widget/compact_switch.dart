@@ -1,5 +1,6 @@
 import 'package:any_deck/app/theme/app_theme_sizes.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 只缩小轨道和滑块，边缘仍能响应点击和拖动。
@@ -11,7 +12,20 @@ Widget _scaleSwitch(Widget control) => Transform.scale(
 
 /// Material 和自适应开关共用桌面尺寸。
 extension CompactMaterialSwitch on Switch {
-  Widget compactSwitch() => _scaleSwitch(this);
+  Widget compactSwitch() {
+    if (defaultTargetPlatform != TargetPlatform.windows) {
+      return _scaleSwitch(this);
+    }
+    // 仅对开关使用与 macOS 相同的自适应绘制，不改变外层页面的平台行为。
+    return _scaleSwitch(
+      Builder(
+        builder: (context) => Theme(
+          data: Theme.of(context).copyWith(platform: TargetPlatform.macOS),
+          child: this,
+        ),
+      ),
+    );
+  }
 }
 
 /// Cupertino 开关保留原生配色和动画。
