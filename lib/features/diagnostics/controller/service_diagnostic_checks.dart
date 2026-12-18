@@ -336,7 +336,7 @@ Future<ServiceDiagnostic> _transfer(bool included) async {
       reason: 'diagnosticsNotBundled',
     );
   }
-  if (!Platform.isMacOS) {
+  if (!Platform.isMacOS && !Platform.isWindows) {
     return diagnosticResult(id, ServiceDiagnosticStatus.unsupported);
   }
   final service = HarmonyShareService.instance;

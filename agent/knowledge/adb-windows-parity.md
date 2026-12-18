@@ -63,3 +63,8 @@
 
 - Windows 用 IP Helper 读取物理网卡和前缀，用 WLAN 当前关联结果读取 SSID。只认可名称匹配、授权成功、地址可用的结果，不查询历史 Wi-Fi 配置。自动共享沿用按需网络观察，异常时清空可信身份。位置设置仅在用户操作后打开。
 - 互传使用当前选定网卡的前缀计算广播地址。固定快照覆盖中文网卡、VPN、拒绝授权、链路本地地址、SSID 不一致和非 /24 网段。
+
+### 文件互传
+
+- 公开仓库只处理路径、IPC 3、进程边界和制品校验。Windows 只读取安装目录 ShareCore/anydeck-share-core.exe，拒绝未配置锁定摘要、缺失、符号链接和哈希不符的制品。独立构建脚本 script/build_windows_share.ps1 接收已审核的自包含 EXE 及独立发布的 SHA-256，运行时仍需通过 hello 能力协商。
+- 现有 script/share_core.lock.json 仅有 macOS 包。公开 Windows 工作流继续关闭私有入口。未获得 Windows 私有制品前，只能验证互传路径、进程契约和模拟收发，不能声称 Windows 可互传。
