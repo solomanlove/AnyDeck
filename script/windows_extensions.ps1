@@ -50,7 +50,7 @@ $wdf = Find-KitDirectory '*\kmdf\1.33\wdf.h'
 $lib = Find-KitDirectory '*\km\x64\portcls.lib'
 $wdfLib = Find-KitDirectory '*\kmdf\x64\1.33\WdfDriverEntry.lib'
 $files = (Get-ChildItem Source/*/*.cpp).FullName
-cl /nologo /c /kernel /Zl /GR- /GS /O2 /std:c++17 /utf-8 /D_AMD64_ /DAMD64 /D_WIN64 /D_WIN32_WINNT=0x0A00 /DNTDDI_VERSION=0x0A00000C /D_KERNEL_MODE /DUNICODE /D_UNICODE /DKMDF_VERSION_MAJOR=1 /DKMDF_VERSION_MINOR=33 /DPC_IMPLEMENTATION /DDEBUG_LEVEL=DEBUGLVL_TERSE "/I$km" "/I$km\crt" "/I$wdf" /ISource/Inc /ISource/Main /ISource/Filters /ISource/Utilities /ISource $files
+cl /nologo /c /kernel /Zl /GR- /GS /O2 /std:c++17 /utf-8 /D_AMD64_ /DAMD64 /D_WIN64 /D_WIN32_WINNT=0x0A00 /DNTDDI_VERSION=0x0A00000C /D_KERNEL_MODE /DUNICODE /D_UNICODE /DKMDF_VERSION_MAJOR=1 /DKMDF_VERSION_MINOR=33 /D_USE_WAVERT_ /D_USE_IPortClsRuntimePower /D_NEW_DELETE_OPERATORS_ /DPC_IMPLEMENTATION /DDEBUG_LEVEL=DEBUGLVL_TERSE "/I$km" "/I$km\crt" "/I$wdf" /ISource/Inc /ISource/Main /ISource/Filters /ISource/Utilities /ISource $files
 if ($LASTEXITCODE) { throw 'WaveRT 编译失败' }
 $objects = $files | ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_) + '.obj' }
 link /nologo /driver /subsystem:native /nodefaultlib /entry:FxDriverEntry /out:AnyDeckMicrophone.sys "/libpath:$lib" "/libpath:$wdfLib" $objects WdfDriverEntry.lib WdfLdr.lib BufferOverflowFastFailK.lib ntoskrnl.lib hal.lib wmilib.lib portcls.lib stdunk.lib libcntpr.lib ks.lib

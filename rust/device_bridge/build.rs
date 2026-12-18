@@ -6,6 +6,7 @@ fn main() {
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         println!("cargo:rerun-if-changed=native/windows_decoder.cpp");
         println!("cargo:rerun-if-changed=native/windows_audio.cpp");
+        println!("cargo:rerun-if-changed=native/windows_microphone.cpp");
         cc::Build::new()
             .cpp(true)
             .flag_if_supported("/std:c++17")
@@ -14,8 +15,9 @@ fn main() {
             .define("NOMINMAX", None)
             .file("native/windows_decoder.cpp")
             .file("native/windows_audio.cpp")
+            .file("native/windows_microphone.cpp")
             .compile("anydeck_windows_media");
-        for lib in ["ole32", "mfplat", "mfuuid", "wmcodecdspuuid", "winmm"] {
+        for lib in ["ole32", "mfplat", "mfuuid", "wmcodecdspuuid", "winmm", "setupapi"] {
             println!("cargo:rustc-link-lib={lib}");
         }
         return;

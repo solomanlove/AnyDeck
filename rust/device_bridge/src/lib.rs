@@ -19,7 +19,7 @@ mod video;
 #[cfg(not(windows))]
 mod video_ffi;
 mod worker;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 mod microphone;
 mod recording;
 

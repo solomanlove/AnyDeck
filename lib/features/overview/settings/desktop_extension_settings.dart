@@ -137,7 +137,7 @@ class DesktopExtensionSettings extends ConsumerWidget {
         SettingsSectionCard(
           title: l10n.t('desktopPhoneMicrophone'),
           children: [
-            if (!phoneToolsOnly && ref.watch(captureHostSupportedProvider))
+            if (ref.watch(captureHostSupportedProvider))
               VirtualMicrophoneControls(deviceId: deviceId),
             if (deviceId != null)
               MicrophoneControls(deviceId: deviceId)

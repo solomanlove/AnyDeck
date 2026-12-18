@@ -26,6 +26,16 @@ Future<int> _version(String bundle) async {
 
 /// 旧版本需要更新，不能仅凭设备 UID 判断新驱动已安装。
 final micDriverProvider = FutureProvider.autoDispose<MicDriver>((ref) async {
+  // Windows 的未签名开发制品不内嵌，仅探测已可打开的 AnyDeck 采集端。
+  if (Platform.isWindows) {
+    return Isolate.run(() {
+      final lookup = RustDeviceBridge.instance.library
+          .lookupFunction<Uint32 Function(), int Function()>(
+            'anydeck_microphone_device',
+          );
+      return lookup() == 0 ? MicDriver.unavailable : MicDriver.ready;
+    });
+  }
   if (!Platform.isMacOS) return MicDriver.unavailable;
   final bundled = await Directory(embeddedMic).exists();
   if (!await Directory(installedMic).exists()) {

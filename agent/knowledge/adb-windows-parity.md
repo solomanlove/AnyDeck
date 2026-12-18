@@ -81,3 +81,9 @@
 ## 第七阶段 · iOS 自动化
 
 Windows 主引擎注册 iOS 控制网关。图标和截图回退通过 python.exe 访问 Apple Mobile Device Service 的本机 usbmux 端口 27015，macOS 沿用 python3 和 Unix socket。测试编译独立模拟 CLI，配合本机 WDA HTTP 服务验证手势、按键、输入、页面和停止清理，不访问设备。需要用户已有的 go-ios、转发工具、开发者环境及已签名 WDA，测试未签名或部署 WDA。
+
+## 第七阶段 · Windows 虚拟设备
+
+- `script/windows_extensions.ps1 -Target microphone` 锁定 VirtualDrivers/Virtual-Audio-Driver 源码和 WDK，生成采集专用的 AnyDeckMicrophone.sys、INF，禁用播放设备和示例文件输出。上游 LICENSE 和 THIRD_PARTY_NOTICES.md 随独立构建目录保留。仅 Windows 11 x64 编译，未签名、未安装，安装包不分发。
+- 手机 PCM 通过指定硬件 ID 和 WaveMicArray1 的专有 KS 属性写入，20 ms 每包，最多 120 ms，超过 200 ms 无数据则清空。不上送到默认音箱。模拟环形缓冲区，无法代替真实 PortCls 权限和时序验证。
+- `script/windows_extensions.ps1 -Target camera` 从锁定的 tshino/softcam 构建 x64 DirectShow 用户态过滤器，独立 CLSID、名称、共享内存和互斥量。保留上游 MIT LICENSE，未签名、未注册。CI 不更改系统设置。
