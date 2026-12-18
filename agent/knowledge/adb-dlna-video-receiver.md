@@ -130,7 +130,7 @@
 ### 控制链路
 
 - [DlnaTitlebarControls.swift](../../macos/Runner/DlnaTitlebarControls.swift) 把按钮排在原有的图钉前面。AVPlayer 和 libmpv 共用控件，AirPlay 保留单独的图钉。AppKit 本地按键监听只处理当前窗口，跳过组合键、长按重复、文本输入和窗口附属弹框，在关窗时移除。
-- 窄窗口中系统标题可能与右侧附件重叠。`DlnaWindowTitle` 保留完整的 `NSWindow.title`，在左侧附件内用单行 `NSTextField` 显示。窗口缩放或改名时按左右附件的实际位置计算宽度，为播放按钮预留 6 pt 间距。标题超宽时用 `.byTruncatingTail` 在末尾显示省略号，连省略号也放不下时隐藏文字。拉宽后自动恢复，关闭窗口时移除观察器。
+- 窄窗口中系统标题可能与右侧附件重叠。`DlnaWindowTitle` 保留完整的 `NSWindow.title`，在左侧附件内用单行 `NSTextField` 显示。窗口缩放、改名或恢复标题栏时，以窗口水平中点为中心，按红绿灯和播放控件实际位置对称限制标题宽度，两侧至少保留 6 pt 间距。标题超宽时用 `.byTruncatingTail` 在末尾显示省略号，连省略号也放不下时隐藏文字。拉宽后自动恢复，关闭窗口时移除观察器。
 - [DlnaPlayerBridgeService](../../macos/Runner/DlnaPlayerBridgeService.swift) 用弱引用关联两个窗口，通过主引擎的 `any_deck/dlna_player` 发送 `playbackAction`，参数为 `action`、`generation`、`fallback`。主窗口通过 `setPlaybackControls` 返回媒体代次、播放器类型、`enabled`、`paused` 和 `muted`。AVPlayer 等首帧就绪后启用按钮。libmpv 沿用 `setDlnaPin` 安装入口和原有播放器通道。
 - [DlnaRendererPlayback](../../lib/core/dlna/dlna_renderer_playback.dart) 校验当前媒体和播放器，过滤过期或重复动作。[DlnaRendererControl](../../lib/core/dlna/dlna_renderer_control.dart) 串行处理手机和标题栏的播放、暂停、静音请求。换源与停止使旧操作失效。libmpv 启动期间收到的暂停和静音状态会在首帧后补齐。
 - [DlnaRendererService](../../lib/core/dlna/dlna_renderer_service.dart) 通过 `GetTransportInfo`、`GetMute` 和事件订阅提供状态。`RenderingControl` 的 `LastChange` 同时包含 `Volume` 和 `Mute`。手机 App 是否刷新界面取决于它如何处理查询或通知。
@@ -146,13 +146,13 @@ PATH="$PWD/.fvm/flutter_sdk/bin:$PATH" python3 test/native/run_airplay_video_smo
 - Flutter 63 项通过，其中 [6 项新增测试](../../test/core/dlna/dlna_playback_controls_test.dart) 使用真实本地 HTTP 连接和模拟播放器，覆盖手机与电脑交替控制、静音事件、首帧等待、切源、旧动作隔离与双语提示。改动 Dart 文件定向分析保留 3 条已有 info。
 - 原生标题栏和播放器测试通过。使用 AppKit 合成按键与模拟焦点、真实 AVPlayer 和本机 MP4/HLS 样片，验证按钮回调、音量保留、窗口隔离、图钉复用和关窗清理。Flutter 消息由测试替身传递。Swift 编译保留已有的 `errorLog()` 弃用警告。
 - 悬停回归使用合成的 AppKit 移入和移出事件，覆盖四种操作提示、中英文切换、鼠标穿透与关窗清理，并在播放 MP4 的 AVPlayer 窗口检查提示可见区域和文字宽度。实际鼠标与 libmpv 视频仍需在主程序中目视确认。
-- 标题回归覆盖 166、240、303 和 600 pt 窗宽、中英文运行时改名及控件复用。303 pt 宽时，`AnyDeck-MacBook-DLNA` 的标题框右缘从 252 pt 收至 213 pt，播放按钮从 219 pt 开始。实际 AVPlayer 播放样片时缩放与改名通过，libmpv 使用其标题栏安装入口验证布局。
+- 标题回归覆盖 166、240、303、452 和 600 pt 窗宽、中英文运行时改名及控件复用。切换焦点或关闭失焦隐藏设置后，检查标题居中且避开两侧按钮。303 pt 宽时，`AnyDeck-MacBook-DLNA` 的标题框位于 90 至 213 pt，播放按钮从 219 pt 开始。实际 AVPlayer 播放样片时缩放与改名通过，libmpv 使用其标题栏安装入口验证布局。
 - 需重新构建并重启 AnyDeck 加载 Swift 变更。本次未启动主程序。真机复测时用央视频直播、点播和实际 libmpv 片源，交替从手机和电脑暂停、继续、静音和取消静音，检查实际声音、直播恢复位置及手机状态。切换片源、关闭窗口、切换明暗模式与语言，确认旧窗口失效且 AirPlay 和其他窗口的快捷键不受影响。
 
 ## 2026-12-16 视频窗口失焦隐藏标题栏
 
 - macOS「设置 → 投屏接收 → 窗口与控制」默认开启「窗口失焦时隐藏标题栏」。偏好保存在 `settings.hideReceiverTitlebarOnBlur`，通过 `update_receiver_titlebar` 同步 Flutter 窗口，主引擎通过 `any_deck/dlna_player` 的 `setHideTitlebarOnBlur` 更新原生共享设置。与镜像控制栏偏好独立。
-- DLNA 的 AVPlayer、libmpv 和 AirPlay 视频窗口共用 `DlnaTitlebarPinControl`，按各自 Key Window 通知收起或恢复系统按钮、标题和附件，失焦隐藏时清除悬停提示。使用 `fullSizeContentView` 配合透明标题栏，按视频区域换算窗口尺寸。恢复后主动重算标题宽度，避免窄窗口中长标题与播放按钮重叠。全屏中交给 AppKit 管理。
+- DLNA 的 AVPlayer、libmpv 和 AirPlay 视频窗口共用 `DlnaTitlebarPinControl`，按各自 Key Window 通知收起或恢复系统按钮、标题和附件，失焦隐藏时清除悬停提示。使用 `fullSizeContentView` 配合透明标题栏，按视频区域换算窗口尺寸。恢复时先让 AppKit 完成布局，再为 DLNA 重新计算标题位置和宽度，避免左侧附件位置变化导致文字覆盖红绿灯。全屏中交给 AppKit 管理。
 - `flutter test --no-pub test/receiver_titlebar_settings_test.dart` 验证偏好恢复及原生调用。`python3 test/native/run_airplay_video_smoke.py` 使用 ffmpeg 生成本地样片，覆盖模拟焦点切换、标题布局和双协议 AVPlayer。实际手机投放、libmpv 播放与全屏切换仍需在重新构建的 AnyDeck 中目视验收。
 
 ## 虎牙直播等 libmpv 子窗口启动恢复
