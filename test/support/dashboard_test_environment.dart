@@ -10,8 +10,13 @@ import 'package:flutter_riverpod/src/internals.dart' show Override;
 
 /// 导航与应用 UI 测试只读取设置快照，不初始化登录项、接收端或原生广播。
 class DashboardTestSettings extends AppSettingsController {
+  DashboardTestSettings({this.automaticUpdates = false});
+
+  final bool automaticUpdates;
+
   @override
-  AppSettings build() => const AppSettings();
+  // 避免首页检查更新时的系统代理查询和网络计时器进入 FakeAsync。
+  AppSettings build() => AppSettings(automaticUpdates: automaticUpdates);
 }
 
 /// 固定可用的 ADB 环境，避免根页面在 FakeAsync 中启动真实 CLI 检测。
@@ -31,8 +36,10 @@ class _HostNetwork extends HostNetworkNotifier {
 }
 
 /// 仅隔离平台初始化；设备、页面路由和业务 Provider 继续由用例单独装配。
-List<Override> dashboardTestPlatformOverrides() => [
-  appSettingsProvider.overrideWith(DashboardTestSettings.new),
+List<Override> dashboardTestPlatformOverrides({bool automaticUpdates = false}) => [
+  appSettingsProvider.overrideWith(
+    () => DashboardTestSettings(automaticUpdates: automaticUpdates),
+  ),
   adbEnvironmentProvider.overrideWith(DashboardTestAdbEnvironment.new),
   hostNetworkProvider.overrideWith(_HostNetwork.new),
   runningEmulatorCountsProvider.overrideWithValue(noRunningEmulators),

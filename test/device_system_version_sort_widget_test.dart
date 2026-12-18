@@ -76,6 +76,9 @@ void main() {
         await withDeviceMenu(
           tester,
           (fixture) async {
+            // 排序断言同时覆盖在线和离线设备。
+            await tester.tap(find.byKey(const Key('deviceFilter-all')));
+            await tester.pumpAndSettle();
             await tester.tap(find.byKey(const Key('deviceView-list')));
             await tester.pumpAndSettle();
             final header = find.byKey(const Key('deviceSystemVersionSort'));

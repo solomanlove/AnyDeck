@@ -35,7 +35,9 @@ class _SettingsTab extends ToolTabNotifier {
 
 class _Settings extends ShortcutTestSettings {
   @override
-  AppSettings build() => const AppSettings(showWindowShortcutKey: '5');
+  // 快捷键回归不触发首页更新检查，避免系统代理查询在销毁窗口后仍有计时器。
+  AppSettings build() =>
+      const AppSettings(showWindowShortcutKey: '5', automaticUpdates: false);
 }
 
 class _HostNetwork extends HostNetworkNotifier {

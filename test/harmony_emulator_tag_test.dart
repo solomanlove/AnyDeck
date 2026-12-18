@@ -74,6 +74,9 @@ void main() {
         expect(find.descendant(of: entry, matching: find.text('模拟器')), count);
       }
 
+      // 默认只展示在线设备，查看历史设备前先切换筛选。
+      await tester.tap(find.byKey(const Key('deviceFilter-all')));
+      await tester.pumpAndSettle();
       expectTag('wall', emulatorId, findsOneWidget);
       expectTag('wall', phoneId, findsNothing);
       await tester.tap(find.byKey(const Key('deviceView-list')));

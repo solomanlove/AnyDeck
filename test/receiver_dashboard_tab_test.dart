@@ -112,7 +112,8 @@ void main() {
     expect(find.text('腾讯视频'), findsOneWidget);
     expect(find.text('央视频'), findsOneWidget);
     expect(find.text('芒果 TV'), findsOneWidget);
-    expect(find.text('DLNA：HarmonyOS'), findsNWidgets(2));
+    expect(find.text('DLNA：HarmonyOS'), findsOneWidget);
+    expect(find.text('DLNA：Android、HarmonyOS、iOS'), findsNWidgets(2));
     expect(
       find.text('DLNA：HarmonyOS；其他平台与协议以当前 App 版本为准'),
       findsNWidgets(2),
@@ -260,6 +261,10 @@ void main() {
             }
             expect(
               find.text(l10n.t('receiverExampleHarmonyDlnaSupport')),
+              findsOneWidget,
+            );
+            expect(
+              find.text(l10n.t('receiverExampleDouyinSupport')),
               findsNWidgets(2),
             );
 

@@ -225,7 +225,7 @@ void main() {
       );
       final container = ProviderContainer(
         overrides: [
-          ...dashboardTestPlatformOverrides(),
+          ...dashboardTestPlatformOverrides(automaticUpdates: true),
           appUpdateControllerProvider.overrideWithValue(updates),
           deviceRegistryProvider.overrideWith(_Registry.new),
           discoveredDevicesProvider.overrideWith(
