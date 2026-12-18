@@ -31,6 +31,10 @@ class IosCommandService {
   /// 保留测试注入，默认在后续命令开始前读取最新路径。
   String get executable => _executable ?? _resolveBinary();
   final IosDeveloperImageCache _developerImageCache;
+
+  /// WDA 兼容镜像与 go-ios 共用同一个可写缓存根目录。
+  Directory get developerImageDirectory => _developerImageCache.directory;
+
   final void Function(String message, {String tag, String level})? _onLog;
   late final _tunnel = IosScreenshotTunnel(run, () => executable);
 

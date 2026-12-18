@@ -6,6 +6,25 @@ import 'package:any_deck/core/ios/ios_wda_host.dart';
 
 /// 用本地假 CLI 检查完整会话启动和自有进程回收，而非只 Mock 单个方法。
 void main() {
+  test('手机拒绝启动 Runner 时返回本地化提示键', () async {
+    final dir = await Directory.systemTemp.createTemp('wda-denied-');
+    addTearDown(() => dir.delete(recursive: true));
+    final cli = await File(
+      'test/fixtures/ios_wda_fake.py',
+    ).copy('${dir.path}/ios.py');
+    await Process.run('chmod', ['+x', cli.path]);
+    await File('${dir.path}/ios.denied').create();
+    final host = IosWdaHost(
+      commands: IosCommandService(executable: cli.path),
+      forwardExecutable: cli.path,
+    );
+    addTearDown(host.close);
+    await expectLater(
+      host.execute('phone', 'start', {}),
+      throwsA(predicate((e) => '$e'.contains('iosWdaLaunchDenied'))),
+    );
+  }, skip: Platform.isWindows);
+
   test(
     'existing WDA is reused even when launching another runner would fail',
     () async {

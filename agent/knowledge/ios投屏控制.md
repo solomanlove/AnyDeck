@@ -75,7 +75,9 @@
 启动顺序：
 
 1. 查询已安装应用；自动选择唯一名称包含 `WebDriverAgent` 且 Bundle ID 以 `.xctrunner` 结束的 Runner。找不到或不唯一均报前置条件错误，不猜测设备/Runner。底层允许显式 `bundleId`。
-2. `ios image auto --udid=<UDID> --basedir=<绝对缓存目录>` 准备 Developer Disk Image（WDA 启动链路 60 秒超时）；由 `IosCommandService` 统一准备可写缓存，iOS 15 XCTest 需要它。
+2. `IosWdaImage` 通过 `ios info --udid=<UDID>` 判断系统版本。常规路径用 `ios image auto --udid=<UDID> --basedir=<绝对缓存目录>`，超时 60 秒。自动挂载前仅非递归移除缓存中的空版本目录，避免 go-ios 重试 mkdir 报 file exists。
+   - iPhone 6s / iOS 15.8.8 上 go-ios 1.2.0 自动选择 15.7，命令成功后设备因 System Version Mismatch 卸载。15.8.x 先用 `ios image list` 检查签名，缺失时用 `ios image mount --path=<15.5 镜像>` 并回读 stdout/stderr 确认签名。镜像与签名来自 go-ios 同源的 mspvirajpatel/Xcode_Developer_Disk_Images，均校验 SHA-256 后缓存。
+   - 2026-12-18 真机已验证 15.5 挂载。Runner 启动被拒，SpringBoard 报 Provisioning Profile Not Found，未重签安装。界面分开提示镜像失败和启动被拒，后者还需检查设备解锁、开发者信任及描述文件。
 3. 分配动态本地端口，用 `iproxy --source 127.0.0.1 --local --udid <UDID> <port>:8100` 转发。源码核对发现 go-ios v1.2.0 的 `forward` 固定绑定 `0.0.0.0`，因此不用于本轮桌面转发。
 4. 先经 iproxy 短探测 `/status`（单次 500 ms、探测窗口约 2 秒），若 `value.ready=true` 则复用已运行的 WDA；否则执行 `ios runwda --bundleid=<RunnerID> --testrunnerbundleid=<RunnerID> --xctestconfig=WebDriverAgentRunner.xctest --udid=<UDID>` 启动测试 Runner。
 5. 轮询 `/status`，创建 `/session`，读取 point 窗口尺寸与方向；以上成功才标记“控制已就绪”。

@@ -6,6 +6,8 @@ class IosDeveloperImageCache {
 
   final Directory? _directory;
 
+  Directory get directory => (_directory ?? _defaultDirectory()).absolute;
+
   Future<List<String>> prepare(List<String> args) async {
     if (args.length < 2 ||
         args[0] != 'image' ||
@@ -13,8 +15,23 @@ class IosDeveloperImageCache {
         args.any((arg) => arg == '--basedir' || arg.startsWith('--basedir='))) {
       return args;
     }
-    final directory = (_directory ?? _defaultDirectory()).absolute;
+    final directory = this.directory;
     await directory.create(recursive: true);
+    // go-ios 下载中断后可能留下空版本目录，下一次 mkdir 会直接失败。
+    // 仅非递归删除空目录，保留下载中的文件、完整镜像和符号链接。
+    await for (final entry in directory.list(followLinks: false)) {
+      if (entry is! Directory ||
+          !RegExp(r'^\d+\.\d+(?:\.\d+)?$').hasMatch(
+            entry.path.split(Platform.pathSeparator).last,
+          )) {
+        continue;
+      }
+      try {
+        if (await entry.list().isEmpty) await entry.delete();
+      } on FileSystemException {
+        // 其他进程可能已创建文件或清理目录，交由 go-ios 判断挂载结果。
+      }
+    }
     return [...args, '--basedir=${directory.path}'];
   }
 
