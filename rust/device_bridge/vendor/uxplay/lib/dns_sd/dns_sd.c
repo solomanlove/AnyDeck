@@ -159,7 +159,7 @@ dnssd_private_init(dnssd_t *dnssd_public, int *error)
     }
 
 #ifdef WIN32
-    dnssd->module = LoadLibraryA("dnssd.dll");
+    dnssd->module = LoadLibraryExA("dnssd.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (!dnssd->module) {
         if (error) *error = DNSSD_ERROR_LIBNOTFOUND;
         free(dnssd);
