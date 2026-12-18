@@ -1,0 +1,5 @@
+// 仅注册在 AnyDeck 的采集 WaveRT 过滤器上。
+NTSTATUS AnyDeckSetPcm(_In_ PPCPROPERTY_REQUEST request);
+static const GUID AnyDeckPcm = {
+    0x15ab1b17, 0xbd09, 0x4ede, {0xb9, 0x2e, 0x55, 0xb3, 0x5d, 0x41, 0x60, 0xa0}
+};
