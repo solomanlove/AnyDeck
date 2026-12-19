@@ -15,9 +15,11 @@ with open(Path(__file__).with_suffix('.calls'), 'a') as calls:
 if args[0] == 'apps':
     print(json.dumps([{'CFBundleIdentifier': 'com.anydeck.WebDriverAgentRunner.xctrunner',
                        'CFBundleName': 'WDA'}]))
-elif args[0] == 'image':
+elif args[0] in ('image', 'info'):
     print('{}')
 elif args[0] == 'runwda':
+    if Path(__file__).with_suffix('.denied').exists():
+        sys.exit('Request to launch WDA failed (com.apple.dt.deviceprocesscontrolservice)')
     if Path(__file__).with_suffix('.runner-fails').exists():
         sys.exit('cannot start test runner: broken pipe')
     phone = next(a.split('=', 1)[1] for a in args if a.startswith('--udid='))

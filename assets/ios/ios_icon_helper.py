@@ -47,7 +47,7 @@ def recv_mux_plist(sock):
 def get_pair_record(udid, ios_path):
     # 1. 优先尝试系统路径 /var/db/lockdown/<udid>.plist
     sys_path = f"/var/db/lockdown/{udid}.plist"
-    if os.path.isfile(sys_path):
+    if sys.platform != 'win32' and os.path.isfile(sys_path):
         try:
             with open(sys_path, 'rb') as f:
                 return plistlib.load(f)
@@ -70,6 +70,9 @@ def get_pair_record(udid, ios_path):
     return None
 
 def connect_usbmuxd():
+    # Windows 由 Apple Mobile Device Service 提供本机 usbmux 通道。
+    if sys.platform == 'win32':
+        return socket.create_connection(('127.0.0.1', 27015), timeout=5)
     sock = socket.socket(socket.AF_UNIX)
     sock.settimeout(5)
     sock.connect('/var/run/usbmuxd')

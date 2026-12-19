@@ -7,12 +7,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/app_providers.dart';
 import '../scrcpy/embedded_scrcpy_service.dart';
 import 'virtual_camera_state.dart';
+import 'windows_camera.dart';
 
 /// 通道只传输状态和配置，视频像素始终留在 Rust/Swift。
 final virtualCameraChannelProvider = Provider<MethodChannel>(
   (ref) => const MethodChannel('anydeck/virtual_camera'),
 );
-final virtualCameraHostProvider = Provider<bool>((ref) => Platform.isMacOS);
+final virtualCameraHostProvider = Provider<bool>((ref) => Platform.isMacOS || Platform.isWindows);
 
 /// 复用现有 ADB 路径和 scrcpy 资源提取，便于测试替换环境依赖。
 final virtualCameraPathsProvider =
@@ -90,6 +91,12 @@ class VirtualCameraController extends Notifier<VirtualCameraState> {
     String method, [
     Map<String, Object?>? arguments,
   ]) async {
+    if (Platform.isWindows) {
+      final windows = WindowsCamera.instance;
+      if (method == 'status') return windows.status();
+      if (method == 'configure') return windows.configure(arguments!);
+      throw PlatformException(code: 'unsupported');
+    }
     final value = await _awaitCall(
       method,
       ref
@@ -133,7 +140,9 @@ class VirtualCameraController extends Notifier<VirtualCameraState> {
     required String deviceId,
     required bool front,
     required bool clockwise,
-  }) => _awaitCall(
+  }) => Platform.isWindows
+      ? WindowsCamera.instance.rotate(deviceId, front, clockwise)
+      : _awaitCall(
     'rotateOutput',
     ref.read(virtualCameraChannelProvider).invokeMethod<void>('rotateOutput', {
       'deviceId': deviceId,

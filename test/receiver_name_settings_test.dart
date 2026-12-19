@@ -68,11 +68,11 @@ void main() {
     await settings.setAirplayServerName('   ');
     expect(
       scope.read(appSettingsProvider).airplayServerName,
-      'AnyDeck-办公室 Mac-AirPlay',
+      '办公室 Mac-AirPlay',
     );
     expect(
       scope.read(appSettingsProvider).defaultDlnaReceiverName,
-      'AnyDeck-办公室 Mac-DLNA',
+      '办公室 Mac-DLNA',
     );
   });
 
@@ -83,7 +83,7 @@ void main() {
       bonjourRunner: (_) async {
         probes++;
         return [
-          '10:00:00.000 Add 2 4 local. _airplay._tcp. AnyDeck-办公室 Mac-AirPlay',
+          '10:00:00.000 Add 2 4 local. _airplay._tcp. 办公室 Mac-AirPlay',
         ];
       },
     );
@@ -91,8 +91,9 @@ void main() {
     final actual = await first
         .read(appSettingsProvider.notifier)
         .receiverNameForStart('AirPlay');
-    expect(actual, 'AnyDeck-办公室 Mac-A7B2C3-AirPlay');
+    expect(actual, '办公室 Mac-A7B2-AirPlay');
     expect(first.read(appSettingsProvider).airplayServerName, actual);
+    expect(first.read(appSettingsProvider).airplayConflictName, actual);
     final second = container(probe: probe);
     expect(
       await second
@@ -100,6 +101,7 @@ void main() {
           .receiverNameForStart('AirPlay'),
       actual,
     );
+    expect(second.read(appSettingsProvider).airplayConflictName, actual);
     expect(probes, 1);
   });
 
@@ -119,11 +121,17 @@ void main() {
       await scope
           .read(appSettingsProvider.notifier)
           .receiverNameForStart('AirPlay'),
-      '会议室-A7B2C3',
+      '会议室-A7B2',
     );
     expect(scope.read(appSettingsProvider).airplayServerName, '会议室');
+    expect(scope.read(appSettingsProvider).airplayConflictName, '会议室-A7B2');
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString(ReceiverNames.nameKey('AirPlay')), '会议室');
+    final settings = scope.read(appSettingsProvider.notifier);
+    await settings.setAirplayServerName('手写-A7B2');
+    expect(scope.read(appSettingsProvider).airplayConflictName, isEmpty);
+    await settings.setAirplayServerName('会议室');
+    expect(scope.read(appSettingsProvider).airplayConflictName, '会议室-A7B2');
   });
 
   test('异步注册回调升级稳定码后，默认名重启不降级且自定义名不被覆盖', () async {
@@ -208,6 +216,9 @@ void main() {
   });
 
   test('子窗口从主窗口读取默认名，名称修改由主窗口保存并返回快照', () async {
+    SharedPreferences.setMockInitialValues({
+      ReceiverNames.conflictKey: ['DLNA:办公室 Mac-DLNA'],
+    });
     final main = container();
     final controller = main.read(appSettingsProvider.notifier);
     await controller.ensureReceiverNames();
@@ -218,6 +229,8 @@ void main() {
         'dlna': value.dlnaServerName,
         'defaultAirplay': value.defaultAirplayReceiverName,
         'defaultDlna': value.defaultDlnaReceiverName,
+        'airplayConflict': value.airplayConflictName,
+        'dlnaConflict': value.dlnaConflictName,
       };
     }
 
@@ -247,8 +260,9 @@ void main() {
     await childController.ensureReceiverNames();
     expect(
       child.read(appSettingsProvider).defaultAirplayReceiverName,
-      'AnyDeck-办公室 Mac-AirPlay',
+      '办公室 Mac-AirPlay',
     );
+    expect(child.read(appSettingsProvider).dlnaConflictName, '办公室 Mac-A7B2-DLNA');
     await childController.setAirplayServerName('子窗口会议室');
     expect(main.read(appSettingsProvider).airplayServerName, '子窗口会议室');
     expect(child.read(appSettingsProvider).airplayServerName, '子窗口会议室');

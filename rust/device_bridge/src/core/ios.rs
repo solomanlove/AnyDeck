@@ -1,5 +1,6 @@
 //! iOS 设备驱动实现：基于 go-ios CLI 工具链与 WebDriverAgent (WDA) HTTP 自动化协议
 use std::path::PathBuf;
+#[cfg(not(windows))]
 use std::sync::OnceLock;
 use std::time::Duration;
 use async_trait::async_trait;
@@ -25,6 +26,12 @@ pub struct IosTarget {
 }
 
 /// 探测宿主机环境中的 go-ios / ios 可执行文件绝对路径
+#[cfg(windows)]
+pub fn find_ios_path() -> Result<PathBuf, String> {
+    super::windows_tools::resolve(true)
+}
+
+#[cfg(not(windows))]
 pub fn find_ios_path() -> Result<PathBuf, String> {
     static CACHED_IOS: OnceLock<Option<PathBuf>> = OnceLock::new();
 
@@ -108,9 +115,12 @@ impl IosDriver {
     /// 异步执行底层 ios 命令并获取标准输出
     pub async fn run_ios_cmd(args: &[&str], timeout_duration: Duration) -> Result<String, String> {
         let exe = find_ios_path()?;
+        let mut command = tokio::process::Command::new(&exe);
+        #[cfg(windows)]
+        command.creation_flags(0x08000000);
         let output = tokio::time::timeout(
             timeout_duration,
-            tokio::process::Command::new(&exe)
+            command
                 .args(args)
                 .kill_on_drop(true)
                 .output(),

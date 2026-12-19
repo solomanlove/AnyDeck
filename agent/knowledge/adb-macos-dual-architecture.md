@@ -76,8 +76,15 @@ v1.0.1 已公开发布，含 arm64/x86_64 的 DMG 与 ZIP、共用安装说明�
 - [下载存储](../../lib/core/update/update_download_store.dart)在同一轮 Range 请求中复用代理设置，重试时重新读取。连接超时 15 秒，等待响应头上限 30 秒，传输中连续 45 秒没有数据会中断。继续下载时使用实际文件长度，仍须通过 SHA-256 校验。
 - [共享更新弹窗](../../lib/features/widgets/dashboard_update_dialog.dart)首次下载先显示「正在连接更新服务器」，首批字节写入后显示进度，不足 1% 显示「<1%」。已有半包时直接恢复已保存进度。检查超时可重试或打开发布页，下载超时可继续下载或在浏览器获取同架构 DMG。首页与设置页共用任务，连接中再次检查不会发起第二次下载。
 
+### 更新弹窗布局与发布说明
+
+- 首页与设置页共用 `DashboardUpdateDialog`。顶部固定新版标题与当前版本，底部固定下载进度、实际校验结果和操作按钮。只有中间的 `UpdateReleaseNotes` 滚动，进度刷新时复用正文，保留阅读位置。
+- `script/publish_desktop.py` 将 Windows 和 macOS 安装文档合并为 Release 正文。`UpdateNoteBlock.parse` 根据目标版本匹配其中的 `## vX.Y.Z 更新内容`，只展示本次变更，跳过旧版升级引导、平台安装说明、设备工具、功能边界、手动校验和反馈链接。GitHub Release 原文与应用内 SHA-256 校验保持不变。
+- 没有版本化更新标题时，兼容通用更新标题和无标题的简短纯文本。若只有其他版本的更新或安装章节，隐藏正文，避免误展示旧版说明。
+- `test/dashboard_update_dialog_test.dart` 验证多版本匹配、双平台说明过滤、纯文本兼容、中英文、明暗主题、700 × 400 最小窗口下的固定区域和进度更新。
+
 ```bash
-script/flutter.sh test --no-pub test/anydeck_update_proxy_test.dart test/anydeck_update_download_test.dart test/anydeck_update_test.dart test/home_update_prompt_test.dart test/automatic_update_settings_test.dart
+script/flutter.sh test --no-pub test/anydeck_update_proxy_test.dart test/anydeck_update_download_test.dart test/anydeck_update_test.dart test/dashboard_update_dialog_test.dart test/home_update_prompt_test.dart test/automatic_update_settings_test.dart
 ```
 
 2026-12-14 在 Apple Silicon Mac 上使用独立临时目录，清除验证进程的代理环境变量，调用更新模块查询公开 Release、完整下载 v1.0.4 arm64 ZIP，再用真实前 2 MiB 作为续传检查点单独验证。两次均得到 55,009,384 字节并通过 SHA-256。测试未覆盖已安装 App 的窗口操作、覆盖安装与重启。

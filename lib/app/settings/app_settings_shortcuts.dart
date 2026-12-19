@@ -86,7 +86,7 @@ mixin ShortcutSettings on Notifier<AppSettings>, SettingsBroadcast {
   /// 偏好加载后再注册，避免启动时短暂抢占已禁用或已改绑的默认键。
   Future<void> _restoreMainWindowHotKey() async {
     final binding = state.mainWindowBinding;
-    if (!KeyboardShortcutBinding.isMacOS) return;
+    if (!MainWindowHotKey.supported) return;
     try {
       if (MainWindowHotKey.isGlobal(binding)) _validateShortcuts(state);
       await MainWindowHotKey.register(binding);
@@ -114,7 +114,7 @@ mixin ShortcutSettings on Notifier<AppSettings>, SettingsBroadcast {
     }
     final candidate = state.copyWith(mainWindowShortcut: binding);
     if (broadcast) _validateShortcuts(candidate);
-    if (ref.read(windowIdProvider).isEmpty && KeyboardShortcutBinding.isMacOS) {
+    if (ref.read(windowIdProvider).isEmpty && MainWindowHotKey.supported) {
       await MainWindowHotKey.register(binding);
     }
     state = state.copyWith(

@@ -4,12 +4,13 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/settings/harmony_share_preference_keys.dart';
+import 'share_host_path.dart';
 
 /// 接收根目录解析与显式选择时的可写性检查；失效的自定义目录不静默回退。
 abstract final class ShareReceiveDirectory {
   static void validatePath(String value) {
     if (value.isNotEmpty &&
-        (!value.startsWith('/') ||
+        (!ShareHostPath.absolute(value) ||
             value.contains('\u0000') ||
             value.length > 4096)) {
       throw const FormatException('Invalid receive directory');

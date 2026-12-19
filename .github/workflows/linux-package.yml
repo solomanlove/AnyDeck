@@ -57,6 +57,7 @@ jobs:
           PUB_HOSTED_URL: https://pub.flutter-io.cn
         run: |
           python3 -m unittest discover -s test/script -p 'test_linux_*.py'
+          python3 -m unittest discover -s test/script -p 'test_publish_desktop.py'
           flutter pub get --enforce-lockfile
           flutter test --no-pub -r expanded test/adb_service_test.dart test/device_discovery_transport_test.dart test/device_list_filters_test.dart test/device_wall_workspace_navigation_test.dart test/desktop_window_chrome_test.dart
           flutter test --no-pub -r expanded test/dashboard_device_responsive_test.dart --plain-name '顶部导航'

@@ -81,6 +81,13 @@ install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 
+# 只携带已构建的 iOS USB 用户态进程和版权声明，驱动模板不随包分发。
+set(IOS_USB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../build/windows/ios_usb")
+if(EXISTS "${IOS_USB_DIR}/anydeck-ios-usb.exe")
+  install(FILES "${IOS_USB_DIR}/anydeck-ios-usb.exe" "${IOS_USB_DIR}/ios-usb-LICENSE.txt"
+    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
+endif()
+
 if(PLUGIN_BUNDLED_LIBRARIES)
   install(FILES "${PLUGIN_BUNDLED_LIBRARIES}"
     DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
@@ -101,6 +108,13 @@ install(CODE "
   " COMPONENT Runtime)
 install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" COMPONENT Runtime)
+
+# tray_manager 通过 Win32 IMAGE_ICON 从 Flutter 资源目录读取图标。
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/runner/resources/app_icon.ico"
+  DESTINATION "${INSTALL_BUNDLE_DATA_DIR}/${FLUTTER_ASSET_DIR_NAME}/assets/brand"
+  COMPONENT Runtime)
+
+include(device_bridge.cmake)
 
 # Install the AOT library on non-Debug builds only.
 install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"

@@ -4,6 +4,7 @@ from pathlib import Path
 import plistlib
 import struct
 import unittest
+from unittest import mock
 
 spec = importlib.util.spec_from_file_location(
     'ios_icon_helper',
@@ -24,6 +25,19 @@ class FragmentedSocket:
 
 
 class IconHelperTest(unittest.TestCase):
+    def test_windows_local_usbmux(self):
+        with mock.patch.object(helper.sys, 'platform', 'win32'), \
+             mock.patch.object(helper.socket, 'create_connection') as connect:
+            self.assertIs(helper.connect_usbmuxd(), connect.return_value)
+            connect.assert_called_once_with(('127.0.0.1', 27015), timeout=5)
+
+    def test_mac_socket_path_unchanged(self):
+        with mock.patch.object(helper.sys, 'platform', 'darwin'), \
+             mock.patch.object(helper.socket, 'AF_UNIX', 1, create=True), \
+             mock.patch.object(helper.socket, 'socket') as factory:
+            self.assertIs(helper.connect_usbmuxd(), factory.return_value)
+            factory.return_value.connect.assert_called_once_with('/var/run/usbmuxd')
+
     def test_fragmented_lockdown_plist(self):
         payload = plistlib.dumps({'pngData': b'example'})
         socket = FragmentedSocket(struct.pack('>I', len(payload)) + payload)

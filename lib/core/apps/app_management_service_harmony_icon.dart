@@ -1,6 +1,6 @@
 // 鸿蒙应用图标通过华为应用市场在线 API 获取（参考 liriliri/echo 实现）。
 // 设备端因权限限制无法直接读取图标文件，改用在线 API 用 bundleName 查询。
-// 以下文件系统方案（方案 A/B）保留供未来离线场景复用。
+// Windows 在在线图标缺失时使用设备文件回退，macOS 保持原流程。
 // ignore_for_file: unused_element, unused_element_parameter
 part of 'app_management_service.dart';
 
@@ -66,6 +66,9 @@ Future<String?> _readHarmonyPackageIcon(
 }) async {
   final hdc = service._hdc;
   if (hdc == null) return null;
+  if (Platform.isWindows && !RegExp(r'^[A-Za-z0-9_][A-Za-z0-9_.]*$').hasMatch(bundleName)) {
+    return null;
+  }
 
   final cacheDir = service._localIconCacheDir(canonicalId ?? deviceId);
   if (!cacheDir.existsSync()) {
@@ -86,6 +89,7 @@ Future<String?> _readHarmonyPackageIcon(
     if (!dump.isSuccess) return null;
     final codePath = _parseHarmonyCodePath(dump.stdout);
     if (codePath == null) return null;
+    if (Platform.isWindows && !validHarmonyInstallPath(codePath)) return null;
 
     final iconPath = await _resolveHarmonyIconPath(service, hdc, deviceId, codePath, bundleName);
     if (iconPath != null) {
@@ -168,6 +172,9 @@ Future<String?> _resolveIconFileFromModule(
   if (iconRef == null) return null;
   final fileName = _harmonyResourceFileName(iconRef);
   if (fileName == null) return null;
+  if (Platform.isWindows && !RegExp(r'^[A-Za-z0-9_]+$').hasMatch(fileName)) {
+    return null;
+  }
 
   // 鸿蒙资源目录：resources/base/media/（默认）或限定词目录。
   // 尝试 png 与 webp 两种扩展名。
@@ -224,6 +231,9 @@ Future<String?> _readHarmonyIconFromHap(
     if (line.isNotEmpty) hapRemotePath = line.trim();
   }
   if (hapRemotePath == null) return null;
+  if (Platform.isWindows) {
+    return readWindowsHapIcon(hdc, deviceId, hapRemotePath, targetPng);
+  }
 
   // 拉回 hap 到临时目录
   final tempDir = Directory('${Directory.systemTemp.path}/any_deck_hap');
@@ -430,6 +440,11 @@ Stream<List<AdbPackage>> _enrichHarmonyPackageIcons(
           iconLocalPath = await _downloadHarmonyIcon(
             onlineInfo.iconUrl!,
             localFile,
+          );
+        }
+        if (Platform.isWindows && iconLocalPath == null && active()) {
+          iconLocalPath = await _readHarmonyPackageIcon(
+            service, deviceId, pkg.name, canonicalId: canonicalId,
           );
         }
         current[j] = pkg.copyWith(

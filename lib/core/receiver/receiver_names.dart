@@ -14,6 +14,10 @@ class ReceiverNames {
     required this.defaultDlna,
   });
 
+  /// 与 AirPlay 的三个后备名称槽位对应，兼容旧版已广播的 6 位码。
+  static const codeLengths = [ReceiverIdentity.shortCodeLength, 12, 32];
+  static const recognizedLengths = [ReceiverIdentity.shortCodeLength, 6, 12, 32];
+
   static const conflictKey = 'settings.receiverNameConflicts';
   static const _codeLengthsKey = 'settings.receiverNameCodeLengths';
   static String nameKey(String protocol) => protocol == 'AirPlay'
@@ -41,12 +45,19 @@ class ReceiverNames {
   }
 
   static String defaultName(ReceiverIdentity identity, String protocol) {
-    final computer = ReceiverIdentity.cleanName(identity.computerName);
+    final user = ReceiverIdentity.cleanName(identity.userName);
+    // 没有登录名时，从常见的 macOS 电脑名称中去掉机型部分。
+    final label = user.isNotEmpty
+        ? user
+        : ReceiverIdentity.cleanName(identity.computerName).replaceFirst(
+            RegExp(
+              r"(?:的|['’]s )(?:MacBook|Mac mini|Mac Studio|iMac|Mac Pro).*$",
+              caseSensitive: false,
+            ),
+            '',
+          );
     final fallback = Platform.isMacOS ? 'Mac' : 'PC';
-    final label = computer.isEmpty
-        ? '$fallback-${identity.shortCode}'
-        : computer;
-    return 'AnyDeck-${truncate(label, 50 - 9 - protocol.length)}-$protocol';
+    return '${truncate(label.isEmpty ? fallback : label, 50 - 1 - protocol.length)}-$protocol';
   }
 
   /// 短码放在协议之前；同名冲突记录持久化，因此重启或对端离线都不换码。
@@ -64,10 +75,10 @@ class ReceiverNames {
     String name,
     String protocol,
     String uuid, {
-    int codeLength = 6,
+    int codeLength = ReceiverIdentity.shortCodeLength,
   }) {
     final hex = uuid.replaceAll('-', '').toUpperCase();
-    if (![6, 12, 32].contains(codeLength) || hex.length != 32) {
+    if (!recognizedLengths.contains(codeLength) || hex.length != 32) {
       throw ArgumentError('Invalid AnyDeck receiver fallback identity');
     }
     final suffix = name.endsWith('-$protocol') ? '-$protocol' : '';
@@ -75,7 +86,7 @@ class ReceiverNames {
         ? name
         : name.substring(0, name.length - suffix.length);
     var length = codeLength;
-    for (final candidate in [32, 12, 6]) {
+    for (final candidate in recognizedLengths.reversed) {
       if (base.endsWith('-${hex.substring(0, candidate)}')) {
         base = base.substring(0, base.length - candidate - 1);
         if (candidate > length) length = candidate;
@@ -98,9 +109,11 @@ class ReceiverNames {
       final lengths =
           jsonDecode(prefs.getString(_codeLengthsKey) ?? '{}') as Map;
       final length = lengths['$protocol:$name'];
-      return [6, 12, 32].contains(length) ? length as int : 6;
+      return recognizedLengths.contains(length)
+          ? length as int
+          : ReceiverIdentity.shortCodeLength;
     } catch (_) {
-      return 6;
+      return ReceiverIdentity.shortCodeLength;
     }
   }
 
@@ -112,8 +125,8 @@ class ReceiverNames {
     String uuid,
     String publishedName,
   ) async {
-    var length = 6;
-    for (final candidate in [6, 12, 32]) {
+    var length = ReceiverIdentity.shortCodeLength;
+    for (final candidate in recognizedLengths) {
       if (stableFallback(name, protocol, uuid, codeLength: candidate) ==
           publishedName) {
         length = candidate;
@@ -152,6 +165,26 @@ class ReceiverNames {
     if (!await prefs.setStringList(conflictKey, conflicts.toList())) {
       throw StateError('Cannot persist AnyDeck receiver name conflict');
     }
+  }
+
+  /// 只依据重名记录识别后备名，避免把用户手写的十六进制后缀当作短码。
+  static String conflictName(
+    SharedPreferences prefs,
+    ReceiverIdentity identity,
+    String protocol,
+    String configured,
+    String defaultValue,
+  ) {
+    final base = configured == defaultValue
+        ? defaultName(identity, protocol)
+        : configured;
+    if (!hasConflict(prefs, base, protocol)) return '';
+    return stableFallback(
+      base,
+      protocol,
+      identity.uuid,
+      codeLength: conflictCodeLength(prefs, base, protocol),
+    );
   }
 
   static Future<ReceiverNames> load(

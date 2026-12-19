@@ -12,6 +12,30 @@ fn main() {
         build.file("native/linux_media.c").compile("anydeck_linux_media");
         return;
     }
+    // Windows 使用系统媒体组件，独立于 macOS 的 Framework 和 UxPlay 构建。
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        println!("cargo:rerun-if-changed=native/windows_decoder.cpp");
+        println!("cargo:rerun-if-changed=native/windows_audio.cpp");
+        println!("cargo:rerun-if-changed=native/windows_microphone.cpp");
+        println!("cargo:rerun-if-changed=native/windows_camera.cpp");
+        println!("cargo:rerun-if-changed=native/windows_bluetooth.cpp");
+        cc::Build::new()
+            .cpp(true)
+            .flag_if_supported("/std:c++17")
+            .flag_if_supported("/EHsc")
+            .flag_if_supported("/utf-8")
+            .define("NOMINMAX", None)
+            .file("native/windows_decoder.cpp")
+            .file("native/windows_audio.cpp")
+            .file("native/windows_microphone.cpp")
+            .file("native/windows_camera.cpp")
+            .file("native/windows_bluetooth.cpp")
+            .compile("anydeck_windows_media");
+        for lib in ["ole32", "mfplat", "mfuuid", "wmcodecdspuuid", "winmm", "setupapi", "advapi32", "bthprops", "ws2_32"] {
+            println!("cargo:rustc-link-lib={lib}");
+        }
+        return;
+    }
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         println!("cargo:rerun-if-changed=native/microphone.c");
         println!("cargo:rustc-link-lib=framework=CoreAudio");

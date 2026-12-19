@@ -11,19 +11,24 @@ extension DlnaRendererPlayback on DlnaRendererService {
       !_openingFallback &&
       (_transportState == 'PLAYING' || _transportState == 'PAUSED_PLAYBACK');
 
-  /// 两种播放器的标题栏都在 AppKit 层，主窗口只在状态变化时推送快照。
+  /// macOS 由 AppKit 提供控件，Windows 由独立播放窗口接收同一份快照。
   Future<void> _syncPlaybackControls() async {
     try {
-      await DlnaRendererService._player.invokeMethod<void>(
-        'setPlaybackControls',
-        {
-          'generation': _mediaGeneration,
-          'fallback': _fallback.isActive,
-          'enabled': _canControlPlayback,
-          'paused': _transportState == 'PAUSED_PLAYBACK',
-          'muted': _muted,
-        },
-      );
+      final controls = {
+        'generation': _mediaGeneration,
+        'fallback': _fallback.isActive,
+        'enabled': _canControlPlayback,
+        'paused': _transportState == 'PAUSED_PLAYBACK',
+        'muted': _muted,
+      };
+      if (_nativePlayer) {
+        await DlnaRendererService._player.invokeMethod<void>(
+          'setPlaybackControls',
+          controls,
+        );
+      } else if (_fallback.hasWindow) {
+        await _fallback.invoke<bool>('dlnaControls', controls);
+      }
     } catch (error) {
       debugPrint('[DLNA] playback controls unavailable: $error');
     }
@@ -86,10 +91,7 @@ extension DlnaRendererPlayback on DlnaRendererService {
     final operation = Completer<void>();
     _fallbackOperation = operation.future;
     try {
-      final volume = await DlnaPlayerBridge.readNumber(
-        'getVolume',
-        fallback: 1,
-      );
+      final volume = await _initialVolume();
       if (generation != _mediaGeneration) return;
       if (stopNative) {
         await DlnaRendererService._player.invokeMethod<void>(
@@ -125,7 +127,11 @@ extension DlnaRendererPlayback on DlnaRendererService {
           await _fallback.invoke<bool>('dlnaPause');
         }
         if (_mediaGeneration != generation) return;
-        await DlnaRendererService._player.invokeMethod<void>('stop');
+        if (_nativePlayer) {
+          await DlnaRendererService._player.invokeMethod<void>('stop');
+        } else if (volume != _volume) {
+          await _fallback.invoke<bool>('dlnaSetVolume', _volume);
+        }
         _playbackError = null;
         debugPrint('[DLNA] libmpv fallback playing');
       }

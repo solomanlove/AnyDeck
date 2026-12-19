@@ -81,7 +81,8 @@ void main() {
       expect(policy.mainTitleBarStyle, TitleBarStyle.hidden);
       final windows = platform == TargetPlatform.windows;
       expect(policy.mainToolbarLeadingInset, windows ? 0 : 80);
-      expect(policy.sidebarTopInset, windows ? 14 : 36);
+      expect(policy.supportsSidebarToggle, isTrue);
+      expect(policy.sidebarTopInset, 36);
       expect(
         policy.subWindowTitleBarStyle,
         platform == TargetPlatform.macOS

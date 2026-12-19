@@ -1,8 +1,8 @@
 //! 视频尺寸、帧计数与平台纹理状态查询，Linux 从独立的 RGBA 接口取帧。
-#[cfg(not(target_os = "linux"))]
+#[cfg(any(target_os = "macos", all(windows, feature = "airplay-uxplay")))]
 use crate::c_api_airplay;
 use crate::{recording, session};
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
 use std::ffi::c_void;
 use std::sync::atomic::Ordering;
 
@@ -29,9 +29,9 @@ pub extern "C" fn anydeck_video_size(id: u64) -> u64 {
         let (width, height) = s.frame.dimensions();
         return ((width as u64) << 32) | height as u64;
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(not(any(target_os = "macos", all(windows, feature = "airplay-uxplay"))))]
     return 0;
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(any(target_os = "macos", all(windows, feature = "airplay-uxplay")))]
     {
         let mut w = 0u32;
         let mut h = 0u32;
@@ -48,13 +48,13 @@ pub extern "C" fn anydeck_decoded_frames(id: u64) -> u64 {
     if let Some(s) = session(id) {
         return s.frame.produced();
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(not(any(target_os = "macos", all(windows, feature = "airplay-uxplay"))))]
     return 0;
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(any(target_os = "macos", all(windows, feature = "airplay-uxplay")))]
     c_api_airplay::anydeck_airplay_decoded_frames(id)
 }
 /// 返回 retain 后的 CVPixelBuffer，由 Flutter Texture 协议接管 release。
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
 #[no_mangle]
 pub extern "C" fn anydeck_copy_pixel_buffer(id: u64) -> *mut c_void {
     if let Some(s) = session(id) {
@@ -68,8 +68,8 @@ pub extern "C" fn anydeck_has_surface(id: u64) -> bool {
     if let Some(s) = session(id) {
         return s.frame.has_surface();
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(not(any(target_os = "macos", all(windows, feature = "airplay-uxplay"))))]
     return false;
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(any(target_os = "macos", all(windows, feature = "airplay-uxplay")))]
     c_api_airplay::anydeck_airplay_has_surface(id)
 }

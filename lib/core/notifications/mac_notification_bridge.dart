@@ -2,12 +2,17 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// macOS 本地通知桥接类，通过原生 MethodChannel 访问 UNUserNotificationCenter。
+/// 桌面通知通道，沿用原类名，分别接入 macOS 通知中心和 Windows Toast。
 class MacNotificationBridge {
   MacNotificationBridge({MethodChannel? channel})
       : _channel = channel ?? const MethodChannel('any_deck/notifications') {
     _channel.setMethodCallHandler(_handleMethodCall);
   }
+
+  static bool get _supported =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.macOS ||
+          defaultTargetPlatform == TargetPlatform.windows);
 
   final MethodChannel _channel;
   final _clickStreamController =
@@ -39,7 +44,7 @@ class MacNotificationBridge {
   /// 交互授权使用严格入口：false 仅表示未授权，通道异常及缺失结果交给调用者处理。
   /// 旧的后台调用继续通过 requestAuthorization 将异常收敛为 false。
   Future<bool> requestAuthorizationOrThrow() async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.macOS) return false;
+    if (!_supported) return false;
     final result = await _channel.invokeMethod<bool>('requestAuthorization');
     if (result == null) {
       throw PlatformException(
@@ -52,7 +57,7 @@ class MacNotificationBridge {
 
   /// 获取当前通知权限；桥接失败、空值或未知状态返回 unknown，不伪造首次授权状态。
   Future<String> getAuthorizationStatus() async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.macOS) {
+    if (!_supported) {
       return 'denied';
     }
     try {
@@ -77,7 +82,7 @@ class MacNotificationBridge {
     String? iconPath,
     Map<String, dynamic>? payload,
   }) async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.macOS) {
+    if (!_supported) {
       return false;
     }
     try {
@@ -105,7 +110,7 @@ class MacNotificationBridge {
     required String rejectLabel,
     required Map<String, dynamic> payload,
   }) async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.macOS) return false;
+    if (!_supported) return false;
     try {
       return await _channel.invokeMethod<bool>('showIncomingFileOffer', {
             'id': id,
@@ -124,7 +129,7 @@ class MacNotificationBridge {
 
   /// 移除指定标识符的已交付及待发送通知。
   Future<void> removeNotification(String id) async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.macOS) return;
+    if (!_supported) return;
     try {
       await _channel.invokeMethod('removeNotification', {'id': id});
     } catch (e) {
@@ -134,7 +139,7 @@ class MacNotificationBridge {
 
   /// 移除当前应用的所有已交付通知。
   Future<void> removeAllNotifications() async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.macOS) return;
+    if (!_supported) return;
     try {
       await _channel.invokeMethod('removeAllNotifications');
     } catch (e) {
@@ -144,7 +149,7 @@ class MacNotificationBridge {
 
   /// 仅移除标识符使用指定前缀的已交付及待发送通知。
   Future<void> removeNotificationsWithPrefix(String prefix) async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.macOS) return;
+    if (!_supported) return;
     try {
       await _channel.invokeMethod('removeNotificationsWithPrefix', {
         'prefix': prefix,
@@ -156,9 +161,9 @@ class MacNotificationBridge {
     }
   }
 
-  /// 打开 macOS 系统通知设置面板。
+  /// 打开系统通知设置面板。
   Future<void> openNotificationSettings() async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.macOS) return;
+    if (!_supported) return;
     try {
       await _channel.invokeMethod('openNotificationSettings');
     } catch (e) {
@@ -168,7 +173,7 @@ class MacNotificationBridge {
 
   /// 向原生端通知 Flutter 已就绪，并取回启动期间缓存的点击事件。
   Future<List<Map<String, dynamic>>> ready() async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.macOS) return [];
+    if (!_supported) return [];
     try {
       final clicks = await _channel.invokeListMethod<Map>('ready');
       if (clicks == null) return [];

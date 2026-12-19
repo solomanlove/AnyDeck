@@ -44,7 +44,10 @@ extension _DeviceListContextMenu on _DeviceListPanelState {
                   }
                 },
               )
-            else if (action.isVisibleFor(device))
+            else if (action.isVisibleFor(
+              device,
+              hasAirPlaySession: airplaySession != null,
+            ))
               PopupMenuItem<DeviceContextAction>(
                 value: action,
                 enabled: action.isEnabledFor(
@@ -105,6 +108,7 @@ extension _DeviceListContextMenu on _DeviceListPanelState {
         DeviceContextAction.record => CupertinoIcons.recordingtape,
         DeviceContextAction.preview => CupertinoIcons.photo,
         DeviceContextAction.mirror => CupertinoIcons.tv,
+        DeviceContextAction.airplayGuide => Icons.airplay_rounded,
         DeviceContextAction.overview => CupertinoIcons.info,
         DeviceContextAction.apps => AppNavigationIcons.apps,
         DeviceContextAction.files => AppNavigationIcons.files,

@@ -356,6 +356,11 @@ Future<void> withDeviceMenu(
             const DashboardScreen(route: DashboardRouteState.devices()),
       ),
       GoRoute(
+        path: '/receivers',
+        name: AppRouteNames.receivers,
+        builder: (context, state) => const Scaffold(body: SizedBox.shrink()),
+      ),
+      GoRoute(
         path: '/devices/:deviceId/:tool',
         name: AppRouteNames.deviceTool,
         builder: (context, state) => const Scaffold(body: SizedBox.shrink()),

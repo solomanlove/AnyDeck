@@ -2,9 +2,19 @@ name: Windows x64 Package
 
 # 验证分支推送时直接运行，合入默认分支后也可在 Actions 手动选择 ref。
 on:
+  workflow_call:
+    inputs:
+      code_only:
+        type: boolean
+        default: false
   workflow_dispatch:
+    inputs:
+      code_only:
+        description: 仅运行代码测试和编译，不安装或启动应用
+        type: boolean
+        default: false
   push:
-    branches: ['codex/windows-actions', main]
+    branches: ['codex/windows-actions', 'codex/windows-ui', main]
     paths:
       - '.github/workflows/windows-package.yml'
       - 'windows/**'
@@ -23,6 +33,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: 编译 WinUSB 采集进程并模拟 QuickTime 数据
+        run: python script/windows_ios_usb.py
+      - name: 编译 Windows UxPlay 和独立音频解码模块
+        run: ./script/windows_airplay.ps1
+      - name: 验证 AirPlay 解码与重置（无广播、无音频设备）
+        run: |
+          $env:PATH = "$(Resolve-Path build/windows/airplay);$env:PATH"
+          cargo test --manifest-path rust/device_bridge/Cargo.toml --locked --lib -- video::ios_recording::tests airplay::audio::tests airplay::media::tests airplay::uxplay::tests::invalid_video_and_reset
       - name: 下载并校验仓库锁定的 Flutter SDK
         run: |
           # Windows 镜像不再自带 unzip，使用预装的 7-Zip。
@@ -41,11 +59,66 @@ jobs:
         env:
           PUB_HOSTED_URL: https://pub.flutter-io.cn
         run: flutter pub get --enforce-lockfile
+      - name: 验证 iOS 图标与 usbmux 传输边界
+        run: python -B test/ios_icon_helper_test.py
+      - name: 验证桌面主题一致性及模拟 ADB、WDA 子进程和文件传输
+        run: |
+          $env:FLUTTER_ROOT = "$env:RUNNER_TEMP\flutter"
+          flutter test --no-pub --reporter expanded test/desktop_ui_parity_test.dart test/windows_host_media_test.dart test/windows
+      - name: 验证 Windows 解码、音频恢复和反控协议
+        run: |
+          cargo test --manifest-path rust/device_bridge/Cargo.toml --locked --no-default-features --lib -- obex::tests core::windows_tools::tests ios_usb::tests video::tests video::camera::tests mirror_audio::tests pcm_playback::tests worker::tests recording::tests
+      - name: 验证 Windows Android 安装包离线解析
+        run: cargo test --manifest-path rust/apk_inspector/Cargo.toml --locked --lib --bins
       - name: 编译 Windows x64 Release
         run: flutter build windows --release --no-pub --dart-define=ANYDECK_ENABLE_SHARE_CORE=false
+      - name: 校验 Windows 托盘图标
+        run: |
+          if (!(Test-Path 'build/windows/x64/runner/Release/anydeck-ios-usb.exe')) {
+            throw '缺少 WinUSB 采集进程'
+          }
+          if (!(Test-Path 'build/windows/x64/runner/Release/anydeck_device_bridge.dll')) {
+            throw '缺少 Windows 设备桥接 DLL'
+          }
+          if (!(Test-Path 'build/windows/x64/runner/Release/anydeck-apk-inspector.exe')) {
+            throw '缺少 Windows APK 离线解析器'
+          }
+          if (!(Test-Path 'build/windows/x64/runner/Release/libmpv-2.dll')) {
+            throw '缺少 Windows DLNA 播放库'
+          }
+          $icon = 'build/windows/x64/runner/Release/data/flutter_assets/assets/brand/app_icon.ico'
+          if ((Get-FileHash $icon).Hash -ne (Get-FileHash windows/runner/resources/app_icon.ico).Hash) {
+            throw '托盘图标与 Runner 源文件不一致'
+          }
+      - name: 使用回环测试流验证 Release DLL、画面、反控和拍照
+        run: |
+          $verify = Join-Path $env:RUNNER_TEMP 'AnyDeck media test'
+          New-Item -ItemType Directory -Force $verify | Out-Null
+          foreach ($name in @('anydeck_uxplay.dll','anydeck_airplay_audio.dll')) {
+            if (!(Test-Path "build/windows/x64/runner/Release/$name")) { throw "缺少 $name" }
+          }
+          Copy-Item 'build/windows/x64/runner/Release/anydeck_device_bridge.dll' $verify
+          Copy-Item 'build/windows/airplay/*.dll' $verify
+          dart compile exe tool/verify_windows_media.dart -o "$verify/verify.exe"
+          if ($LASTEXITCODE) { throw '验证程序编译失败' }
+          Copy-Item "$verify/verify.exe" "$verify/anydeck-ios-usb.exe"
+          & "$verify/verify.exe" --usb-fixture
+          if ($LASTEXITCODE) { throw '媒体回环测试失败' }
+      - name: 仅编译安装脚本检查文件关联、快捷方式和卸载逻辑
+        if: ${{ inputs.code_only }}
+        run: |
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) {
+            choco install innosetup --version=6.4.3 --yes --no-progress
+            if ($LASTEXITCODE) { throw 'Inno Setup 编译工具不可用' }
+          }
+          & $compiler "/DAppVersion=0.0.0+0" "/O$env:RUNNER_TEMP" '/Q' 'windows/AnyDeck.iss'
+          if ($LASTEXITCODE) { throw 'Inno Setup 脚本编译失败' }
       - name: 打包 ZIP、Inno Setup EXE 和 SHA256
+        if: ${{ !inputs.code_only }}
         run: ./script/package_windows.ps1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !inputs.code_only }}
         with:
           name: AnyDeck-windows-x64
           path: build/windows/dist/
@@ -53,6 +126,7 @@ jobs:
           compression-level: 0
 
   verify:
+    if: ${{ !inputs.code_only }}
     needs: build
     runs-on: windows-2022
     timeout-minutes: 12
@@ -73,3 +147,29 @@ jobs:
           name: AnyDeck-windows-verification
           path: build/windows/logs/
           if-no-files-found: warn
+
+  # 与安装验证并行，在独立桌面操作同一次构建的已安装程序。
+  ui:
+    if: ${{ !inputs.code_only }}
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: AnyDeck-windows-x64
+          path: build/windows/dist
+      - name: 验证已安装的 AnyDeck 主窗口
+        env:
+          ANYDECK_RUNNER: ${{ runner.environment }}
+        run: ./script/verify_windows.ps1 -CheckUI
+      - name: 保存真实窗口截图和操作记录
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: AnyDeck-windows-ui
+          path: build/windows/logs/
+          if-no-files-found: error

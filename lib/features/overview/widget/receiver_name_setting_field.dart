@@ -12,6 +12,7 @@ import '../../../core/airplay/airplay_server_service.dart';
 /// 用途：在“设置 -> 投屏设置”中展示并修改手机投屏设备列表中的接收端名称。
 /// 参数说明：
 /// - [value]: 当前保存的接收端名称。
+/// - [publishedName]: 已确认的广播名，未发布时传空，展示时优先于配置名。
 /// - [defaultName]: 空白输入和恢复默认时使用的名称。
 /// - [onChanged]: 名称提交变更时的持久化回调。
 /// - [resetTooltip]: 恢复默认名称按钮的悬停提示文案。
@@ -30,6 +31,7 @@ class ReceiverNameSettingField extends ConsumerStatefulWidget {
   const ReceiverNameSettingField({
     super.key,
     required this.value,
+    this.publishedName,
     required this.defaultName,
     required this.onChanged,
     required this.resetTooltip,
@@ -38,6 +40,9 @@ class ReceiverNameSettingField extends ConsumerStatefulWidget {
 
   /// 当前配置的接收端名称
   final String value;
+  final String? publishedName;
+
+  String get displayName => publishedName ?? value;
 
   /// 空白输入时恢复的默认名称
   final String defaultName;
@@ -62,11 +67,13 @@ class _ReceiverNameSettingFieldState
   late final FocusNode _focusNode;
   bool _isSaving = false;
   String? _lastCommittedName;
+  late String _displayedName;
 
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: widget.value);
+    _displayedName = widget.displayName;
+    _controller = TextEditingController(text: _displayedName);
     _focusNode = FocusNode()..addListener(_handleFocusChange);
   }
 
@@ -74,9 +81,16 @@ class _ReceiverNameSettingFieldState
   void didUpdateWidget(covariant ReceiverNameSettingField oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.value != oldWidget.value) _lastCommittedName = null;
-    if (widget.value != oldWidget.value && !_focusNode.hasFocus) {
-      _controller.text = widget.value;
+    // 广播异步更新时保留正在输入的草稿，未编辑则立即跟随实际名称。
+    if (widget.displayName != oldWidget.displayName &&
+        (!_focusNode.hasFocus || _controller.text == _displayedName)) {
+      _syncDisplayName();
     }
+  }
+
+  void _syncDisplayName() {
+    _displayedName = widget.displayName;
+    if (_controller.text != _displayedName) _controller.text = _displayedName;
   }
 
   @override
@@ -93,14 +107,16 @@ class _ReceiverNameSettingFieldState
     }
   }
 
-  Future<void> _commit(String raw) async {
+  Future<void> _commit(String raw, {bool reset = false}) async {
     if (_isSaving) return;
     final trimmed = raw.trim();
     final resolved = trimmed.isEmpty ? widget.defaultName : trimmed;
-    if (_controller.text != resolved) {
-      _controller.text = resolved;
+    // 仅点击或复制后失焦时，不能把广播短码或旧会话名称写回原始配置。
+    if ((!reset && (trimmed == _displayedName || trimmed == widget.displayName)) ||
+        resolved == widget.value || resolved == _lastCommittedName) {
+      _syncDisplayName();
+      return;
     }
-    if (resolved == widget.value || resolved == _lastCommittedName) return;
     setState(() => _isSaving = true);
     try {
       await widget.onChanged(resolved);
@@ -109,12 +125,14 @@ class _ReceiverNameSettingFieldState
     } catch (_) {
       _lastCommittedName = null;
       if (mounted) {
-        _controller.text = widget.value;
         AppToast.show(context, context.l10n.t('receiverNameSaveFailed'),
             isError: true);
       }
     } finally {
-      if (mounted) setState(() => _isSaving = false);
+      if (mounted) {
+        _syncDisplayName();
+        setState(() => _isSaving = false);
+      }
     }
   }
 
@@ -132,7 +150,7 @@ class _ReceiverNameSettingFieldState
             message: widget.resetTooltip,
             child: InkWell(
               borderRadius: BorderRadius.circular(6),
-              onTap: _isSaving ? null : () => _commit(widget.defaultName),
+              onTap: _isSaving ? null : () => _commit(widget.defaultName, reset: true),
               child: Padding(
                 padding: const EdgeInsets.all(6),
                 child: Icon(

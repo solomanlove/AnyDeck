@@ -3,10 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/adb/adb_environment_service.dart';
 import '../../../core/environment/connection_environment_service.dart';
 import '../../../core/providers/app_providers.dart';
 import '../controller/quick_start_controller.dart';
 import '../model/quick_start_state.dart';
+import 'adb_download_progress.dart';
 import 'platform_environment_guide_dialog.dart';
 
 export '../controller/quick_start_controller.dart';
@@ -100,13 +102,17 @@ class _QuickStartGuideState extends ConsumerState<QuickStartGuide> {
     final ready = tool.isReady;
     final busy = _refreshing || tool.isBusy;
     final missing = tool.isMissing;
+    // 缺少 ADB 是首次配置状态。保留安装失败和设备发现错误的详细信息。
+    final adbMissing = _platform == TargetPlatformType.android &&
+        tool.status == PlatformToolStatus.missing;
     final status = switch (tool.status) {
+      PlatformToolStatus.missing when adbMissing => t('adbEnvironmentMissingTitle'),
       PlatformToolStatus.ready => t('envReady'),
       PlatformToolStatus.missing ||
       PlatformToolStatus.failed => t('envMissing'),
-      PlatformToolStatus.downloading => t('adbDownloading').replaceAll(
-        '{progress}',
-        (tool.downloadProgress * 100).round().toString(),
+      PlatformToolStatus.downloading => adbDownloadLabel(
+        context,
+        ref.watch(adbEnvironmentProvider),
       ),
       PlatformToolStatus.extracting => t('adbExtracting'),
       _ => t('startChecking'),
@@ -118,7 +124,7 @@ class _QuickStartGuideState extends ConsumerState<QuickStartGuide> {
     final error =
         _failure ??
         widget.error?.toString() ??
-        (missing ? tool.errorMessage : null);
+        (missing && !adbMissing ? tool.errorMessage : null);
     void diagnose() => PlatformEnvironmentGuideDialog.show(
       context,
       initialPlatform: _platform,

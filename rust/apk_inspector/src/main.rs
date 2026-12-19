@@ -1,5 +1,7 @@
 //! 安装包详情窗口使用的离线 CLI，stdout 为一个 JSON 对象。
 mod bundle;
+#[cfg(any(windows, test))]
+mod hap;
 #[cfg(test)]
 mod container_tests;
 mod containers;
@@ -28,6 +30,11 @@ fn inspect(path: &Path) -> archive::Result<Value> {
 fn main() {
     let result = std::panic::catch_unwind(|| {
         let path = std::env::args_os().nth(1).ok_or("apkInvalidFile")?;
+        #[cfg(windows)]
+        if path == "--hap-icon" {
+            let hap = std::env::args_os().nth(2).ok_or("hapInvalidFile")?;
+            return hap::icon(Path::new(&hap));
+        }
         inspect(Path::new(&path))
     });
     match result {

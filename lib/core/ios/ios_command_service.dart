@@ -31,6 +31,10 @@ class IosCommandService {
   /// 保留测试注入，默认在后续命令开始前读取最新路径。
   String get executable => _executable ?? _resolveBinary();
   final IosDeveloperImageCache _developerImageCache;
+
+  /// WDA 兼容镜像与 go-ios 共用同一个可写缓存根目录。
+  Directory get developerImageDirectory => _developerImageCache.directory;
+
   final void Function(String message, {String tag, String level})? _onLog;
   late final _tunnel = IosScreenshotTunnel(run, () => executable);
 
@@ -40,14 +44,20 @@ class IosCommandService {
   late final _screenshotCapture = IosScreenshotCapture(
     run,
     tunnel: _tunnel,
-    fallback: Platform.isMacOS
+    fallback: Platform.isMacOS || Platform.isWindows
         ? (udid) => captureIosScreenshotFallback(
             udid,
             iosExecutable: executable,
-            runPython: IosCommandService(executable: 'python3', onLog: _onLog).run,
+            runPython: IosCommandService(
+              executable: pythonExecutable,
+              onLog: _onLog,
+            ).run,
           )
         : null,
   );
+
+  /// Windows 官方 Python 安装提供 python.exe，macOS 沿用 python3。
+  static String get pythonExecutable => Platform.isWindows ? 'python.exe' : 'python3';
 
   static String _resolveBinary() {
     final ios = resolveToolPath('ios');

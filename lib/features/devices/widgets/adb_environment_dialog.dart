@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/widget/app_toast.dart';
 import '../../../core/adb/adb_environment_service.dart';
+import 'adb_download_progress.dart';
 
 /// ADB 环境缺失提示与一键下载引导对话框。
 ///
@@ -52,10 +53,12 @@ class AdbEnvironmentDialog extends ConsumerWidget {
             size: 24,
           ),
           const SizedBox(width: 10),
-          Text(
-            env.isReady
-                ? context.l10n.t('adbInstallSuccess')
-                : context.l10n.t('adbEnvironmentMissingTitle'),
+          Flexible(
+            child: Text(
+              env.isReady
+                  ? context.l10n.t('adbInstallSuccess')
+                  : context.l10n.t('adbEnvironmentMissingTitle'),
+            ),
           ),
         ],
       ),
@@ -93,14 +96,14 @@ class AdbEnvironmentDialog extends ConsumerWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '当前环境已就绪。您可重新下载官方 Platform-Tools 并覆盖配置到应用工具目录：',
+                          context.l10n.t('adbReinstallDesc'),
                           style: theme.textTheme.bodySmall,
                         ),
                       ),
                       const SizedBox(width: 8),
                       FilledButton.tonalIcon(
                         icon: const Icon(CupertinoIcons.cloud_download, size: 16),
-                        label: const Text('重新下载'),
+                        label: Text(context.l10n.t('adbReinstall')),
                         onPressed: () {
                           ref
                               .read(adbEnvironmentProvider.notifier)
@@ -123,41 +126,7 @@ class AdbEnvironmentDialog extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: theme.colorScheme.outlineVariant),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            env.status == AdbEnvironmentStatus.extracting
-                                ? context.l10n.t('adbExtracting')
-                                : context.l10n
-                                    .t('adbDownloading')
-                                    .replaceAll(
-                                      '{progress}',
-                                      '${(env.downloadProgress * 100).toInt()}',
-                                    ),
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Text(
-                            '${(env.downloadProgress * 100).toInt()}%',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.primary,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      LinearProgressIndicator(
-                        value: env.downloadProgress > 0 ? env.downloadProgress : null,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ],
-                  ),
+                  child: AdbDownloadProgress(info: env),
                 ),
                 const SizedBox(height: 16),
               ],

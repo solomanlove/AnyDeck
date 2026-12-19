@@ -7,6 +7,7 @@ import '../providers/app_providers.dart';
 import 'harmony_mirror_session.dart';
 import 'harmony_mirror_operations.dart';
 import 'harmony_sidecar_startup.dart';
+import 'windows_sidecar_java.dart';
 import 'hdc_service.dart';
 
 /// 鸿蒙设备镜像（投屏）管理服务，通过本地 Java 桥接进程运行 HOScrcpy。
@@ -160,6 +161,7 @@ class HarmonyMirrorService {
   }) async {
     if (_sessions.containsKey(deviceId)) return _sessions[deviceId]!.textureId;
 
+    final java = Platform.isWindows ? await resolveWindowsSidecarJava() : 'java';
     final jarPath = await _extractSidecarJar();
     final hdcPath = _hdcService.executable;
 
@@ -201,7 +203,7 @@ class HarmonyMirrorService {
     }
 
     // 1. 启动 Java 桥接 TCP Server 进程（由 Java 端直接作为 TCP scrcpy 服务端接收连接）
-    final serverProcess = await Process.start('java', [
+    final serverProcess = await Process.start(java, [
       '-cp',
       jarPath,
       'Main',
@@ -237,7 +239,7 @@ class HarmonyMirrorService {
       rethrow;
     }
 
-    // 2. 调用纯 Rust + VideoToolbox 解码并注册至 Swift 原生 Texture
+    // 2. 复用 Rust 解码与宿主平台的 Flutter Texture 注册
     int textureId = 0;
     int rustHandle = 0;
     try {

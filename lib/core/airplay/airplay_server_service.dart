@@ -14,6 +14,7 @@ import 'airplay_server_state.dart';
 import 'airplay_video_bridge.dart';
 import 'airplay_video_player.dart';
 import 'airplay_publication.dart';
+import '../receiver/receiver_names.dart';
 import '../../app/l10n/app_localizations.dart';
 import '../../app/settings/app_settings_controller.dart';
 
@@ -67,7 +68,10 @@ class AirPlayServerService {
   bool _audioEnabled = true;
 
   bool _initialized = false;
-  bool get isSupported => Platform.isMacOS && _initialized;
+  bool get isSupported => _initialized && (Platform.isMacOS ||
+      (Platform.isWindows && File(
+        '${Platform.environment['SystemRoot']}/System32/dnssd.dll',
+      ).existsSync()));
 
   void _initFfi() {
     try {
@@ -123,6 +127,10 @@ class AirPlayServerService {
   void setAudioEnabled(bool enabled) {
     _audioEnabled = enabled;
     _setAudioEnabledFunc?.call(enabled ? 1 : 0);
+    if (Platform.isWindows) {
+      unawaited(AirPlayVideoPlayer.windowsPlayer.invoke('setMute', !enabled));
+      return;
+    }
     unawaited(AirPlayVideoPlayer.channel.invokeMethod<void>(
       'setMute', !enabled,
     ).catchError((_) {}));
@@ -139,7 +147,7 @@ class AirPlayServerService {
     int videoPort = 7100,
   }) async {
     if (!isSupported) {
-      throw UnsupportedError('AirPlay Server 仅支持 macOS 平台且需动态库支持');
+      throw UnsupportedError('AirPlay 接收组件不可用');
     }
     if (_publicationStatusFunc == null || _publishedNameFunc == null) {
       throw UnsupportedError('AirPlay 接收端名称确认需要更新 AnyDeck Rust 动态库');
@@ -164,7 +172,7 @@ class AirPlayServerService {
       }
     }
 
-    // 注册至 macOS Texture Registry 获取纹理 ID
+    // 注册至当前引擎 Texture Registry 获取纹理 ID
     int? textureId;
     try {
       await _channel.invokeMethod<void>('track', {'handle': handle});

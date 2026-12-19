@@ -1,5 +1,13 @@
 part of '../dashboard_screen.dart';
 
+/// 先检查宿主能力，避免未提供原生组件时创建窗口或初始化 FFI。
+bool _canLaunchMirror(BuildContext context, {bool ios = false}) {
+  final reason = HostMediaCapabilities.current.mirrorBlockReason(ios: ios);
+  if (reason == null) return true;
+  AppToast.show(context, context.l10n.t(reason), isError: true);
+  return false;
+}
+
 /// 打开独立投屏窗口的全局辅助方法
 Future<void> openStandaloneMirrorWindow(
   BuildContext context,
@@ -10,6 +18,8 @@ Future<void> openStandaloneMirrorWindow(
     AppToast.show(context, context.l10n.t('selectDeviceToMirror'), isError: true);
     return;
   }
+
+  if (!_canLaunchMirror(context, ios: device.isIos)) return;
 
   // DiscoveredDevice 不包含别名，按设备身份从注册表读取用户配置的名称。
   var deviceName = device.displayName;

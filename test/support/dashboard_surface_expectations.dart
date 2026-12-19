@@ -10,7 +10,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 验证真实主窗口左右分区、分隔线及标题栏与底栏的最终背景绘制。
-Future<void> expectDashboardSurfaceSeparation(WidgetTester tester) async {
+Future<void> expectDashboardSurfaceSeparation(
+  WidgetTester tester, {
+  required bool showFooter,
+}) async {
   final rail = find.byType(PrimaryRail);
   final divider = find.byKey(const Key('dashboardNavigationDivider'));
   final workspace = find.byKey(const Key('dashboardWorkspaceSurface'));
@@ -18,13 +21,14 @@ Future<void> expectDashboardSurfaceSeparation(WidgetTester tester) async {
   final dividerRect = tester.getRect(divider);
   final workspaceRect = tester.getRect(workspace);
   final headerRect = tester.getRect(find.byType(DashboardHeaderBar));
-  final footerRect = tester.getRect(find.byType(HostNetworkFooter));
+  final footer = find.byType(HostNetworkFooter);
+  expect(footer, showFooter ? findsOneWidget : findsNothing);
   expect(
     find.descendant(
       of: find.byType(HostNetworkFooter),
       matching: find.byType(DesktopWorkspaceSurface),
     ),
-    findsOneWidget,
+    showFooter ? findsOneWidget : findsNothing,
   );
   expect(dividerRect.width, AppThemeSizes.borderWidth);
   expect(dividerRect.left, railRect.right);
@@ -45,7 +49,7 @@ Future<void> expectDashboardSurfaceSeparation(WidgetTester tester) async {
     Offset(dividerRect.center.dx, sampleY),
     Offset(workspaceRect.left + 2, sampleY),
     Offset(workspaceRect.center.dx, headerRect.top + 4),
-    Offset(workspaceRect.center.dx, footerRect.center.dy),
+    if (showFooter) Offset(workspaceRect.center.dx, tester.getCenter(footer).dy),
   ];
   // 采样两侧留白和分隔线的最终像素，避免仅比较配置却未实际绘制。
   final colors = await tester.runAsync(() async {
@@ -76,6 +80,7 @@ Future<void> expectDashboardSurfaceSeparation(WidgetTester tester) async {
     greaterThan(0.008),
     reason: '左右背景必须有可见的明暗层次',
   );
+  if (!showFooter) return;
   // 毛玻璃上下相邻内容不同，允许不超过两个色阶的模糊合成差异。
   for (final channel in [
     (colors[4].r, colors[3].r),

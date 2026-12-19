@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'share_core_contract.dart';
+import 'windows_share_core.dart';
 import 'share_batch_contract.dart';
 import 'share_batch_client.dart';
 import 'share_batch_sessions.dart';
@@ -187,12 +188,18 @@ class ShareCoreClient {
   const ShareCoreClient();
 
   File get _executable {
-    final macOS = Platform.resolvedExecutable;
-    return File('${File(macOS).parent.path}/ShareCore/anydeck-share-core');
+    final root = File(Platform.resolvedExecutable).parent.path;
+    final suffix = Platform.isWindows ? '.exe' : '';
+    return File('$root/ShareCore/anydeck-share-core$suffix');
+  }
+
+  Future<bool> _bundled() async {
+    if (Platform.isWindows) return WindowsShareCore.check(_executable);
+    return Platform.isMacOS && await _executable.exists();
   }
 
   Future<ShareCoreCapabilities> probe() async {
-    if (!Platform.isMacOS || !await _executable.exists()) {
+    if (!await _bundled()) {
       throw const FileSystemException('Share Core is not bundled');
     }
     final process = await Process.start(_executable.path, const []);
@@ -227,7 +234,7 @@ class ShareCoreClient {
     String localName = ShareLocalName.defaultName,
   }) async* {
     ShareLocalName.validate(localName);
-    if (!Platform.isMacOS || !await _executable.exists()) {
+    if (!await _bundled()) {
       throw const FileSystemException('Share Core is not bundled');
     }
     if (localAddress.type != InternetAddressType.IPv4 ||
@@ -340,7 +347,7 @@ class ShareCoreClient {
     required InternetAddress broadcastAddress,
     required Directory outputDirectory,
   }) async {
-    if (!Platform.isMacOS || !await _executable.exists()) {
+    if (!await _bundled()) {
       throw const FileSystemException('Share Core is not bundled');
     }
     if (await outputDirectory.exists() ||
@@ -413,7 +420,7 @@ class ShareCoreClient {
     Map<String, Object> request, {
     required String expectedEvent,
   }) async {
-    if (!Platform.isMacOS || !await _executable.exists()) {
+    if (!await _bundled()) {
       throw const FileSystemException('Share Core is not bundled');
     }
     await probe();

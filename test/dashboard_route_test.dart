@@ -8,6 +8,22 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('DashboardRouteState', () {
+    test('本机网络底栏仅在指定的五个页面显示', () {
+      final visible = {
+        for (final path in [
+          '/devices',
+          '/receivers',
+          '/harmony-share',
+          '/devices/demo/overview',
+          '/devices/demo/network',
+        ])
+          DashboardRouteState.fromUri(Uri.parse(path)).tabIndex,
+      };
+      for (var id = -5; id <= 16; id++) {
+        expect(showsHostNetworkFooter(id), visible.contains(id), reason: 'Tab $id');
+      }
+    });
+
     test('解析顶层管理页面', () {
       expect(
         DashboardRouteState.fromUri(Uri.parse('/devices')).kind,

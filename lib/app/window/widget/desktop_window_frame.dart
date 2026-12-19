@@ -3,6 +3,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_icon.dart';
+import '../../theme/app_theme_colors.dart';
 import '../controller/desktop_caption_controller.dart';
 import '../model/desktop_chrome_policy.dart';
 import 'linux_window_frame.dart';
@@ -70,7 +71,7 @@ class _WindowsCaptionState extends State<_WindowsCaption> {
       builder: (context, _) {
         if (_controller.fullScreen) return const SizedBox.shrink();
         return Material(
-          color: colors.surfaceContainerLow,
+          color: theme.navigationSurface,
           child: SizedBox(
             height: 36,
             child: Row(
@@ -91,7 +92,7 @@ class _WindowsCaptionState extends State<_WindowsCaption> {
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.labelMedium?.copyWith(
                                 color: _controller.focused
-                                    ? colors.onSurface
+                                    ? theme.navigationForeground
                                     : colors.onSurfaceVariant,
                               ),
                             ),
@@ -148,7 +149,8 @@ class _CaptionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     bool active(Set<WidgetState> states) =>
         states.contains(WidgetState.hovered) ||
         states.contains(WidgetState.pressed);
@@ -165,7 +167,7 @@ class _CaptionButton extends StatelessWidget {
             shape: const WidgetStatePropertyAll(RoundedRectangleBorder()),
             foregroundColor: WidgetStateProperty.resolveWith(
               (states) =>
-                  isClose && active(states) ? colors.onError : colors.onSurface,
+                  isClose && active(states) ? colors.onError : theme.navigationForeground,
             ),
             backgroundColor: WidgetStateProperty.resolveWith(
               (states) =>

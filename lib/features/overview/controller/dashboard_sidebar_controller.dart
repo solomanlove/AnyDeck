@@ -1,4 +1,4 @@
-// macOS 与 Linux 主窗口的侧栏显示偏好。
+// 桌面主窗口的侧栏显示偏好。
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';

@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:io';
+
+import 'windows_airplay_player.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +14,7 @@ class AirPlayVideoPlayer {
   final void Function(bool)? onActivityChanged;
   final Map<String, dynamic>? Function(int) read;
   final void Function(int, int, Map<dynamic, dynamic>) report;
+  static final windowsPlayer = WindowsAirplayPlayer();
   static const channel = MethodChannel('any_deck/airplay_player');
   int? _handle;
   int _epoch = 0;
@@ -27,7 +31,9 @@ class AirPlayVideoPlayer {
   Timer? _timer;
   Future<void>? _inflight;
 
-  Future<void> _invoke(String method, [Object? arguments]) => channel
+  Future<void> _invoke(String method, [Object? arguments]) => Platform.isWindows
+      ? windowsPlayer.invoke(method, arguments)
+      : channel
       .invokeMethod<void>(method, arguments)
       .timeout(const Duration(seconds: 3));
 
@@ -36,7 +42,7 @@ class AirPlayVideoPlayer {
     await stop();
     _handle = handle;
     _title = title;
-    channel.setMethodCallHandler(_onEvent);
+    if (!Platform.isWindows) channel.setMethodCallHandler(_onEvent);
     _timer = Timer.periodic(const Duration(milliseconds: 300), (_) => poll());
   }
 
@@ -154,7 +160,9 @@ class AirPlayVideoPlayer {
         _seekRevision = seekRevision;
       }
       if (_active) {
-        final actual = await channel
+        final actual = Platform.isWindows
+            ? await windowsPlayer.playbackState()
+            : await channel
             .invokeMapMethod<dynamic, dynamic>('playbackState')
             .timeout(const Duration(seconds: 3));
         if (actual != null &&

@@ -99,6 +99,26 @@ void main() {
     expect(calls, hasLength(3));
   });
 
+  test('Windows 保留默认本地快捷键，显式组合使用 Win32 键码', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    await MainWindowHotKey.register(MainWindowHotKey.defaultBinding);
+    expect(calls.single['enabled'], isFalse);
+    const binding = KeyboardShortcutBinding(
+      key: LogicalKeyboardKey.f8,
+      control: true,
+      shift: true,
+    );
+    await MainWindowHotKey.register(binding);
+    expect(calls.last['enabled'], isTrue);
+    expect(calls.last['keyCode'], 0x77);
+    accepted = false;
+    await expectLater(MainWindowHotKey.register(binding),
+        throwsA(isA<HotKeyRegistrationException>()));
+    accepted = true;
+    await MainWindowHotKey.register(const KeyboardShortcutBinding.disabled());
+    expect(calls.last['enabled'], isFalse);
+  });
+
   test('全局键与投屏双向互斥，普通单键仅本地响应', () {
     const settings = AppSettings();
     expect(

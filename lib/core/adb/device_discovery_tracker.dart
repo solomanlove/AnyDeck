@@ -108,6 +108,13 @@ class DeviceDiscoveryTracker {
             .whereType<DiscoveredDevice>());
         _publish();
       });
+    } on AdbToolMissing {
+      // 安装前不连接空会话，保留 finally 的退避探测，工具就绪后自动恢复。
+      if (!_isDisposed && !_refreshPending) {
+        _androidDevices = [];
+        lastError = null;
+        _publish();
+      }
     } catch (error) {
       if (!_isDisposed && !_refreshPending) {
         lastError = error.runtimeType.toString();
@@ -271,6 +278,8 @@ class DeviceDiscoveryTracker {
           a[i].status != b[i].status ||
           a[i].model != b[i].model ||
           a[i].transportId != b[i].transportId ||
+          // 同一 UDID 切换 USB 与 Wi-Fi 时，注册表需要立即更新离线策略。
+          !setEquals(a[i].iosConnectionTypes, b[i].iosConnectionTypes) ||
           a[i].product != b[i].product) {
         return false;
       }

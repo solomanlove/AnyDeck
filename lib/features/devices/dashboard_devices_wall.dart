@@ -71,15 +71,23 @@ extension _DeviceWallPanel on _DeviceListPanelState {
         );
         // 纯 AirPlay 卡片仅代表投屏会话，没有可导航的设备工作区。
         final airplayOnly = session != null && device.id.startsWith('airplay-');
+        final mirrorAction = DeviceContextAction.mirrorFor(
+          device,
+          hasAirPlaySession: session != null,
+        );
         final canRunAction =
             !device.isOnline ||
-            DeviceContextAction.mirror.isEnabledFor(
+            mirrorAction.isEnabledFor(
               device,
               hasAirPlaySession: session != null,
             );
         final launch = _watchWorkspaceEmulatorLaunch(context, ref, device);
         final isRecording = _watchDeviceRecording(context, ref, device);
-        final (actionKey, actionIcon) = _workspaceActionAppearance(device, launch);
+        final (actionKey, actionIcon) = _workspaceActionAppearance(
+          device,
+          launch,
+          mirrorAction,
+        );
         return Builder(
           builder: (cardContext) => DeviceWallCard(
             key: ValueKey('device-wall-${device.id}'),
@@ -259,24 +267,20 @@ extension _DeviceWallPanel on _DeviceListPanelState {
     if (_deviceQuickActionRunning) {
       return;
     }
+    final mirrorAction = DeviceContextAction.mirrorFor(
+      device,
+      hasAirPlaySession: session != null,
+    );
     _selectContextDevice(device.id);
     _setDeviceQuickActionRunning(true);
     try {
       if (!device.isOnline && device.id.startsWith('emulator-')) {
         await _startWorkspaceEmulator(context, device);
-      } else if (session != null) {
-        await openAirPlayMirrorWindow(
-          session,
-          deviceId: device.id,
-          deviceName: device.displayName,
-        );
-      } else if (device.isOnline &&
-          (!device.isIos || device.hasUsbConnection)) {
-        await openStandaloneMirrorWindow(
-          context,
-          ref,
-          device.toDiscoveredDevice,
-        );
+      } else if (mirrorAction.isEnabledFor(
+        device,
+        hasAirPlaySession: session != null,
+      )) {
+        await _runDeviceContextAction(context, mirrorAction, device, session);
       } else if (device.isHarmony) {
         // HDC 复用自己的无线连接入口，不能将鸿蒙地址交给 ADB。
         await showDialog<void>(

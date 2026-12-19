@@ -32,6 +32,18 @@ class _Adb extends AdbEnvironmentNotifier {
   }
 }
 
+/// 先报告缺失，再模拟一键安装成功。
+class _NewAdb extends AdbEnvironmentNotifier {
+  @override
+  Future<AdbEnvironmentInfo> check() async {
+    return state = const AdbEnvironmentInfo(status: AdbEnvironmentStatus.missing);
+  }
+
+  void installed() {
+    state = const AdbEnvironmentInfo(status: AdbEnvironmentStatus.ready);
+  }
+}
+
 /// 模拟首次加载后用户关闭了两类通知。
 class _Settings extends AppSettingsController {
   final loaded = Completer<void>();
@@ -87,6 +99,7 @@ ProviderContainer _container(
   List<DiagnosticService> calls, {
   Future<void>? waitForHdc,
   bool missingHdc = false,
+  AdbEnvironmentNotifier? adb,
 }) {
   final checks = <DiagnosticService, DiagnosticCheck>{
     for (final id in DiagnosticService.values)
@@ -107,7 +120,7 @@ ProviderContainer _container(
   };
   final container = ProviderContainer(
     overrides: [
-      adbEnvironmentProvider.overrideWith(() => _Adb(calls)),
+      adbEnvironmentProvider.overrideWith(() => adb ?? _Adb(calls)),
       serviceDiagnosticChecksProvider.overrideWithValue(checks),
     ],
   );
@@ -118,6 +131,20 @@ ProviderContainer _container(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('重新检测 ADB 就绪后更新缺失计数并保留其他服务结果', () async {
+    final adb = _NewAdb();
+    final calls = <DiagnosticService>[];
+    final container = _container(calls, missingHdc: true, adb: adb);
+    final store = ServiceDiagnosticsStore(await SharedPreferences.getInstance());
+    await container.read(serviceDiagnosticsProvider.notifier).runOnStartup(store);
+    expect(container.read(serviceDiagnosticsProvider).issueCount, 2);
+    adb.installed();
+    await Future<void>.delayed(Duration.zero);
+    expect(container.read(serviceDiagnosticsProvider).issueCount, 1);
+    expect(store.load()!.issueCount, 1);
+    expect(calls, isNot(contains(DiagnosticService.adb)));
+  });
 
   testWidgets('启动和安装引导只检查一次，重启展示旧结果，完成后替换', (tester) async {
     final prefs = await SharedPreferences.getInstance();

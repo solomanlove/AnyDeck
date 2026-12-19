@@ -25,6 +25,9 @@ class AnyDeckRelease {
   final Uri? installer;
   final UpdateArchive? archive;
 
+  static const _setup = 'AnyDeck-Windows-x64-Setup.exe';
+  bool get isWindowsSetup => installer?.pathSegments.last == _setup;
+
   /// 比较用户可见的版本号；同一版本的构建序号不触发更新。
   int? compareToInstalled(String installed) {
     try {
@@ -83,7 +86,26 @@ class AnyDeckRelease {
     };
     Uri? installer;
     UpdateArchive? archive;
-    if (arch != null) {
+    // 正式版发布脚本将带构建号的内部产物重命名为固定的 Setup 文件名。
+    if (abi == Abi.windowsX64 &&
+        tag == 'v$version' &&
+        !version.isPreRelease &&
+        data['draft'] != true &&
+        data['prerelease'] != true) {
+      final expected = Uri.https(
+        'github.com',
+        '$_repository/releases/download/$tag/$_setup',
+      );
+      for (final asset in (data['assets'] as List).whereType<Map>()) {
+        if (asset['name'] != _setup ||
+            asset['browser_download_url'] != expected.toString()) {
+          continue;
+        }
+        installer = expected;
+        archive = UpdateArchive.verified(expected, asset);
+        break;
+      }
+    } else if (arch != null) {
       final base = 'AnyDeck-macOS-$arch';
       for (final asset in (data['assets'] as List).whereType<Map>()) {
         final name = asset['name'];
@@ -96,14 +118,7 @@ class AnyDeckRelease {
         if (name == '$base.dmg') {
           installer = uri;
         } else {
-          final digest = asset['digest'];
-          final size = asset['size'];
-          if (digest is String &&
-              RegExp(r'^sha256:[0-9a-f]{64}$').hasMatch(digest) &&
-              size is int &&
-              size > 0) {
-            archive = UpdateArchive(uri, size, digest.substring(7));
-          }
+          archive = UpdateArchive.verified(uri, asset) ?? archive;
         }
       }
     }
@@ -116,10 +131,25 @@ class AnyDeckRelease {
   }
 }
 
-/// 来自 GitHub Release 元数据的 ZIP 完整性凭据。
+/// 来自 GitHub Release 元数据的安装包完整性凭据。
 class UpdateArchive {
   const UpdateArchive(this.uri, this.size, this.digest);
   final Uri uri;
   final int size;
   final String digest;
+
+  String get cacheName =>
+      uri.pathSegments.last == AnyDeckRelease._setup ? 'update.exe' : 'update.zip';
+
+  static UpdateArchive? verified(Uri uri, Map asset) {
+    final digest = asset['digest'];
+    final size = asset['size'];
+    if (digest is String &&
+        RegExp(r'^sha256:[0-9a-f]{64}$').hasMatch(digest) &&
+        size is int &&
+        size > 0) {
+      return UpdateArchive(uri, size, digest.substring(7));
+    }
+    return null;
+  }
 }

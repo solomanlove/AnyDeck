@@ -26,11 +26,13 @@ class DesktopAutoStartService {
   DesktopAutoStartService._();
 
   static const _channel = MethodChannel('any_deck/autostart');
-  static bool get _supported =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
+  static bool get supported =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.macOS ||
+          defaultTargetPlatform == TargetPlatform.windows);
 
   static Future<bool> isEnabled() async {
-    if (!_supported) return false;
+    if (!supported) return false;
     try {
       return await _channel.invokeMethod<bool>('isEnabled') ?? false;
     } catch (error) {
@@ -44,7 +46,7 @@ class DesktopAutoStartService {
     bool enabled, {
     VoidCallback Function(VoidCallback)? registerCancellation,
   }) async {
-    if (!_supported) return false;
+    if (!supported) return false;
     return await _call<bool>(
           'setEnabled',
           arguments: enabled,
@@ -56,7 +58,7 @@ class DesktopAutoStartService {
   static Future<DesktopAutoStartStatus> status({
     VoidCallback Function(VoidCallback)? registerCancellation,
   }) async {
-    if (!_supported) return DesktopAutoStartStatus.unavailable;
+    if (!supported) return DesktopAutoStartStatus.unavailable;
     final result = await _call<Object?>(
       'status',
       registerCancellation: registerCancellation,
@@ -68,7 +70,7 @@ class DesktopAutoStartService {
   static Future<void> openSettings({
     VoidCallback Function(VoidCallback)? registerCancellation,
   }) async {
-    if (!_supported) throw PlatformException(code: 'unsupported_platform');
+    if (!supported) throw PlatformException(code: 'unsupported_platform');
     await _call<void>(
       'openSettings',
       registerCancellation: registerCancellation,

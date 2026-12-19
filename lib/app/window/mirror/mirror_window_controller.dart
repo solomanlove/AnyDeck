@@ -141,7 +141,6 @@ class MirrorWindowController extends ChangeNotifier {
   bool _isApplyingWindowAutoFit = false;
   double? _pendingRotationAspect;
   double? _lastVideoAspect;
-  double _contentChromeHeight = mirrorWindowTopChromeHeight;
   bool _isFittingPendingRotation = false;
   // ==================== 初始化与销毁 (Init & Dispose) ====================
 
@@ -467,8 +466,8 @@ class MirrorWindowController extends ChangeNotifier {
     if (_isFullScreen) {
       _isFullScreen = false;
     }
-    if (isAppMirror) {
-      _scheduleFusionDisplayResize();
+    if (isAppMirror || isIos) {
+      onWindowResized();
     } else {
       unawaited(_fitWindowToCurrentAspect());
     }
@@ -485,8 +484,8 @@ class MirrorWindowController extends ChangeNotifier {
   /// 外部窗口管理器通知：退出原生最大化后重新贴合并锁定比例。
   void onWindowUnmaximize() {
     _isNativeMaximized = false;
-    if (isAppMirror) {
-      _scheduleFusionDisplayResize();
+    if (isAppMirror || isIos) {
+      onWindowResized();
     } else {
       unawaited(_fitWindowToCurrentAspect());
     }
@@ -498,16 +497,30 @@ class MirrorWindowController extends ChangeNotifier {
       _scheduleFusionDisplayResize();
       return;
     }
-    if (_isFullScreen || _isNativeFullScreen || _isNativeMaximized) return;
-    if (!(_resizeThrottleTimer?.isActive ?? false)) {
+    if (_isFullScreen || _isNativeFullScreen || (_isNativeMaximized && !isIos)) {
+      return;
+    }
+    // USB Viewer 也会逐帧报告布局变化，只在最后一次布局稳定后校正窗口。
+    if (!isIos && !(_resizeThrottleTimer?.isActive ?? false)) {
       _resizeThrottleTimer = Timer(const Duration(milliseconds: 16), () {
         unawaited(_fitWindowToCurrentAspect());
       });
     }
     _resizeSettleTimer?.cancel();
-    _resizeSettleTimer = Timer(const Duration(milliseconds: 80), () {
+    _resizeSettleTimer = Timer(const Duration(milliseconds: 80), () async {
       if (_orientationSettleTimer?.isActive ?? false) return;
-      unawaited(_fitWindowToCurrentAspect());
+      // macOS 在缩放开始前就会通知 maximize，缩小后可能没有 unmaximize。
+      if (isIos && _isNativeMaximized) {
+        try {
+          if (await windowManager.isMaximized()) return;
+          _isNativeMaximized = false;
+        } on MissingPluginException {
+          return;
+        } on PlatformException {
+          return;
+        }
+      }
+      await _fitWindowToCurrentAspect();
     });
   }
 
@@ -629,18 +642,21 @@ class MirrorWindowController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// iOS 控制栏位于视频区域上方，使用真实视频 viewport 计算窗口比例。
+  /// USB 首帧和转屏立即贴合。最大化期间也要记住最新比例，供还原时使用。
   Future<void> onIosVideoGeometryChanged(
     int width,
     int height,
     Size viewport,
   ) async {
-    if (!isIos || width <= 0 || height <= 0 || viewport.isEmpty) return;
-    final frame = await MirrorWindowFrameAdapter.getWindowFrame(_windowChannel);
-    if (frame != null && frame.height > viewport.height) {
-      _contentChromeHeight = frame.height - viewport.height;
+    if (_disposed || !isIos || width <= 0 || height <= 0 || viewport.isEmpty) {
+      return;
     }
+    final previousAspect = _lastVideoAspect;
     _lastVideoAspect = width / height;
+    if (_lastVideoAspect == previousAspect || _isApplyingWindowAutoFit) {
+      onWindowResized();
+      return;
+    }
     await _fitWindowToCurrentAspect(
       aspectRatio: _lastVideoAspect,
       viewerW: viewport.width,
@@ -731,20 +747,8 @@ class MirrorWindowController extends ChangeNotifier {
 
   /// 双击黑边事件处理：退出全屏或自适应窗口尺寸
   void handleDoubleTap(BuildContext context, PointerDownEvent e) async {
-    // 获取设备的物理分辨率
-    final overviewAsync = ref.read(deviceOverviewProvider(deviceId));
-    final resolution = overviewAsync.maybeWhen(
-      data: (overview) => overview.physicalResolution,
-      orElse: () => null,
-    );
-    final aspectRatio = await _aspectResolver.resolveNow(
-      ref: ref,
-      deviceId: deviceId,
-      resolution: resolution,
-      fallbackAspect: _getAspectRatio,
-    );
-
-    if (!context.mounted) return;
+    final aspectRatio = await _resolveCurrentAspectRatio();
+    if (!context.mounted || aspectRatio <= 0) return;
 
     final renderBox =
         _viewerKey.currentContext?.findRenderObject() as RenderBox?;
@@ -1097,6 +1101,7 @@ class MirrorWindowController extends ChangeNotifier {
         viewerH: height,
         preserveViewerLongSide: preserveViewerLongSide,
         animateOrientationChange: animateOrientationChange,
+        minimumWindowSize: isIos ? _minimumWindowSize : Size.zero,
       );
       await _lockWindowAspectRatioForChrome(targetAspect);
     } finally {
@@ -1118,7 +1123,8 @@ class MirrorWindowController extends ChangeNotifier {
           : (await windowManager.getSize()).width;
       final contentWidth = currentWidth - mirrorWindowSideChromeWidth;
       if (contentWidth > 0 && contentAspect > 0) {
-        final lockedHeight = contentWidth / contentAspect + _contentChromeHeight;
+        final lockedHeight =
+            contentWidth / contentAspect + mirrorWindowTopChromeHeight;
         if (lockedHeight > 0) {
           await _setWindowAspectRatio(currentWidth / lockedHeight);
           return;
@@ -1148,6 +1154,8 @@ class MirrorWindowController extends ChangeNotifier {
   }
 
   Future<double> _resolveCurrentAspectRatio() async {
+    // iOS 没有 scrcpy 显示参数，首帧前保持当前窗口，避免误用 9:16。
+    if (isIos) return _lastVideoAspect ?? 0;
     final overviewAsync = ref.read(deviceOverviewProvider(deviceId));
     final resolution = overviewAsync.maybeWhen(
       data: (overview) => overview.physicalResolution,

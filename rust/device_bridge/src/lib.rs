@@ -2,6 +2,7 @@
 mod adb;
 mod adb_socket;
 #[cfg_attr(target_os = "linux", path = "linux/audio_queue.rs")]
+#[cfg_attr(windows, path = "windows/audio.rs")]
 mod audio_queue;
 mod pcm_playback;
 mod mirror_audio;
@@ -9,19 +10,29 @@ mod mirror_health;
 pub mod performance;
 pub mod core;
 pub mod c_api_ios;
-#[cfg(not(target_os = "linux"))]
+#[cfg(any(target_os = "macos", all(windows, feature = "airplay-uxplay")))]
 pub mod airplay;
-#[cfg(not(target_os = "linux"))]
+#[cfg(any(target_os = "macos", all(windows, feature = "airplay-uxplay")))]
 pub mod c_api_airplay;
 mod stream;
 #[cfg_attr(target_os = "linux", path = "linux/video.rs")]
+#[cfg_attr(windows, path = "windows/video.rs")]
 mod video;
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
 mod video_ffi;
 mod worker;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 mod microphone;
 mod recording;
+#[cfg(windows)]
+#[path = "windows/ios_usb.rs"]
+mod ios_usb;
+#[cfg(any(windows, test))]
+#[path = "windows/obex.rs"]
+mod obex;
+#[cfg(windows)]
+#[path = "windows/bluetooth.rs"]
+mod bluetooth;
 
 use std::collections::HashMap;
 use std::ffi::{c_char, CStr};
@@ -30,6 +41,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
+#[cfg_attr(windows, derive(Default))]
 pub(crate) struct Session {
     pub(crate) stopped: AtomicBool,
     pub(crate) muted: AtomicBool,
@@ -269,13 +281,17 @@ pub extern "C" fn anydeck_stop(id: u64) {
             }
         }
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(any(target_os = "macos", all(windows, feature = "airplay-uxplay")))]
     c_api_airplay::anydeck_airplay_stop(id);
 }
 /// Flutter 在停止完成后释放句柄；重复调用安全。
 #[no_mangle]
 pub extern "C" fn anydeck_release(id: u64) {
     anydeck_stop(id);
+    #[cfg(windows)]
+    if let Some(s) = session(id) {
+        s.frame.detach();
+    }
     recording::release(id);
     if let Ok(mut registry) = sessions().lock() {
         registry.remove(&id);

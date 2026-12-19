@@ -76,6 +76,22 @@ void main() {
     await root.delete(recursive: true);
   });
 
+  test('Windows 下载完成保留 EXE 后缀，重用时校验摘要', () async {
+    asset = UpdateArchive(
+      asset.uri.resolve('AnyDeck-Windows-x64-Setup.exe'),
+      bytes.length,
+      asset.digest,
+    );
+    final file = await store.download(asset, (_) {});
+    expect(file.uri.pathSegments.last, 'update.exe');
+    expect(await store.hasPending(asset), isTrue);
+    expect((await store.download(asset, (_) {})).path, file.path);
+    expect(ranges, hasLength(1));
+    await file.writeAsBytes(bytes.reversed.toList());
+    await store.download(asset, (_) {});
+    expect(ranges, hasLength(2));
+  });
+
   test('首包超时不报告虚假进度，保留零字节检查点并允许重试', () async {
     final stalled = UpdateDownloadStore(
       root,

@@ -5,6 +5,7 @@ import '../logging/app_log_recorder.dart';
 
 import 'ios_command_service.dart';
 import 'ios_wda_http.dart';
+import 'ios_wda_image.dart';
 import 'ios_wda_process.dart';
 
 /// 主 Isolate 独占 WDA Runner、forward、Session；同设备操作串行，跨设备独立。
@@ -208,15 +209,8 @@ class IosWdaHost {
     if (candidates.length != 1) throw StateError('iosWdaRunnerMissing');
     final runner = candidates.single.bundleId;
     // iOS 15 XCTest 依赖 Developer Disk Image；安装 Runner 本身不代表可以启动测试。
-    final image = await commands.run([
-      'image',
-      'auto',
-      '--udid=$udid',
-    ], timeout: const Duration(seconds: 60));
+    await IosWdaImage(commands).prepare(udid, checkCancelled);
     checkCancelled();
-    if (!image.isSuccess) {
-      throw StateError('WDA developer image: ${image.message}');
-    }
     final socket = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     final port = socket.port;
     await socket.close();
@@ -279,6 +273,11 @@ class IosWdaHost {
           DateTime.now().isBefore(deadline)) {
         if (connection.forward?.exitCode != null ||
             connection.runner?.exitCode != null) {
+          final log = connection.runner?.log ?? '';
+          if (log.contains('Request to launch') &&
+              log.contains('deviceprocesscontrolservice')) {
+            throw StateError('iosWdaLaunchDenied');
+          }
           throw StateError(
             'WDA process exited: ${connection.runner?.log}\n${connection.forward?.log}',
           );

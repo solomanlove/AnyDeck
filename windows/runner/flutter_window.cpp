@@ -8,6 +8,7 @@
 #include "flutter/generated_plugin_registrant.h"
 #include "desktop_multi_window/desktop_multi_window_plugin.h"
 #include "utils.h"
+#include "rust_texture_plugin.h"
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -30,11 +31,18 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  RegisterRustTextures(flutter_controller_->engine());
   DesktopMultiWindowSetWindowCreatedCallback([](void* view_controller) {
     // desktop_multi_window 传入子窗口控制器，插件注册需要它持有的引擎。
     auto* controller = static_cast<flutter::FlutterViewController*>(view_controller);
     RegisterPlugins(controller->engine());
+    RegisterRustTextures(controller->engine());
   });
+  notifications_ = std::make_unique<DesktopNotifications>(
+      GetHandle(), flutter_controller_->engine()->messenger());
+  network_ = std::make_unique<HostNetwork>(flutter_controller_->engine()->messenger());
+  settings_ = std::make_unique<DesktopSettings>(
+      GetHandle(), flutter_controller_->engine()->messenger());
   window_channel_ =
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
           flutter_controller_->engine()->messenger(), "any_deck/window",
@@ -43,6 +51,10 @@ bool FlutterWindow::OnCreate() {
       [this](const flutter::MethodCall<flutter::EncodableValue>& call,
              std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
                  result) {
+        if (call.method_name() == "setMainWindowHotKey") {
+          result->Success(flutter::EncodableValue(settings_->Bind(call.arguments())));
+          return;
+        }
         if (call.method_name() != "setWindowTitle") {
           result->NotImplemented();
           return;
@@ -71,6 +83,9 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  notifications_.reset();
+  network_.reset();
+  settings_.reset();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -83,6 +98,40 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (message == DesktopNotifications::kDispatch && notifications_) {
+    notifications_->Dispatch();
+    return 0;
+  }
+  if (message == WM_HOTKEY && settings_ && settings_->OnHotKey(wparam)) {
+    return 0;
+  }
+  // 无系统标题的主窗口仍有缩放边框。交给 Win32 按当前 DPI 计算四边，
+  // 避免 window_manager 隐藏标题时将 Flutter 客户区延伸到顶部边框。
+  if (message == WM_NCCALCSIZE &&
+      (GetWindowLong(hwnd, GWL_STYLE) & WS_THICKFRAME)) {
+    return DefWindowProc(hwnd, message, wparam, lparam);
+  }
+
+  // WS_POPUP 默认可能按整块屏幕最大化。按当前显示器工作区反算外框，
+  // 再让插件继续处理 Dart 配置的最小和最大拖动尺寸。
+  if (message == WM_GETMINMAXINFO) {
+    const auto style = static_cast<DWORD>(GetWindowLong(hwnd, GWL_STYLE));
+    const auto monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO info{};
+    info.cbSize = sizeof(info);
+    if ((style & WS_THICKFRAME) && GetMonitorInfo(monitor, &info)) {
+      RECT frame = info.rcWork;
+      const auto ex_style = static_cast<DWORD>(GetWindowLong(hwnd, GWL_EXSTYLE));
+      if (AdjustWindowRectExForDpi(&frame, style, FALSE, ex_style,
+                                   GetDpiForWindow(hwnd))) {
+        auto* limits = reinterpret_cast<MINMAXINFO*>(lparam);
+        limits->ptMaxPosition = {frame.left - info.rcMonitor.left,
+                                 frame.top - info.rcMonitor.top};
+        limits->ptMaxSize = {frame.right - frame.left, frame.bottom - frame.top};
+      }
+    }
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

@@ -238,11 +238,18 @@ Future<void> _startApplication(List<String> args) async {
   container.read(logHistoryProvider);
   await AppMirrorWindowCreationGate.initializeMain();
   await restoreDeviceTabs(container);
-  if (DesktopChromePolicy.current.usesIntegratedMainBar) {
+  if (DesktopChromePolicy.current.supportsSidebarToggle) {
     await container.read(sidebarVisibleProvider.notifier).restore();
   }
   if (Platform.isMacOS) {
     await ApkOpenCoordinator(container).initialize();
+    await IosControlGateway.initializeHost();
+  } else if (Platform.isWindows) {
+    final paths = args.firstOrNull == '--open-package' ? args.skip(1) : args;
+    await ApkOpenCoordinator(container).initialize(
+      startupFiles: paths.where((path) => File(path).isAbsolute).toList(),
+    );
+    // Windows 子窗口与 MCP 同样复用主引擎的 WDA 连接，按设备串行执行。
     await IosControlGateway.initializeHost();
   }
   //主窗口

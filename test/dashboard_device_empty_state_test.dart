@@ -28,6 +28,9 @@ void main() {
       await withDeviceMenu(
         tester,
         (fixture) async {
+          expectEmpty();
+          await tester.tap(find.byKey(const Key('deviceFilter-all')));
+          await tester.pumpAndSettle();
           expect(find.byType(DeviceWallCard), findsOneWidget);
           await tester.tap(find.byKey(const Key('deviceFilter-online')));
           await tester.pumpAndSettle();

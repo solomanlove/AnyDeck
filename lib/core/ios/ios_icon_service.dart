@@ -120,7 +120,7 @@ class IosIconService {
       for (var i = 0; i < toFetch.length; i += batchSize) {
         if (request.cancelled) break;
         final chunk = toFetch.skip(i).take(batchSize).toList();
-        final process = await Process.start('python3', [
+        final process = await Process.start(IosCommandService.pythonExecutable, [
           script.path,
           '--udid=$udid',
           '--bundle-ids=${chunk.join(',')}',

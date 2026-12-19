@@ -71,6 +71,8 @@ class AppSettings {
     this.dlnaServerName = defaultDlnaServerName,
     this.defaultAirplayReceiverName = defaultAirplayServerName,
     this.defaultDlnaReceiverName = defaultDlnaServerName,
+    this.airplayConflictName = '',
+    this.dlnaConflictName = '',
     this.screenshotSavePath = '',
     this.autoIdentifyForegroundApp = false,
     this.autoIdentifyInterval = 3,
@@ -113,6 +115,9 @@ class AppSettings {
   /// 本机自动生成的名称，供清空和恢复默认使用，不覆盖用户自定义名称。
   final String defaultAirplayReceiverName;
   final String defaultDlnaReceiverName;
+  /// 根据重名记录生成的后备名，空字符串表示当前配置没有重名记录。
+  final String airplayConflictName;
+  final String dlnaConflictName;
   final String screenshotSavePath;
   final bool autoIdentifyForegroundApp;
   final int autoIdentifyInterval;
@@ -201,6 +206,8 @@ class AppSettings {
     String? dlnaServerName,
     String? defaultAirplayReceiverName,
     String? defaultDlnaReceiverName,
+    String? airplayConflictName,
+    String? dlnaConflictName,
     String? screenshotSavePath,
     bool? autoIdentifyForegroundApp,
     int? autoIdentifyInterval,
@@ -242,6 +249,8 @@ class AppSettings {
       dlnaServerName: dlnaServerName ?? this.dlnaServerName,
       defaultAirplayReceiverName: defaultAirplayReceiverName ?? this.defaultAirplayReceiverName,
       defaultDlnaReceiverName: defaultDlnaReceiverName ?? this.defaultDlnaReceiverName,
+      airplayConflictName: airplayConflictName ?? this.airplayConflictName,
+      dlnaConflictName: dlnaConflictName ?? this.dlnaConflictName,
       screenshotSavePath: screenshotSavePath ?? this.screenshotSavePath,
       autoIdentifyForegroundApp: autoIdentifyForegroundApp ?? this.autoIdentifyForegroundApp,
       autoIdentifyInterval: autoIdentifyInterval ?? this.autoIdentifyInterval,

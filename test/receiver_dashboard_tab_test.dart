@@ -112,7 +112,8 @@ void main() {
     expect(find.text('腾讯视频'), findsOneWidget);
     expect(find.text('央视频'), findsOneWidget);
     expect(find.text('芒果 TV'), findsOneWidget);
-    expect(find.text('DLNA：HarmonyOS'), findsNWidgets(2));
+    expect(find.text('DLNA：HarmonyOS'), findsOneWidget);
+    expect(find.text('DLNA：Android、HarmonyOS、iOS'), findsNWidgets(2));
     expect(
       find.text('DLNA：HarmonyOS；其他平台与协议以当前 App 版本为准'),
       findsNWidgets(2),
@@ -122,13 +123,13 @@ void main() {
     expect(find.text('当前版本实测支持 DLNA，不支持 AirPlay'), findsOneWidget);
     expect(find.text('待确认'), findsNothing);
   });
-  testWidgets('名称仅在协议卡片展示，实际广播名与配置分离并支持双语明暗窄屏', (tester) async {
+  testWidgets('双语明暗窄屏下仅显示实际广播名，重名时解释短码，停止后显示配置', (tester) async {
     addTearDown(() => tester.view.resetPhysicalSize());
     addTearDown(() => tester.view.resetDevicePixelRatio());
     tester.view.devicePixelRatio = 1;
     const custom = 'AnyDeck-办公室会议演示用的超长电脑名称-自定义';
-    const actualAirplay = '$custom-A7K2-AirPlay';
-    const actualDlna = '$custom-A7K2-DLNA';
+    const actualAirplay = 'zsj-50A0-AirPlay';
+    const actualDlna = 'zsj-50A0-DLNA';
     for (final brightness in Brightness.values) {
       for (final locale in ['zh', 'en']) {
         for (final running in [true, false]) {
@@ -138,7 +139,7 @@ void main() {
           await tester.pumpWidget(ProviderScope(
             key: ValueKey('$brightness-$locale-$running'),
             overrides: [
-              appSettingsProvider.overrideWith(() => _NamedSettings(custom)),
+              appSettingsProvider.overrideWith(() => _NamedSettings(custom, actualAirplay, actualDlna)),
               airplaySessionProvider.overrideWith(() => _FakeAirPlay(
                 AirPlaySessionData(
                   id: 1, serverName: actualAirplay, rtspPort: 7000,
@@ -166,17 +167,15 @@ void main() {
           expect(find.byKey(const Key('receiverLocalNames')), findsNothing);
           expect(find.text('本机投屏名称'), findsNothing);
           final fields = tester.widgetList<TextField>(find.byType(TextField));
-          expect(fields.map((field) => field.controller!.text), [custom, custom]);
-          for (final nameKey in ['airplayBroadcastName', 'dlnaBroadcastName']) {
-            final actual = find.byKey(Key(nameKey));
-            expect(actual, running ? findsOneWidget : findsNothing);
-            if (running) {
-              expect(tester.widget<SelectableText>(actual).data,
-                  nameKey == 'airplayBroadcastName' ? actualAirplay : actualDlna);
-            }
-          }
-          expect(find.text(AppLocalizations(Locale(locale))
-              .t('receiverBroadcastName')), running ? findsNWidgets(2) : findsNothing);
+          expect(
+            fields.map((field) => field.controller!.text),
+            running ? [actualAirplay, actualDlna] : [custom, custom],
+          );
+          expect(find.byType(SelectableText), findsNothing);
+          final l10n = AppLocalizations(Locale(locale));
+          expect(find.text(l10n.t('receiverNameConflict')),
+              running ? findsNWidgets(2) : findsNothing);
+          expect(find.text(l10n.t('receiverNameNextStart')), findsNothing);
           expect(tester.takeException(), isNull);
           await tester.pumpWidget(const SizedBox.shrink());
           service.dispose();
@@ -260,6 +259,10 @@ void main() {
             }
             expect(
               find.text(l10n.t('receiverExampleHarmonyDlnaSupport')),
+              findsOneWidget,
+            );
+            expect(
+              find.text(l10n.t('receiverExampleDouyinSupport')),
               findsNWidgets(2),
             );
 
@@ -394,11 +397,14 @@ class _FailedDlnaService extends DlnaRendererService {
 
 /// 固定名称状态，避免 Widget 测试执行设置初始化和电脑名称查询。
 class _NamedSettings extends AppSettingsController {
-  _NamedSettings(this.name);
+  _NamedSettings(this.name, this.airplay, this.dlna);
+  final String airplay;
+  final String dlna;
   final String name;
   @override
   AppSettings build() => AppSettings(
-      airplayServerName: name, dlnaServerName: name);
+      airplayServerName: name, dlnaServerName: name,
+      airplayConflictName: airplay, dlnaConflictName: dlna);
 }
 
 /// 模拟广播名称与已保存的自定义名称不同的接收服务。

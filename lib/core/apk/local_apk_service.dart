@@ -13,7 +13,9 @@ class LocalApkService {
     this.timeout = const Duration(seconds: 30),
   }) : executable =
            executable ??
-           '${File(Platform.resolvedExecutable).parent.parent.path}/Helpers/anydeck-apk-inspector';
+           (Platform.isWindows
+               ? '${File(Platform.resolvedExecutable).parent.path}/anydeck-apk-inspector.exe'
+               : '${File(Platform.resolvedExecutable).parent.parent.path}/Helpers/anydeck-apk-inspector');
 
   final String executable;
   final Duration timeout;

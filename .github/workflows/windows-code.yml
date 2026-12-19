@@ -1,0 +1,28 @@
+name: Windows code verification
+
+# 适配分支只运行代码级测试和编译，不安装、启动 AnyDeck 或连接设备。
+on:
+  push:
+    branches: ['codex/windows-parity']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/windows-package.yml
+    with:
+      code_only: true
+  extensions:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [microphone, camera]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 编译未签名的 Windows 扩展（不注册、不安装）
+        run: ./script/windows_extensions.ps1 -Target ${{ matrix.target }}

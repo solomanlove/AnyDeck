@@ -27,14 +27,61 @@ extension _DeviceListPanelActions on _DeviceListPanelState {
   (String, IconData) _workspaceActionAppearance(
     RegisteredDevice device,
     EmulatorLaunchState? launch,
+    DeviceContextAction mirrorAction,
   ) {
-    if (device.isOnline) return ('screenMirror', Icons.ondemand_video_outlined);
+    if (device.isOnline) {
+      final icon = mirrorAction == DeviceContextAction.airplayGuide
+          ? Icons.airplay_rounded
+          : Icons.ondemand_video_outlined;
+      return (mirrorAction.labelKey, icon);
+    }
     if (!device.id.startsWith('emulator-')) {
       return ('deviceWorkspaceReconnect', Icons.link);
     }
     if (launch?.starting == true) return ('emulatorStarting', Icons.play_arrow);
     if (launch?.processAlive == true) return ('emulatorAdbHelp', Icons.link_off);
     return ('deviceWorkspaceStartEmulator', Icons.play_arrow);
+  }
+
+  /// 仅展示手机端镜像步骤，接收服务仍由「投屏接收」页管理。
+  void _showAirPlayGuide(BuildContext context) {
+    // 弹窗已拦截后续点击，展示后即结束快捷操作，避免卡片一直显示加载动画。
+    showDialog<void>(
+      context: context,
+      builder: (context) => Consumer(
+        builder: (context, ref, _) {
+          final t = context.l10n.t;
+          final session = ref.watch(airplaySessionProvider);
+          // Bonjour 确认前，设置中的名称可能因重名而与手机看到的不同。
+          final hint = switch (session) {
+            null || AirPlaySessionData(status: AirPlayServerStatus.stopped) =>
+              t('iosAirplayGuideOff'),
+            AirPlaySessionData(isPublished: false) =>
+              t('receiverAirplayNamePendingDesc'),
+            _ => t('iosAirplayGuideReady').replaceAll('{name}', session.serverName),
+          };
+          return AlertDialog(
+            scrollable: true,
+            title: Text(t('airplayServer')),
+            content: Text(Platform.isMacOS || Platform.isWindows ? hint : t('receiverMacOnly')),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(t('close')),
+              ),
+              if (Platform.isMacOS)
+                FilledButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    context.goNamed(AppRouteNames.receivers);
+                  },
+                  child: Text(t('receiverCenter')),
+                ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   /// 校验当前连接，避免把 ADB 离线、未授权或身份仍待确认的实例再启动一次。
@@ -151,6 +198,8 @@ extension _DeviceListPanelActions on _DeviceListPanelState {
         if (!recording.isBusy && (recording.isRecording || canStart)) {
           await toggleDeviceScreenRecording(context, ref, device.id);
         }
+      case DeviceContextAction.airplayGuide:
+        _showAirPlayGuide(context);
       case DeviceContextAction.mirror:
         if (airplaySession != null) {
           await openAirPlayMirrorWindow(

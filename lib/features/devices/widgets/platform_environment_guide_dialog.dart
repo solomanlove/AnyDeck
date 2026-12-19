@@ -11,6 +11,7 @@ import '../../../app/l10n/app_localizations.dart';
 import '../../../app/widget/app_toast.dart';
 import '../../../core/adb/adb_environment_service.dart';
 import '../../../core/environment/connection_environment_service.dart';
+import 'adb_download_progress.dart';
 
 part 'platform_environment_harmony_tab.dart';
 
@@ -255,10 +256,20 @@ class _PlatformEnvironmentGuideDialogState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    context.l10n.t('adbOneClickDownloadDesc'),
-                    style: theme.textTheme.bodySmall,
-                  ),
+                  if (adbEnv.status == AdbEnvironmentStatus.downloading ||
+                      adbEnv.status == AdbEnvironmentStatus.extracting)
+                    AdbDownloadProgress(info: adbEnv)
+                  else ...[
+                    Text(
+                      context.l10n.t('adbOneClickDownloadDesc'),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    if (adbEnv.status == AdbEnvironmentStatus.failed)
+                      Text(
+                        "${context.l10n.t('adbInstallFailed')} · ${adbEnv.errorMessage}",
+                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+                      ),
+                  ],
                   const SizedBox(height: 10),
                   FilledButton.icon(
                     icon: const Icon(CupertinoIcons.cloud_download, size: 16),

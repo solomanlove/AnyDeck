@@ -86,7 +86,7 @@ extension DlnaRendererDiscovery on DlnaRendererService {
     for (final target in st == 'ssdp:all' ? _searchTargets : [st]) {
       final usn = DlnaProtocol.usnFor(target, deviceUuid: _uuid);
       final message =
-          'HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age=300\r\nEXT:\r\nLOCATION: http://${address.address}:${server.port}/device.xml\r\nSERVER: macOS/1.0 UPnP/1.0 AnyDeck/1.0\r\nST: $target\r\nUSN: $usn\r\n\r\n';
+          'HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age=300\r\nEXT:\r\nLOCATION: http://${address.address}:${server.port}/device.xml\r\nSERVER: $_serverHeader\r\nST: $target\r\nUSN: $usn\r\n\r\n';
       socket.send(ascii.encode(message), destination, port);
     }
   }
@@ -100,7 +100,7 @@ extension DlnaRendererDiscovery on DlnaRendererService {
     for (final target in _searchTargets) {
       final usn = DlnaProtocol.usnFor(target, deviceUuid: _uuid);
       final message =
-          'NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nCACHE-CONTROL: max-age=300\r\nLOCATION: http://${address.address}:${server.port}/device.xml\r\nNT: $target\r\nNTS: ssdp:${alive ? 'alive' : 'byebye'}\r\nSERVER: macOS/1.0 UPnP/1.0 AnyDeck/1.0\r\nUSN: $usn\r\n\r\n';
+          'NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nCACHE-CONTROL: max-age=300\r\nLOCATION: http://${address.address}:${server.port}/device.xml\r\nNT: $target\r\nNTS: ssdp:${alive ? 'alive' : 'byebye'}\r\nSERVER: $_serverHeader\r\nUSN: $usn\r\n\r\n';
       socket.send(ascii.encode(message), DlnaRendererService._multicast, 1900);
     }
   }

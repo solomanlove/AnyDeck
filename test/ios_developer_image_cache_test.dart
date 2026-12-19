@@ -26,6 +26,18 @@ void main() {
     expect(await cache.exists(), isTrue);
   });
 
+  test('清理残留空版本目录，保留其他目录和已下载的文件', () async {
+    final empty = await Directory('${temporary.path}/15.7').create();
+    final other = await Directory('${temporary.path}/other').create();
+    final image = await File(
+      '${temporary.path}/16.6/DeveloperDiskImage.dmg',
+    ).create(recursive: true);
+    await IosDeveloperImageCache(directory: temporary).prepare(['image', 'auto']);
+    expect(await empty.exists(), isFalse);
+    expect(await other.exists(), isTrue);
+    expect(await image.exists(), isTrue);
+  });
+
   test('保留显式 basedir 的两种写法，普通命令不创建缓存', () async {
     final cache = Directory('${temporary.path}/unused');
     final helper = IosDeveloperImageCache(directory: cache);

@@ -1,5 +1,6 @@
 //! 鸿蒙 (HarmonyOS) 设备驱动实现：基于官方 HDC (HarmonyOS Device Connector) 进程管道通信
 use std::path::PathBuf;
+#[cfg(not(windows))]
 use std::sync::OnceLock;
 use std::time::Duration;
 use async_trait::async_trait;
@@ -18,6 +19,12 @@ pub struct HarmonyTarget {
 }
 
 /// 探测宿主机环境中的 hdc 可执行二进制文件绝对路径
+#[cfg(windows)]
+pub fn find_hdc_path() -> Result<PathBuf, String> {
+    super::windows_tools::resolve(false)
+}
+
+#[cfg(not(windows))]
 pub fn find_hdc_path() -> Result<PathBuf, String> {
     static CACHED_HDC: OnceLock<Option<PathBuf>> = OnceLock::new();
 
@@ -105,9 +112,12 @@ impl HarmonyDriver {
         timeout_duration: Duration,
     ) -> Result<String, String> {
         // 超时丢弃 output Future 时终止 HDC 子进程，避免下一次轮询叠加。
+        let mut command = tokio::process::Command::new(executable);
+        #[cfg(windows)]
+        command.creation_flags(0x08000000);
         let output = tokio::time::timeout(
             timeout_duration,
-            tokio::process::Command::new(executable)
+            command
                 .args(args)
                 .kill_on_drop(true)
                 .output(),

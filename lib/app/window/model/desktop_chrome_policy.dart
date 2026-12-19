@@ -25,7 +25,9 @@ class DesktopChromePolicy {
   TitleBarStyle get subWindowTitleBarStyle =>
       usesMacChrome ? TitleBarStyle.hidden : TitleBarStyle.normal;
 
-  double get sidebarTopInset => usesIntegratedMainBar ? 36 : 14;
+  /// Windows 的导航位于自绘标题栏下方，保留独立的折叠按钮空间。
+  bool get supportsSidebarToggle => usesIntegratedMainBar || usesCustomCaption;
+  double get sidebarTopInset => supportsSidebarToggle ? 36 : 14;
   double get mainToolbarLeadingInset => usesIntegratedMainBar ? 80 : 0;
 
   /// 独立子窗口只在 macOS 上避让原生按钮。

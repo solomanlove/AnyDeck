@@ -25,7 +25,7 @@ extension _SettingsTabNotificationSection on _SettingsTab {
             activeTrackColor: Theme.of(context).colorScheme.primary,
             value: settings.deviceConnectNotification,
             onChanged: (val) async {
-              if (val && Platform.isMacOS) {
+              if (val && (Platform.isMacOS || Platform.isWindows)) {
                 final status = await bridge.getAuthorizationStatus();
                 if (status == 'notDetermined') {
                   final granted = await bridge.requestAuthorization();

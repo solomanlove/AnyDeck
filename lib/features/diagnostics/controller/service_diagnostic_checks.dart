@@ -15,6 +15,7 @@ import '../../../core/nearby_share/harmony_share_service.dart';
 import '../../../core/nearby_share/share_core_client.dart';
 import '../../../core/process/bounded_process.dart';
 import '../../../core/process/tool_path_resolver.dart';
+import '../../../core/scrcpy/host_media_capabilities.dart';
 import '../../../core/scrcpy/rust_device_bridge.dart';
 import '../../../core/virtual_camera/virtual_camera_state.dart';
 import '../../mcp/controller/mcp_server_controller.dart';
@@ -44,7 +45,7 @@ Map<DiagnosticService, DiagnosticCheck> createServiceDiagnosticChecks(Ref ref) {
       DiagnosticService.ios,
       await tools.checkIosEnvironment(),
     ),
-    DiagnosticService.mirror: _mirror,
+    DiagnosticService.mirror: () => checkMirrorHost(HostMediaCapabilities.current),
     DiagnosticService.airplay: () => _airplay(ref),
     DiagnosticService.dlna: _dlna,
     DiagnosticService.transfer: () =>
@@ -151,11 +152,28 @@ ServiceDiagnostic diagnosticResult(
   details: details,
 );
 
-Future<ServiceDiagnostic> _mirror() async {
+/// 投屏主入口依赖内置服务，外部 CLI 的版本号不能证明其可用。
+Future<ServiceDiagnostic> checkMirrorHost(HostMediaCapabilities host) async {
   const id = DiagnosticService.mirror;
-  if (Platform.isMacOS) {
+  if (!host.mirror) {
+    return diagnosticResult(
+      id,
+      ServiceDiagnosticStatus.unsupported,
+      reason: 'mirrorHostUnavailable',
+      advice: 'mirrorHostAdvice',
+    );
+  }
+  if (Platform.isMacOS || Platform.isWindows) {
     try {
       final library = RustDeviceBridge.instance.library;
+      if (Platform.isWindows) {
+        const channel = MethodChannel('anydeck/rust_texture');
+        final ready = await channel.invokeMethod<bool>('probe')
+            .timeout(const Duration(seconds: 3));
+        if (ready != true) {
+          return diagnosticResult(id, ServiceDiagnosticStatus.missing);
+        }
+      }
       if (!library.providesSymbol('anydeck_start_mirror') ||
           !library.providesSymbol('anydeck_start')) {
         return diagnosticResult(id, ServiceDiagnosticStatus.missing);
@@ -197,7 +215,7 @@ Future<ServiceDiagnostic> _mirror() async {
 
 Future<ServiceDiagnostic> _airplay(Ref ref) async {
   const id = DiagnosticService.airplay;
-  if (!Platform.isMacOS) {
+  if (!Platform.isMacOS && !Platform.isWindows) {
     return diagnosticResult(id, ServiceDiagnosticStatus.unsupported);
   }
   final service = AirPlayServerService.instance;
@@ -231,7 +249,7 @@ Future<ServiceDiagnostic> _airplay(Ref ref) async {
 
 Future<ServiceDiagnostic> _dlna() async {
   const id = DiagnosticService.dlna;
-  if (!Platform.isMacOS) {
+  if (!Platform.isMacOS && !Platform.isWindows) {
     return diagnosticResult(id, ServiceDiagnosticStatus.unsupported);
   }
   final service = DlnaRendererService.instance;
@@ -318,7 +336,7 @@ Future<ServiceDiagnostic> _transfer(bool included) async {
       reason: 'diagnosticsNotBundled',
     );
   }
-  if (!Platform.isMacOS) {
+  if (!Platform.isMacOS && !Platform.isWindows) {
     return diagnosticResult(id, ServiceDiagnosticStatus.unsupported);
   }
   final service = HarmonyShareService.instance;

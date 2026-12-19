@@ -457,6 +457,7 @@ class _AppFunctionsViewState extends ConsumerState<_AppFunctionsView> {
                                                 description: context.l10n.t('fusionMirrorActionHint'),
                                                 onPressed: isOnline
                                                     ? () async {
+                                                        if (!_canLaunchMirror(context)) return;
                                                         try {
                                                           final overviewAsync = ref.read(deviceOverviewProvider(deviceId));
                                                           final resolution = overviewAsync.maybeWhen(

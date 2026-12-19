@@ -8,6 +8,7 @@ import '../../../core/device_share/device_share_provider.dart';
 import '../../../core/diagnostics/service_diagnostic.dart';
 import '../../../core/notifications/notification_providers.dart';
 import '../../../core/providers/app_providers.dart';
+import '../../../core/scrcpy/host_media_capabilities.dart';
 import '../../apps/controller/camera_preview_controller.dart';
 import '../../apps/controller/device_auxiliary_controller.dart';
 import '../../control/controller/audio_forward_controller.dart';
@@ -58,7 +59,7 @@ class ServiceSessionChecks {
 
   Future<ServiceDiagnostic> notifications() async {
     const id = DiagnosticService.notifications;
-    if (!Platform.isMacOS) {
+    if (!Platform.isMacOS && !Platform.isWindows) {
       return diagnosticResult(id, ServiceDiagnosticStatus.unsupported);
     }
     await ref.read(appSettingsProvider.notifier).settingsLoaded;
@@ -113,7 +114,7 @@ class ServiceSessionChecks {
 
   Future<ServiceDiagnostic> deviceSessions() async {
     const id = DiagnosticService.deviceSessions;
-    if (!Platform.isMacOS) {
+    if (!Platform.isMacOS && !(Platform.isWindows && HostMediaCapabilities.current.capture)) {
       return diagnosticResult(id, ServiceDiagnosticStatus.unsupported);
     }
     final devices = ref.read(deviceRegistryProvider.exists)

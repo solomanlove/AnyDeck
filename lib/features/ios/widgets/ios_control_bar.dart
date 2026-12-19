@@ -57,6 +57,8 @@ class IosControlBar extends ConsumerWidget {
 /// 底层使用稳定错误 key，已知前置条件翻译为可执行提示，其余保留诊断细节。
 String iosControlErrorText(BuildContext context, String error) {
   for (final key in [
+    'iosWdaLaunchDenied',
+    'iosWdaImageFailed',
     'iosWdaRunnerMissing',
     'iosWdaProxyMissing',
     'iosWdaUnavailable',

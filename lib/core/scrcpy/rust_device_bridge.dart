@@ -12,6 +12,11 @@ class RustDeviceBridge {
   static final instance = RustDeviceBridge._(_open());
 
   static DynamicLibrary _open() {
+    if (Platform.isWindows) {
+      // 与 Runner 的纹理插件共享安装目录下唯一的 DLL 和句柄表。
+      final directory = File(Platform.resolvedExecutable).parent;
+      return DynamicLibrary.open('${directory.path}/anydeck_device_bridge.dll');
+    }
     final customPath = Platform.environment['ANYDECK_DEVICE_BRIDGE'];
     if (customPath != null && customPath.isNotEmpty) {
       return DynamicLibrary.open(customPath);
@@ -24,7 +29,7 @@ class RustDeviceBridge {
     }
     if (!Platform.isMacOS) {
       throw UnsupportedError(
-        'RustDeviceBridge requires macOS or Linux',
+        'RustDeviceBridge is unavailable on this host',
       );
     }
     // 优先加载 App Bundle Frameworks 中的统一动态库，

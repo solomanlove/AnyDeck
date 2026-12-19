@@ -50,7 +50,37 @@ class _TrackingAdb extends AdbService {
   }
 }
 
+/// 模拟 Windows 在首次引导后完成 ADB 安装。
+class _InstallingAdb extends _TrackingAdb {
+  bool installed = false;
+
+  @override
+  Future<List<DiscoveredDevice>> listDevices() async {
+    if (!installed) throw const AdbToolMissing();
+    return super.listDevices();
+  }
+}
+
 void main() {
+  test('缺失 ADB 不启动监听，安装后按退避周期自动恢复', () {
+    fakeAsync((clock) {
+      final adb = _InstallingAdb();
+      final tracker = DeviceDiscoveryTracker(
+        adbService: adb,
+        createSession: adb.open,
+      );
+      clock.flushMicrotasks();
+      expect(adb.sessions, isEmpty);
+      expect(tracker.lastError, isNull);
+      adb.installed = true;
+      clock.elapse(const Duration(seconds: 2));
+      expect(adb.sessions, hasLength(1));
+      expect(tracker.currentDevices.single, _phone);
+      tracker.dispose();
+      clock.flushMicrotasks();
+    });
+  });
+
   test('监听退避封顶，稳定后重置，恢复事件合并，释放后停止', () {
     fakeAsync((clock) {
       final adb = _TrackingAdb();

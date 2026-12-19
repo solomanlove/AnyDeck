@@ -93,9 +93,10 @@ void main() {
     }
   });
 
-  test('其他平台跳过 macOS 应用探测', () async {
+  test('Windows 跳过 macOS 应用探测', () async {
     final service = DevEcoEmulatorService(
       platform: TargetPlatform.windows,
+      environment: const {},
       runProcess: (executable, arguments, {required timeout}) async {
         fail('其他平台不应调用 Spotlight');
       },

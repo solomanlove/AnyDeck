@@ -8,6 +8,9 @@
 
 #include <memory>
 
+#include "desktop_notifications.h"
+#include "desktop_settings.h"
+#include "host_network.h"
 #include "win32_window.h"
 
 // A window that does nothing but host a Flutter view.
@@ -30,6 +33,10 @@ class FlutterWindow : public Win32Window {
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+
+  std::unique_ptr<DesktopSettings> settings_;
+  std::unique_ptr<HostNetwork> network_;
+  std::unique_ptr<DesktopNotifications> notifications_;
 
   // Flutter 到 Win32 标题栏的同步通道。
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>

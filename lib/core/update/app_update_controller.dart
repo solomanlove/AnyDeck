@@ -10,6 +10,17 @@ import 'macos_update_installer.dart';
 import 'update_download.dart';
 import 'update_download_store.dart';
 import 'update_http_client.dart';
+import 'windows_update_installer.dart';
+
+/// 分平台选择安装程序。macOS 沿用签名验证和退出交接。
+Future<void> _installDesktopUpdate(
+  File archive,
+  AnyDeckRelease release,
+  String currentVersion,
+  Future<void> Function() quit,
+) => Platform.isWindows
+    ? installWindowsUpdate(archive, release, currentVersion, quit)
+    : restartWithUpdate(archive, release, currentVersion, quit);
 
 /// 主窗口共享更新任务，关闭弹窗后下载继续，再次打开可查看进度或安装。
 final appUpdateControllerProvider = Provider((ref) => AppUpdateController());
@@ -46,7 +57,7 @@ class AppUpdateController extends ChangeNotifier {
     this.currentVersion = appBuildVersion,
     this.check = AnyDeckRelease.latest,
     this.download = downloadUpdate,
-    this.install = restartWithUpdate,
+    this.install = _installDesktopUpdate,
   });
 
   final String currentVersion;
