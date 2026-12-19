@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/l10n/app_localizations.dart';
-import '../../../app/widget/app_dropdown.dart';
+import '../../../app/theme/app_theme.dart';
 import '../../../core/device_groups/device_groups_controller.dart';
 import '../../../core/providers/modules/registered_device_model.dart';
+import 'device_group_field.dart';
 import 'device_group_name_dialog.dart';
+import 'device_group_selector.dart';
 
 /// 管理默认分组与自定义分组，并按物理设备保存自定义成员。
 ///
@@ -115,7 +117,11 @@ class _DeviceGroupsDialogState extends ConsumerState<DeviceGroupsDialog> {
     return PopScope(
       canPop: !_busy,
       child: AlertDialog(
-        title: Text(context.l10n.t('deviceGroupManage')),
+        insetPadding: const EdgeInsets.all(16),
+        titlePadding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+        contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+        title: _buildTitle(context, groups),
         content: SizedBox(
           width: 520,
           height: 400,
@@ -151,6 +157,40 @@ class _DeviceGroupsDialogState extends ConsumerState<DeviceGroupsDialog> {
     );
   }
 
+  /// 新建入口与标题同排，窄窗或大字号下用带提示的加号保留标题空间。
+  Widget _buildTitle(BuildContext context, DeviceGroupsState? groups) {
+    final label = context.l10n.t('deviceGroupCreate');
+    final onCreate = groups == null || _busy ? null : () => _editName(groups);
+    final compact =
+        MediaQuery.sizeOf(context).width < 520 ||
+        MediaQuery.textScalerOf(context).scale(14) > 16;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            context.l10n.t('deviceGroupManage'),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontSize: 20, fontWeight: FontWeight.w600),
+          ),
+        ),
+        if (compact)
+          IconButton(
+            key: const Key('deviceGroupCreate'),
+            tooltip: label,
+            onPressed: onCreate,
+            icon: const Icon(Icons.add),
+          )
+        else
+          TextButton.icon(
+            key: const Key('deviceGroupCreate'),
+            onPressed: onCreate,
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(label),
+          ),
+      ],
+    );
+  }
+
   Widget _buildContent(
     BuildContext context,
     DeviceGroupsState groups,
@@ -158,27 +198,12 @@ class _DeviceGroupsDialogState extends ConsumerState<DeviceGroupsDialog> {
   ) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (_error != null)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(
-            context.l10n.t(_error!),
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        ),
+      // 固定分组操作区，只有下方成员共用滚动视口。
+      _buildHeader(context, groups, group),
       Expanded(
         child: CustomScrollView(
+          primary: false,
           slivers: [
-            // 操作区与成员共用滚动，避免窄屏及大字号下固定头部挤出列表。
-            SliverPadding(
-              // OutlineInputBorder 浮动标签向上绘制，预留随字号缩放的空间。
-              padding: EdgeInsets.only(
-                top: MediaQuery.textScalerOf(context).scale(12),
-              ),
-              sliver: SliverToBoxAdapter(
-                child: _buildHeader(context, groups, group),
-              ),
-            ),
             if (widget.devices.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
@@ -205,58 +230,56 @@ class _DeviceGroupsDialogState extends ConsumerState<DeviceGroupsDialog> {
   ) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      AppDropdownFormField<String>(
-        key: ValueKey('deviceGroupEditor-${group.id}'),
-        initialValue: group.id,
-        isExpanded: true,
-        decoration: InputDecoration(
-          labelText: context.l10n.t('deviceGroupFilter'),
-        ),
-        items: [
-          for (final entry in groups.groups)
-            AppDropdownItem(
-              value: entry.id,
-              child: Text(entry.name, overflow: TextOverflow.ellipsis),
-            ),
-        ],
-        onChanged: _busy ? null : (value) => _selection.value = value,
-      ),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 6,
-        runSpacing: 4,
-        children: [
-          TextButton.icon(
-            key: const Key('deviceGroupCreate'),
-            onPressed: _busy ? null : () => _editName(groups),
-            icon: const Icon(Icons.add, size: 18),
-            label: Text(context.l10n.t('deviceGroupCreate')),
-          ),
-          if (!group.isBuiltIn) ...[
-            TextButton(
-              key: const Key('deviceGroupRename'),
-              onPressed: _busy ? null : () => _editName(groups, group),
-              child: Text(context.l10n.t('deviceGroupRename')),
-            ),
-            TextButton(
-              key: const Key('deviceGroupDelete'),
-              onPressed: _busy ? null : () => _delete(group),
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
+      DeviceGroupField(
+        label: context.l10n.t('deviceGroupFilter'),
+        child: Row(
+          children: [
+            Expanded(
+              child: DeviceGroupSelector(
+                groups: groups.groups,
+                selectedGroupId: group.id,
+                enabled: !_busy,
+                inEditor: true,
+                onSelected: (value) => _selection.value = value,
               ),
-              child: Text(context.l10n.t('deviceGroupDelete')),
             ),
+            if (!group.isBuiltIn) ...[
+              const SizedBox(width: 6),
+              IconButton(
+                key: const Key('deviceGroupRename'),
+                tooltip: context.l10n.t('deviceGroupRename'),
+                onPressed: _busy ? null : () => _editName(groups, group),
+                icon: const Icon(Icons.edit_outlined, size: 19),
+              ),
+              IconButton(
+                key: const Key('deviceGroupDelete'),
+                tooltip: context.l10n.t('deviceGroupDelete'),
+                onPressed: _busy ? null : () => _delete(group),
+                color: Theme.of(context).colorScheme.error,
+                icon: const Icon(Icons.delete_outline, size: 20),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
       const SizedBox(height: 8),
+      // 保存失败时在说明位置提示，避免额外占用成员列表的高度。
       Text(
         context.l10n.t(
-          group.isBuiltIn ? 'deviceGroupAutomatic' : 'deviceGroupMembersHint',
+          _error ??
+              (group.isBuiltIn
+                  ? 'deviceGroupAutomatic'
+                  : 'deviceGroupMembersHint'),
         ),
-        style: Theme.of(context).textTheme.bodySmall,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: _error == null
+              ? Theme.of(context).colorScheme.onSurfaceVariant
+              : Theme.of(context).colorScheme.error,
+        ),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: 10),
+      const Divider(height: 1),
+      const SizedBox(height: 4),
     ],
   );
 
@@ -275,14 +298,32 @@ class _DeviceGroupsDialogState extends ConsumerState<DeviceGroupsDialog> {
                 .setMembership(group.id, device, value!),
           ),
     controlAffinity: ListTileControlAffinity.leading,
+    // 缩小双行成员的留白，放大字号时仍按两行文字的实际高度增长。
+    minTileHeight: 48,
+    minVerticalPadding: 7,
+    horizontalTitleGap: 6,
+    shape: const RoundedRectangleBorder(
+      borderRadius: AppThemeSizes.radiusMedium,
+    ),
     contentPadding: EdgeInsets.zero,
     title: Text(
       widget.names[device.id] ?? device.displayName,
+      style: TextStyle(
+        fontSize: 14,
+        height: 18 / 14,
+        fontWeight: FontWeight.w500,
+        color: Theme.of(context).colorScheme.onSurface,
+      ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     ),
     subtitle: Text(
       device.serial ?? device.id,
+      style: TextStyle(
+        fontSize: 12,
+        height: 16 / 12,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     ),

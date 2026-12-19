@@ -83,6 +83,8 @@ void main() {
 
   testWidgets('默认平台分组叠加在线状态和搜索，墙与列表共享结果，空态可清除', (tester) async {
     await withDeviceMenu(tester, (fixture) async {
+      await tester.tap(find.byKey(const Key('deviceFilter-all')));
+      await tester.pumpAndSettle();
       expect(find.byType(DeviceWallCard), findsNWidgets(5));
       await _chooseGroup(tester, 'android');
       expect(find.byType(DeviceWallCard), findsNWidgets(3));
@@ -122,6 +124,8 @@ void main() {
         await withDeviceMenu(
           tester,
           (fixture) async {
+            await tester.tap(find.byKey(const Key('deviceFilter-all')));
+            await tester.pumpAndSettle();
             await _manageGroups(tester);
             // 默认组只展示自动成员，无法改名、删除或手工改平台归属。
             expect(find.byKey(const Key('deviceGroupRename')), findsNothing);

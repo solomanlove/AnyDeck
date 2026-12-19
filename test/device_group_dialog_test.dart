@@ -59,13 +59,17 @@ void main() {
   for (final language in ['zh', 'en']) {
     for (final brightness in Brightness.values) {
       for (final scale in [1.0, 1.6]) {
-        testWidgets('分组浮动标签完整显示 $language ${brightness.name} $scale', (
+        testWidgets('分组操作区固定且成员可滚动 $language ${brightness.name} $scale', (
           tester,
         ) async {
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
-          for (final width in [320.0, 900.0]) {
-            tester.view.physicalSize = Size(width, 900);
+          for (final size in const [
+            Size(320, 900),
+            Size(700, 400),
+            Size(900, 900),
+          ]) {
+            tester.view.physicalSize = size;
             await tester.pumpWidget(const SizedBox.shrink());
             await tester.pumpWidget(
               _host(
@@ -80,6 +84,36 @@ void main() {
             );
             await tester.pumpAndSettle();
             await _openManager(tester);
+            _expectGroupLabelVisible(tester, language);
+            // 滚动至末项后，标题和操作区仍在原位，并能直接切换分组。
+            final title = find.text(
+              AppLocalizations(Locale(language)).t('deviceGroupManage'),
+            );
+            final create = find.byKey(const Key('deviceGroupCreate'));
+            final controls = [
+              title,
+              create,
+              find.byKey(const Key('deviceGroupEditor-qa')),
+              find.byKey(const Key('deviceGroupRename')),
+              find.byKey(const Key('deviceGroupDelete')),
+            ];
+            final initial = controls.map(tester.getRect).toList();
+            expect(
+              tester.getCenter(title).dy,
+              closeTo(tester.getCenter(create).dy, 1),
+            );
+            final first = find.byKey(const Key('deviceGroupMember-phone-0'));
+            expect(first.hitTestable(), findsOneWidget);
+            final last = await _revealDialogControl(
+              tester,
+              'deviceGroupMember-phone-19',
+            );
+            expect(last.hitTestable(), findsOneWidget);
+            expect(first.hitTestable(), findsNothing);
+            expect(controls.map(tester.getRect), orderedEquals(initial));
+            for (final control in controls) {
+              expect(control.hitTestable(), findsOneWidget);
+            }
             _expectGroupLabelVisible(tester, language);
             await tester.tap(
               find.byKey(const ValueKey('deviceGroupEditor-qa')),
@@ -114,6 +148,76 @@ void main() {
       }
     }
   }
+
+  testWidgets('分组管理长菜单在选择器下方等宽展开，滚动后可选择末项', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(700, 400);
+    addTearDown(tester.view.reset);
+    final store = _DialogStore();
+    store.saved = DeviceGroupsState(
+      customGroups: [
+        ...store.saved.customGroups,
+        for (var i = 0; i < 12; i++)
+          DeviceGroup(id: 'team-$i', name: 'Team $i'),
+      ],
+    );
+    await tester.pumpWidget(_host(store: store));
+    await tester.pumpAndSettle();
+    await _openManager(tester);
+    final field = find.byKey(const Key('deviceGroupEditor-qa'));
+    final rect = tester.getRect(field);
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+    final option = find.byKey(const Key('deviceGroupOption-qa'));
+    final menu = tester.getRect(
+      find.ancestor(of: option, matching: find.byType(Material)).first,
+    );
+    expect(menu.left, closeTo(rect.left, .1));
+    expect(menu.right, closeTo(rect.right, .1));
+    expect(menu.top, greaterThan(rect.bottom));
+    expect(
+      find.descendant(of: option, matching: find.byIcon(Icons.check)),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.android_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.apple), findsOneWidget);
+    expect(find.byKey(const Key('deviceGroupOption-all')), findsNothing);
+    final last = find.byKey(const Key('deviceGroupOption-team-11'));
+    await tester.ensureVisible(last);
+    await tester.pumpAndSettle();
+    await tester.tap(last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('deviceGroupEditor-team-11')), findsOneWidget);
+    expect(store.saves, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('分组名称输入与选择器等高，紧凑设备行保留名称和序列号', (tester) async {
+    await tester.pumpWidget(_host(store: _DialogStore()));
+    await tester.pumpAndSettle();
+    await _openManager(tester);
+    final row = find.byKey(const Key('deviceGroupMember-dialog-usb'));
+    final field = find.byKey(const Key('deviceGroupEditor-qa'));
+    final height = tester.getSize(field).height;
+    expect(height, 40);
+    expect(tester.getSize(row).height, closeTo(48, 1));
+    expect(
+      tester.getBottomLeft(find.text('Test Phone')).dy,
+      lessThanOrEqualTo(tester.getTopLeft(find.text('dialog-physical')).dy),
+    );
+    await _tapDialogControl(tester, 'deviceGroupCreate');
+    final input = find.byKey(const Key('deviceGroupNameInput'));
+    expect(tester.getSize(input).height, closeTo(height, 1));
+    expect(
+      find.descendant(of: input, matching: find.byIcon(Icons.folder_outlined)),
+      findsOneWidget,
+    );
+    expect(
+      tester.getBottomLeft(find.text('分组名称')).dy,
+      lessThan(tester.getTopLeft(input).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('加载失败保留默认平台筛选，重试恢复旧组且不写盘', (tester) async {
     final store = _DialogStore()..loadFailures = 1;
@@ -248,26 +352,21 @@ void main() {
   }
 }
 
-/// 使用实际 Paint Transform 检查浮动标签，避免“存在 Text”掩盖裁切。
+/// 字段标签始终完整显示在设备滚动区上方。
 void _expectGroupLabelVisible(WidgetTester tester, String language) {
   final dialog = find.byType(DeviceGroupsDialog);
-  final label = tester.renderObject<RenderBox>(
-    find.descendant(
-      of: dialog,
-      matching: find.text(
-        AppLocalizations(Locale(language)).t('deviceGroupFilter'),
-      ),
+  final label = find.descendant(
+    of: dialog,
+    matching: find.text(
+      AppLocalizations(Locale(language)).t('deviceGroupFilter'),
     ),
   );
-  final viewport = tester.renderObject<RenderBox>(
-    find.descendant(of: dialog, matching: find.byType(Viewport)),
+  final viewport = find.descendant(of: dialog, matching: find.byType(Viewport));
+  expect(label.hitTestable(), findsOneWidget);
+  expect(
+    tester.getBottomLeft(label).dy,
+    lessThanOrEqualTo(tester.getTopLeft(viewport).dy),
   );
-  final painted = MatrixUtils.transformRect(
-    label.getTransformTo(viewport),
-    Offset.zero & label.size,
-  );
-  expect(painted.top, greaterThanOrEqualTo(0), reason: '浮动标签不应被滚动区域顶部裁切');
-  expect(painted.bottom, lessThanOrEqualTo(viewport.size.height));
 }
 
 /// 成员由 SliverList 惰性创建；先滚动生成，再执行真实点击。

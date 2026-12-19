@@ -123,7 +123,7 @@ Future<ProviderContainer> _pumpDashboard(
   Brightness brightness = Brightness.light,
   FakeAdbService? adb,
 }) async {
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues({'settings.automaticUpdates': false});
   final container = ProviderContainer(
     overrides: [
       receiverIdentityProvider.overrideWith(
@@ -286,6 +286,10 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await _pumpDashboard(tester);
+    // 默认仅显示在线设备，切换全部后再验证离线筛选。
+    expect(tester.widget<DeviceWallCard>(find.byType(DeviceWallCard)).online, isTrue);
+    await tester.tap(find.byKey(const Key('deviceFilter-all')));
+    await tester.pumpAndSettle();
     expect(find.byType(DeviceWallCard), findsNWidgets(2));
     expect(find.byType(Checkbox), findsNothing);
     expect(
@@ -395,6 +399,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final container = await _pumpDashboard(tester);
+    await tester.tap(find.byKey(const Key('deviceFilter-all')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('deviceView-list')));
     await tester.tap(find.byKey(const Key('deviceBatchManage')));
     await tester.pumpAndSettle();

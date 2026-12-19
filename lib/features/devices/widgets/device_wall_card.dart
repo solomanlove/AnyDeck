@@ -332,19 +332,19 @@ class DeviceWallCard extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Flexible(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 104),
+          child: SizedBox(
+            width: 104,
             child: OutlinedButton(
               onPressed: busy ? null : onOpen,
               style: OutlinedButton.styleFrom(
                 // 收紧按钮视觉高度，同时保留约 40px 的桌面点击区。
                 minimumSize: const Size(0, 38),
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
                 backgroundColor: online
-                    ? scheme.primaryContainer
+                    ? scheme.primaryContainer.withValues(alpha: .6)
                     : theme.appColors.panelSurface,
                 foregroundColor: online
-                    ? scheme.primary
+                    ? scheme.onPrimaryContainer
                     : scheme.onSurfaceVariant,
                 side: BorderSide(
                   color: online ? Colors.transparent : scheme.outlineVariant,
@@ -355,31 +355,11 @@ class DeviceWallCard extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
                 tapTargetSize: MaterialTapTargetSize.padded,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (busy)
-                    const SizedBox.square(
-                      dimension: 14,
-                      child: CircularProgressIndicator(strokeWidth: 1.5),
-                    )
-                  else if (MediaQuery.sizeOf(context).width > 490)
-                    Icon(actionIcon, size: 14),
-                  if (busy || MediaQuery.sizeOf(context).width > 490)
-                    const SizedBox(width: 5),
-                  Flexible(
-                    child: Text(
-                      actionLabel,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                  ),
-                ],
-              ),
+              child: LayoutBuilder(builder: _buildActionContent),
             ),
           ),
         ),
-        const SizedBox(width: 5),
+        const SizedBox(width: 4),
         IconButton(
           tooltip: '${context.l10n.t('deviceActions')} · $name',
           onPressed: onMore,
@@ -394,6 +374,42 @@ class DeviceWallCard extends StatelessWidget {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
           icon: const Icon(LucideIcons.ellipsis, size: 18),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionContent(BuildContext context, BoxConstraints constraints) {
+    // 双列窄窗还要留出更多菜单的点击区，避免将投屏文字缩成难以辨认的小字。
+    final iconOnly = online && constraints.maxWidth < 56;
+    final showIcon = MediaQuery.sizeOf(context).width > 490;
+    final icon = busy
+        ? const SizedBox.square(
+            dimension: 14,
+            child: CircularProgressIndicator(strokeWidth: 1.5),
+          )
+        : Icon(actionIcon, size: iconOnly ? 16 : 14);
+    if (iconOnly) return Tooltip(message: actionLabel, child: icon);
+
+    final label = Text(
+      actionLabel,
+      textAlign: TextAlign.center,
+      maxLines: online ? 1 : null,
+      style: const TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0,
+      ),
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (busy || showIcon) ...[icon, const SizedBox(width: 4)],
+        // 投屏文案按剩余宽度单行适配，离线诊断长文案允许自然换行。
+        Flexible(
+          child: online
+              ? FittedBox(fit: BoxFit.scaleDown, child: label)
+              : label,
         ),
       ],
     );
