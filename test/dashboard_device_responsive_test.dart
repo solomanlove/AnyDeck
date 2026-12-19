@@ -17,6 +17,8 @@ import 'package:any_deck/core/emulator/emulator_service.dart';
 import 'package:any_deck/core/ios/ios_device_service.dart';
 import 'package:any_deck/core/ios/ios_mirror_service.dart';
 import 'package:any_deck/core/network/host_network_info.dart';
+import 'package:any_deck/core/notifications/mac_notification_bridge.dart';
+import 'package:any_deck/core/notifications/notification_providers.dart';
 import 'package:any_deck/core/providers/app_providers.dart';
 import 'package:any_deck/core/providers/host_network_provider.dart';
 import 'package:any_deck/core/receiver/receiver_identity.dart';
@@ -339,6 +341,18 @@ class _ReadyAdb extends AdbEnvironmentNotifier {
   Future<void> checkAndPromptIfNeeded(BuildContext context) async {}
 }
 
+/// 导航测试使用固定权限与空启动队列，不连接系统通知中心或会话 D-Bus。
+class _DashboardNotifications extends MacNotificationBridge {
+  @override
+  Future<String> getAuthorizationStatus() async => 'denied';
+
+  @override
+  Future<List<Map<String, dynamic>>> ready() async => [];
+
+  @override
+  Future<void> removeNotificationsWithPrefix(String prefix) async {}
+}
+
 Future<ProviderContainer> _pumpDashboard(
   WidgetTester tester, {
   String language = 'zh',
@@ -380,6 +394,11 @@ Future<ProviderContainer> _pumpDashboard(
         ),
       hostNetworkProvider.overrideWith(_HostNetwork.new),
       adbEnvironmentProvider.overrideWith(_ReadyAdb.new),
+      macNotificationBridgeProvider.overrideWith((ref) {
+        final notifications = _DashboardNotifications();
+        ref.onDispose(notifications.dispose);
+        return notifications;
+      }),
       autoStartStatusProvider.overrideWith(
         (ref) async => DesktopAutoStartStatus.disabled,
       ),

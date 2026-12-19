@@ -2,22 +2,10 @@ part of 'dashboard_device_responsive_test.dart';
 
 /// 在 macOS 与 Linux 主窗口内对照折叠、展开和中途反向切换的导航位置与交互。
 void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
-  // 测试环境没有原生通知处理器，立即完成启动清理，避免留下超时计时器。
   final desktops = TargetPlatformVariant(<TargetPlatform>{
     TargetPlatform.macOS,
     TargetPlatform.linux,
   });
-  const notifications = MethodChannel('any_deck/notifications');
-  setUp(() {
-    messenger.setMockMethodCallHandler(
-      notifications,
-      (call) async => call.method == 'ready' ? [] : null,
-    );
-  });
-  tearDown(() {
-    messenger.setMockMethodCallHandler(notifications, null);
-  });
-
   final top = find.byKey(const Key('dashboardTopNavigation'));
   Finder entry(String label) =>
       find.descendant(of: top, matching: find.byTooltip(label));
