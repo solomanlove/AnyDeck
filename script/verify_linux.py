@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """在隔离的 Linux 桌面启动 AnyDeck，检查主窗口和模拟 Android 设备探查。"""
+import json
 import os
 from pathlib import Path
 import signal
@@ -62,7 +63,31 @@ def visible_window(pid):
     return result.stdout.strip().splitlines() if result.returncode == 0 else []
 
 
-def capture_navigation(window, logs):
+def prepare_preferences(home, theme):
+    """只在一次性 XDG 数据目录初始化，防止联网更新提示挡住测试点击。"""
+    prefs = home / 'data' / 'com.github.anydeck' / 'shared_preferences.json'
+    prefs.parent.mkdir(parents=True, exist_ok=True)
+    with prefs.open('x') as output:
+        json.dump({'flutter.settings.automaticUpdates': False,
+                   'flutter.settings.themeMode': theme}, output)
+    return prefs
+
+
+def wait_for_sidebar(prefs, visible):
+    """回读真实点击写入的偏好，拒绝未切换侧栏的截图。"""
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        try:
+            if json.loads(prefs.read_text()).get('flutter.dashboard.sidebarVisible') is visible:
+                return
+        except (FileNotFoundError, json.JSONDecodeError):
+            # 读写并发时可能暂时读到空文件。
+            pass
+        time.sleep(0.1)
+    raise RuntimeError(f'侧栏未切换，期望 visible={visible}')
+
+
+def capture_navigation(window, logs, prefs):
     """在隔离的 Xvfb 桌面保留宽窗、折叠、设置和窄窗的真实渲染结果。"""
     def capture(name):
         # 等待侧栏动画、路由以及软件渲染完成。
@@ -76,8 +101,10 @@ def capture_navigation(window, logs):
     capture('desktop.png')
     # 1100 × 780 默认窗口，左上角三色按钮后是侧栏开关。
     click(94, 18)
+    wait_for_sidebar(prefs, False)
     capture('collapsed.png')
     click(94, 18)
+    wait_for_sidebar(prefs, True)
     time.sleep(1)
     click(80, 736)
     capture('settings.png')
@@ -92,6 +119,9 @@ def verify(app, logs, home):
     adb.write_text(ADB)
     adb.chmod(0o755)
     log = logs / 'adb.log'
+    # 两个独立用户分别覆盖浅色和深色，DEB 按系统主题启动。
+    theme = {'portable': 'light', 'appimage': 'dark'}.get(logs.name, 'system')
+    prefs = prepare_preferences(home, theme)
     env = dict(os.environ, HOME=str(home), ANDROID_HOME=str(home),
                ANDROID_SDK_ROOT=str(home), ANYDECK_ADB_LOG=str(log),
                PATH=f'{platform_tools}:{os.environ["PATH"]}',
@@ -116,8 +146,8 @@ def verify(app, logs, home):
                 elif not windows:
                     raise RuntimeError('主窗口消失')
                 elif time.monotonic() - ready >= 30:
-                    if logs.name == 'portable':
-                        capture_navigation(windows[0], logs)
+                    if logs.name in ('portable', 'appimage'):
+                        capture_navigation(windows[0], logs, prefs)
                         if not visible_window(process.pid):
                             raise RuntimeError('切换导航后主窗口消失')
                     print('AnyDeck 主窗口和模拟设备属性探查通过，持续可见 30 秒')

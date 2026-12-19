@@ -1,11 +1,12 @@
 """验证 Linux 制品检查能拒绝错误架构、缺库和未继续探查的设备。"""
+import json
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from script.verify_linux import ADB, check_bundle, probe_complete
+from script.verify_linux import ADB, check_bundle, prepare_preferences, probe_complete, wait_for_sidebar
 
 
 class LinuxVerificationTest(unittest.TestCase):
@@ -32,6 +33,22 @@ class LinuxVerificationTest(unittest.TestCase):
     def test_missing_dependency(self, _):
         with self.assertRaisesRegex(RuntimeError, 'libgtk'):
             check_bundle(self.bundle)
+
+    def test_isolated_navigation_preferences(self):
+        # 仅写入本次测试目录，禁止覆盖已有设置。
+        prefs = prepare_preferences(self.bundle, 'dark')
+        data = json.loads(prefs.read_text())
+        self.assertIs(data['flutter.settings.automaticUpdates'], False)
+        self.assertEqual(data['flutter.settings.themeMode'], 'dark')
+        with self.assertRaises(FileExistsError):
+            prepare_preferences(self.bundle, 'light')
+        with patch('time.monotonic', side_effect=[0, 1, 6]), patch('time.sleep'):
+            with self.assertRaisesRegex(RuntimeError, '侧栏未切换'):
+                wait_for_sidebar(prefs, False)
+        for visible in (False, True):
+            data['flutter.dashboard.sidebarVisible'] = visible
+            prefs.write_text(json.dumps(data))
+            wait_for_sidebar(prefs, visible)
 
     def test_device_probe(self):
         log = self.bundle / 'adb.log'
