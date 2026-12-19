@@ -1,6 +1,6 @@
 part of '../dashboard_screen.dart';
 
-/// 桌面主面板设置页：macOS 本地通知与消息设置卡片组件扩展。
+/// 桌面主面板设置页：本地通知与消息设置卡片组件扩展。
 extension _SettingsTabNotificationSection on _SettingsTab {
   Widget _buildNotificationSectionCard(
     BuildContext context,
@@ -25,7 +25,7 @@ extension _SettingsTabNotificationSection on _SettingsTab {
             activeTrackColor: Theme.of(context).colorScheme.primary,
             value: settings.deviceConnectNotification,
             onChanged: (val) async {
-              if (val && (Platform.isMacOS || Platform.isWindows)) {
+              if (val && (Platform.isMacOS || Platform.isWindows || Platform.isLinux)) {
                 final status = await bridge.getAuthorizationStatus();
                 if (status == 'notDetermined') {
                   final granted = await bridge.requestAuthorization();

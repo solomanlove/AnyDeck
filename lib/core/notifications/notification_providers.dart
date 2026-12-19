@@ -11,7 +11,7 @@ import 'notification_forwarding_service.dart';
 import 'notification_models.dart';
 import 'notification_device_identity.dart';
 
-/// 全局 macOS 本地通知桥接单例 Provider。
+/// 全局桌面本地通知桥接单例 Provider。
 final macNotificationBridgeProvider = Provider<MacNotificationBridge>((ref) {
   final bridge = MacNotificationBridge();
   ref.onDispose(bridge.dispose);

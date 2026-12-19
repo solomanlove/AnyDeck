@@ -98,7 +98,7 @@ extension _SettingsTabCatalog on _SettingsTab {
           ),
         ),
       ),
-      if (Platform.isMacOS || Platform.isWindows)
+      if (Platform.isMacOS || Platform.isWindows || Platform.isLinux)
         SettingsItem(
           id: 'launchAtStartup',
           category: SettingsCategory.general,

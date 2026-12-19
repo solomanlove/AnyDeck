@@ -2,17 +2,25 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// 桌面通知通道，沿用原类名，分别接入 macOS 通知中心和 Windows Toast。
+import 'linux_notifications.dart';
+
+/// 桌面通知通道，接入 macOS 通知中心、Windows Toast 和 Linux 会话总线。
 class MacNotificationBridge {
   MacNotificationBridge({MethodChannel? channel})
       : _channel = channel ?? const MethodChannel('any_deck/notifications') {
-    _channel.setMethodCallHandler(_handleMethodCall);
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.linux) {
+      _linux = LinuxNotifications(_clickStreamController.add);
+    } else {
+      _channel.setMethodCallHandler(_handleMethodCall);
+    }
   }
 
-  static bool get _supported =>
+  LinuxNotifications? _linux;
+
+  bool get _supported =>
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.macOS ||
-          defaultTargetPlatform == TargetPlatform.windows);
+          defaultTargetPlatform == TargetPlatform.windows || _linux != null);
 
   final MethodChannel _channel;
   final _clickStreamController =
@@ -45,6 +53,7 @@ class MacNotificationBridge {
   /// 旧的后台调用继续通过 requestAuthorization 将异常收敛为 false。
   Future<bool> requestAuthorizationOrThrow() async {
     if (!_supported) return false;
+    if (_linux != null) return _linux!.available();
     final result = await _channel.invokeMethod<bool>('requestAuthorization');
     if (result == null) {
       throw PlatformException(
@@ -61,6 +70,9 @@ class MacNotificationBridge {
       return 'denied';
     }
     try {
+      if (_linux != null) {
+        return await _linux!.available() ? 'authorized' : 'denied';
+      }
       final status =
           await _channel.invokeMethod<String>('getAuthorizationStatus');
       return switch (status) {
@@ -86,6 +98,12 @@ class MacNotificationBridge {
       return false;
     }
     try {
+      if (_linux != null) {
+        return await _linux!.show(
+          id: id, title: title, body: body, subtitle: subtitle,
+          iconPath: iconPath, payload: payload,
+        );
+      }
       final result = await _channel.invokeMethod<bool>('showNotification', {
         'id': id,
         'title': title,
@@ -112,6 +130,12 @@ class MacNotificationBridge {
   }) async {
     if (!_supported) return false;
     try {
+      if (_linux != null) {
+        return await _linux!.show(
+          id: id, title: title, body: body, payload: payload,
+          accept: acceptLabel, reject: rejectLabel,
+        );
+      }
       return await _channel.invokeMethod<bool>('showIncomingFileOffer', {
             'id': id,
             'title': title,
@@ -131,6 +155,7 @@ class MacNotificationBridge {
   Future<void> removeNotification(String id) async {
     if (!_supported) return;
     try {
+      if (_linux != null) return await _linux!.removeWhere((key) => key == id);
       await _channel.invokeMethod('removeNotification', {'id': id});
     } catch (e) {
       debugPrint('[MacNotificationBridge] removeNotification error: $e');
@@ -141,6 +166,7 @@ class MacNotificationBridge {
   Future<void> removeAllNotifications() async {
     if (!_supported) return;
     try {
+      if (_linux != null) return await _linux!.removeWhere((_) => true);
       await _channel.invokeMethod('removeAllNotifications');
     } catch (e) {
       debugPrint('[MacNotificationBridge] removeAllNotifications error: $e');
@@ -151,6 +177,7 @@ class MacNotificationBridge {
   Future<void> removeNotificationsWithPrefix(String prefix) async {
     if (!_supported) return;
     try {
+      if (_linux != null) return await _linux!.removeWhere((key) => key.startsWith(prefix));
       await _channel.invokeMethod('removeNotificationsWithPrefix', {
         'prefix': prefix,
       });
@@ -165,6 +192,7 @@ class MacNotificationBridge {
   Future<void> openNotificationSettings() async {
     if (!_supported) return;
     try {
+      if (_linux != null) return await _linux!.openSettings();
       await _channel.invokeMethod('openNotificationSettings');
     } catch (e) {
       debugPrint('[MacNotificationBridge] openNotificationSettings error: $e');
@@ -173,7 +201,7 @@ class MacNotificationBridge {
 
   /// 向原生端通知 Flutter 已就绪，并取回启动期间缓存的点击事件。
   Future<List<Map<String, dynamic>>> ready() async {
-    if (!_supported) return [];
+    if (!_supported || _linux != null) return [];
     try {
       final clicks = await _channel.invokeListMethod<Map>('ready');
       if (clicks == null) return [];
@@ -185,6 +213,7 @@ class MacNotificationBridge {
   }
 
   void dispose() {
+    unawaited(_linux?.dispose());
     _clickStreamController.close();
   }
 }

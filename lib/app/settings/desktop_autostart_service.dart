@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'linux_autostart.dart';
+
 /// 登录项状态区分已注册、待批准与实际可运行，不将注册完成视为已启用。
 enum DesktopAutoStartStatus {
   enabled,
@@ -18,7 +20,7 @@ enum DesktopAutoStartStatus {
   );
 }
 
-/// 桌面端开机自启服务，所有注册与旧系统 LaunchAgent 操作均由原生端负责。
+/// 桌面端开机自启服务，Linux 使用用户级 XDG 配置，其余系统通过原生通道注册。
 ///
 /// registerCancellation 由调用方绑定取消回调，并返回解除绑定的函数；
 /// 例如传入 ref.onDispose，确保等待随所属 Provider 结束且不积累回调。
@@ -26,14 +28,16 @@ class DesktopAutoStartService {
   DesktopAutoStartService._();
 
   static const _channel = MethodChannel('any_deck/autostart');
+  static bool get _linux => defaultTargetPlatform == TargetPlatform.linux;
   static bool get supported =>
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.macOS ||
-          defaultTargetPlatform == TargetPlatform.windows);
+          defaultTargetPlatform == TargetPlatform.windows || _linux);
 
   static Future<bool> isEnabled() async {
     if (!supported) return false;
     try {
+      if (_linux) return await status() == DesktopAutoStartStatus.enabled;
       return await _channel.invokeMethod<bool>('isEnabled') ?? false;
     } catch (error) {
       debugPrint('[DesktopAutoStartService] isEnabled failed: $error');
@@ -47,6 +51,7 @@ class DesktopAutoStartService {
     VoidCallback Function(VoidCallback)? registerCancellation,
   }) async {
     if (!supported) return false;
+    if (_linux) return LinuxAutostart.current().setEnabled(enabled);
     return await _call<bool>(
           'setEnabled',
           arguments: enabled,
@@ -59,6 +64,9 @@ class DesktopAutoStartService {
     VoidCallback Function(VoidCallback)? registerCancellation,
   }) async {
     if (!supported) return DesktopAutoStartStatus.unavailable;
+    if (_linux) {
+      return DesktopAutoStartStatus.parse(await LinuxAutostart.current().status());
+    }
     final result = await _call<Object?>(
       'status',
       registerCancellation: registerCancellation,
@@ -70,7 +78,7 @@ class DesktopAutoStartService {
   static Future<void> openSettings({
     VoidCallback Function(VoidCallback)? registerCancellation,
   }) async {
-    if (!supported) throw PlatformException(code: 'unsupported_platform');
+    if (!supported || _linux) throw PlatformException(code: 'unsupported_platform');
     await _call<void>(
       'openSettings',
       registerCancellation: registerCancellation,
