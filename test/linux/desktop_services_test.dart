@@ -77,6 +77,12 @@ void main() {
     expect(await original.readAsString(), '用户条目');
   });
 
+  test('打开和关闭页面无需初始化桌面通知服务', () async {
+    final bridge = LinuxNotifications((_) => fail('没有发送通知'));
+    await bridge.removeWhere((_) => true);
+    await bridge.dispose();
+  });
+
   test('独立通知总线验证正文转义、替换、操作回传、按前缀移除和缺少按钮时回退', () async {
     final server = DBusServer();
     addTearDown(server.close);

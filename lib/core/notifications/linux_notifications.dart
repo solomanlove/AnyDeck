@@ -6,14 +6,14 @@ import 'package:dbus/dbus.dart';
 
 /// 通过当前桌面的通知服务发送消息。仅在进程中保留点击参数，避免写入系统通知。
 class LinuxNotifications {
-  LinuxNotifications(this.onClick, {DBusClient? client})
-    : _client = client ?? DBusClient.session();
+  LinuxNotifications(this.onClick, {this._client});
 
   static const _name = 'org.freedesktop.Notifications';
-  final DBusClient _client;
+  // 打开主窗口不依赖 D-Bus。第一次请求通知时才解析会话地址。
+  DBusClient? _client;
   final void Function(Map<String, dynamic>) onClick;
   late final _service = DBusRemoteObject(
-    _client,
+    _client ??= DBusClient.session(),
     name: _name,
     path: DBusObjectPath('/org/freedesktop/Notifications'),
   );
@@ -145,6 +145,6 @@ class LinuxNotifications {
     for (final subscription in _subscriptions) {
       await subscription.cancel();
     }
-    await _client.close();
+    await _client?.close();
   }
 }

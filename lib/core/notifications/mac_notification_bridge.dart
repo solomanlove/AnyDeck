@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -8,7 +10,8 @@ import 'linux_notifications.dart';
 class MacNotificationBridge {
   MacNotificationBridge({MethodChannel? channel})
       : _channel = channel ?? const MethodChannel('any_deck/notifications') {
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.linux) {
+    // 仅真实 Linux 宿主可访问会话总线，界面平台覆盖不改变系统能力。
+    if (!kIsWeb && Platform.isLinux && defaultTargetPlatform == TargetPlatform.linux) {
       _linux = LinuxNotifications(_clickStreamController.add);
     } else {
       _channel.setMethodCallHandler(_handleMethodCall);

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -28,7 +29,8 @@ class DesktopAutoStartService {
   DesktopAutoStartService._();
 
   static const _channel = MethodChannel('any_deck/autostart');
-  static bool get _linux => defaultTargetPlatform == TargetPlatform.linux;
+  static bool get _linux =>
+      Platform.isLinux && defaultTargetPlatform == TargetPlatform.linux;
   static bool get supported =>
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.macOS ||
