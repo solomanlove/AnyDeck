@@ -462,7 +462,7 @@ void main() {
 
   for (final language in ['zh', 'en']) {
     for (final brightness in Brightness.values) {
-      testWidgets('底栏在视图、页面和控制台切换后持续可见 $language $brightness', (tester) async {
+      testWidgets('设备管理切换视图保留底栏，进入模拟器管理后隐藏底栏 $language $brightness', (tester) async {
         tester.view.physicalSize = const Size(1200, 900);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
@@ -495,11 +495,14 @@ void main() {
         expect(ip.hitTestable(), findsOneWidget);
         container.read(appRouterProvider).goNamed(AppRouteNames.emulators);
         await tester.pumpAndSettle();
+        expect(find.byType(HostNetworkFooter), findsNothing);
+        // 隐藏底栏后控制台占满底部，并恢复应用主题。
+        final panel = find.byKey(const Key('consoleDockPanel'));
+        expect(tester.getRect(panel).bottom, closeTo(initialFooter.bottom, 0.1));
+        expect(Theme.of(tester.element(panel)).colorScheme, baseTheme.colorScheme);
+        container.read(appRouterProvider).goNamed(AppRouteNames.devices);
+        await tester.pumpAndSettle();
         expect(ip.hitTestable(), findsOneWidget);
-        // 离开设备管理后恢复原应用主题，局部配色不泄漏到其他工具。
-        expect(Theme.of(tester.element(find.byType(HostNetworkFooter))).colorScheme,
-            baseTheme.colorScheme);
-        expect(find.byKey(const Key('consoleDockPanel')), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }

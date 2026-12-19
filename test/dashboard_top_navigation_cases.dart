@@ -371,7 +371,7 @@ void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
           Theme.of(tester.element(find.byType(PrimaryRail))).colorScheme,
           buildAppTheme(brightness).colorScheme,
         );
-        await expectDashboardSurfaceSeparation(tester);
+        await expectDashboardSurfaceSeparation(tester, showFooter: true);
         final bar = find.byType(DashboardHeaderBar);
         final title = find.descendant(
           of: find.byType(DashboardHeaderTitle),
@@ -418,22 +418,22 @@ void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
 
         container.read(appRouterProvider).go('/settings');
         await tester.pumpAndSettle();
-        await expectDashboardSurfaceSeparation(tester);
+        await expectDashboardSurfaceSeparation(tester, showFooter: false);
         expect(tester.getRect(bar), deviceBar);
         expect(tester.getTopLeft(title.first), deviceTitle.topLeft);
         expect(tester.getTopLeft(title.last), deviceSubtitle.topLeft);
         await tester.tap(find.byKey(const Key('settings-nav-mirroring')));
         await tester.pumpAndSettle();
-        // 设置正文占满右侧工作区，滚动视口的右下角应与状态栏右上角重合。
+        // 隐藏底栏后，设置正文应延伸到工作区底部。
         expect(
           tester.getBottomRight(
             find.byKey(const Key('settings-content-mirroring')),
           ),
-          tester.getTopRight(find.byKey(const Key('hostNetworkFooter'))),
+          tester.getBottomRight(find.byKey(const Key('dashboardWorkspaceSurface'))),
         );
         container.read(appRouterProvider).go('/emulators');
         await tester.pumpAndSettle();
-        await expectDashboardSurfaceSeparation(tester);
+        await expectDashboardSurfaceSeparation(tester, showFooter: false);
         expect(tester.takeException(), isNull);
       }, variant: macOS);
     }

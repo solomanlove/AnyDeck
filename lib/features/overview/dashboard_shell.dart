@@ -63,7 +63,7 @@ class _WechatStyleShell extends ConsumerWidget {
                 ),
               ),
             ),
-            const HostNetworkFooter(),
+            if (showsHostNetworkFooter(selectedTool)) const HostNetworkFooter(),
           ],
         ),
       ),

@@ -135,6 +135,15 @@ class DashboardRouteState {
   int get hashCode => Object.hash(kind, tabIndex, deviceId, packageName);
 }
 
+/// 按稳定 Tab ID 显示本机网络底栏，不受设备工具排序影响。
+bool showsHostNetworkFooter(int tabIndex) => const {
+  -1, // 设备管理
+  -3, // 投屏接收
+  -4, // 文件互传
+  0, // 主页
+  11, // 网络
+}.contains(tabIndex);
+
 const Map<int, String> _toolSlugs = {
   0: 'overview',
   1: 'control',
