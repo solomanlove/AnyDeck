@@ -5,12 +5,58 @@ import 'package:any_deck/app/theme/app_theme.dart';
 import 'package:any_deck/core/airplay/airplay_server_service.dart';
 import 'package:any_deck/core/airplay/airplay_server_state.dart';
 import 'package:any_deck/features/receivers/receiver_dashboard_tab.dart';
+import 'package:any_deck/features/receivers/widgets/receiver_name_section.dart';
 import 'package:any_deck/features/receivers/widgets/receiver_service_card.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('自动名称已含短码时，接收页和设置页都展示重名原因及同一名称', (tester) async {
+    const name = 'zsj-50A0-AirPlay';
+    const session = AirPlaySessionData(
+      id: 1,
+      serverName: name,
+      rtspPort: 7000,
+      videoPort: 7100,
+      status: AirPlayServerStatus.idle,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appSettingsProvider.overrideWith(() => _ConfiguredSettings(
+            const AppSettings(
+              airplayServerName: name,
+              defaultAirplayReceiverName: name,
+              airplayConflictName: name,
+            ),
+          )),
+          airplaySessionProvider.overrideWith(() => _Session(session)),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizationsDelegate(),
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('zh'),
+          home: const Scaffold(body: Column(children: [
+            ReceiverNameSection.airplay(),
+            ReceiverNameSection.airplay(showLabel: false),
+          ])),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('接收端名称'), findsOneWidget);
+    // 输入框的默认占位符也使用此名称，直接核对两个实际显示值。
+    final fields = tester.widgetList<TextField>(find.byType(TextField));
+    expect(fields.map((field) => field.controller!.text), [name, name]);
+    expect(find.textContaining('自动追加短码'), findsNWidgets(2));
+    expect(find.byType(SelectableText), findsNothing);
+  });
+
+
   testWidgets('AirPlay 未确认名称不冒充手机广播名，确认前后保持活跃会话状态', (tester) async {
     addTearDown(() => tester.view.resetPhysicalSize());
     addTearDown(() => tester.view.resetDevicePixelRatio());
@@ -36,7 +82,7 @@ void main() {
               ProviderScope(
                 key: ValueKey('$brightness-$locale-$activity-$published'),
                 overrides: [
-                  appSettingsProvider.overrideWith(_ConfiguredSettings.new),
+                  appSettingsProvider.overrideWith(() => _ConfiguredSettings()),
                   airplaySessionProvider.overrideWith(() => _Session(session)),
                 ],
                 child: MaterialApp(
@@ -74,9 +120,10 @@ void main() {
               published ? findsNothing : findsOneWidget,
             );
             expect(
-              find.byKey(const Key('airplayBroadcastName')),
+              find.text(l10n.t('receiverNameNextStart')),
               published ? findsOneWidget : findsNothing,
             );
+            expect(find.text(l10n.t('receiverNameConflict')), findsNothing);
             if (!published) {
               expect(find.textContaining(actualName), findsNothing);
               if (activity == 'idle') {
@@ -88,7 +135,7 @@ void main() {
             }
             expect(
               tester.widget<TextField>(find.byType(TextField)).controller!.text,
-              '会议室电脑',
+              published ? actualName : '会议室电脑',
             );
             expect(tester.takeException(), isNull);
           }
@@ -98,10 +145,13 @@ void main() {
   });
 }
 
-/// 固定用户配置，验证异步广播名称不会替换原始可编辑名称。
+/// 固定用户配置，验证会话尚未切换到新名称时不会误报重名。
 class _ConfiguredSettings extends AppSettingsController {
+  _ConfiguredSettings([this.settings = const AppSettings(airplayServerName: '会议室电脑')]);
+  final AppSettings settings;
+
   @override
-  AppSettings build() => const AppSettings(airplayServerName: '会议室电脑');
+  AppSettings build() => settings;
 }
 
 /// 注入 native 发布状态，测试不注册 Bonjour 或启动投屏。

@@ -1,4 +1,6 @@
 // 手机麦克风的系统输入开关和驱动管理，独立于本机监听。
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -95,7 +97,9 @@ class _ControlsState extends ConsumerState<VirtualMicrophoneControls> {
       MicDriver.update => 'micNewVersion',
       MicDriver.restart => 'micRestart',
       MicDriver.missing => 'micMissing',
-      MicDriver.unavailable => 'micUnavailable',
+      MicDriver.unavailable => Platform.isWindows
+          ? 'micWindowsUnavailable'
+          : 'micUnavailable',
       _ => driver.hasError ? 'micDriverFailed' : 'micChecking',
     };
     return Column(
@@ -147,7 +151,7 @@ class _ControlsState extends ConsumerState<VirtualMicrophoneControls> {
                           ),
                     child: Text(l10n.t(update ? 'micUpdate' : 'micInstall')),
                   ),
-                if (installed)
+                if (installed && !Platform.isWindows)
                   TextButton(
                     onPressed: sharing || locked
                         ? null

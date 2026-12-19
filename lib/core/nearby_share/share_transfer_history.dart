@@ -7,6 +7,7 @@ import 'share_history_database.dart';
 import 'share_transfer_record.dart';
 import 'share_batch_contract.dart';
 import 'share_history_writer.dart';
+import 'share_host_path.dart';
 import 'share_file_progress.dart';
 import 'share_core_contract.dart';
 import 'share_transfer_protocol.dart';
@@ -276,7 +277,7 @@ class ShareTransferHistory extends ChangeNotifier {
     final now = DateTime.now();
     final single = files.length == 1 ? files.single : null;
     final summary = previous.update(status: ShareTransferStatus.succeeded,
-      fileName: single == null ? null : single['path'].toString().split('/').last,
+      fileName: single == null ? null : ShareHostPath.name(single['path'].toString()),
       path: single == null ? directory : single['path'] as String,
       sha256: single?['sha256'] as String?, transferredBytes: previous.bytes, completedAt: now, progressKnown: true);
     final records = [summary,
@@ -285,7 +286,7 @@ class ShareTransferHistory extends ChangeNotifier {
           direction: ShareTransferDirection.receive, status: ShareTransferStatus.succeeded,
           deviceName: previous.deviceName, address: previous.address,
           protocol: previous.protocol,
-          fileName: files[index]['path'].toString().split('/').last, path: files[index]['path'] as String,
+          fileName: ShareHostPath.name(files[index]['path'].toString()), path: files[index]['path'] as String,
           bytes: files[index]['bytes'] as int, transferredBytes: files[index]['bytes'] as int,
           progressKnown: true, fileIndex: index,
           sha256: files[index]['sha256'] as String, batchId: previous.id,

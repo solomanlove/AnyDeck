@@ -1,7 +1,9 @@
 //! macOS 原生 Bonjour (mDNS) 服务广播，基于 libSystem 中的 dns_sd API。
 //! 服务发现仅表示可见，不代表已具备完整媒体接收能力。
 
+#[cfg(not(windows))]
 use std::ffi::{c_char, c_void, CString};
+#[cfg(not(windows))]
 use std::ptr;
 
 /// legacy 镜像协商能力；不宣称音频、云播放或 HomeKit 配对。
@@ -13,9 +15,12 @@ fn features_txt() -> String {
     format!("0x{:X},0x{:X}", AIRPLAY_FEATURES as u32, AIRPLAY_FEATURES >> 32)
 }
 
+#[cfg(not(windows))]
 type DNSServiceRef = *mut c_void;
+#[cfg(not(windows))]
 type DNSServiceErrorType = i32;
 
+#[cfg(not(windows))]
 #[link(name = "System")]
 extern "C" {
     fn DNSServiceRegister(
@@ -65,12 +70,14 @@ impl TxtRecord {
 
 /// 承载单个 Bonjour 服务注册句柄，Drop 时自动注销广播。
 pub struct BonjourRegistration {
+    #[cfg(not(windows))]
     sd_ref: DNSServiceRef,
 }
 
 unsafe impl Send for BonjourRegistration {}
 unsafe impl Sync for BonjourRegistration {}
 
+#[cfg(not(windows))]
 impl BonjourRegistration {
     /// 注册一个服务
     /// - `name`: 显示名称（若为 None 则使用系统默认设备名）
@@ -121,6 +128,7 @@ impl BonjourRegistration {
     }
 }
 
+#[cfg(not(windows))]
 impl Drop for BonjourRegistration {
     fn drop(&mut self) {
         if !self.sd_ref.is_null() {
@@ -178,6 +186,7 @@ impl AirPlayAdvertiser {
     /// - `mac_addr`: 格式如 "48:A9:D2:01:02:03"
     /// - `port`: RTSP 监听端口 (一般 7000)
     /// - `pk_hex`: Ed25519 公钥十六进制字符串
+    #[cfg(not(windows))]
     pub fn start(name: &str, mac_addr: &str, port: u16, pk_hex: &str) -> Result<Self, String> {
         // 1. 构造 _airplay._tcp TXT 记录（模拟兼容性最佳的 AppleTV3,2 标准镜像规格）
         let airplay_txt = Self::build_airplay_txt(mac_addr, pk_hex);

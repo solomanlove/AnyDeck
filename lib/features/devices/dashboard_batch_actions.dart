@@ -7,6 +7,10 @@ extension _DeviceListPanelBatchActions on _DeviceListPanelState {
     BuildContext context,
     List<RegisteredDevice> devices,
   ) async {
+    if (devices.any((d) => !d.isIos) && !_canLaunchMirror(context)) return;
+    if (devices.any((d) => d.isIos) && !_canLaunchMirror(context, ios: true)) {
+      return;
+    }
     final titleTemplate = context.l10n.t('screenMirrorTitle');
     int started = 0;
     for (final device in devices) {

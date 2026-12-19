@@ -63,7 +63,7 @@ extension _DeviceListPanelActions on _DeviceListPanelState {
           return AlertDialog(
             scrollable: true,
             title: Text(t('airplayServer')),
-            content: Text(Platform.isMacOS ? hint : t('receiverMacOnly')),
+            content: Text(Platform.isMacOS || Platform.isWindows ? hint : t('receiverMacOnly')),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),

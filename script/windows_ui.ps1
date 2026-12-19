@@ -55,8 +55,8 @@ public static class AnyDeckWindow {
     // 识别安装入口以及重新检测按钮，避免向无关区域发送点击。
     public static bool NeedsAdb(Bitmap image) {
         int count = 0;
-        for (int y = 310; y < 390; y++)
-            for (int x = 680; x < 785; x++) {
+        for (int y = 355; y < 418; y++)
+            for (int x = 648; x < 763; x++) {
                 Color c = image.GetPixel(x, y);
                 if (c.G - c.R > 50) count++;
             }
@@ -65,7 +65,7 @@ public static class AnyDeckWindow {
 
     public static int RecheckY(Bitmap image) {
         for (int y = 510; y < image.Height - 55; y++) {
-            Color c = image.GetPixel(620, y);
+            Color c = image.GetPixel(508, y);
             if (c.G - c.R > 120) return y + 20;
         }
         throw new InvalidOperationException("ADB recheck button not found");
@@ -107,29 +107,29 @@ if ($app.Path -ne "$env:LOCALAPPDATA\Programs\AnyDeck\any_deck.exe" -or
 [void][AnyDeckWindow]::MoveWindow($hwnd, 5, 5, 980, 680, $true)
 $root = [Windows.Automation.AutomationElement]::FromHandle($hwnd)
 
-# 在 100% 缩放的默认浅色桌面检查侧栏高亮、标题和设备视图选中底色。
+# 在 100% 缩放的默认浅色桌面检查顶栏高亮、标题和设备视图选中底色。
 function Test-Home([Drawing.Bitmap]$image, [bool]$list = $false) {
-    $nav = $image.GetPixel(21, 126)
-    $wallPixel = $image.GetPixel(767, 127)
-    $listPixel = $image.GetPixel(836, 127)
+    $nav = $image.GetPixel(15, 54)
+    $wallPixel = $image.GetPixel(767, 163)
+    $listPixel = $image.GetPixel(836, 163)
     $difference = [int]$listPixel.R - [int]$wallPixel.R
     return ($nav.G - $nav.R -gt 12 -and
-        [AnyDeckWindow]::Ink($image, 104, 47, 84, 28) -gt 150 -and
+        [AnyDeckWindow]::Ink($image, 26, 83, 84, 28) -gt 150 -and
         (($list -and $difference -lt -12) -or (!$list -and $difference -gt 12)))
 }
 
 function Test-Console([Drawing.Bitmap]$image, [bool]$open) {
-    $nav = $image.GetPixel(21, ($image.Height - 97))
+    $nav = $image.GetPixel(($image.Width - 70), 54)
     $highlight = $nav.G - $nav.R -gt 12
-    $visible = [AnyDeckWindow]::Ink($image, 90, ($image.Height - 286), 67, 33) -gt 70
+    $visible = [AnyDeckWindow]::Ink($image, 12, ($image.Height - 286), 67, 33) -gt 70
     return ($highlight -eq $open -and $visible -eq $open)
 }
 
 function Test-Settings([Drawing.Bitmap]$image, [bool]$english = $false) {
-    $nav = $image.GetPixel(21, ($image.Height - 45))
-    $tail = [AnyDeckWindow]::Ink($image, 147, 48, 46, 29)
+    $nav = $image.GetPixel(($image.Width - 34), 54)
+    $tail = [AnyDeckWindow]::Ink($image, 70, 84, 46, 29)
     return ($nav.G - $nav.R -gt 12 -and
-        [AnyDeckWindow]::Ink($image, 104, 47, 40, 28) -gt 50 -and
+        [AnyDeckWindow]::Ink($image, 27, 83, 40, 28) -gt 50 -and
         (($english -and $tail -gt 50) -or (!$english -and $tail -lt 10)))
 }
 
@@ -228,47 +228,73 @@ $adb = "$tools\platform-tools\adb.exe"
 $startup = [Drawing.Bitmap]::new("$logs\00-adb-missing.png")
 try {
     $buttonY = [AnyDeckWindow]::RecheckY($startup)
-    Invoke-Click 615 $buttonY
+    Invoke-Click 540 $buttonY
 }
 finally { $startup.Dispose() }
 Save-Window '01-startup' '重新检测后 ADB 就绪' {
     # 等待刷新结束、重新检测按钮恢复可用，避免截到处理中间态。
-    $button = $args[0].GetPixel(630, $buttonY)
+    $button = $args[0].GetPixel(574, $buttonY)
     ($button.G - $button.R -gt 120) -and (Test-Home $args[0]) -and
         ![AnyDeckWindow]::NeedsAdb($args[0]) -and
         @(Get-Process adb -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $adb }).Count -gt 0
 }
-Invoke-Click 832 138
+Invoke-Click 832 174
 Save-Window '02-list' '选中列表' { Test-Home $args[0] $true }
-Invoke-Click 766 138
+Invoke-Click 766 174
 Save-Window '03-wall' '切回设备墙' { Test-Home $args[0] }
-Invoke-Click 38 -97
+Invoke-Click 161 54
+Save-Window '03a-emulators' '模拟器管理' {
+    $nav = $args[0].GetPixel(120, 54)
+    $nav.G - $nav.R -gt 12 -and [AnyDeckWindow]::Ink($args[0], 26, 83, 112, 28) -gt 150
+}
+Invoke-Click 272 54
+Save-Window '03b-receivers' '投屏接收' {
+    $nav = $args[0].GetPixel(232, 54)
+    $nav.G - $nav.R -gt 12 -and [AnyDeckWindow]::Ink($args[0], 26, 83, 84, 28) -gt 150
+}
+Invoke-Click 380 54
+Save-Window '03c-versions' '系统版本' {
+    $nav = $args[0].GetPixel(338, 54)
+    $nav.G - $nav.R -gt 12 -and [AnyDeckWindow]::Ink($args[0], 26, 83, 84, 28) -gt 150
+}
+Invoke-Click 48 54
+Invoke-Click 908 54
 Save-Window '04-console' '展开控制台' { Test-Console $args[0] $true }
-Invoke-Click 38 -97
+Invoke-Click 908 54
 Save-Window '05-console-closed' '收起控制台' {
     (Test-Home $args[0]) -and (Test-Console $args[0] $false)
 }
-Invoke-Click 38 -45
-Save-Window '06-settings' '从侧栏进入常规设置' { Test-Settings $args[0] }
+Invoke-Click 944 54
+Save-Window '06-settings' '从顶栏进入常规设置' { Test-Settings $args[0] }
 
-# 常规设置菜单从下方展开，每项高度 34。同时验证画面和持久化值。
-Invoke-Click 910 294
-Invoke-Click 882 365
+# 966 像素宽的设置使用左侧分类，常规设置菜单从下方展开，每项高度 34。
+Invoke-Click 901 294
+Invoke-Click 878 365
 Save-Window '07-dark' '深色模式' {
-    ($args[0].GetPixel(200, 220).R -lt 80) -and (Test-Setting themeMode dark)
+    ($args[0].GetPixel(10, 220).R -lt 80) -and (Test-Setting themeMode dark)
 }
-Invoke-Click 910 294
-Invoke-Click 882 331
+# 在深色模式下检查真实功能页与导航，随后回到相同设置项。
+Invoke-Click 48 54
+Save-Window '07a-dark-home' '深色设备管理' {
+    ($args[0].GetPixel(10, 220).R -lt 80) -and ($args[0].GetPixel(15, 54).G -gt $args[0].GetPixel(15, 54).R + 12)
+}
+Invoke-Click 272 54
+Save-Window '07b-dark-receivers' '深色投屏接收' {
+    ($args[0].GetPixel(10, 220).R -lt 80) -and ($args[0].GetPixel(232, 54).G -gt $args[0].GetPixel(232, 54).R + 12)
+}
+Invoke-Click 944 54
+Invoke-Click 901 294
+Invoke-Click 878 331
 Save-Window '08-light' '浅色模式' {
-    ($args[0].GetPixel(200, 220).R -gt 220) -and (Test-Setting themeMode light)
+    ($args[0].GetPixel(10, 220).R -gt 220) -and (Test-Setting themeMode light)
 }
-Invoke-Click 910 228
-Invoke-Click 882 300
+Invoke-Click 901 228
+Invoke-Click 878 300
 Save-Window '09-english' '切换至英文' {
     (Test-Settings $args[0] $true) -and (Test-Setting language en)
 }
-Invoke-Click 910 228
-Invoke-Click 882 265
+Invoke-Click 901 228
+Invoke-Click 878 265
 Save-Window '10-chinese' '切回简体中文' {
     (Test-Settings $args[0]) -and (Test-Setting language zh)
 }
@@ -286,11 +312,11 @@ Start-Sleep 1
 Save-Window '12-restored' '还原设置窗口' {
     ![AnyDeckWindow]::IsZoomed($hwnd) -and (Test-Settings $args[0])
 }
-Invoke-Click 38 138
+Invoke-Click 48 54
 Save-Window '13-home' '返回设备管理' { Test-Home $args[0] }
 [void][AnyDeckWindow]::MoveWindow($hwnd, 5, 5, 760, 600, $true)
 Start-Sleep 1
 Save-Window '14-narrow' '缩小窗口' {
     $root.Current.BoundingRectangle.Width -eq 760 -and $args[0].Width -le 760 -and
-        $args[0].Height -le 600 -and [AnyDeckWindow]::Ink($args[0], 104, 47, 84, 28) -gt 150
+        $args[0].Height -le 600 -and [AnyDeckWindow]::Ink($args[0], 26, 83, 84, 28) -gt 150
 }

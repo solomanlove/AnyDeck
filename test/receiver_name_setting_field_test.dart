@@ -42,6 +42,60 @@ void main() {
     );
   });
 
+  testWidgets('未编辑不回写广播名，迟到的短码不会覆盖草稿，停止后显示保存值', (tester) async {
+    final saved = <String>[];
+    var configured = '会议室';
+    String? published = '会议室-50A0';
+    late StateSetter refresh;
+    await tester.pumpWidget(ProviderScope(
+      child: MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(builder: (context, setState) {
+            refresh = setState;
+            return ReceiverNameSettingField(
+              value: configured,
+              publishedName: published,
+              defaultName: 'zsj-AirPlay',
+              resetTooltip: '恢复默认',
+              onChanged: (name) {
+                saved.add(name);
+                setState(() => configured = name);
+              },
+            );
+          }),
+        ),
+      ),
+    ));
+
+    final field = find.byType(TextField);
+    String display() => tester.widget<TextField>(field).controller!.text;
+    expect(display(), '会议室-50A0');
+    await tester.tap(field);
+    await tester.pump();
+    refresh(() => published = '会议室-50A0C1223344');
+    await tester.pump();
+    expect(display(), '会议室-50A0C1223344');
+    tester.widget<TextField>(field).focusNode!.unfocus();
+    await tester.pump();
+    expect(saved, isEmpty);
+
+    await tester.enterText(field, '书房');
+    refresh(() => published = '会议室-50A0');
+    await tester.pump();
+    expect(display(), '书房');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(saved, ['书房']);
+    expect(display(), '会议室-50A0');
+    refresh(() => published = null);
+    await tester.pump();
+    expect(display(), '书房');
+    await tester.tap(find.byIcon(CupertinoIcons.refresh));
+    await tester.pump();
+    expect(saved, ['书房', 'zsj-AirPlay']);
+    expect(display(), 'zsj-AirPlay');
+  });
+
   testWidgets('名称保存完成后再更新广播，提交与失焦不会重复保存', (tester) async {
     final saved = Completer<void>();
     final events = <String>[];

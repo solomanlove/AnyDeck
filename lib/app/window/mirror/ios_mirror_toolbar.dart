@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/ios/ios_mirror_service.dart';
+import '../../../core/ios/windows_ios_usb.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../features/ios/widgets/ios_control_bar.dart';
 import '../../l10n/app_localizations.dart';
@@ -77,8 +80,10 @@ class _IosMirrorToolbarState extends ConsumerState<IosMirrorToolbar> {
       final settings = ref.read(appSettingsProvider);
       final path = ref.read(hostPlatformServiceProvider)
           .generateRecordPath(settings.screenshotSavePath, deviceId)
-          .replaceFirst(RegExp(r'\.mp4$'), '.mov');
-      if (widget.isAirplay) {
+          .replaceFirst(RegExp(r'\.mp4$'), Platform.isWindows ? '.mp4' : '.mov');
+      if (Platform.isWindows && airplayHandle != null) {
+        await WindowsIosRecording.start(airplayHandle, path);
+      } else if (widget.isAirplay) {
         final handle = airplayHandle;
         if (handle == null) throw StateError('airplayRecordingUnavailable');
         await _airplayChannel.invokeMethod<void>('startRecording', {
@@ -89,10 +94,12 @@ class _IosMirrorToolbarState extends ConsumerState<IosMirrorToolbar> {
         await usbMirror.startRecording(deviceId, path);
       }
 
-      // 绑定本次采集源。工具栏被收起或切换源时，仍发布原生收尾返回的 MOV。
+      // 绑定本次采集源。工具栏被收起或切换源时，仍发布原生收尾返回的文件。
       Future<void> finish() async {
         final saved = airplayHandle == null
             ? await usbMirror.stopRecording(deviceId)
+            : Platform.isWindows
+            ? await WindowsIosRecording.stop(airplayHandle)
             : await _airplayChannel.invokeMethod<String>(
                 'stopRecording', {'handle': airplayHandle},
               );

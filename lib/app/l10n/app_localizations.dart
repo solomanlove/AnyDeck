@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'app_localized_values.dart';
+import 'tables/app_l10n_windows_devices.dart';
 
 /// 轻量本地化封装，底层使用拆分后的内存字符串表。
 class AppLocalizations {
@@ -23,6 +24,10 @@ class AppLocalizations {
     var languageCode = locale.languageCode;
     if (!localizedValues.containsKey(languageCode)) {
       languageCode = 'zh';
+    }
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+      final windows = windowsDeviceLabels[languageCode]?[key];
+      if (windows != null) return windows;
     }
     // Look up the key in the selected language map.
     final langMap = localizedValues[languageCode]!;

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'share_core_contract.dart';
+import 'share_host_path.dart';
 import 'share_local_name.dart';
 import 'share_local_instance.dart';
 import 'share_transfer_protocol.dart';
@@ -29,11 +30,11 @@ class ShareBatchFile {
   final int bytes;
 
   void validate() {
-    if (!path.startsWith('/') ||
+    if (!ShareHostPath.absolute(path) ||
         path.contains('\u0000') ||
         utf8.encode(path).length > 4096 ||
         path.split('/').any((part) => part == '..') ||
-        path.endsWith('/') ||
+        ShareHostPath.name(path).isEmpty ||
         bytes < 1 ||
         bytes > ShareCoreContract.maxFileBytes) {
       throw const FormatException('Invalid batch file');
@@ -54,7 +55,7 @@ class ShareBatchRequest {
     final names = <String>{};
     for (final file in files) {
       file.validate();
-      if (!names.add(file.path.split('/').last.toLowerCase())) {
+      if (!names.add(ShareHostPath.name(file.path).toLowerCase())) {
         throw const FormatException('Conflicting batch file names');
       }
     }
@@ -103,7 +104,7 @@ class ShareBatchReceived {
     required this.directory,
   }) {
     ShareBatchContract.validate(count, bytes);
-    if (!directory.startsWith('/') || directory.split('/').contains('..')) {
+    if (!ShareHostPath.absolute(directory) || directory.split('/').contains('..')) {
       throw const FormatException('Invalid batch destination');
     }
   }
@@ -132,12 +133,12 @@ class ShareBatchReceived {
       throw const FormatException('Invalid batch result');
     }
     ShareBatchFile(path, size).validate();
-    if (File(path).parent.path != Directory(directory).path ||
-        _paths.contains(path.toLowerCase()) ||
+    if (ShareHostPath.key(File(path).parent.path) != ShareHostPath.key(Directory(directory).path) ||
+        _paths.contains(ShareHostPath.key(path).toLowerCase()) ||
         size > bytes - _files.fold<int>(0, (sum, item) => sum + (item['bytes'] as int))) {
       throw const FormatException('Batch result outside destination or total');
     }
-    _paths.add(path.toLowerCase());
+    _paths.add(ShareHostPath.key(path).toLowerCase());
     _files.add({'path': path, 'bytes': size, 'sha256': hash});
   }
 

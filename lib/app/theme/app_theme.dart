@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_theme_color.dart';
@@ -33,6 +34,10 @@ ThemeData buildAppTheme(
 
   return ThemeData(
     useMaterial3: true,
+    // Windows 保留 Segoe UI，中文优先使用系统无衬线字体。
+    fontFamilyFallback: defaultTargetPlatform == TargetPlatform.windows
+        ? const ['Microsoft YaHei UI', 'Microsoft YaHei']
+        : null,
     colorScheme: colorScheme,
     // Apple 自适应开关默认沿用系统绿色，统一应用用户选择的主色。
     cupertinoOverrideTheme: CupertinoThemeData(

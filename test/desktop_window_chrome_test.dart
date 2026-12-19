@@ -77,6 +77,8 @@ void main() {
       TargetPlatform.linux,
     ]) {
       final policy = DesktopChromePolicy(platform);
+      expect(policy.supportsSidebarToggle, platform != TargetPlatform.linux);
+      expect(policy.sidebarTopInset, platform == TargetPlatform.linux ? 14 : 36);
       expect(
         policy.mainTitleBarStyle,
         platform == TargetPlatform.linux

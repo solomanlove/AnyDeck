@@ -23,7 +23,7 @@ part 'dlna_renderer_control.dart';
 part 'dlna_renderer_discovery.dart';
 part 'dlna_renderer_conflicts.dart';
 
-/// macOS DLNA MediaRenderer：SSDP 发现、UPnP 控制与原生播放器生命周期。
+/// 桌面 DLNA MediaRenderer：SSDP 发现、UPnP 控制与原生播放器生命周期。
 class DlnaRendererService extends ChangeNotifier {
   DlnaRendererService._({
     required this._nativePlayer,
@@ -48,6 +48,7 @@ class DlnaRendererService extends ChangeNotifier {
             _notifyControlChange();
             unawaited(_notifySubscribers());
           },
+          onAction: _handlePlaybackAction,
           onPinChanged: (pinned) => _alwaysOnTop = pinned,
         );
     _player.setMethodCallHandler((call) async {
@@ -120,6 +121,10 @@ class DlnaRendererService extends ChangeNotifier {
   bool _dashSource = false;
   bool _alwaysOnTop = false;
   bool _muted = false;
+  double _volume = 1;
+  String get _serverHeader => Platform.isWindows
+      ? 'Windows/10.0 UPnP/1.0 AnyDeck/1.0'
+      : 'macOS/1.0 UPnP/1.0 AnyDeck/1.0';
   Future<void>? _controlOperation;
   int _mediaGeneration = 0;
   int? _pendingPlatinumPlayGeneration;
@@ -170,7 +175,7 @@ class DlnaRendererService extends ChangeNotifier {
   Future<void> setLoadingText(String value) async {
     if (_loadingText == value) return;
     _loadingText = value;
-    await _player.invokeMethod<void>('setLoadingText', value);
+    if (_nativePlayer) await _player.invokeMethod<void>('setLoadingText', value);
     if (_fallback.hasWindow) {
       await _fallback.invoke<bool>('dlnaSetLoadingText', value);
     }
@@ -178,8 +183,8 @@ class DlnaRendererService extends ChangeNotifier {
 
   Future<void> start() async {
     if (isRunning || _starting) return;
-    if (!Platform.isMacOS) {
-      throw UnsupportedError('DLNA receiver supports macOS only');
+    if (!Platform.isMacOS && !Platform.isWindows) {
+      throw UnsupportedError('DLNA receiver unavailable');
     }
     _starting = true;
     _error = null;
@@ -199,7 +204,7 @@ class DlnaRendererService extends ChangeNotifier {
         InternetAddress.anyIPv4,
         1900,
         reuseAddress: true,
-        reusePort: true,
+        reusePort: !Platform.isWindows,
       );
       _ssdp = socket;
       socket.broadcastEnabled = true;
@@ -283,10 +288,10 @@ class DlnaRendererService extends ChangeNotifier {
       }
       if (keepWindow) {
         await _fallback.prepare();
-        await _player.invokeMethod<void>('prepare', _loadingText);
+        if (_nativePlayer) await _player.invokeMethod<void>('prepare', _loadingText);
       } else {
         await _fallback.stop();
-        await _player.invokeMethod<void>('close');
+        if (_nativePlayer) await _player.invokeMethod<void>('close');
       }
     }();
     _playerReset = operation;
@@ -299,7 +304,7 @@ class DlnaRendererService extends ChangeNotifier {
 
   Future<void> _serve(HttpRequest request) async {
     final response = request.response;
-    response.headers.set('Server', 'macOS/1.0 UPnP/1.0 AnyDeck/1.0');
+    response.headers.set('Server', _serverHeader);
     try {
       final path = request.uri.path;
       debugPrint(
@@ -446,7 +451,7 @@ class DlnaRendererService extends ChangeNotifier {
           final state = entry.value;
           if (renderingOnly && !state.path.startsWith('/rendering/')) continue;
           final volume = state.path.startsWith('/rendering/')
-              ? await DlnaPlayerBridge.readNumber('getVolume', fallback: 1)
+              ? await _initialVolume()
               : 1.0;
           final lastChange = state.path.startsWith('/rendering/')
               ? '<Event xmlns="urn:schemas-upnp-org:metadata-1-0/RCS/"><InstanceID val="0">'

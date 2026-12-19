@@ -72,8 +72,9 @@ class MirrorErrorInfo {
       );
     }
 
-    // iOS 原生采集错误优先使用其前置条件提示，避免套用 Android 调试说明。
+    // 宿主依赖与 iOS 采集提示优先，避免套用 Android 调试说明。
     for (final key in [
+      'harmonyMirrorJavaRequired',
       'iosUsbTextureFailed', 'iosUsbDeviceAmbiguous', 'iosUsbDeviceMissing', 'iosUsbPermissionDenied', 'iosUsbFirstFrameTimeout',
       'iosUsbCaptureStopped', 'iosUsbMacOnly', 'iosUsbStarting',
     ]) {

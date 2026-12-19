@@ -265,6 +265,19 @@ void main() {
     expect(tester.getTopLeft(surfaceFinder), original);
     expect(container.read(selectedDeviceProvider), selected);
     expect(container.read(selectedToolTabProvider), 2);
+    // Windows 窗口按钮位于独立标题栏，导航切换不再预留 Mac 红绿灯的位置。
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    tester.binding.buildOwner!.reassemble(tester.binding.rootElement!);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(hide), const Offset(0, 4));
+    await tester.tap(hide);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(surfaceFinder), const Offset(0, 36));
+    await tester.tap(show);
+    tester.view.physicalSize = const Size(1200, 900);
+    await tester.pumpAndSettle();
+    expect(container.read(selectedDeviceProvider), selected);
+    expect(container.read(selectedToolTabProvider), 2);
     debugDefaultTargetPlatformOverride = null;
     await tester.tap(find.byTooltip('控制台'));
     await tester.pumpAndSettle();

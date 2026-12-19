@@ -1,4 +1,7 @@
 //! 统一设备抽象层 (Device Abstraction Layer, DAL) 与并发控制引擎
+#[cfg(windows)]
+#[path = "../windows/tools.rs"]
+mod windows_tools;
 pub mod driver;
 pub mod android;
 pub mod harmony;

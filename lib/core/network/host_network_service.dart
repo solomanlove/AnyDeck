@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 import 'host_network_info.dart';
+import 'windows_network_snapshot.dart';
 
 /// 读取电脑网络信息；macOS 使用 CoreWLAN，不执行需要 sudo 的诊断命令。
 class HostNetworkService {
@@ -20,6 +21,14 @@ class HostNetworkService {
   Future<HostNetworkInfo> readForSharing() => _read(forSharing: true);
 
   Future<HostNetworkInfo> _read({required bool forSharing}) async {
+    if (Platform.isWindows) {
+      try {
+        return (await WindowsNetworkSnapshot.read(forSharing: forSharing)).network;
+      } catch (_) {
+        // 原生组件异常时仅展示 IP，自动共享不能使用未验证的网络。
+        if (forSharing) return const HostNetworkInfo();
+      }
+    }
     Map<Object?, Object?>? snapshot;
     if (Platform.isMacOS) {
       try {
@@ -98,7 +107,7 @@ class HostNetworkService {
 
   /// 仅用户点击时请求名称读取权限；已拒绝时跳转系统定位设置。
   Future<void> requestWifiAccess() async {
-    if (!Platform.isMacOS) return;
+    if (!Platform.isMacOS && !Platform.isWindows) return;
     await _channel.invokeMethod<void>('requestWifiAccess').timeout(_timeout);
   }
 }

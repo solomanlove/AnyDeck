@@ -6,10 +6,11 @@ import 'package:flutter/services.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../core/nearby_share/share_send_selection.dart';
+import '../../../core/nearby_share/windows_bluetooth.dart';
 import 'harmony_share_format.dart';
 import 'harmony_share_panels.dart';
 
-/// 展示 macOS 已配对且有 Object Push 服务的设备。点选后复用文件确认框，由系统负责实际传输。
+/// 展示系统配对设备。选择单个文件并确认后，macOS 交由系统窗口发送，Windows 使用 Object Push。
 class HarmonyBluetoothSendPanel extends StatefulWidget {
   const HarmonyBluetoothSendPanel({super.key});
 
@@ -28,12 +29,19 @@ class _HarmonyBluetoothSendPanelState extends State<HarmonyBluetoothSendPanel> {
   @override
   void initState() {
     super.initState();
-    _refresh();
+    // Windows 的入口在常用设置内，只在用户刷新时请求配对列表。
+    if (Platform.isWindows) {
+      _loading = false;
+    } else {
+      _refresh();
+    }
   }
 
   Future<void> _refresh() async {
     try {
-      final rows = await _channel.invokeListMethod<Object?>('devices') ?? [];
+      final rows = Platform.isWindows
+          ? await WindowsBluetooth.devices()
+          : await _channel.invokeListMethod<Object?>('devices') ?? [];
       if (!mounted) return;
       setState(() {
         _devices = [
@@ -79,11 +87,15 @@ class _HarmonyBluetoothSendPanelState extends State<HarmonyBluetoothSendPanel> {
         ),
       );
       if (confirmed != true || !mounted) return;
-      await _channel.invokeMethod<void>('send', {
-        'id': device.id,
-        'name': device.name,
-        'path': file.file.path,
-      });
+      if (Platform.isWindows) {
+        await WindowsBluetooth.send(device.id, file);
+      } else {
+        await _channel.invokeMethod<void>('send', {
+          'id': device.id,
+          'name': device.name,
+          'path': file.file.path,
+        });
+      }
       if (mounted) _message('shareBluetoothHandedOff');
     } on PlatformException {
       if (mounted) _message('shareBluetoothUnavailable');
@@ -126,6 +138,7 @@ class _HarmonyBluetoothSendPanelState extends State<HarmonyBluetoothSendPanel> {
                 ),
               ],
             ),
+            if (_sending && Platform.isWindows) const LinearProgressIndicator(),
             if (_error != null)
               Text(t(_error!))
             else if (!_loading && _devices.isEmpty)

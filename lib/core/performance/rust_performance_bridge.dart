@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 
+import '../scrcpy/rust_device_bridge.dart';
 import '../../features/performance/performance_data.dart';
 
 /// 单个 CPU 核心 FFI 结构体映射 (与 Rust CoreUsageFFI 对齐)
@@ -117,6 +118,7 @@ class RustPerformanceBridge {
     if (customPath != null && customPath.isNotEmpty) {
       return DynamicLibrary.open(customPath);
     }
+    if (Platform.isWindows) return RustDeviceBridge.instance.library;
     if (!Platform.isMacOS) {
       throw UnsupportedError(
         'RustPerformanceBridge is currently only supported on macOS',

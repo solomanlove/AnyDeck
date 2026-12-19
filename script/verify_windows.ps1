@@ -85,7 +85,7 @@ function Test-Launch {
             # Windows PowerShell 提供原生 UI Automation 和 System.Drawing。
             $env:ANYDECK_UI_PID = $app.Id
             powershell.exe -NoProfile -STA -Command "& ([scriptblock]::Create((Get-Content script/windows_ui.ps1 -Raw -Encoding UTF8)))"
-            if ($LASTEXITCODE -or @(Get-ChildItem "$logs/*.png").Count -ne 15) {
+            if ($LASTEXITCODE -or @(Get-ChildItem "$logs/*.png").Count -ne 20) {
                 throw 'Windows 界面验证失败或截图不完整'
             }
         }

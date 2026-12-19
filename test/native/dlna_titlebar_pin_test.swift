@@ -9,23 +9,30 @@ private final class TestPlayerWindow: NSWindow {
 /// 验证 libmpv 标题栏布局、复用、双语提示、控制和图钉回调。
 @main
 struct DlnaTitlebarPinTest {
+  /// 以整个窗口为基准，左右按钮宽度不同时也不能偏移或覆盖按钮。
+  static func checkPosition(_ window: NSWindow, label: NSTextField, controls: NSView) {
+    let frame = label.convert(label.bounds, to: nil)
+    let zoom = window.standardWindowButton(.zoomButton)!
+    let icons = controls.convert(controls.bounds, to: nil)
+    precondition(label.alignment == .center)
+    precondition(abs(frame.midX - window.frame.width / 2) <= 0.5, "标题未在窗口居中")
+    precondition(frame.minX >= zoom.convert(zoom.bounds, to: nil).maxX + 6)
+    precondition(frame.maxX + 6 <= icons.minX && icons.width == 84)
+  }
+
   /// 复现窄屏下标题与播放按钮相交，检查缩放、运行时改名和极窄窗口。
   static func checkTitle(_ window: NSWindow, controls: NSView) {
     let titleView = window.titlebarAccessoryViewControllers.first { $0.layoutAttribute == .left }!.view
     let label = titleView.subviews.compactMap { $0 as? NSTextField }.first!
-    let zoom = window.standardWindowButton(.zoomButton)!
     let name = window.title
     precondition(window.titleVisibility == .hidden && label.lineBreakMode == .byTruncatingTail)
     precondition(label.maximumNumberOfLines == 1 && label.cell?.usesSingleLineMode == true)
 
     func check(_ width: CGFloat, truncated: Bool) {
       window.setContentSize(NSSize(width: width, height: 180))
-      let frame = label.convert(label.bounds, to: nil)
-      let icons = controls.convert(controls.bounds, to: nil)
       precondition(!label.isHidden && label.stringValue == window.title)
-      precondition(frame.minX >= zoom.convert(zoom.bounds, to: nil).maxX)
-      precondition(frame.maxX + 6 <= icons.minX && icons.width == 84)
-      precondition((frame.width < label.cell!.cellSize.width) == truncated)
+      checkPosition(window, label: label, controls: controls)
+      precondition((label.frame.width < label.cell!.cellSize.width) == truncated)
       precondition(titleView.hitTest(titleView.frame.origin) == nil)
     }
     check(303, truncated: true)
@@ -156,8 +163,6 @@ struct DlnaTitlebarPinTest {
     hover(buttons[0], true)
     checkHint("Resume (Space)")
     // 模拟同一 App 内切换窗口，验证偏好即时生效且反复切换不改变视频区域。
-    let frame = window.frame
-    let video = window.contentView!.frame.size
     // 左右附件的控制器状态与实际渲染可能不同，直接检查文字和三个按钮的可见性。
     let title = window.titlebarAccessoryViewControllers.first { $0.layoutAttribute == .left }!.view
     let label = title.subviews.compactMap { $0 as? NSTextField }.first!
@@ -165,8 +170,12 @@ struct DlnaTitlebarPinTest {
       window.contentView?.superview?.layoutSubtreeIfNeeded()
       precondition(label.isHiddenOrHasHiddenAncestor == hidden, "标题可见性异常")
       precondition(buttons.allSatisfy { $0.isHiddenOrHasHiddenAncestor == hidden }, "按钮可见性异常")
+      if !hidden { checkPosition(window, label: label, controls: bar) }
     }
-    for _ in 0..<3 {
+    for width: CGFloat in [452, 303, 600] {
+      window.setContentSize(NSSize(width: width, height: 260))
+      let frame = window.frame
+      let video = window.contentView!.frame.size
       window.focused = false
       NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: window)
       checkHint(nil)

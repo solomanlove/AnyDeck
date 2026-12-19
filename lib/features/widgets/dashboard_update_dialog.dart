@@ -71,6 +71,7 @@ class _DashboardUpdateDialogState extends State<DashboardUpdateDialog> {
       builder: (context, _) {
         final phase = controller.phase;
         final release = controller.release;
+        final windows = release?.isWindowsSetup ?? false;
         final comparison = release?.compareToInstalled(
           controller.currentVersion,
         );
@@ -123,8 +124,12 @@ class _DashboardUpdateDialogState extends State<DashboardUpdateDialog> {
                 .t('updatePaused')
                 .replaceAll('{progress}', '${controller.percent}'),
           UpdatePhase.installFailed => l10n.t('updateInstallFailed'),
-          UpdatePhase.ready => l10n.t('updateVerified'),
-          UpdatePhase.installing => l10n.t('updatePreparingRestart'),
+          UpdatePhase.ready => l10n.t(
+            windows ? 'windowsUpdateVerified' : 'updateVerified',
+          ),
+          UpdatePhase.installing => l10n.t(
+            windows ? 'windowsUpdatePreparingRestart' : 'updatePreparingRestart',
+          ),
           UpdatePhase.connecting => l10n.t('updateConnecting'),
           UpdatePhase.downloading =>
             controller.percent == 100
@@ -138,7 +143,11 @@ class _DashboardUpdateDialogState extends State<DashboardUpdateDialog> {
                             : '${controller.percent}',
                       ),
           UpdatePhase.available => l10n.t(
-            installer == null ? 'updateReleaseHint' : 'updateDownloadHint',
+            installer == null
+                ? 'updateReleaseHint'
+                : windows
+                ? 'windowsUpdateDownloadHint'
+                : 'updateDownloadHint',
           ),
         };
         // 下载进度频繁变化时复用同一份正文，保留选择及滚动位置。
@@ -206,7 +215,9 @@ class _DashboardUpdateDialogState extends State<DashboardUpdateDialog> {
             if (phase == UpdatePhase.ready)
               FilledButton(
                 onPressed: () => controller.restart(widget.quit),
-                child: Text(l10n.t('updateRestart')),
+                child: Text(
+                  l10n.t(windows ? 'windowsUpdateRestart' : 'updateRestart'),
+                ),
               ),
           ],
         );

@@ -12,7 +12,7 @@ extension _SettingsTabAutoStartActions on _SettingsTab {
     WidgetRef ref,
     Color brandGreen,
   ) {
-    if (!Platform.isMacOS) {
+    if (!Platform.isMacOS && !Platform.isWindows) {
       return const SizedBox.shrink();
     }
 

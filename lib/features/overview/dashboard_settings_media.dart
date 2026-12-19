@@ -240,6 +240,7 @@ extension _SettingsTabMedia on _SettingsTab {
           ),
         ),
       ),
+      if (HostMediaCapabilities.current.recording)
       SettingsItem(
         id: 'forceHostRecording',
         category: SettingsCategory.mirroring,
@@ -287,13 +288,7 @@ extension _SettingsTabMedia on _SettingsTab {
           context,
           label: context.l10n.t('iosAirplayName'),
           subtitle: context.l10n.t('iosAirplayNameDesc'),
-          child: ReceiverNameSettingField(
-            value: settings.airplayServerName,
-            defaultName: settings.defaultAirplayReceiverName,
-            resetTooltip: context.l10n.t('iosAirplayNameReset'),
-            onChanged: (val) => controller.setAirplayServerName(val),
-            onApplied: restartAirplayBroadcastIfIdle,
-          ),
+          child: const ReceiverNameSection.airplay(showLabel: false),
         ),
       ),
       SettingsItem(
@@ -307,12 +302,7 @@ extension _SettingsTabMedia on _SettingsTab {
           context,
           label: context.l10n.t('androidDlnaName'),
           subtitle: context.l10n.t('androidDlnaNameDesc'),
-          child: ReceiverNameSettingField(
-            value: settings.dlnaServerName,
-            defaultName: settings.defaultDlnaReceiverName,
-            resetTooltip: context.l10n.t('androidDlnaNameReset'),
-            onChanged: (val) => controller.setDlnaServerName(val),
-          ),
+          child: const ReceiverNameSection.dlna(showLabel: false),
         ),
       ),
     ];

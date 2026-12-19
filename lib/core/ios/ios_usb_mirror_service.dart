@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:flutter/services.dart';
-import '../logging/app_log_recorder.dart';
 
-/// macOS 原生 USB 采集桥接；返回 Texture ID，不经过 Dart 图像拷贝或 MJPEG。
+import 'package:flutter/services.dart';
+
+import '../logging/app_log_recorder.dart';
+import 'windows_ios_usb.dart';
+
+/// macOS 和 Windows 原生 USB 采集桥接；返回 Texture ID，不经过 Dart 图像拷贝或 MJPEG。
 class IosUsbMirrorService {
   static const channel = MethodChannel('anydeck/ios_usb_capture');
   final Map<String, int> _textures = {};
@@ -11,7 +14,9 @@ class IosUsbMirrorService {
   int? texture(String udid) => _textures[udid];
 
   Future<int> start(String udid, {bool audioEnabled = true}) {
-    if (!Platform.isMacOS) throw UnsupportedError('iosUsbMacOnly');
+    if (!Platform.isMacOS && !Platform.isWindows) {
+      throw UnsupportedError('iosUsbMacOnly');
+    }
     if (_textures[udid] case final id?) {
       unawaited(setGlobalAudioEnabled(audioEnabled, udid: udid));
       return Future.value(id);
@@ -27,6 +32,10 @@ class IosUsbMirrorService {
     bool enabled, {
     String? udid,
   }) async {
+    if (Platform.isWindows) {
+      WindowsIosUsb.mute(!enabled, udid);
+      return;
+    }
     if (!Platform.isMacOS) return;
     try {
       await channel.invokeMethod<void>('setAudioEnabled', {
@@ -38,10 +47,14 @@ class IosUsbMirrorService {
 
   /// 调整当前 USB 会话的播放音量，返回实际百分比。转发已关闭时返回空。
   Future<int?> adjustVolume(String udid, {required bool increase}) =>
-      channel.invokeMethod<int>('adjustVolume', {
-        'udid': udid,
-        'increase': increase,
-      }).timeout(const Duration(seconds: 3));
+      Platform.isWindows
+      ? Future.value(WindowsIosUsb.require(udid).adjust(increase))
+      : channel
+            .invokeMethod<int>('adjustVolume', {
+              'udid': udid,
+              'increase': increase,
+            })
+            .timeout(const Duration(seconds: 3));
 
   Future<int> _start(String udid, {required bool audioEnabled}) async {
     try {
@@ -49,6 +62,11 @@ class IosUsbMirrorService {
         'USB capture start: $udid (audio=$audioEnabled)',
         tag: 'ios-video',
       );
+      if (Platform.isWindows) {
+        final texture = await WindowsIosUsb.start(udid, audioEnabled);
+        _textures[udid] = texture;
+        return texture;
+      }
       final id = await channel.invokeMethod<int>('start', {
         'udid': udid,
         'audioEnabled': audioEnabled,
@@ -72,16 +90,23 @@ class IosUsbMirrorService {
     }
   }
 
-  Future<Map<String, dynamic>> status(String udid) async =>
-      Map<String, dynamic>.from(
-        await channel.invokeMapMethod<String, dynamic>('status', {
-              'udid': udid,
-            }) ??
-            {},
-      );
+  Future<Map<String, dynamic>> status(String udid) async => Platform.isWindows
+      ? WindowsIosUsb.require(udid).status()
+      : Map<String, dynamic>.from(
+          await channel.invokeMapMethod<String, dynamic>('status', {
+                'udid': udid,
+              }) ??
+              {},
+        );
 
-  /// 在当前 Flutter Engine 已建立的 USB 采集会话上录制 .mov 文件。
+  /// 在当前 Flutter Engine 已建立的 USB 采集会话上录制，macOS 保存 MOV，Windows 保存 MP4。
   Future<void> startRecording(String udid, String path) async {
+    if (Platform.isWindows) {
+      return WindowsIosRecording.start(
+        WindowsIosUsb.require(udid).handle,
+        path,
+      );
+    }
     if (!Platform.isMacOS || !_textures.containsKey(udid)) {
       throw StateError('iosUsbRecordingUnavailable');
     }
@@ -92,9 +117,9 @@ class IosUsbMirrorService {
   }
 
   Future<String> stopRecording(String udid) async {
-    final path = await channel.invokeMethod<String>('stopRecording', {
-      'udid': udid,
-    });
+    final path = Platform.isWindows
+        ? await WindowsIosRecording.stop(WindowsIosUsb.require(udid).handle)
+        : await channel.invokeMethod<String>('stopRecording', {'udid': udid});
     if (path == null || path.isEmpty) {
       throw StateError('iosUsbRecordingUnavailable');
     }
@@ -104,7 +129,11 @@ class IosUsbMirrorService {
   Future<void> stop(String udid) async {
     if (!_textures.containsKey(udid) && !_starting.containsKey(udid)) return;
     _textures.remove(udid);
-    await channel.invokeMethod<void>('stop', {'udid': udid});
+    if (Platform.isWindows) {
+      await WindowsIosUsb.stop(udid);
+    } else {
+      await channel.invokeMethod<void>('stop', {'udid': udid});
+    }
     // 原生 stop 会取消尚未收到首帧的启动请求，避免迟到结果复活已关闭会话。
     try {
       await _starting[udid];

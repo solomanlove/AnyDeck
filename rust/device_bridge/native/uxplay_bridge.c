@@ -7,10 +7,14 @@
 #include <pthread.h>
 #include <stdatomic.h>
 #include <errno.h>
+#ifdef _WIN32
+#include "windows/airplay_network.h"
+#else
 #include <sys/select.h>
 #include <ifaddrs.h>
 #include <net/if.h>
 #include <netinet/in.h>
+#endif
 
 /* AnyDeck 接入层：只借用回调数据，停止时先 join 再释放上下文。 */
 
@@ -48,6 +52,7 @@ typedef struct {
 } anydeck_uxplay_conn_t;
 
 /* AirPlay 只在可路由 LAN 上广播，避免 iPhone 通过 USB 169.254 链路建连后 UDP timing 断流。 */
+#ifndef _WIN32
 static uint32_t find_lan_interface_index(void) {
     struct ifaddrs *interfaces = NULL;
     if (getifaddrs(&interfaces) != 0) return 0;
@@ -66,6 +71,7 @@ static uint32_t find_lan_interface_index(void) {
     freeifaddrs(interfaces);
     return selected;
 }
+#endif
 
 static void *on_conn_cls_attach(void *cls) {
     anydeck_uxplay_handle_t *h = (anydeck_uxplay_handle_t *)cls;
@@ -302,11 +308,14 @@ static void *dnssd_worker(void *arg) {
         int max_fd = -1;
         for (int i = 0; i < 2; i++) {
             int fd = dnssd_get_service_fd(h->dnssd, i);
+#ifndef _WIN32
+            // WinSock 的 fd_set 按数组保存 SOCKET，句柄本身没有 POSIX 位图上界。
             if (fd >= FD_SETSIZE) {
                 anydeck_publication_fail(&h->publication, "Bonjour descriptor exceeds FD_SETSIZE");
                 anydeck_publication_process(&h->publication);
                 return NULL;
             }
+#endif
             if (fd >= 0) {
                 FD_SET(fd, &read_fds);
                 if (fd > max_fd) max_fd = fd;

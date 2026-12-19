@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'bounded_process.dart';
 import 'posix_executable_access.dart';
+import 'windows_device_tools.dart';
 
 /// 自定义工具绝对路径覆盖字典（如应用内一键下载的 platform-tools 路径）
 final Map<String, String> customToolPaths = {};
@@ -61,6 +62,7 @@ String resolveToolPath(String toolName) {
       Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'];
 
   final candidates = <String>[
+    if (Platform.isWindows) ...windowsDeviceTools(_toolKey(toolName), Platform.environment),
     // 优先检查应用内置下载的 platform-tools 工具目录
     if (toolName == 'adb' && Platform.isWindows)
       ...windowsAdbCandidates(Platform.environment),
@@ -129,6 +131,9 @@ String resolveToolPath(String toolName) {
     }
   }
   // PATH 中的绝对路径同时供命令执行、目录与终端入口使用。
+  if (Platform.isWindows && _toolKey(toolName) == 'ios') {
+    return resolveToolFromPath('ios') ?? resolveToolFromPath('go-ios') ?? toolName;
+  }
   return resolveToolFromPath(toolName) ?? toolName;
 }
 

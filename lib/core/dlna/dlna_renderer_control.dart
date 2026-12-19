@@ -81,10 +81,10 @@ extension DlnaRendererControl on DlnaRendererService {
         if (_transportState == 'PAUSED_PLAYBACK') {
           if (_fallback.isActive) {
             await _fallback.invoke<bool>('dlnaPlay');
-          } else if (!_openingFallback) {
+          } else if (_nativePlayer && !_openingFallback) {
             await DlnaRendererService._player.invokeMethod<void>('play');
           }
-        } else if (_dashSource ||
+        } else if (!_nativePlayer || _dashSource ||
             Uri.parse(_currentUrl!).path.toLowerCase().endsWith('.flv') ||
             _currentMetadata.toLowerCase().contains('video/x-flv')) {
           _transportState = 'PLAYING';
@@ -115,7 +115,7 @@ extension DlnaRendererControl on DlnaRendererService {
         final generation = _mediaGeneration;
         if (_fallback.isActive) {
           await _fallback.invoke<bool>('dlnaPause');
-        } else if (!_openingFallback) {
+        } else if (_nativePlayer && !_openingFallback) {
           await DlnaRendererService._player.invokeMethod<void>('pause');
         }
         if (generation != _mediaGeneration) return {};
@@ -165,8 +165,10 @@ extension DlnaRendererControl on DlnaRendererService {
         if (seconds == null) return null;
         if (_fallback.isActive) {
           await _fallback.invoke<bool>('dlnaSeek', seconds);
-        } else {
+        } else if (_nativePlayer) {
           await DlnaRendererService._player.invokeMethod<void>('seek', seconds);
+        } else {
+          return null;
         }
         return {};
       case 'GetTransportInfo':
@@ -239,10 +241,11 @@ extension DlnaRendererControl on DlnaRendererService {
         );
         if (volume == null) return null;
         final value = volume.clamp(0, 100) / 100;
-        await DlnaRendererService._player.invokeMethod<void>(
-          'setVolume',
-          value,
-        );
+        if (_nativePlayer) {
+          await DlnaRendererService._player.invokeMethod<void>('setVolume', value);
+        } else {
+          _volume = value;
+        }
         if (_fallback.isActive) {
           await _fallback.invoke<bool>('dlnaSetVolume', value);
         }
@@ -257,8 +260,9 @@ extension DlnaRendererControl on DlnaRendererService {
       case 'GetMute':
         final muted = _fallback.isActive
             ? await _fallback.invoke<bool>('dlnaGetMute') ?? false
-            : await DlnaRendererService._player.invokeMethod<bool>('getMute') ??
-                  false;
+            : _nativePlayer
+            ? await DlnaRendererService._player.invokeMethod<bool>('getMute') ?? false
+            : _muted;
         return {'CurrentMute': muted ? '1' : '0'};
       default:
         return null;
@@ -267,7 +271,9 @@ extension DlnaRendererControl on DlnaRendererService {
 
   /// 静音独立于音量，保留原生播放器的设置供下一次切源或回退时复用。
   Future<Map<String, String>> _setMuted(bool value) async {
-    await DlnaRendererService._player.invokeMethod<void>('setMute', value);
+    if (_nativePlayer) {
+      await DlnaRendererService._player.invokeMethod<void>('setMute', value);
+    }
     _muted = value;
     if (_fallback.isActive) {
       await _fallback.invoke<bool>('dlnaSetMute', value);
@@ -279,13 +285,18 @@ extension DlnaRendererControl on DlnaRendererService {
 
   Future<double> _readPosition() async => _fallback.isActive
       ? (await _fallback.invoke<num>('dlnaPosition'))?.toDouble() ?? 0
-      : DlnaPlayerBridge.readNumber('position');
+      : _nativePlayer ? await DlnaPlayerBridge.readNumber('position') : 0.0;
 
   Future<double> _readDuration() async => _fallback.isActive
       ? (await _fallback.invoke<num>('dlnaDuration'))?.toDouble() ?? 0
-      : DlnaPlayerBridge.readNumber('duration');
+      : _nativePlayer ? await DlnaPlayerBridge.readNumber('duration') : 0.0;
 
   Future<double> _readVolume() async => _fallback.isActive
       ? (await _fallback.invoke<num>('dlnaGetVolume'))?.toDouble() ?? 1
-      : DlnaPlayerBridge.readNumber('getVolume', fallback: 1);
+      : _initialVolume();
+
+  // Windows 没有 AVPlayer，切源前后由接收服务保存音量。
+  Future<double> _initialVolume() async => _nativePlayer
+      ? await DlnaPlayerBridge.readNumber('getVolume', fallback: 1)
+      : _volume;
 }

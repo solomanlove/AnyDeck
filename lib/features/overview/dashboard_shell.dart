@@ -69,7 +69,7 @@ class _WechatStyleShell extends ConsumerWidget {
       ),
     );
     final chrome = DesktopChromePolicy.current;
-    if (!chrome.usesMacChrome) {
+    if (!chrome.supportsSidebarToggle) {
       return Row(children: [navigation, Expanded(child: workspace)]);
     }
 
@@ -170,13 +170,13 @@ class _ContentTitleBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final windowWidth = MediaQuery.sizeOf(context).width;
     final stackControls = windowWidth <= 490;
-    final chrome = DesktopChromePolicy.current;
+    final hasWindowBar = DesktopChromePolicy.current.supportsSidebarToggle;
     final labelSize = MediaQuery.textScalerOf(context).scale(13);
     return LayoutBuilder(
       builder: (context, constraints) {
-        // macOS 的原生按钮已由 Shell 避让，窄屏不再重复增加顶部留白。
+        // 顶栏已为窗口按钮留出空间，按剩余宽度折叠操作。
         final inset = _DeviceTableLayout.insetFor(windowWidth);
-        final padding = stackControls && !chrome.usesMacChrome
+        final padding = stackControls && !hasWindowBar
             ? EdgeInsets.fromLTRB(inset, 32, inset, 12)
             : EdgeInsets.symmetric(horizontal: inset);
         // 先折叠刷新文案，空间更小时连接入口也以图标和 Tooltip 提供。
@@ -186,8 +186,8 @@ class _ContentTitleBar extends ConsumerWidget {
           context,
           ref,
           padding: padding,
-          compact: chrome.usesMacChrome ? available < 480 * scale : stackControls,
-          showConnectionLabel: chrome.usesMacChrome
+          compact: hasWindowBar ? available < 480 * scale : stackControls,
+          showConnectionLabel: hasWindowBar
               ? available >= 320 * scale
               : !stackControls || labelSize <= 16,
         );

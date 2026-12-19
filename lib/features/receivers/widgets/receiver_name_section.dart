@@ -1,70 +1,117 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/l10n/app_localizations.dart';
+import '../../../app/settings/app_settings_controller.dart';
+import '../../../core/airplay/airplay_server_service.dart';
+import '../../../core/dlna/dlna_renderer_service.dart';
+import '../../overview/widget/receiver_name_setting_field.dart';
 
-/// 协议卡片内的名称编辑区，区分用户配置与当前手机列表中的广播名称。
+/// 接收页与设置页共用的名称编辑区，优先展示已确认的实际广播名。
 ///
-/// [field] 编辑原始配置名 [configuredName]，避免自动消歧后缀写回用户配置。
-/// [broadcastName] 仅在服务运行时传入；与配置不同时显示可复制的实际名称。
-/// [broadcastNameKey] 可用于定位当前广播名称，例如 Widget 验证。
-/// [isNamePending] 表示发布名称尚未确认，此时仅提示等待，不展示待发布名称。
-class ReceiverNameSection extends StatelessWidget {
-  const ReceiverNameSection({
-    super.key,
-    required this.configuredName,
-    required this.field,
-    this.broadcastName,
-    this.broadcastNameKey,
-    this.isNamePending = false,
-    this.pendingNameKey,
-  });
+/// 在协议卡片使用 `ReceiverNameSection.airplay()` 或
+/// `ReceiverNameSection.dlna(service: service)`。[service] 默认使用主接收服务。
+/// 设置行已有标题，传入 `showLabel: false` 隐藏重复标签并限制提示宽度。
+class ReceiverNameSection extends ConsumerWidget {
+  const ReceiverNameSection.airplay({super.key, this.showLabel = true})
+    : _airplay = true,
+      service = null;
 
-  final String configuredName;
-  final Widget field;
-  final String? broadcastName;
-  final Key? broadcastNameKey;
-  final bool isNamePending;
-  final Key? pendingNameKey;
+  const ReceiverNameSection.dlna({
+    super.key,
+    this.showLabel = true,
+    this.service,
+  }) : _airplay = false;
+
+  final bool _airplay;
+  final bool showLabel;
+  final DlnaRendererService? service;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final actualName = broadcastName;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          context.l10n.t('receiverName'),
-          style: theme.textTheme.labelMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 8),
-        field,
-        if (isNamePending) ...[
-          const SizedBox(height: 10),
-          Text(
-            context.l10n.t('receiverNamePending'),
-            key: pendingNameKey,
-            style: theme.textTheme.bodySmall,
-          ),
-        ] else if (actualName != null && actualName != configuredName) ...[
-          const SizedBox(height: 10),
-          Text(
-            context.l10n.t('receiverBroadcastName'),
-            style: theme.textTheme.labelSmall,
-          ),
-          const SizedBox(height: 3),
-          SelectableText(
-            actualName,
-            key: broadcastNameKey,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.primary,
-              fontWeight: FontWeight.w600,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(appSettingsProvider);
+    final controller = ref.read(appSettingsProvider.notifier);
+    final configured = _airplay
+        ? settings.airplayServerName
+        : settings.dlnaServerName;
+    final conflict = _airplay
+        ? settings.airplayConflictName
+        : settings.dlnaConflictName;
+
+    Widget editor(String? published, {bool pending = false}) {
+      final theme = Theme.of(context);
+      final effective = published ?? configured;
+      // 已发布名可能属于改名前的活跃会话，只有匹配冲突记录才解释短码。
+      String? hint;
+      if (pending) {
+        hint = 'receiverNamePending';
+      } else if (conflict.isNotEmpty && effective == conflict) {
+        hint = 'receiverNameConflict';
+      } else if (_airplay && effective != configured) {
+        hint = 'receiverNameNextStart';
+      }
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (showLabel) ...[
+            Text(
+              context.l10n.t('receiverName'),
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
+            const SizedBox(height: 8),
+          ],
+          if (hint != null) ...[
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: showLabel ? double.infinity : 200,
+              ),
+              child: Text(
+                context.l10n.t(hint),
+                key: pending ? const Key('airplayNamePending') : null,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+          ],
+          ReceiverNameSettingField(
+            value: configured,
+            publishedName: published,
+            defaultName: _airplay
+                ? settings.defaultAirplayReceiverName
+                : settings.defaultDlnaReceiverName,
+            resetTooltip: context.l10n.t(
+              _airplay ? 'iosAirplayNameReset' : 'androidDlnaNameReset',
+            ),
+            onChanged: _airplay
+                ? controller.setAirplayServerName
+                : controller.setDlnaServerName,
+            onApplied: _airplay ? restartAirplayBroadcastIfIdle : null,
           ),
         ],
-      ],
+      );
+    }
+
+    if (_airplay) {
+      final status = ref.watch(
+        airplaySessionProvider.select((session) {
+          final running = session != null && session.isRunning;
+          return (
+            name: running && session.isPublished ? session.serverName : null,
+            pending: running && !session.isPublished,
+          );
+        }),
+      );
+      return editor(status.name, pending: status.pending);
+    }
+    final dlna = service ?? DlnaRendererService.instance;
+    return ListenableBuilder(
+      listenable: dlna,
+      builder: (_, _) => editor(dlna.isRunning ? dlna.serverName : null),
     );
   }
 }

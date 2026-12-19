@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/app_providers.dart';
+import '../../../core/scrcpy/host_media_capabilities.dart';
 import '../../../core/scrcpy/auxiliary_backend.dart';
 import '../../../core/scrcpy/device_capture_compatibility.dart';
 
@@ -84,6 +85,11 @@ class AudioForwardController extends Notifier<AudioForwardState> {
   /// 返回是否启动成功
   Future<bool> start() async {
     if (state.isStarting || state.isStopping || state.isActive) return false;
+
+    if (!HostMediaCapabilities.current.playback) {
+      state = state.copyWith(errorMessage: 'audioHostUnavailable');
+      return false;
+    }
 
     // 1. 检查设备是否在线
     final isOnline = ref.read(deviceOnlineProvider(deviceId));

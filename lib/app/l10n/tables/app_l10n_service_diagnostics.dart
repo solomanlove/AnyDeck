@@ -91,6 +91,9 @@ const serviceDiagnosticsZh = {
   'diagnosticsFailedReason': '无法确认服务正常，请查看技术信息。',
   'diagnosticsErrorAdvice': '检查端口、权限与依赖；在控制台查看相关错误后重试。',
   'diagnosticsMirrorReady': '投屏组件可加载，内置资源已验证；未创建投屏会话。',
+  'mirrorHostUnavailable': '当前版本缺少内置投屏组件，无法启动投屏。',
+  'mirrorHostAdvice': '安装外部 scrcpy 无法补齐内置组件。仍可使用设备截图和设备端录屏。',
+  'audioHostUnavailable': '当前版本缺少手机音频播放组件。',
   'diagnosticsMirrorCliReady': '外部 scrcpy 版本检查通过；未创建投屏会话。',
   'diagnosticsMirrorAdvice': '连接设备后从“投屏”验证画面与控制；此检查不启动或打断投屏。',
   'diagnosticsAirplayPublishing': '服务正在监听，Bonjour 名称发布尚未确认。',
@@ -120,6 +123,9 @@ const serviceDiagnosticsEn = {
       'Reading this service’s status and dependencies.',
   'diagnosticsUnknownAdvice':
       'Run the check again shortly. Review console records if the status remains unconfirmed.',
+  'mirrorHostUnavailable': 'This build lacks the components required for built-in mirroring.',
+  'mirrorHostAdvice': 'External scrcpy cannot supply these components. Device screenshots and on-device recording remain available.',
+  'audioHostUnavailable': 'This build lacks the audio playback components for your phone.',
   'diagnosticsMirrorCliReady':
       'The external scrcpy version check passed. No mirroring session was created.',
   'diagnosticsNotBundled':

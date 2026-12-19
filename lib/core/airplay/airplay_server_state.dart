@@ -92,6 +92,12 @@ class AirPlaySessionData {
       .where((session) => session.status.isMirrorSession)
       .toList();
 
+  /// 名称和开关共用运行状态，覆盖等待发布、附加镜像槽位及独立视频。
+  bool get isRunning =>
+      isVideoPlaying ||
+      status != AirPlayServerStatus.stopped ||
+      additionalSessions.any((slot) => slot.status != AirPlayServerStatus.stopped);
+
   /// 是否存在任一正在投屏的会话
   bool get hasAnyMirroring =>
       allSessions.any((s) => s.status.isMirrorSession);

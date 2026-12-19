@@ -8,13 +8,14 @@
 
 | Knowledge | 中文名 | 状态 | 用途 | 关联模块 |
 | --- | --- | --- | --- | --- |
+| [adb-windows-parity](adb-windows-parity.md) | Windows 功能适配 | active | 宿主能力、投屏诊断、托盘和跨平台回归验证 | `windows/`, `core/scrcpy/`, `features/diagnostics/` |
 | [anydeck-ui-rules](anydeck-ui-rules.md) | AnyDeck 桌面 UI 规则 | active | 从归档会话汇总已实施的水波纹、菜单、电脑扩展来源设备品牌 Logo 及 USB、TCP/IP、Wi-Fi 标签、配色、图标与间距、开关尺寸与点击范围、滚动和入口规则，附对应实现与验证入口 | `app/theme/`, `features/` |
 | `adb-development-toolchain` | 多机开发工具链统一 | active | Flutter 3.50.0、Material 与 Cupertino 独立包迁移、Rust/Cargo、CocoaPods 固定版本，初始化/检查、CLI/IDE/CI 共用入口和 SDK 补丁边界 | `.fvmrc`, `pubspec.yaml`, `rust-toolchain.toml`, `Gemfile`, `script/`, `.github/workflows/` |
 | `adb-flutter-test-isolation` | Flutter 测试隔离与异步回归 | active | Flutter 3.50.0 失败/挂起修复，平台与 FakeAsync 隔离、默认在线筛选与概览窄屏回归、Tracker 订阅、UDP 释放、WDA 超时注入及 CI 全量门禁 | `test/`, `core/device_share/`, `core/providers/`, `features/overview/`, `.github/workflows/` |
 | [adb-platform-tools-download](adb-platform-tools-download.md) | ADB 自动选源与安装 | active | 三源并行测速、失败与低速切换、稳定版 SHA-256 校验、下载速度、临时目录自检与替换 | `core/adb/`、`features/devices/widgets/` |
 | [adb-device-quick-start](adb-device-quick-start.md) | 首次设备连接与快速上手 | active | 三平台内嵌教程、历史与进度恢复、启动检测复用、首次连接推荐和手动帮助入口 | `features/devices/`、`features/overview/` |
 | `adb-device-system-version-sort` | 设备系统版本排序 | active | 系统版本表头升降序、数字分段与 API 比较、未知值置底、在线/投屏优先及视图筛选回归 | `features/devices/` |
-| `adb-device-groups` | 设备平台与自定义分组 | active | 默认 Android/Harmony/iOS 自动归类、自定义多成员分组、物理身份升级、串行本地持久化、组合筛选、读写失败重试、统一菜单背景与平台 Logo、管理分组等宽下拉菜单、名称输入和紧凑成员行、窄屏回归 | `core/device_groups/`, `features/devices/` |
+| `adb-device-groups` | 设备平台与自定义分组 | active | 默认 Android/Harmony/iOS 自动归类、自定义多成员分组、物理身份升级、串行本地持久化、组合筛选、读写失败重试、统一菜单背景与平台 Logo、管理分组等宽下拉菜单、固定操作区、名称输入和独立滚动的紧凑成员列表、窄屏回归 | `core/device_groups/`, `features/devices/` |
 | `adb-device-workspace-diagnostics` | 设备墙与全局服务诊断 | active | 紧凑手机墙/列表、在线设备预览进入工作区、投屏按钮单行显示与极窄卡片图标提示、完整版本与横排多通道状态、设备提示的 AXTree 语义修复、设备墙连接短名与离线提示精简、无 IP 时操作区上移、截图居中铺满与品牌封面白底、恢复原侧栏与主题隔离、图标连接菜单、原品牌Logo与设备标签、可见设备自动截图与有界并发、显式批量选择、本机 IP 状态栏按 Tab 显示、与标题栏共用背景及图文同色、网络详情在工作区左下角展开、十二项服务启动自检、最近状态本地保存与手动复查、ADB/HDC/iOS 连接服务手动重启、文件互传能力判断与局域网设备共享空闲状态、开发者入口复用与验证边界 | `features/devices/`, `features/diagnostics/`, `core/diagnostics/` |
 | `adb-device-batch-toolbar` | 设备批量管理单行工具栏 | active | 设备列表与设备墙响应式对齐、批量卡片连接徽标与图文操作分组、批量工具栏居左与中性色配色、筛选/视图/分组与批量选中灰色统一、固定顺序直接操作、全选计数与三态、列表表头原位替换、窄屏横向滚动、平台能力与防重复执行、批量截图与录屏跟随文件保存设置、定时截图目录回读及回归边界 | `features/devices/`, `app/l10n/`, `test/` |
 | `adb-custom-os-detection` | Android 厂商系统版本识别 | active | 多品牌 getprop 属性巡检、Oplus/OnePlus 与 OriginOS 兼容字段分流、显式 ROM 名称、刷机优先级、原生 Android 兜底及测试/真机验证边界 | `core/device_info/`, `app/l10n/`, `features/overview/` |
@@ -78,9 +79,9 @@
 | `ios-mirror-principles` | iOS 投屏与设备管理机制 | active | 记录 go-ios 集成、USB/Network 连接类型与旧 Rust 库兼容、纯 Wi-Fi 离线宽限与通知冷却、设备列表与设备墙的纯 Wi-Fi AirPlay 投屏引导、概览读取与型号规格边界、USB 投屏、USB 与 AirPlay 录屏状态及计时、截图 Tunnel 按需启动与镜像恢复、进程应用关联、扩展宿主 Bundle ID、多窗口及验证边界 | `core/ios/`, `features/ios/`, `features/overview/`, `app/window/mirror/` |
 | `ios-airplay-server-architecture` | iOS AirPlay 实验性接收端与连接故障 | experimental | UxPlay/FairPlay 实验接入、VideoToolbox 首帧与重连、AudioQueue 持续静音恢复、后台启停和原子打包；真机音频已完成定向验收 | `core/airplay/`, `rust/device_bridge/src/airplay/` |
 | `ios-airplay-video-playback` | AirPlay 视频媒体播放窗口 | experimental | 镜像/视频按类型开窗、首帧前镜像状态与失败重试、独立视频播放器；iPhone 6s 镜像实测通过，B 站视频无线投放待验收 | `core/airplay/`, `macos/Runner/`, `rust/device_bridge/` |
-| [adb-dlna-video-receiver](adb-dlna-video-receiver.md) | 视频 App 通过 DLNA 投到 macOS | experimental | SSDP 多网卡路由地址选择、UPnP 控制端口与 XML 报文长度兼容、AVPlayer 与 libmpv DASH 回退、虎牙直播子窗口握手超时恢复、窗口置顶、失焦隐藏标题栏开关、窄窗口标题尾部省略、标题栏播放与静音控制、Space / M 快捷键与悬停提示、手机状态同步、接收端名称热更新及真机验收边界 | `core/dlna/`, `features/receivers/`, `app/window/dlna/`, `macos/Runner/` |
+| [adb-dlna-video-receiver](adb-dlna-video-receiver.md) | 视频 App 通过 DLNA 投到 macOS | experimental | SSDP 多网卡路由地址选择、UPnP 控制端口与 XML 报文长度兼容、AVPlayer 与 libmpv DASH 回退、虎牙直播子窗口握手超时恢复、窗口置顶、失焦隐藏标题栏开关、标题居中与窄窗口尾部省略、标题栏播放与静音控制、Space / M 快捷键与悬停提示、手机状态同步、接收端名称热更新及真机验收边界 | `core/dlna/`, `features/receivers/`, `app/window/dlna/`, `macos/Runner/` |
 | `adb-cast-receiver-dashboard` | AirPlay 与 DLNA 投屏接收统一入口 | active | 记录左侧投屏接收一级 Route、协议 Card 双列等高与名称区对齐、单列自然高度、启停与名称管理、状态复用及回归边界 | `app/router/`, `features/receivers/`, `features/overview/` |
-| `adb-cast-receiver-naming` | 局域网投屏接收端电脑名称 | active | 电脑名默认值、自定义保留、Bonjour 异步冲突与实际发布名、DLNA 运行时重名收敛、稳定短码升级与跨窗口持久化、协议卡片名称和独立 UDN 验证边界 | `core/receiver/`, `core/airplay/`, `app/settings/`, `features/receivers/`, `core/dlna/`, `rust/device_bridge/` |
+| `adb-cast-receiver-naming` | 局域网投屏接收端名称 | active | 登录用户名与协议短名、旧自动名迁移、自定义保留、接收页与设置页统一显示实际广播名、重名提示与 4 位短码升级、Bonjour 和 DLNA 冲突检测、跨窗口同步和独立 UDN 验证边界 | `core/receiver/`, `core/airplay/`, `app/settings/`, `features/receivers/`, `core/dlna/`, `rust/device_bridge/` |
 | `ios-process-management` | iOS 进程表格与生命周期管理 | active | 全进程查询、应用归属筛选、图标缓存、3 秒轮询、未知性能指标、PID 身份回读及取消隔离 | `core/ios/`, `features/ios/` |
 | `ios-apps-management` | iOS 应用筛选、收藏与图标管理 | active | Android 风格工具栏与表格、分类/拼音筛选、持久化收藏、字母索引、设备隔离、图标 helper 取消与验证边界 | `core/ios/`, `features/ios/`, `assets/ios/` |
 | `ios-feature-parity` | iOS 布局、网页调试、录屏与 MCP 对齐 | active | WDA point 与截图像素换算、Safari Develop 入口、USB 原生录屏、MCP 平台路由和无真机回归边界 | `core/ios/`, `core/mcp/`, `features/screenshot/`, `features/ios/`, `macos/Runner/` |

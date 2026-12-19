@@ -12,6 +12,7 @@ import 'adb_package.dart';
 import 'adb_package_detail.dart';
 import 'harmony_app_detail.dart';
 import 'package_refresh_progress.dart';
+import 'windows_hap_icon.dart';
 
 export 'package_metadata_resolver.dart';
 

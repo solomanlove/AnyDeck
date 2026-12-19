@@ -122,8 +122,11 @@ final class DlnaTitlebarPinControl: NSObject {
       accessory.view.isHidden = hidden
     }
     window.setFrame(window.frameRect(forContentRect: content), display: true)
-    // 附件恢复后窗口宽度可能未变，主动重新计算标题和按钮之间的间距。
-    if !hidden { windowTitle?.fitTitle() }
+    // 恢复时窗口宽度可能未变，先让 AppKit 排好红绿灯和附件，再定位标题。
+    if !hidden, let windowTitle {
+      window.contentView?.superview?.layoutSubtreeIfNeeded()
+      windowTitle.fitTitle()
+    }
   }
 
   func update(pinned: Bool, pinLabel: String, unpinLabel: String) {
@@ -145,7 +148,7 @@ final class DlnaTitlebarPinControl: NSObject {
 }
 
 /// 系统标题没有为右侧附件留出宽度。保留完整的 NSWindow.title，
-/// 只让左右附件之间的单行文本在窗口变窄时显示尾部省略号。
+/// 让单行标题相对窗口居中，在两侧按钮之间显示，空间不足时尾部省略。
 private final class DlnaWindowTitle: NSView {
   private static let titleFont = NSFont.titleBarFont(ofSize: 0)
   private static let ellipsisWidth = ceil(("…" as NSString).size(withAttributes: [.font: titleFont]).width)
@@ -157,6 +160,7 @@ private final class DlnaWindowTitle: NSView {
     self.controls = controls
     super.init(frame: NSRect(x: 0, y: 0, width: 1, height: controls.frame.height))
     label.font = Self.titleFont
+    label.alignment = .center
     label.textColor = .windowFrameTextColor
     label.maximumNumberOfLines = 1
     label.cell?.usesSingleLineMode = true
@@ -178,11 +182,16 @@ private final class DlnaWindowTitle: NSView {
   }
 
   @objc func fitTitle(_ notification: Notification? = nil) {
-    guard let window, let controls, controls.window === window else { return }
-    // 使用附件实际位置，避免假设红绿灯区域宽度或按字符个数裁剪中英文标题。
-    let leading: CGFloat = 4
+    guard !isHidden, let window, let controls, controls.window === window else { return }
+    // 左侧附件恢复后起点可能落在红绿灯下方，统一换算到附件坐标再对称留白。
+    let center = convert(NSPoint(x: window.frame.width / 2, y: 0), from: nil).x
     let gap: CGFloat = 6
-    let available = controls.convert(controls.bounds, to: self).minX - leading - gap
+    let lights = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton]
+      .compactMap { window.standardWindowButton($0) }
+      .map { $0.convert($0.bounds, to: self).maxX }
+    let left = max(0, (lights.max() ?? 0) + gap)
+    let right = controls.convert(controls.bounds, to: self).minX - gap
+    let available = 2 * min(center - left, right - center)
     let size = label.intrinsicContentSize
     // intrinsicContentSize 不含文本框的左右对齐边距，直接用它会让宽窗口也截断末字。
     let insets = label.alignmentRectInsets
@@ -190,7 +199,8 @@ private final class DlnaWindowTitle: NSView {
     let width = max(0, min(ceil(size.width) + padding, available))
     // 连省略号都放不下时隐藏标题，避免露出半个字或挤压播放按钮。
     label.isHidden = width < min(Self.ellipsisWidth, size.width) + padding
-    setFrameSize(NSSize(width: width + leading, height: bounds.height))
+    let leading = center - width / 2
+    setFrameSize(NSSize(width: max(1, leading + width), height: bounds.height))
     label.frame = NSRect(x: leading, y: floor((bounds.height - size.height) / 2),
                          width: width, height: size.height)
   }

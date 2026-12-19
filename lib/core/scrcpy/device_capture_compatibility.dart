@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/app_providers.dart';
+import 'host_media_capabilities.dart';
 
 /// 复用全局设备版本元数据；未知版本不猜测为支持。
 final captureSdkProvider = FutureProvider.autoDispose.family<int?, String>((
@@ -13,12 +14,13 @@ final captureSdkProvider = FutureProvider.autoDispose.family<int?, String>((
   return ref.watch(deviceSdkVersionProvider(deviceId));
 });
 
-/// 本轮 Rust 库、PCM 播放与 Texture 打包目前仅提供 macOS 入口。
-final captureHostSupportedProvider = Provider<bool>((ref) => Platform.isMacOS);
+/// Windows 只在安装目录含完整采集接口时开放入口。
+final captureHostSupportedProvider = Provider<bool>((ref) =>
+    Platform.isMacOS || (Platform.isWindows && HostMediaCapabilities.current.capture));
 
 /// 检测设备是否支持前后摄像头同时并发开启（Concurrent Camera Streaming）。
 /// 判定依据：
-/// 1. 宿主必须支持视频解码（macOS）；
+/// 1. 宿主必须支持视频解码；
 /// 2. Android 11 (API 30)+ 引入并发摄像头，本页面 scrcpy camera 需 Android 12 (API 31)+；
 /// 3. 设备需具备 android.hardware.camera.concurrent 系统特性（通过 pm has-feature 校验）。
 final concurrentCameraSupportedProvider =

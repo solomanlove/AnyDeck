@@ -43,7 +43,7 @@ class HarmonyShareService extends ChangeNotifier {
       _downloads = ShareReceiveDirectory.resolve,
       _resolveLocalName = ShareLocalName.resolve,
       _resolveDirectMode = ShareTransferMode.resolveForApp,
-      _supported = Platform.isMacOS,
+      _supported = Platform.isMacOS || Platform.isWindows,
       _nativeBatch = true,
       history = ShareTransferHistory() {
     history!.addListener(notifyListeners);

@@ -2,7 +2,9 @@
 //! 供 Dart FFI 及 macOS Flutter 外部纹理直接获取 CVPixelBuffer
 
 use std::collections::HashMap;
-use std::ffi::{c_char, c_void, CStr};
+use std::ffi::{c_char, CStr};
+#[cfg(not(windows))]
+use std::ffi::c_void;
 use std::ptr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -11,13 +13,17 @@ use crate::airplay::audio::set_global_airplay_audio_enabled;
 use crate::airplay::{AirPlayServer, AirPlayStatus};
 
 static AIRPLAY_SERVERS: OnceLock<Mutex<HashMap<u64, Arc<AirPlayServer>>>> = OnceLock::new();
+// Windows 纹理使用高位区分借用的 AirPlay 会话与自有设备会话。
+#[cfg(windows)]
+static NEXT_AIRPLAY_ID: AtomicU64 = AtomicU64::new(1 << 48);
+#[cfg(not(windows))]
 static NEXT_AIRPLAY_ID: AtomicU64 = AtomicU64::new(1000);
 
 fn servers() -> &'static Mutex<HashMap<u64, Arc<AirPlayServer>>> {
     AIRPLAY_SERVERS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-fn get_server(id: u64) -> Option<Arc<AirPlayServer>> {
+pub(crate) fn get_server(id: u64) -> Option<Arc<AirPlayServer>> {
     servers().lock().ok()?.get(&id).cloned()
 }
 
@@ -115,6 +121,8 @@ pub extern "C" fn anydeck_airplay_stop(id: u64) {
     // join native 线程前释放全局表锁，避免 Texture/状态轮询被停止操作卡住。
     let server = servers().lock().ok().and_then(|mut map| map.remove(&id));
     if let Some(server) = server {
+        #[cfg(windows)]
+        server.frame.detach();
         server.stop();
     }
 }
@@ -128,6 +136,7 @@ pub extern "C" fn anydeck_airplay_disconnect(id: u64) {
     }
 }
 
+#[cfg(not(windows))]
 /// 获取当前最新的 CVPixelBufferRef 视频帧指针 (引用计数 +1)
 /// 调用方通过 CFRelease 释放。
 #[no_mangle]

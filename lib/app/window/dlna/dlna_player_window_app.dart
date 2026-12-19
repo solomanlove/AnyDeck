@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../multi_window_compat.dart';
 import '../../settings/app_settings_controller.dart';
 import '../../theme/app_theme.dart';
@@ -31,7 +33,7 @@ class DlnaPlayerWindowApp extends ConsumerStatefulWidget {
 
 class _DlnaPlayerWindowAppState extends ConsumerState<DlnaPlayerWindowApp>
     with WindowListener {
-  static const _events = WindowMethodChannel(
+  WindowMethodChannel _events = const WindowMethodChannel(
     'any_deck/dlna_fallback_events',
     mode: ChannelMode.unidirectional,
   );
@@ -47,6 +49,8 @@ class _DlnaPlayerWindowAppState extends ConsumerState<DlnaPlayerWindowApp>
   bool _muted = false;
   bool _isAlwaysOnTop = false;
   bool _pinBusy = false;
+  int? _generation;
+  bool _paused = false;
   double _volume = 1;
   String _loadingText = '';
   String _pinLabel = '';
@@ -106,10 +110,27 @@ class _DlnaPlayerWindowAppState extends ConsumerState<DlnaPlayerWindowApp>
   Future<dynamic> _handleCall(MethodCall call) async {
     if (_closing) return null;
     switch (call.method) {
+      case 'dlnaControls':
+        final controls = call.arguments;
+        if (controls is! Map || !mounted) return false;
+        setState(() {
+          _generation = controls['enabled'] == true
+              ? controls['generation'] as int?
+              : null;
+          _paused = controls['paused'] == true;
+          _muted = controls['muted'] == true;
+        });
+        return true;
       case 'dlnaOpen':
         _startupTimer?.cancel();
         final args = call.arguments;
         if (args is! Map) return false;
+        if (args['airplay'] == true) {
+          _events = const WindowMethodChannel(
+            'any_deck/airplay_video_events',
+            mode: ChannelMode.unidirectional,
+          );
+        }
         final raw = args['url'];
         final uri = raw is String ? Uri.tryParse(raw) : null;
         if (uri == null ||
@@ -190,6 +211,27 @@ class _DlnaPlayerWindowAppState extends ConsumerState<DlnaPlayerWindowApp>
         }
         await _syncPinButton();
         return true;
+      case 'airplayShow':
+        await showCurrentAdbManageSubWindow();
+        return true;
+      case 'airplayRate':
+        final rate = (call.arguments as num).toDouble();
+        if (!rate.isFinite || rate < 0 || rate > 4) return false;
+        if (rate == 0) {
+          await _player.pause();
+        } else {
+          await _player.setRate(rate);
+          await _player.play();
+        }
+        return true;
+      case 'airplayState':
+        final state = _player.state;
+        return {
+          'state': state.completed ? 2 : (state.buffering ? 0 : 1),
+          'position': state.position.inMilliseconds / 1000,
+          'duration': state.duration.inMilliseconds / 1000,
+          'rate': state.playing ? state.rate : 0,
+        };
       case 'dlnaPlay':
         await _player.play();
         return true;
@@ -253,6 +295,7 @@ class _DlnaPlayerWindowAppState extends ConsumerState<DlnaPlayerWindowApp>
   }
 
   Future<void> _syncPinButton() async {
+    if (Platform.isWindows) return;
     try {
       await _pinBridge.update(
         pinned: _isAlwaysOnTop,
@@ -308,6 +351,67 @@ class _DlnaPlayerWindowAppState extends ConsumerState<DlnaPlayerWindowApp>
     super.dispose();
   }
 
+  // 与 SOAP 命令共用主窗口的串行队列，避免按钮和手机操作互相覆盖。
+  Future<void> _action(String action) async {
+    if (_generation == null || _closing) return;
+    try {
+      await _events.invokeMethod<void>('playbackAction', {
+        'windowId': widget.windowId,
+        'fallback': true,
+        'generation': _generation,
+        'action': action,
+      });
+    } catch (error) {
+      debugPrint('[DLNA] action failed: $error');
+    }
+  }
+
+  Widget _windowsControls() {
+    final language = ref.watch(appSettingsProvider.select((s) => s.language));
+    final text = AppLocalizations(language.locale).t;
+    void play() => unawaited(_action(_paused ? 'play' : 'pause'));
+    void mute() => unawaited(_action(_muted ? 'unmute' : 'mute'));
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.space): play,
+        const SingleActivator(LogicalKeyboardKey.keyM): mute,
+      },
+      child: Focus(
+        autofocus: true,
+        child: Align(
+          alignment: Alignment.topRight,
+          child: Material(
+            color: Colors.black54,
+            borderRadius: BorderRadius.circular(8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: text(_paused ? 'dlnaResume' : 'dlnaPause'),
+                  onPressed: _generation == null ? null : play,
+                  icon: Icon(_paused ? Icons.play_arrow : Icons.pause),
+                  color: Colors.white,
+                ),
+                IconButton(
+                  tooltip: text(_muted ? 'dlnaUnmute' : 'dlnaMute'),
+                  onPressed: _generation == null ? null : mute,
+                  icon: Icon(_muted ? Icons.volume_off : Icons.volume_up),
+                  color: Colors.white,
+                ),
+                IconButton(
+                  tooltip: _isAlwaysOnTop ? _unpinLabel : _pinLabel,
+                  onPressed: _pinBusy ? null : _toggleAlwaysOnTop,
+                  icon: Icon(_isAlwaysOnTop ? Icons.push_pin : Icons.push_pin_outlined),
+                  color: Colors.white,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
@@ -332,6 +436,7 @@ class _DlnaPlayerWindowAppState extends ConsumerState<DlnaPlayerWindowApp>
               fill: Colors.black,
               controls: (_) => const SizedBox.shrink(),
             ),
+            if (Platform.isWindows && !_loading) _windowsControls(),
             if (_loading)
               ColoredBox(
                 color: Colors.black,

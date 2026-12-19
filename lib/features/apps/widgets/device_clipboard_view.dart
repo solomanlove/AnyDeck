@@ -11,7 +11,15 @@ import 'capture_compatibility_view.dart';
 /// 手机文本剪贴板实时面板；显示本地列表，最新内容实时在最顶部。
 /// deviceId 为 ADB serial，离开页面清空内存文本并停止独立连接。
 class DeviceClipboardView extends ConsumerWidget {
-  const DeviceClipboardView({super.key, required this.deviceId});
+  const DeviceClipboardView({super.key, required this.deviceId, this.historyHeight});
+
+  /// 嵌入设置滚动区时仅约束历史列表，让说明和按钮随宽度及字号自然换行。
+  final double? historyHeight;
+
+  Widget _historyArea({required Widget child}) => historyHeight == null
+      ? Expanded(child: child)
+      : SizedBox(height: historyHeight, child: child);
+
   final String deviceId;
 
   Future<void> _copyText(BuildContext context, String text) async {
@@ -119,7 +127,7 @@ class DeviceClipboardView extends ConsumerWidget {
             ],
           ),
         ),
-        Expanded(
+        _historyArea(
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: colors.surfaceContainerHighest.withValues(alpha: 0.4),

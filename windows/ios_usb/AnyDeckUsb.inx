@@ -1,0 +1,34 @@
+; 仅适配已确认的 Apple QuickTime 子接口，PID 和 MI 必须来自对应机型描述符。
+; 此模板不参与应用安装，未签名，不允许绑定整个复合设备。
+[Version]
+Signature="$Windows NT$"
+Class=USBDevice
+ClassGuid={88BAE032-5A81-49F0-BC3D-A4FF138216D6}
+Provider=%Vendor%
+DriverVer=12/17/2026,1.0.0.0
+CatalogFile=AnyDeckUsb.cat
+PnpLockdown=1
+
+[Manufacturer]
+%Vendor%=AnyDeck,NTamd64.10.0
+
+[AnyDeck.NTamd64.10.0]
+%Device%=Capture,USB\VID_05AC&PID_$PID$&MI_$MI$
+
+[Capture.NT]
+Include=winusb.inf
+Needs=WINUSB.NT
+
+[Capture.NT.Services]
+Include=winusb.inf
+Needs=WINUSB.NT.Services
+
+[Capture.NT.HW]
+AddReg=Interface
+
+[Interface]
+HKR,,DeviceInterfaceGUIDs,0x10000,"{9066C8B3-EAB5-41BF-ADC1-497763829983}"
+
+[Strings]
+Vendor="AnyDeck"
+Device="AnyDeck iOS USB Capture"
