@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -29,16 +31,16 @@ SettingsItem desktopExtensionSettingsItem(BuildContext context, {bool phoneTools
     title: l10n.t('settingsDesktopExtensions'),
     standalone: true,
     searchLabels: [
-      for (final key in phoneToolsOnly ? const [
+      for (final key in phoneToolsOnly ? [
         'virtualCameraTitle',
         'virtualCameraPreviewTitle',
-        'micShareHint',
+        if (!Platform.isLinux) 'micShareHint',
         'desktopPhoneMicrophone',
         'microphoneStart',
         'microphoneMute',
         'clipboardTitle',
         'clipboardStart',
-        'shareBluetoothTitle',
+        if (!Platform.isLinux) 'shareBluetoothTitle',
       ] : const [
         'virtualCameraTitle',
         'desktopPhoneMicrophone',
@@ -66,7 +68,7 @@ SettingsItem desktopExtensionSettingsItem(BuildContext context, {bool phoneTools
 class DesktopExtensionSettings extends ConsumerWidget {
   const DesktopExtensionSettings({super.key, this.phoneToolsOnly = false});
 
-  /// 未提供系统虚拟设备的宿主只展示手机监听和文本读取。
+  /// 使用手机采集工具的设置目录，系统共享和蓝牙按宿主能力展示。
   final bool phoneToolsOnly;
 
   @override
@@ -142,7 +144,7 @@ class DesktopExtensionSettings extends ConsumerWidget {
         SettingsSectionCard(
           title: l10n.t('desktopPhoneMicrophone'),
           children: [
-            if (ref.watch(captureHostSupportedProvider))
+            if (!Platform.isLinux && ref.watch(captureHostSupportedProvider))
               VirtualMicrophoneControls(deviceId: deviceId),
             if (deviceId != null)
               MicrophoneControls(deviceId: deviceId)
@@ -158,7 +160,7 @@ class DesktopExtensionSettings extends ConsumerWidget {
               ),
           ],
         ),
-        if (phoneToolsOnly) const HarmonyBluetoothSendPanel(),
+        if (phoneToolsOnly && !Platform.isLinux) const HarmonyBluetoothSendPanel(),
         if (phoneToolsOnly && deviceId != null)
           SettingsSectionCard(
             title: l10n.t('clipboardTitle'),

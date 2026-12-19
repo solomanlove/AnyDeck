@@ -87,6 +87,9 @@ set_target_properties(${BINARY_NAME}
 
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
+# media_kit_video 在 Linux 上链接系统 libmpv，避免生成不提供播放能力的占位插件。
+pkg_check_modules(MPV_SYSTEM REQUIRED mpv)
+set(MEDIA_KIT_LIBS_AVAILABLE TRUE)
 include(flutter/generated_plugins.cmake)
 
 

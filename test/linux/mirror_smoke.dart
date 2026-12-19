@@ -2,7 +2,14 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:any_deck/core/dal/rust_dal_bridge.dart';
+import 'package:any_deck/core/diagnostics/service_diagnostic.dart';
+import 'package:any_deck/core/performance/rust_performance_bridge.dart';
+import 'package:any_deck/core/scrcpy/embedded_camera_backend.dart';
+import 'package:any_deck/core/scrcpy/host_media_capabilities.dart';
 import 'package:any_deck/core/scrcpy/rust_device_bridge.dart';
+import 'package:any_deck/features/diagnostics/controller/service_diagnostic_checks.dart';
+import 'package:media_kit/media_kit.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -17,6 +24,16 @@ void _packet(Socket socket, Uint8List data) {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final work = Directory(Platform.environment['MIRROR_FIXTURE']!);
+  // 在实际安装布局验证 Dart 入口、动态库符号、内置服务和 GTK 注册器。
+  final host = HostMediaCapabilities.current;
+  final mirror = await checkMirrorHost(host);
+  if (!host.capture || !host.playback || !host.recording ||
+      mirror.status != ServiceDiagnosticStatus.ready ||
+      !RustDalBridge.instance.supportsTimedShell) {
+    throw StateError('Linux 媒体诊断或设备桥接不可用：${mirror.status}');
+  }
+  RustPerformanceBridge.open().dispose();
+  MediaKit.ensureInitialized();
   final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
   final peers = StreamIterator<Socket>(server);
   final bridge = RustDeviceBridge.instance;
@@ -60,6 +77,12 @@ Future<void> main() async {
       '${work.path}/screen.png',
     ]).timeout(const Duration(seconds: 5));
     if (shot.exitCode != 0) throw StateError('无法采集桌面');
+    final photo = await saveCameraPhoto(
+      textureId: texture,
+      directory: work.path,
+      front: false,
+    );
+    await File(photo).rename('${work.path}/capture.jpg');
     await _channel.invokeMethod<void>('unregister', {'textureId': texture});
     await _channel.invokeMethod<void>('untrack', args);
   } finally {

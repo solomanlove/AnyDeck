@@ -27,7 +27,7 @@ test -f /usr/share/icons/hicolor/1024x1024/apps/anydeck.png
 test "$(readlink -f /usr/bin/anydeck)" = /opt/anydeck/any_deck
 verify_window() {
   dbus-run-session -- xvfb-run -a -s '-screen 0 1440x960x24' \
-    python3 "$root/script/verify_linux.py" "$1" "logs/$2" "$3"
+    /usr/bin/python3 "$root/script/verify_linux.py" "$1" "logs/$2" "$3"
 }
 verify_window bundle portable bundle/any_deck
 verify_window squashfs-root/bundle appimage squashfs-root/AppRun

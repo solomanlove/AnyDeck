@@ -26,7 +26,11 @@ screen = Image.open(root / 'screen.png').convert('RGB')
 red, green, blue = screen.getpixel((screen.width // 2, screen.height // 2))
 if not (red > 220 and green < 30 and blue < 30):
     raise ValueError(f'Flutter Texture 颜色异常 {red, green, blue}')
+# 相机与投屏共用当前纹理，快门应从真实帧导出旋转后的 JPEG。
+photo = Image.open(root / 'capture.jpg')
+if photo.format != 'JPEG' or photo.size != (96, 160) or photo.getpixel((48, 80))[0] < 220:
+    raise ValueError('Linux 快门未正确导出当前投屏帧')
 if (root / 'audio.raw').read_bytes() != bytes([42]) * 3840:
     raise ValueError('ALSA 音频内容异常')
-print('H.264 解码、Flutter Texture 显示、控制回传和 PCM 输出通过')
+print('设备桥接、投屏诊断、H.264 解码、纹理、快门、控制回传和 PCM 输出通过')
 PY

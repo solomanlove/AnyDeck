@@ -295,7 +295,7 @@ class _DlnaPlayerWindowAppState extends ConsumerState<DlnaPlayerWindowApp>
   }
 
   Future<void> _syncPinButton() async {
-    if (Platform.isWindows) return;
+    if (!Platform.isMacOS) return;
     try {
       await _pinBridge.update(
         pinned: _isAlwaysOnTop,
@@ -366,7 +366,7 @@ class _DlnaPlayerWindowAppState extends ConsumerState<DlnaPlayerWindowApp>
     }
   }
 
-  Widget _windowsControls() {
+  Widget _desktopControls() {
     final language = ref.watch(appSettingsProvider.select((s) => s.language));
     final text = AppLocalizations(language.locale).t;
     void play() => unawaited(_action(_paused ? 'play' : 'pause'));
@@ -436,7 +436,7 @@ class _DlnaPlayerWindowAppState extends ConsumerState<DlnaPlayerWindowApp>
               fill: Colors.black,
               controls: (_) => const SizedBox.shrink(),
             ),
-            if (Platform.isWindows && !_loading) _windowsControls(),
+            if (!Platform.isMacOS && !_loading) _desktopControls(),
             if (_loading)
               ColoredBox(
                 color: Colors.black,

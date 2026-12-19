@@ -59,6 +59,8 @@ class LinuxVerificationTest(unittest.TestCase):
                 env={'ANYDECK_ADB_LOG': str(log)}, timeout=5,
             )
 
+        self.assertIn('Android Debug Bridge', run('--version'))
+        self.assertEqual(run('-s', 'LINUX123', 'get-state').strip(), 'device')
         self.assertIn('LINUX123\tdevice', run('devices', '-l'))
         self.assertFalse(probe_complete(log))
         with self.assertRaises(subprocess.CalledProcessError):

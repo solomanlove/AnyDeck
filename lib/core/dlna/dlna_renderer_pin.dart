@@ -3,7 +3,7 @@ part of 'dlna_renderer_service.dart';
 /// 两种 DLNA 窗口共用原生标题栏，libmpv 子窗口另外维护图钉与加载文案。
 extension DlnaRendererPin on DlnaRendererService {
   Future<void> setWindowLanguage(Locale locale) async {
-    if (!Platform.isMacOS && !Platform.isWindows) return;
+    if (!DlnaRendererService.isSupported) return;
     final l10n = AppLocalizations(locale);
     final pin = l10n.t('pinAlwaysOnTop');
     final unpin = l10n.t('unpinAlwaysOnTop');

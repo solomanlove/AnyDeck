@@ -163,10 +163,10 @@ Future<ServiceDiagnostic> checkMirrorHost(HostMediaCapabilities host) async {
       advice: 'mirrorHostAdvice',
     );
   }
-  if (Platform.isMacOS || Platform.isWindows) {
+  if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
     try {
       final library = RustDeviceBridge.instance.library;
-      if (Platform.isWindows) {
+      if (Platform.isWindows || Platform.isLinux) {
         const channel = MethodChannel('anydeck/rust_texture');
         final ready = await channel.invokeMethod<bool>('probe')
             .timeout(const Duration(seconds: 3));
@@ -249,7 +249,7 @@ Future<ServiceDiagnostic> _airplay(Ref ref) async {
 
 Future<ServiceDiagnostic> _dlna() async {
   const id = DiagnosticService.dlna;
-  if (!Platform.isMacOS && !Platform.isWindows) {
+  if (!DlnaRendererService.isSupported) {
     return diagnosticResult(id, ServiceDiagnosticStatus.unsupported);
   }
   final service = DlnaRendererService.instance;

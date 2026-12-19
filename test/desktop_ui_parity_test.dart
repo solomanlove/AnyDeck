@@ -34,18 +34,16 @@ void main() {
         }
 
         try {
-          expect(
-            palette(TargetPlatform.windows),
-            palette(TargetPlatform.macOS),
-            reason: color.name,
-          );
+          final mac = palette(TargetPlatform.macOS);
+          expect(palette(TargetPlatform.windows), mac, reason: color.name);
+          expect(palette(TargetPlatform.linux), mac, reason: color.name);
         } finally {
           debugDefaultTargetPlatformOverride = null;
         }
       }
     });
 
-    testWidgets('$brightness 下工作区使用相同叠色，仅 macOS 模糊背景', (tester) async {
+    testWidgets('$brightness 下工作区使用相同叠色，macOS 和 Linux 模糊背景', (tester) async {
       await _comparePlatforms(tester, brightness, (theme) async {
         final box = tester.widget<DecoratedBox>(
           find
@@ -61,7 +59,7 @@ void main() {
         );
         expect(
           find.byType(BackdropFilter),
-          theme.platform == TargetPlatform.macOS
+          theme.platform != TargetPlatform.windows
               ? findsOneWidget
               : findsNothing,
         );
@@ -94,7 +92,7 @@ Future<void> _comparePlatforms(
   Future<void> Function(ThemeData) check,
 ) async {
   try {
-    for (final platform in [TargetPlatform.macOS, TargetPlatform.windows]) {
+    for (final platform in [TargetPlatform.macOS, TargetPlatform.windows, TargetPlatform.linux]) {
       debugDefaultTargetPlatformOverride = platform;
       final theme = buildAppTheme(brightness, themeColor: AppThemeColor.blue);
       var value = false;

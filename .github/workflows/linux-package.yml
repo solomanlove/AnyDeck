@@ -13,6 +13,9 @@ on:
       - 'rust/device_bridge/**'
       - 'rust-toolchain.toml'
       - 'test/linux/**'
+      - 'test/desktop_ui_parity_test.dart'
+      - 'script/publish_desktop.py'
+      - 'test/script/test_publish_desktop.py'
       - 'test/desktop_window_chrome_test.dart'
       - 'test/dashboard_device_responsive_test.dart'
       - 'test/dashboard_top_navigation_cases.dart'
@@ -37,7 +40,7 @@ jobs:
       - name: 安装 GTK、托盘及 Flutter 编译依赖
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libayatana-appindicator3-dev libsqlite3-dev libavcodec-dev libavutil-dev libswscale-dev libasound2-dev ffmpeg xvfb xauth dbus-x11 scrot python3-pil squashfs-tools desktop-file-utils
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libayatana-appindicator3-dev libsqlite3-dev libavcodec-dev libavutil-dev libswscale-dev libasound2-dev libmpv-dev ffmpeg xvfb xauth dbus-x11 scrot python3-pil squashfs-tools desktop-file-utils
       - name: 下载并校验锁定的 Flutter stable x64
         working-directory: ${{ runner.temp }}
         run: |
@@ -60,6 +63,7 @@ jobs:
           python3 -m unittest discover -s test/script -p 'test_publish_desktop.py'
           flutter pub get --enforce-lockfile
           flutter test --no-pub -r expanded test/adb_service_test.dart test/device_discovery_transport_test.dart test/device_list_filters_test.dart test/device_wall_workspace_navigation_test.dart test/desktop_window_chrome_test.dart
+          flutter test --no-pub -r expanded test/desktop_ui_parity_test.dart test/dashboard_route_test.dart test/linux/host_media_test.dart test/windows/adb_process_test.dart test/windows/windows_dlna_test.dart
           flutter test --no-pub -r expanded test/dashboard_device_responsive_test.dart --plain-name '顶部导航'
       - name: 验证 Linux 投屏纹理、控制通道和 PCM 输出
         run: |
@@ -92,7 +96,7 @@ jobs:
       - name: 安装运行库和虚拟桌面
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgl1-mesa-dri fonts-noto-cjk xvfb xauth xdotool dbus-x11 scrot
+          sudo apt-get install -y libgl1-mesa-dri fonts-noto-cjk at-spi2-core python3-pil xvfb xauth xdotool dbus-x11 scrot
       - name: 在独立桌面验证下载的程序及 ADB 设备发现
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'

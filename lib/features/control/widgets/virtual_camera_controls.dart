@@ -25,7 +25,11 @@ class VirtualCameraControls extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(virtualCameraHostProvider)) return const SizedBox.shrink();
+    // Linux 可使用手机取景，系统扩展只在具有虚拟设备驱动的宿主展示。
+    final systemCamera = ref.watch(virtualCameraHostProvider);
+    if (!systemCamera && !ref.watch(captureHostSupportedProvider)) {
+      return const SizedBox.shrink();
+    }
     final state = ref.watch(virtualCameraProvider);
     final controller = ref.read(virtualCameraProvider.notifier);
     final source = ref.read(virtualCameraSourceProvider.notifier);
@@ -98,7 +102,7 @@ class VirtualCameraControls extends ConsumerWidget {
     return SettingsSectionCard(
       title: l10n.t('virtualCameraTitle'),
       children: [
-        CompactSwitchTile(
+        if (systemCamera) CompactSwitchTile(
           key: const ValueKey('virtual-camera-enable'),
           activeTrackColor: colors.primary,
           activeThumbColor: colors.onPrimary,
@@ -161,7 +165,7 @@ class VirtualCameraControls extends ConsumerWidget {
           canStartPrivate: online && (sdk ?? 0) >= 31,
           sharingBusy: state.busy,
         ),
-        SettingsControlRow(
+        if (systemCamera) SettingsControlRow(
           label: l10n.t('virtualCameraExtension'),
           subtitle: [
             l10n.t(extensionMessage),

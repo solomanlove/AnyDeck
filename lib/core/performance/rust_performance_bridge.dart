@@ -118,10 +118,10 @@ class RustPerformanceBridge {
     if (customPath != null && customPath.isNotEmpty) {
       return DynamicLibrary.open(customPath);
     }
-    if (Platform.isWindows) return RustDeviceBridge.instance.library;
+    if (Platform.isWindows || Platform.isLinux) return RustDeviceBridge.instance.library;
     if (!Platform.isMacOS) {
       throw UnsupportedError(
-        'RustPerformanceBridge is currently only supported on macOS',
+        'RustPerformanceBridge is unavailable on this host',
       );
     }
     final frameworksPath =

@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/app_providers.dart';
@@ -14,9 +12,9 @@ final captureSdkProvider = FutureProvider.autoDispose.family<int?, String>((
   return ref.watch(deviceSdkVersionProvider(deviceId));
 });
 
-/// Windows 只在安装目录含完整采集接口时开放入口。
+/// Linux 和 Windows 只在安装目录含完整采集接口时开放入口。
 final captureHostSupportedProvider = Provider<bool>((ref) =>
-    Platform.isMacOS || (Platform.isWindows && HostMediaCapabilities.current.capture));
+    HostMediaCapabilities.supportsDeviceCapture);
 
 /// 检测设备是否支持前后摄像头同时并发开启（Concurrent Camera Streaming）。
 /// 判定依据：

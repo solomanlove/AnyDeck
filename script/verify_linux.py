@@ -16,7 +16,9 @@ printf '%s\n' "$*" >> "$ANYDECK_ADB_LOG"
 case "$*" in
   "devices -l")
     printf 'List of devices attached\nLINUX123\tdevice product:demo model:Linux_Phone device:demo transport_id:7\n\n' ;;
-  "version") echo 'Android Debug Bridge version 1.0.41' ;;
+  "version"|"--version") echo 'Android Debug Bridge version 1.0.41' ;;
+  "-s LINUX123 get-state") echo device ;;
+  "-s LINUX123 exec-out screencap -p") cat "$HOME/preview.png" ;;
   "-s LINUX123 shell getprop ro.build.version.release") echo 14 ;;
   "-s LINUX123 shell getprop ro.build.version.sdk") echo 34 ;;
   "-s LINUX123 shell getprop ro.serialno") echo LINUX123 ;;
@@ -113,6 +115,13 @@ def capture_navigation(window, logs, prefs):
 
 
 def verify(app, logs, home):
+    # 使用可识别的测试色条检查真实 screencap 读取路径，不包含任何手机数据。
+    from PIL import Image, ImageDraw
+    preview = Image.new('RGB', (360, 740), '#162337')
+    draw = ImageDraw.Draw(preview)
+    for i, color in enumerate(('#43cfad', '#50b1f0', '#ae9afc', '#ffa75f')):
+        draw.rectangle((90*i, 272, 90*i+89, 468), fill=color)
+    preview.save(home / 'preview.png')
     platform_tools = home / 'platform-tools'
     platform_tools.mkdir()
     adb = platform_tools / 'adb'

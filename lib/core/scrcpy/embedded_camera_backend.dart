@@ -23,12 +23,14 @@ Future<String> saveCameraPhoto({
   required bool front,
 }) async {
   try {
-    if (Platform.isWindows) {
+    if (Platform.isWindows || Platform.isLinux) {
       final handle = await _textures.invokeMethod<int>('cameraFrameHandle', {
         'textureId': textureId,
       });
       if (handle == null) throw const CameraPreviewException('cameraPhotoNoFrame');
-      final saved = await saveWindowsCameraPhoto(handle, directory, front);
+      final saved = Platform.isLinux
+          ? await saveLinuxCameraPhoto(handle, directory, front)
+          : await saveWindowsCameraPhoto(handle, directory, front);
       if (saved == null) throw const CameraPreviewException('cameraPhotoNoFrame');
       return saved;
     }
@@ -107,8 +109,8 @@ class RustCameraBackend implements CameraBackend {
   @override
   Future<int> start() => _starting = _start();
   Future<int> _start() async {
-    if (!Platform.isMacOS &&
-        !(Platform.isWindows && HostMediaCapabilities.current.capture)) {
+    if (!HostMediaCapabilities.supportsDeviceCapture ||
+        (Platform.isLinux && systemFormat)) {
       throw const CameraPreviewException('cameraPlatformRequired');
     }
     // 原生租约跨 Engine 防止本地预览和会议采集抢占同设备镜头。

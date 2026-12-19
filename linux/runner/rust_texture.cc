@@ -98,9 +98,16 @@ void on_call(FlMethodChannel*, FlMethodCall* call, gpointer data) {
   auto* state = static_cast<TextureState*>(data);
   auto* method = fl_method_call_get_name(call);
   auto* args = fl_method_call_get_args(call);
+  // 诊断只确认当前引擎有纹理注册器，不创建会话或启动设备。
+  if (g_str_equal(method, "probe")) {
+    g_autoptr(FlValue) ready = fl_value_new_bool(state->registrar != nullptr);
+    fl_method_call_respond_success(call, ready, nullptr);
+    return;
+  }
+  bool photo = g_str_equal(method, "cameraFrameHandle");
   bool remove = g_str_equal(method, "unregister");
   auto* value = args && fl_value_get_type(args) == FL_VALUE_TYPE_MAP
-      ? fl_value_lookup_string(args, remove ? "textureId" : "handle")
+      ? fl_value_lookup_string(args, (remove || photo) ? "textureId" : "handle")
       : nullptr;
   if (!value || fl_value_get_type(value) != FL_VALUE_TYPE_INT ||
       fl_value_get_int(value) <= 0) {
@@ -113,6 +120,17 @@ void on_call(FlMethodChannel*, FlMethodCall* call, gpointer data) {
     state->handles.insert(id);
   } else if (g_str_equal(method, "untrack")) {
     state->handles.erase(id);
+  } else if (photo) {
+    // 只允许从本引擎仍注册的纹理取帧。
+    const auto item = state->textures.find(id);
+    if (item == state->textures.end() || !state->handles.count(item->second->handle)) {
+      fl_method_call_respond_error(call, "cameraPhotoNoFrame", "No active texture",
+                                   nullptr, nullptr);
+      return;
+    }
+    g_autoptr(FlValue) result = fl_value_new_int(item->second->handle);
+    fl_method_call_respond_success(call, result, nullptr);
+    return;
   } else if (remove) {
     state->remove(id);
   } else if (g_str_equal(method, "register") && state->handles.count(id)) {

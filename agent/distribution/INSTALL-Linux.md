@@ -14,10 +14,10 @@ anydeck
 
 ## AppImage 和便携版
 
-两种格式均需系统提供 GTK、FFmpeg 与 ALSA 等运行库。首次使用可执行以下命令。
+两种格式均需系统提供 GTK、libmpv、FFmpeg 与 ALSA 等运行库。首次使用可执行以下命令。
 
 ```bash
-sudo apt install libgtk-3-0t64 libayatana-appindicator3-1 libsqlite3-0 libstdc++6 libgl1 libegl1 libegl-mesa0 libgles2 libepoxy0 libavcodec60 libavutil58 libswscale7 libasound2t64 libasound2-plugins adb
+sudo apt install libgtk-3-0t64 libayatana-appindicator3-1 libsqlite3-0 libstdc++6 libgl1 libegl1 libegl-mesa0 libgles2 libepoxy0 libmpv2 libavcodec60 libavutil58 libswscale7 libasound2t64 libasound2-plugins adb
 chmod +x AnyDeck-linux-x64.AppImage
 ./AnyDeck-linux-x64.AppImage
 ```

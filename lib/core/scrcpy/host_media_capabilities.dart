@@ -20,30 +20,37 @@ class HostMediaCapabilities {
 
   static final current = HostMediaCapabilities.forHost(
     windows: Platform.isWindows,
+    linux: Platform.isLinux,
     usbHelper: Platform.isWindows && File(
       '${File(Platform.resolvedExecutable).parent.path}/anydeck-ios-usb.exe',
     ).existsSync(),
-    hasSymbol: _hasWindowsSymbol,
+    hasSymbol: _hasMediaSymbol,
   );
 
-  static bool _hasWindowsSymbol(String name) {
+  /// 设置、诊断和采集会话必须使用同一套宿主能力判断。
+  static bool get supportsDeviceCapture =>
+      Platform.isMacOS || ((Platform.isWindows || Platform.isLinux) && current.capture);
+
+  static bool _hasMediaSymbol(String name) {
     try {
       return RustDeviceBridge.instance.library.providesSymbol(name);
     } catch (_) {
-      // 缺少 DLL 或系统媒体组件时仍允许打开其他设备工具。
+      // 缺少动态库或系统媒体组件时仍允许打开其他设备工具。
       return false;
     }
   }
 
-  /// 非 Windows 平台保留各原生服务已有的二次检查。
+  /// Linux 和 Windows 检查随包动态库，macOS 保留原生服务的二次检查。
   factory HostMediaCapabilities.forHost({
     required bool windows,
+    bool linux = false,
     bool usbHelper = false,
     bool Function(String)? hasSymbol,
   }) {
     bool all(List<String> names) => hasSymbol != null && names.every(hasSymbol);
+    final bundled = windows || linux;
     final lifecycle =
-        windows &&
+        bundled &&
         all(const [
           'anydeck_status',
           'anydeck_stop',
@@ -54,38 +61,43 @@ class HostMediaCapabilities {
         ]);
     final textures =
         lifecycle &&
-        all(const [
-          'anydeck_windows_acquire',
-          'anydeck_windows_drop_frame',
-          'anydeck_windows_listen',
+        all([
+          if (linux) ...[
+            'anydeck_acquire_rgba',
+            'anydeck_release_rgba',
+          ] else ...[
+            'anydeck_windows_acquire',
+            'anydeck_windows_drop_frame',
+            'anydeck_windows_listen',
+          ],
           'anydeck_decoded_frames',
           'anydeck_video_size',
         ]);
     return HostMediaCapabilities(
       mirror:
-          !windows ||
+          !bundled ||
           (textures &&
               all(const [
                 'anydeck_start_mirror',
                 'anydeck_send_control',
                 'anydeck_mirror_health',
               ])),
-      iosUsb: !windows ||
-          (usbHelper && textures && all(const [
+      iosUsb: !bundled ||
+          (windows && usbHelper && textures && all(const [
             'anydeck_windows_ios_start',
             'anydeck_windows_ios_volume',
             'anydeck_windows_ios_record',
           ])),
-      playback: !windows || (lifecycle && all(const ['anydeck_start'])),
+      playback: !bundled || (lifecycle && all(const ['anydeck_start'])),
       recording:
-          !windows ||
+          !bundled ||
           (lifecycle &&
               all(const [
                 'anydeck_start_recording',
                 'anydeck_recording_error',
               ])),
       capture:
-          !windows ||
+          !bundled ||
           (textures &&
               all(const [
                 'anydeck_start',

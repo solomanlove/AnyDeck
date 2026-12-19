@@ -89,6 +89,8 @@ class DlnaRendererService extends ChangeNotifier {
        );
 
   // 只有 macOS Runner 注册了 DLNA 原生播放器。
+  /// macOS 使用原生播放器，Linux 与 Windows 通过 media_kit 打开独立播放窗口。
+  static bool get isSupported => Platform.isMacOS || Platform.isWindows || Platform.isLinux;
   static final instance = DlnaRendererService._(nativePlayer: Platform.isMacOS);
   final bool _nativePlayer;
   static const _player = DlnaPlayerBridge.channel;
@@ -124,6 +126,8 @@ class DlnaRendererService extends ChangeNotifier {
   double _volume = 1;
   String get _serverHeader => Platform.isWindows
       ? 'Windows/10.0 UPnP/1.0 AnyDeck/1.0'
+      : Platform.isLinux
+      ? 'Linux/1.0 UPnP/1.0 AnyDeck/1.0'
       : 'macOS/1.0 UPnP/1.0 AnyDeck/1.0';
   Future<void>? _controlOperation;
   int _mediaGeneration = 0;
@@ -183,7 +187,7 @@ class DlnaRendererService extends ChangeNotifier {
 
   Future<void> start() async {
     if (isRunning || _starting) return;
-    if (!Platform.isMacOS && !Platform.isWindows) {
+    if (!isSupported) {
       throw UnsupportedError('DLNA receiver unavailable');
     }
     _starting = true;

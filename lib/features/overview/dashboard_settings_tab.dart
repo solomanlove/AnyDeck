@@ -14,8 +14,8 @@ class _SettingsTab extends ConsumerWidget {
         ..._catalogItems(context, ref),
         deviceTabSettingsItem(context),
         ..._mediaItems(context, ref),
-        if (Platform.isMacOS || (Platform.isWindows && HostMediaCapabilities.current.capture))
-          desktopExtensionSettingsItem(context, phoneToolsOnly: Platform.isWindows),
+        if (HostMediaCapabilities.supportsDeviceCapture)
+          desktopExtensionSettingsItem(context, phoneToolsOnly: !Platform.isMacOS),
         ...buildToolPathSettingsItems(context),
       ],
     );

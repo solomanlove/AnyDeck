@@ -114,7 +114,7 @@ class ServiceSessionChecks {
 
   Future<ServiceDiagnostic> deviceSessions() async {
     const id = DiagnosticService.deviceSessions;
-    if (!Platform.isMacOS && !(Platform.isWindows && HostMediaCapabilities.current.capture)) {
+    if (!HostMediaCapabilities.supportsDeviceCapture) {
       return diagnosticResult(id, ServiceDiagnosticStatus.unsupported);
     }
     final devices = ref.read(deviceRegistryProvider.exists)

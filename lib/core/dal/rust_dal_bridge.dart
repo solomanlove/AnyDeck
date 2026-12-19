@@ -140,7 +140,7 @@ class RustDalBridge {
       if (customPath != null && customPath.isNotEmpty) {
         return DynamicLibrary.open(customPath);
       }
-      if (Platform.isWindows) return RustDeviceBridge.instance.library;
+      if (Platform.isWindows || Platform.isLinux) return RustDeviceBridge.instance.library;
       if (!Platform.isMacOS) {
         return null;
       }

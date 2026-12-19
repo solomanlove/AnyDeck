@@ -1,4 +1,4 @@
-// Windows 快门只传递句柄，冻结当前帧并在独立 Isolate 完成旋转与 JPEG 编码。
+// Windows 与 Linux 快门只传递句柄，冻结当前帧并在独立 Isolate 完成旋转与 JPEG 编码。
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
@@ -48,6 +48,35 @@ Future<String?> saveWindowsCameraPhoto(
     final address = pixels.value.address;
     final width = size[0], height = size[1];
     return await _saveSnapshot(address, width, height, directory, front);
+  } finally {
+    if (lease != nullptr) release(lease);
+    calloc.free(pixels);
+    calloc.free(size);
+  }
+}
+
+/// GTK 纹理的宽高是 uint32_t，Windows 使用 size_t，不能混用 FFI 签名。
+/// 与预览共用只读帧，在编码工作线程完成后再交还 Rust。
+Future<String?> saveLinuxCameraPhoto(
+  int handle,
+  String directory,
+  bool front,
+) async {
+  final library = RustDeviceBridge.instance.library;
+  final acquire = library.lookupFunction<
+    Pointer<Void> Function(Uint64, Pointer<Pointer<Uint8>>, Pointer<Uint32>, Pointer<Uint32>),
+    Pointer<Void> Function(int, Pointer<Pointer<Uint8>>, Pointer<Uint32>, Pointer<Uint32>)
+  >('anydeck_acquire_rgba');
+  final release = library.lookupFunction<
+    Void Function(Pointer<Void>), void Function(Pointer<Void>)
+  >('anydeck_release_rgba');
+  final pixels = calloc<Pointer<Uint8>>();
+  final size = calloc<Uint32>(2);
+  Pointer<Void> lease = nullptr;
+  try {
+    lease = acquire(handle, pixels, size, size + 1);
+    if (lease == nullptr) return null;
+    return await _saveSnapshot(pixels.value.address, size[0], size[1], directory, front);
   } finally {
     if (lease != nullptr) release(lease);
     calloc.free(pixels);
