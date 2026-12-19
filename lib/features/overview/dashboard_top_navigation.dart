@@ -1,6 +1,6 @@
 part of '../dashboard_screen.dart';
 
-/// macOS 折叠后复用侧栏入口，窗口按钮、设备返回和固定工具不参与标签排序。
+/// 折叠后复用侧栏入口，窗口按钮、设备返回和固定工具不参与标签排序。
 class _DashboardTopNavigation extends StatelessWidget {
   const _DashboardTopNavigation({
     required this.tools,
@@ -20,11 +20,12 @@ class _DashboardTopNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 窄窗仅避让原生窗口按钮，释放侧栏开关占用的空间。
+    // 窄窗仅避让窗口按钮，释放侧栏开关占用的空间。
     final toggleWidth = PrimaryRail.usesNarrowRail(context)
         ? 0.0
         : DashboardSidebarToggleButton.extent;
-    final leading = DesktopChromePolicy.current.toolbarLeadingInset + toggleWidth + 8;
+    final leading = DesktopChromePolicy.current.mainToolbarLeadingInset +
+        toggleWidth + 8;
     return Material(
       key: const Key('dashboardTopNavigation'),
       color: Theme.of(context).navigationSurface,

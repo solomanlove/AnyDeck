@@ -92,7 +92,8 @@ static void my_application_activate(GApplication* application) {
     gtk_window_set_title(window, kDefaultWindowTitle);
   }
 
-  gtk_window_set_default_size(window, 1280, 720);
+  // 与 Flutter 主窗口初始尺寸一致，避免首帧切换布局。
+  gtk_window_set_default_size(window, 1100, 780);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(

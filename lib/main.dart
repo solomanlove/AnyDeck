@@ -21,6 +21,7 @@ import 'app/window/mirror/app_mirror_window_creation_gate.dart';
 import 'app/window/console/console_window_app.dart';
 import 'app/window/dlna/dlna_player_window_app.dart';
 import 'app/window/version_distribution/android_version_distribution_window_app.dart';
+import 'app/window/model/desktop_chrome_policy.dart';
 import 'app/window/multi_window_compat.dart';
 
 import 'app/settings/app_settings_controller.dart';
@@ -237,8 +238,10 @@ Future<void> _startApplication(List<String> args) async {
   container.read(logHistoryProvider);
   await AppMirrorWindowCreationGate.initializeMain();
   await restoreDeviceTabs(container);
-  if (Platform.isMacOS) {
+  if (DesktopChromePolicy.current.usesIntegratedMainBar) {
     await container.read(sidebarVisibleProvider.notifier).restore();
+  }
+  if (Platform.isMacOS) {
     await ApkOpenCoordinator(container).initialize();
     await IosControlGateway.initializeHost();
   }

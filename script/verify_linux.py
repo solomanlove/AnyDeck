@@ -62,6 +62,29 @@ def visible_window(pid):
     return result.stdout.strip().splitlines() if result.returncode == 0 else []
 
 
+def capture_navigation(window, logs):
+    """在隔离的 Xvfb 桌面保留宽窗、折叠、设置和窄窗的真实渲染结果。"""
+    def capture(name):
+        # 等待侧栏动画、路由以及软件渲染完成。
+        time.sleep(1)
+        subprocess.run(['scrot', str(logs / name)], timeout=5, check=True)
+
+    def click(x, y):
+        subprocess.run(['xdotool', 'mousemove', '--window', window, str(x), str(y),
+                        'click', '1', 'mousemove', '0', '0'], timeout=5, check=True)
+
+    capture('desktop.png')
+    # 1100 × 780 默认窗口，左上角三色按钮后是侧栏开关。
+    click(94, 18)
+    capture('collapsed.png')
+    click(94, 18)
+    time.sleep(1)
+    click(80, 736)
+    capture('settings.png')
+    subprocess.run(['xdotool', 'windowsize', window, '900', '780'], timeout=5, check=True)
+    capture('narrow.png')
+
+
 def verify(app, logs, home):
     platform_tools = home / 'platform-tools'
     platform_tools.mkdir()
@@ -93,6 +116,10 @@ def verify(app, logs, home):
                 elif not windows:
                     raise RuntimeError('主窗口消失')
                 elif time.monotonic() - ready >= 30:
+                    if logs.name == 'portable':
+                        capture_navigation(windows[0], logs)
+                        if not visible_window(process.pid):
+                            raise RuntimeError('切换导航后主窗口消失')
                     print('AnyDeck 主窗口和模拟设备属性探查通过，持续可见 30 秒')
                     return
                 time.sleep(1)
@@ -106,7 +133,8 @@ def verify(app, logs, home):
         finally:
             # 关闭窗口可能驻留托盘，仅回收本次创建的进程组。
             try:
-                subprocess.run(['scrot', str(logs / 'desktop.png')], timeout=5, check=True)
+                if not (logs / 'desktop.png').exists():
+                    subprocess.run(['scrot', str(logs / 'desktop.png')], timeout=5, check=True)
             finally:
                 try:
                     os.killpg(process.pid, signal.SIGTERM)

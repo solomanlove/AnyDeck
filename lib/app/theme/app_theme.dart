@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_theme_color.dart';
@@ -33,6 +34,10 @@ ThemeData buildAppTheme(
 
   return ThemeData(
     useMaterial3: true,
+    // 优先选用 Linux 桌面常见的无衬线字体，避免中文回退到日文字形。
+    fontFamilyFallback: defaultTargetPlatform == TargetPlatform.linux
+        ? const ['Noto Sans', 'Noto Sans CJK SC', 'Source Han Sans SC']
+        : null,
     colorScheme: colorScheme,
     // Apple 自适应开关默认沿用系统绿色，统一应用用户选择的主色。
     cupertinoOverrideTheme: CupertinoThemeData(

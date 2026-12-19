@@ -19,7 +19,7 @@ class DeveloperWindowBar extends StatelessWidget {
         key: const ValueKey('developer-window-bar'),
         height: 56,
         padding: EdgeInsets.only(
-          left: DesktopChromePolicy.current.usesMacChrome ? 88 : 20,
+          left: DesktopChromePolicy.current.usesIntegratedMainBar ? 88 : 20,
           right: 24,
         ),
         decoration: BoxDecoration(

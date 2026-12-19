@@ -1,9 +1,12 @@
 part of 'dashboard_device_responsive_test.dart';
 
-/// 在 macOS 主窗口内对照折叠、展开和中途反向切换的导航位置与交互。
+/// 在 macOS 与 Linux 主窗口内对照折叠、展开和中途反向切换的导航位置与交互。
 void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
   // 测试环境没有原生通知处理器，立即完成启动清理，避免留下超时计时器。
-  final macOS = TargetPlatformVariant.only(TargetPlatform.macOS);
+  final desktops = TargetPlatformVariant(<TargetPlatform>{
+    TargetPlatform.macOS,
+    TargetPlatform.linux,
+  });
   const notifications = MethodChannel('any_deck/notifications');
   setUp(() {
     messenger.setMockMethodCallHandler(
@@ -144,7 +147,7 @@ void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
     expect(entry('模拟器管理').hitTestable(), findsOneWidget);
     expect(find.byKey(const Key('consoleDockPanel')), findsOneWidget);
     expect(tester.takeException(), isNull);
-  }, variant: macOS);
+  }, variant: desktops);
 
   testWidgets('跨过 1000 px 断点自动切换顶部导航并保留宽窗偏好', (tester) async {
     tester.view.physicalSize = const Size(1000, 1000);
@@ -170,7 +173,7 @@ void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
       expect(tester.getSize(rail).width, 180);
       expect(tester.takeException(), isNull);
     }
-  }, variant: macOS);
+  }, variant: desktops);
 
   testWidgets('窄窗顶部更多功能可切换全局页面和设备工具，放大后保持选中', (tester) async {
     // 隐藏开关后 320 px 可容纳八个图标，进一步缩窄以覆盖溢出菜单。
@@ -211,7 +214,7 @@ void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
     );
     expect(entry('更多功能'), findsNothing);
     expect(tester.takeException(), isNull);
-  }, variant: macOS);
+  }, variant: desktops);
 
   // 只更换测试设备的平台，与 Android 不同的顺序、隐藏项和离线限制应即时生效。
   for (final platform in [
@@ -257,7 +260,7 @@ void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
       await tester.pumpAndSettle();
       expect(container.read(selectedToolTabProvider), 0);
       expect(tester.takeException(), isNull);
-    }, variant: macOS);
+    }, variant: desktops);
   }
 
   for (final language in ['zh', 'en']) {
@@ -279,7 +282,7 @@ void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
         expect(title.width, greaterThan(0));
         expect(tester.takeException(), isNull);
       }
-    }, variant: macOS);
+    }, variant: desktops);
 
     for (final brightness in Brightness.values) {
       testWidgets('$language ${brightness.name} 设备与设置标题栏切换时对齐一致', (
@@ -435,7 +438,7 @@ void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
         await tester.pumpAndSettle();
         await expectDashboardSurfaceSeparation(tester);
         expect(tester.takeException(), isNull);
-      }, variant: macOS);
+      }, variant: desktops);
     }
   }
 }

@@ -13,8 +13,11 @@ class DesktopChromePolicy {
   bool get usesMacChrome => !kIsWeb && platform == TargetPlatform.macOS;
   bool get usesCustomCaption => !kIsWeb && platform == TargetPlatform.windows;
 
-  /// Linux 由桌面环境决定按钮位置、装饰及窗口菜单。
-  TitleBarStyle get mainTitleBarStyle => usesMacChrome || usesCustomCaption
+  /// Linux 主窗口在 Flutter 内绘制三色按钮，与 macOS 共用导航和标题区。
+  bool get usesLinuxControls => !kIsWeb && platform == TargetPlatform.linux;
+  bool get usesIntegratedMainBar => usesMacChrome || usesLinuxControls;
+
+  TitleBarStyle get mainTitleBarStyle => usesIntegratedMainBar || usesCustomCaption
       ? TitleBarStyle.hidden
       : TitleBarStyle.normal;
 
@@ -22,6 +25,9 @@ class DesktopChromePolicy {
   TitleBarStyle get subWindowTitleBarStyle =>
       usesMacChrome ? TitleBarStyle.hidden : TitleBarStyle.normal;
 
-  double get sidebarTopInset => usesMacChrome ? 36 : 14;
+  double get sidebarTopInset => usesIntegratedMainBar ? 36 : 14;
+  double get mainToolbarLeadingInset => usesIntegratedMainBar ? 80 : 0;
+
+  /// 独立子窗口只在 macOS 上避让原生按钮。
   double get toolbarLeadingInset => usesMacChrome ? 80 : 0;
 }

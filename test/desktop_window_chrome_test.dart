@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
+import 'package:any_deck/app/widget/compact_switch.dart';
 import 'package:any_deck/app/window/controller/desktop_caption_controller.dart';
 import 'package:any_deck/app/window/desktop_window_title_service.dart';
 import 'package:any_deck/app/window/model/desktop_chrome_policy.dart';
@@ -70,19 +71,17 @@ void main() {
     );
   }
 
-  test('平台策略保留 macOS 按钮与 Linux 原生装饰，子窗口不缺少控制按钮', () {
+  test('Linux 与 macOS 主窗口共用按钮位置，子窗口保留各自原生控件', () {
     for (final platform in [
       TargetPlatform.macOS,
       TargetPlatform.windows,
       TargetPlatform.linux,
     ]) {
       final policy = DesktopChromePolicy(platform);
-      expect(
-        policy.mainTitleBarStyle,
-        platform == TargetPlatform.linux
-            ? TitleBarStyle.normal
-            : TitleBarStyle.hidden,
-      );
+      expect(policy.mainTitleBarStyle, TitleBarStyle.hidden);
+      final windows = platform == TargetPlatform.windows;
+      expect(policy.mainToolbarLeadingInset, windows ? 0 : 80);
+      expect(policy.sidebarTopInset, windows ? 14 : 36);
       expect(
         policy.subWindowTitleBarStyle,
         platform == TargetPlatform.macOS
@@ -144,17 +143,49 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  for (final platform in [TargetPlatform.macOS, TargetPlatform.linux]) {
-    testWidgets('$platform 不重复绘制 Windows 控制栏', (tester) async {
-      debugDefaultTargetPlatformOverride = platform;
-      await tester.pumpWidget(app());
-      await tester.pumpAndSettle();
-      expect(find.byTooltip('关闭'), findsNothing);
-      expect(tester.getTopLeft(find.text('workspace')).dy, 0);
-      expect(calls, isEmpty);
-      debugDefaultTargetPlatformOverride = null;
-    });
-  }
+  testWidgets('macOS 使用原生按钮，不显示额外标题栏', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('关闭'), findsNothing);
+    expect(tester.getTopLeft(find.text('workspace')).dy, 0);
+    expect(calls, isEmpty);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('Linux 三色按钮位于导航预留区，窗口操作不改变页面尺寸', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    final listeners = windowManager.listeners.length;
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.byTooltip('关闭')), const Offset(16, 16));
+    expect(tester.getCenter(find.byTooltip('最小化')), const Offset(40, 16));
+    expect(tester.getCenter(find.byTooltip('最大化')), const Offset(64, 16));
+    expect(tester.getTopLeft(find.text('workspace')), Offset.zero);
+    await tester.tap(find.byTooltip('最大化'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('还原窗口'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('最小化'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+    expect(
+      calls.map((call) => call.method),
+      containsAllInOrder(['maximize', 'unmaximize', 'minimize', 'close']),
+    );
+    fullScreen = true;
+    for (final listener in windowManager.listeners) {
+      listener.onWindowEvent('enter-full-screen');
+    }
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('关闭'), findsNothing);
+    expect(tester.getTopLeft(find.text('workspace')), Offset.zero);
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(windowManager.listeners.length, listeners);
+    expect(tester.takeException(), isNull);
+    debugDefaultTargetPlatformOverride = null;
+  });
 
   testWidgets('系统全屏事件隐藏标题栏，退出全屏恢复', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
@@ -175,16 +206,56 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  testWidgets('Windows/Linux 工作区不挂载 BackdropFilter', (tester) async {
-    for (final platform in [TargetPlatform.windows, TargetPlatform.linux]) {
+  testWidgets('macOS 与 Linux 共用明暗工作区材质和开关，保留宿主输入行为', (tester) async {
+    for (final platform in [TargetPlatform.macOS, TargetPlatform.linux]) {
       debugDefaultTargetPlatformOverride = platform;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: const DesktopWorkspaceSurface(child: Text('content')),
-        ),
-      );
-      expect(find.byType(BackdropFilter), findsNothing);
+      for (final brightness in Brightness.values) {
+        final theme = buildAppTheme(brightness);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: DesktopWorkspaceSurface(
+              child: Switch.adaptive(
+                value: true,
+                onChanged: (_) {},
+              ).compactSwitch(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final surface = find.byType(DesktopWorkspaceSurface);
+        expect(Theme.of(tester.element(surface)).platform, platform);
+        expect(find.byType(BackdropFilter), findsOneWidget);
+        final glass = tester.widget<DecoratedBox>(
+          find
+              .descendant(of: surface, matching: find.byType(DecoratedBox))
+              .first,
+        );
+        expect(
+          (glass.decoration as BoxDecoration).color,
+          theme.appColors.glassSurface,
+        );
+        // Flutter 3.50 在 Switch 内部按局部平台选择画笔。
+        final control = find.byType(Switch);
+        expect(Theme.of(tester.element(control)).platform, TargetPlatform.macOS);
+        final track = find.descendant(
+          of: control,
+          matching: find.byWidgetPredicate(
+            (widget) => widget is CustomPaint && widget.painter != null,
+          ),
+        );
+        expect(track, paints..rrect(color: theme.colorScheme.primary));
+      }
     }
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('Windows 工作区不挂载 BackdropFilter', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    await tester.pumpWidget(
+      MaterialApp(home: const DesktopWorkspaceSurface(child: Text('content'))),
+    );
+    expect(find.byType(BackdropFilter), findsNothing);
     debugDefaultTargetPlatformOverride = null;
   });
 

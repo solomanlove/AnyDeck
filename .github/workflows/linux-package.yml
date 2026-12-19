@@ -13,6 +13,9 @@ on:
       - 'rust/device_bridge/**'
       - 'rust-toolchain.toml'
       - 'test/linux/**'
+      - 'test/desktop_window_chrome_test.dart'
+      - 'test/dashboard_device_responsive_test.dart'
+      - 'test/dashboard_top_navigation_cases.dart'
       - 'script/*linux*'
       - 'test/script/test_linux*'
       - 'lib/**'
@@ -55,7 +58,8 @@ jobs:
         run: |
           python3 -m unittest discover -s test/script -p 'test_linux_*.py'
           flutter pub get --enforce-lockfile
-          flutter test --no-pub -r expanded test/adb_service_test.dart test/device_discovery_transport_test.dart test/device_list_filters_test.dart test/device_wall_workspace_navigation_test.dart
+          flutter test --no-pub -r expanded test/adb_service_test.dart test/device_discovery_transport_test.dart test/device_list_filters_test.dart test/device_wall_workspace_navigation_test.dart test/desktop_window_chrome_test.dart
+          flutter test --no-pub -r expanded test/dashboard_device_responsive_test.dart --plain-name '顶部导航'
       - name: 验证 Linux 投屏纹理、控制通道和 PCM 输出
         run: |
           rustup show active-toolchain

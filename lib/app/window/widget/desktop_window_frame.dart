@@ -5,9 +5,10 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/app_icon.dart';
 import '../controller/desktop_caption_controller.dart';
 import '../model/desktop_chrome_policy.dart';
+import 'linux_window_frame.dart';
 
 /// 主窗口公共外壳。在 MaterialApp.builder 内包裹路由内容 [child]，
-/// Windows 固定显示标题栏；macOS/Linux 的按钮由原生窗口负责。
+/// Windows 固定显示标题栏，Linux 在导航上方绘制窗口按钮，macOS 使用原生按钮。
 /// [title] 必须传入本地化后的应用名，不在这里重复页面操作。
 class DesktopWindowFrame extends StatelessWidget {
   const DesktopWindowFrame({
@@ -21,7 +22,9 @@ class DesktopWindowFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!DesktopChromePolicy.current.usesCustomCaption) return child;
+    final policy = DesktopChromePolicy.current;
+    if (policy.usesLinuxControls) return LinuxWindowFrame(child: child);
+    if (!policy.usesCustomCaption) return child;
     // builder 位于路由 Navigator 外，单独提供 Overlay 以承载标题栏 Tooltip。
     return Overlay.wrap(
       child: Column(

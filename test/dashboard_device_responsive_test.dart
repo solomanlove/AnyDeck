@@ -151,7 +151,7 @@ void main() {
     });
   }
 
-  group('macOS 顶部导航', () => _testDashboardTopNavigation(messenger));
+  group('macOS 与 Linux 顶部导航', () => _testDashboardTopNavigation(messenger));
 
   for (final language in ['zh', 'en']) {
     for (final brightness in Brightness.values) {
