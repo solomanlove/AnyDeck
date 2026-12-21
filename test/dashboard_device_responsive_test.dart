@@ -350,7 +350,10 @@ Future<ProviderContainer> _pumpDashboard(
   List<DiscoveredDevice> discovered = const [],
 }) async {
   // 隔离首页更新检查，避免系统代理查询的计时器跨越测试边界。
-  SharedPreferences.setMockInitialValues({'settings.automaticUpdates': false});
+  SharedPreferences.setMockInitialValues({
+    'settings.automaticUpdates': false,
+    'dashboard.sidebarVisible': true,
+  });
   // 像素采样进入真实异步，使用内存共享服务隔离磁盘与 UDP 初始化。
   final adb = FakeAdbService();
   final sharing = DeviceShareService(adb);
