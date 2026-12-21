@@ -2,6 +2,12 @@
 
 分别提供 Apple Silicon（M1 或更新，arm64）与 Intel（x86_64）安装包，最低部署目标为 macOS 12。请按“关于本机”显示的芯片或处理器选择对应版本。
 
+## v1.0.6 更新内容
+
+- Windows 版补齐 Rust 投屏、AirPlay、DLNA、iOS 采集、手机摄像头与麦克风共享、虚拟摄像头和蓝牙文件发送能力，并加入鸿蒙模拟器与 DevEco Studio 管理。
+- 统一 Windows 与 macOS 的工作区配色、窄窗口导航、设备分组和投屏接收端命名，优化更新弹框与 iOS 投屏恢复。
+- 发布流程新增 Windows 安装、启动、卸载和 UI 截图验证，macOS 与 Windows 共用同一版本校验清单。
+
 ## v1.0.5 更新内容
 
 - ADB 一键安装支持三源测速和自动切换，内置 scrcpy 服务端升级到 5.1。

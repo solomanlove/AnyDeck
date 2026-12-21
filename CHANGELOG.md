@@ -21,6 +21,19 @@ Semantic Versioning while the project is in early development.
 
 - No fixes yet.
 
+## [1.0.6]
+
+- Expanded the Windows x64 desktop release with Rust screen mirroring, AirPlay,
+  DLNA receiving, iOS USB collection, phone camera and microphone sharing,
+  virtual camera support, Bluetooth file sending, and Android package analysis.
+- Added Windows emulator and DevEco Studio discovery, startup shortcuts,
+  update handoff, notifications, and portable/installed workflow coverage.
+- Aligned Windows and macOS workspace styling, narrow-window navigation,
+  device grouping, receiver naming, update dialog content, and iOS mirroring
+  recovery behavior.
+- Added automated Windows installation, startup, uninstall, and UI screenshot
+  verification to the desktop release workflow.
+
 ## [1.0.5]
 
 - First Windows x64 release with a per-user installer and a portable ZIP.
