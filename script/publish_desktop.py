@@ -66,7 +66,25 @@ def prepare(root, tag):
 if __name__ == '__main__':
     tag = sys.argv[1]
     output, files = prepare(Path.cwd(), tag)
-    # 只创建新版本，不覆盖已公开的附件。
-    subprocess.run(['gh', 'release', 'create', tag, *files, '--verify-tag',
-                    '--title', f'AnyDeck {tag} · macOS Apple Silicon / Intel · Windows x64',
-                    '--notes-file', 'notes.md'], cwd=output, check=True)
+    title = f'AnyDeck {tag} · macOS Apple Silicon / Intel · Windows x64'
+    existing = subprocess.run(
+        ['gh', 'release', 'view', tag], cwd=output, check=False,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    ).returncode == 0
+    if existing:
+        # 标签创建与构建发布可以分开完成，已有空 Release 时直接补齐正式附件。
+        subprocess.run(
+            ['gh', 'release', 'upload', tag, *files, '--clobber'],
+            cwd=output, check=True,
+        )
+        subprocess.run(
+            ['gh', 'release', 'edit', tag, '--title', title,
+             '--notes-file', 'notes.md'],
+            cwd=output, check=True,
+        )
+    else:
+        subprocess.run(
+            ['gh', 'release', 'create', tag, *files, '--verify-tag',
+             '--title', title, '--notes-file', 'notes.md'],
+            cwd=output, check=True,
+        )
