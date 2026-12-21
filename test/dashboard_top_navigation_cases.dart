@@ -65,10 +65,16 @@ void _testDashboardTopNavigation(TestDefaultBinaryMessenger messenger) {
       expect(tool(id).hitTestable(), findsOneWidget);
       expect(tester.getCenter(tool(id)).dy, 18);
     }
-    await tester.tap(entry('管理手机标签页'));
+    // 标签管理入口属于侧栏身份区，顶部模式只保留返回设备管理入口。
+    expect(entry('管理手机标签页'), findsNothing);
+    await tester.tap(find.byTooltip('显示侧边栏'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('管理手机标签页'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('device-tabs-android')), findsOneWidget);
     await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('隐藏侧边栏'));
     await tester.pumpAndSettle();
     expect(entry('返回设备管理').hitTestable(), findsOneWidget);
 
