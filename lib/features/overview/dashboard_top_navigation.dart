@@ -24,7 +24,8 @@ class _DashboardTopNavigation extends StatelessWidget {
     final toggleWidth = PrimaryRail.usesNarrowRail(context)
         ? 0.0
         : DashboardSidebarToggleButton.extent;
-    final leading = DesktopChromePolicy.current.toolbarLeadingInset + toggleWidth + 8;
+    final leading =
+        DesktopChromePolicy.current.toolbarLeadingInset + toggleWidth + 8;
     return Material(
       key: const Key('dashboardTopNavigation'),
       color: Theme.of(context).navigationSurface,
@@ -44,7 +45,8 @@ class _DashboardTopNavigation extends StatelessWidget {
 
   Widget _buildRow(BuildContext context, BoxConstraints constraints) {
     final platform = layout?.platform;
-    final fixed = _DashboardRailFooter.itemCount + (platform == null ? 0 : 2);
+    // 顶部模式仅保留返回设备列表入口，标签管理入口继续放在左侧栏。
+    final fixed = _DashboardRailFooter.itemCount + (platform == null ? 0 : 1);
     // 优先展示所有标签，依次收起文字、压缩图标间距，最后为「更多功能」留一格。
     final gap = constraints.maxWidth >= 300 ? 12.0 : 0.0;
     final available = constraints.maxWidth - (platform == null ? gap : 2 * gap);
@@ -73,13 +75,6 @@ class _DashboardTopNavigation extends StatelessWidget {
             isNarrow: true,
             topWidth: iconWidth,
             onPressed: () => onSelected(-1),
-          ),
-          _RailButton(
-            icon: Icons.tune_rounded,
-            tooltip: context.l10n.t('deviceTabsManage'),
-            isNarrow: true,
-            topWidth: iconWidth,
-            onPressed: () => showDeviceTabDialog(context, platform),
           ),
           if (gap > 0) divider,
         ],
