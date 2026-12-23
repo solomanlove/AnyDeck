@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
@@ -78,10 +77,10 @@ class _EmbeddedScrcpyViewerState extends ConsumerState<EmbeddedScrcpyViewer> {
     if (_autoPowerOffTimer?.isActive ?? false) {
       return;
     }
-    stdout.writeln('[AutoPowerOff] Timer scheduled.');
+    debugPrint('[AutoPowerOff] Timer scheduled.');
     _autoPowerOffTimer = Timer(const Duration(seconds: 1), () async {
       if (!mounted) return;
-      stdout.writeln('[AutoPowerOff] Timer triggered. toggling screen power off.');
+      debugPrint('[AutoPowerOff] Timer triggered. toggling screen power off.');
       ref.read(screenPowerOffProvider(widget.deviceId).notifier).toggleScreenPower(true);
     });
   }
@@ -309,7 +308,7 @@ class _EmbeddedScrcpyViewerState extends ConsumerState<EmbeddedScrcpyViewer> {
     if (widget.whiteboard?.active ?? false) return;
 
     final settings = ref.read(appSettingsProvider);
-    stdout.writeln('[AutoPowerOff] Pointer down. autoPowerOffScreen=${settings.autoPowerOffScreen}, isScreenOff=${ref.read(screenPowerOffProvider(widget.deviceId))}');
+    debugPrint('[AutoPowerOff] Pointer down. autoPowerOffScreen=${settings.autoPowerOffScreen}, isScreenOff=${ref.read(screenPowerOffProvider(widget.deviceId))}');
     if (settings.autoPowerOffScreen) {
       final isScreenOff = ref.read(screenPowerOffProvider(widget.deviceId));
       if (!isScreenOff) {

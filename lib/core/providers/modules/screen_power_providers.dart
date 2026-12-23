@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../scrcpy/embedded_scrcpy_service.dart';
@@ -63,7 +63,7 @@ class ScreenPowerOffNotifier extends Notifier<bool> {
           _savedBrightnessMode = int.tryParse(modeRes.stdout.trim());
         }
       } catch (e) {
-        stdout.writeln('[ScreenPowerOff] Failed to save brightness settings: $e');
+        debugPrint('[ScreenPowerOff] Failed to save brightness settings: $e');
       }
     }
 
@@ -87,7 +87,7 @@ class ScreenPowerOffNotifier extends Notifier<bool> {
           });
         }
       } catch (e) {
-        stdout.writeln('[ScreenPowerOff] Failed to restore brightness settings: $e');
+        debugPrint('[ScreenPowerOff] Failed to restore brightness settings: $e');
       }
     }
 
@@ -126,12 +126,12 @@ class ScreenPowerOffNotifier extends Notifier<bool> {
           "dumpsys window windows | grep -A 15 'mCurrentFocus' | grep -E 'FLAG_SECURE|password|credential|pin|lock'",
         );
         if (res.isSuccess && res.stdout.trim().isNotEmpty) {
-          stdout.writeln('[ScreenPowerOff] FLAG_SECURE window or lock screen detected! Force waking screen to allow input.');
+          debugPrint('[ScreenPowerOff] FLAG_SECURE window or lock screen detected! Force waking screen to allow input.');
           // 一旦监测到黑屏安全壁垒，强制退出息屏，瞬间点亮物理手机供用户交互
           await toggleScreenPower(false);
         }
       } catch (e) {
-        stdout.writeln('[ScreenPowerOff] Secure check error: $e');
+        debugPrint('[ScreenPowerOff] Secure check error: $e');
       }
     });
   }
@@ -148,7 +148,7 @@ class ScreenPowerOffNotifier extends Notifier<bool> {
     final adb = ref.read(adbServiceProvider);
     final startTime = DateTime.now(); // 记录监听器启动的初始时间
     try {
-      stdout.writeln('[ScreenPowerOff] starting getevent listener for $deviceId');
+      debugPrint('[ScreenPowerOff] starting getevent listener for $deviceId');
       // 启动 adb shell getevent 持续监听手机硬件的输入事件
       _geteventProcess = await Process.start(
         adb.executable,
@@ -162,15 +162,15 @@ class ScreenPowerOffNotifier extends Notifier<bool> {
           .transform(utf8.decoder)
           .transform(const LineSplitter())
           .listen((line) async {
-        stdout.writeln('[ScreenPowerOff] getevent stdout: $line');
+        debugPrint('[ScreenPowerOff] getevent stdout: $line');
         if (eventRegex.hasMatch(line)) {
           // 过滤息屏瞬间 1 秒内的噪点/系统状态余震事件，防止误判导致瞬间重新唤醒
           final elapsed = DateTime.now().difference(startTime);
           if (elapsed.inMilliseconds < 1000) {
-            stdout.writeln('[ScreenPowerOff] Ignored early event (cooldown): $line');
+            debugPrint('[ScreenPowerOff] Ignored early event (cooldown): $line');
             return;
           }
-          stdout.writeln('[ScreenPowerOff] touch event detected! stopping listener and waking screen.');
+          debugPrint('[ScreenPowerOff] touch event detected! stopping listener and waking screen.');
           // 检测到触摸或硬件按键，直接调用统一接口退出息屏
           await toggleScreenPower(false);
         }
@@ -181,16 +181,16 @@ class ScreenPowerOffNotifier extends Notifier<bool> {
           .transform(utf8.decoder)
           .transform(const LineSplitter())
           .listen((line) {
-        stdout.writeln('[ScreenPowerOff] getevent stderr: $line');
+        debugPrint('[ScreenPowerOff] getevent stderr: $line');
       });
 
       // 监听进程退出状态
       _geteventProcess!.exitCode.then((code) {
-        stdout.writeln('[ScreenPowerOff] getevent exited with code: $code');
+        debugPrint('[ScreenPowerOff] getevent exited with code: $code');
         _geteventProcess = null;
       });
     } catch (e) {
-      stdout.writeln('Failed to start getevent listener: $e');
+      debugPrint('Failed to start getevent listener: $e');
     }
   }
 

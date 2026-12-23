@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -217,7 +218,7 @@ class EmbeddedScrcpyService {
         sdkVersion = int.tryParse(sdkRes.stdout.trim()) ?? 0;
       }
     } catch (e) {
-      stdout.writeln('Failed to get device SDK version: $e');
+      debugPrint('Failed to get device SDK version: $e');
     }
     if (camera != null && sdkVersion < 31) {
       await camera.removeForward?.call();
@@ -324,14 +325,14 @@ class EmbeddedScrcpyService {
         .transform(utf8.decoder)
         .transform(const LineSplitter())
         .listen((line) {
-      stdout.writeln('[scrcpy-server stdout] $line');
+      debugPrint('[scrcpy-server stdout] $line');
       handleLogData(line);
     });
     serverProcess.stderr
         .transform(utf8.decoder)
         .transform(const LineSplitter())
         .listen((line) {
-      stderr.writeln('[scrcpy-server stderr] $line');
+      debugPrint('[scrcpy-server stderr] $line');
       handleLogData(line);
     });
 

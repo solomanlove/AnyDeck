@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import '../process/tool_path_resolver.dart';
 import 'scrcpy_launch_options.dart';
 import 'scrcpy_session.dart';
@@ -30,10 +32,10 @@ class ScrcpyService {
 
     // 转发标准输出与标准错误输出，便于调试定位运行问题
     process.stdout.transform(utf8.decoder).listen((data) {
-      stdout.write('[scrcpy stdout] $data');
+      debugPrint('[scrcpy stdout] $data');
     });
     process.stderr.transform(utf8.decoder).listen((data) {
-      stderr.write('[scrcpy stderr] $data');
+      debugPrint('[scrcpy stderr] $data');
     });
 
     final session = ScrcpySession(

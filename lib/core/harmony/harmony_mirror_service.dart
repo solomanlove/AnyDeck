@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../scrcpy/rust_device_bridge.dart';
@@ -87,7 +87,7 @@ class HarmonyMirrorService {
       final bytes = await rootBundle.load('assets/scrcpy/hoscrcpy-sidecar.jar');
       await file.writeAsBytes(bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes), flush: true);
     } catch (e) {
-      stdout.writeln('Error: Failed to load hoscrcpy-sidecar.jar from assets: $e');
+      debugPrint('Error: Failed to load hoscrcpy-sidecar.jar from assets: $e');
       rethrow;
     }
     return file.path;

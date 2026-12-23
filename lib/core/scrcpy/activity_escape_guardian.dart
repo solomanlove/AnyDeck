@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 
 import '../adb/adb_service.dart';
 
@@ -67,8 +68,8 @@ Timer startActivityEscapeGuardian(
                 targetDisplayId.toString(),
               ]);
               if (moveRes.isSuccess) {
-                stdout.write(
-                  '[EscapeGuardian] Successfully moved escaped stack $currentStackId of $packageName back to display $targetDisplayId\n',
+                debugPrint(
+                  '[EscapeGuardian] Successfully moved escaped stack $currentStackId of $packageName back to display $targetDisplayId',
                 );
               }
               break;

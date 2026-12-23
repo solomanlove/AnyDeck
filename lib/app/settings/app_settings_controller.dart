@@ -106,7 +106,7 @@ class AppSettingsController extends Notifier<AppSettings>
   }
 
   Future<dynamic> _handleSettingsCall(MethodCall call) async {
-    stdout.writeln('[SettingsController] _handleSettingsCall: method=${call.method}, args=${call.arguments}, currentWindowId=${ref.read(windowIdProvider)}');
+    debugPrint('[SettingsController] _handleSettingsCall: method=${call.method}, args=${call.arguments}, currentWindowId=${ref.read(windowIdProvider)}');
     if (call.method == _automaticUpdatesMethod && call.arguments is bool) {
       await _settingsLoaded;
       if (ref.mounted) {
@@ -345,7 +345,7 @@ class AppSettingsController extends Notifier<AppSettings>
   }
 
   Future<void> setAutoPowerOffScreen(bool value, {bool broadcast = true}) async {
-    stdout.writeln('[SettingsController] setAutoPowerOffScreen: value=$value, broadcast=$broadcast, currentWindowId=${ref.read(windowIdProvider)}');
+    debugPrint('[SettingsController] setAutoPowerOffScreen: value=$value, broadcast=$broadcast, currentWindowId=${ref.read(windowIdProvider)}');
     state = state.copyWith(autoPowerOffScreen: value);
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool(_autoPowerOffScreenKey, value);

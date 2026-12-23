@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 
 /// 等待 HarmonyOS 投屏 sidecar 输出就绪端口，并保留真实启动失败原因。
 class HarmonySidecarStartup {
@@ -19,7 +20,7 @@ class HarmonySidecarStartup {
         .transform(utf8.decoder)
         .transform(const LineSplitter())
         .listen((line) {
-          stdout.writeln('[hoscrcpy-sidecar stdout] $line');
+          debugPrint('[hoscrcpy-sidecar stdout] $line');
           if (completer.isCompleted) return;
           try {
             final data = jsonDecode(line.trim());
@@ -37,7 +38,7 @@ class HarmonySidecarStartup {
         .transform(utf8.decoder)
         .transform(const LineSplitter())
         .listen((line) {
-          stderr.writeln('[hoscrcpy-sidecar stderr] $line');
+          debugPrint('[hoscrcpy-sidecar stderr] $line');
           if (stderrLines.length == 8) stderrLines.removeAt(0);
           stderrLines.add(line.trim());
         });

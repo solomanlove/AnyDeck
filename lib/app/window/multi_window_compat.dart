@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:desktop_multi_window/desktop_multi_window.dart';
@@ -180,6 +181,18 @@ Future<WindowController> createAdbManageWindow({
     windowArguments[_windowTitleKey] = title;
   }
 
+  if (Platform.isWindows) {
+    // 仅 DLNA 播放窗口需要注册 media_kit_video，避免其全局静态 WndProc 钩子破坏主窗口和投屏窗口。
+    try {
+      await const MethodChannel('any_deck/window').invokeMethod<void>(
+        'prepareSubWindow',
+        {'mediaKitVideo': type == 'dlna_player'},
+      );
+    } on MissingPluginException {
+      // 测试环境或旧 Runner 没有该通道时忽略。
+    }
+  }
+
   final controller = await WindowController.create(
     WindowConfiguration(
       // 投屏窗口等待 Flutter 首帧完成后再显示，避免暴露原生黑底。
@@ -234,7 +247,9 @@ Future<void> configureCurrentAdbManageSubWindow(
     }
 
     // 投屏窗口的三个控制区允许透出后方桌面；其他子窗口维持实体背景。
-    if (arguments['type'] == 'mirror') {
+    // Windows 投屏窗口使用原生标题栏，调用 SetWindowCompositionAttribute 透明渐变
+    // 会与 DirectComposition/ANGLE 合成冲突导致 dcomp.dll 崩溃，仅 macOS 启用透明背景。
+    if (arguments['type'] == 'mirror' && Platform.isMacOS) {
       await windowManager.setBackgroundColor(Colors.transparent);
       try {
         await const MethodChannel(

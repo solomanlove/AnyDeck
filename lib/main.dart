@@ -39,7 +39,12 @@ void main(List<String> args) {
   // Binding 与 runApp 保持同一个 Zone，启动期及异步未处理异常写入本地日志。
   runZonedGuarded(() => _startApplication(args), (error, stack) {
     AppLogRecorder.instance.record('$error\n$stack', tag: 'uncaught', level: 'E');
-    stderr.writeln('$error\n$stack');
+    // Windows WIN32 图形进程没有控制台句柄，直接写 stderr 会再次抛出 errno=6。
+    if (!Platform.isWindows) {
+      try {
+        stderr.writeln('$error\n$stack');
+      } catch (_) {}
+    }
   });
 }
 

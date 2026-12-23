@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import '../adb/adb_result.dart';
 
 /// 保留命令诊断供日志和 MCP 使用，截图页按此前缀显示本地化操作提示。
@@ -147,7 +149,7 @@ class IosScreenshotTunnel {
     try {
       await _directory?.delete(recursive: true);
     } on FileSystemException catch (error) {
-      stderr.writeln('iOS Tunnel cleanup: $error');
+      debugPrint('iOS Tunnel cleanup: $error');
     }
     _directory = null;
     _starting = null;

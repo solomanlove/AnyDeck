@@ -2,13 +2,64 @@
 
 #include <optional>
 #include <string>
+#include <utility>
 #include <variant>
 #include <windows.h>
 
-#include "flutter/generated_plugin_registrant.h"
-#include "desktop_multi_window/desktop_multi_window_plugin.h"
+#include <desktop_drop/desktop_drop_plugin.h>
+#include <desktop_multi_window/desktop_multi_window_plugin.h>
+#include <file_selector_windows/file_selector_windows.h>
+#include <flutter_inappwebview_windows/flutter_inappwebview_windows_plugin_c_api.h>
+#include <media_kit_libs_windows_video/media_kit_libs_windows_video_plugin_c_api.h>
+#include <media_kit_video/media_kit_video_plugin_c_api.h>
+#include <screen_retriever_windows/screen_retriever_windows_plugin_c_api.h>
+#include <tray_manager/tray_manager_plugin.h>
+#include <window_manager/window_manager_plugin.h>
+
 #include "utils.h"
 #include "rust_texture_plugin.h"
+
+namespace {
+
+// 仅 DLNA 播放子窗口需要 media_kit_video；该插件在 Windows 使用静态单实例
+// 并劫持 GWLP_WNDPROC，多窗口重复注册会覆盖主窗口和投屏窗口的消息过程。
+bool g_next_sub_window_media_kit = false;
+
+void RegisterWindowPlugins(flutter::PluginRegistry* registry,
+                           bool is_main_window,
+                           bool enable_media_kit_video) {
+  DesktopDropPluginRegisterWithRegistrar(
+      registry->GetRegistrarForPlugin("DesktopDropPlugin"));
+  if (is_main_window) {
+    DesktopMultiWindowPluginRegisterWithRegistrar(
+        registry->GetRegistrarForPlugin("DesktopMultiWindowPlugin"));
+  }
+  FileSelectorWindowsRegisterWithRegistrar(
+      registry->GetRegistrarForPlugin("FileSelectorWindows"));
+  if (is_main_window) {
+    FlutterInappwebviewWindowsPluginCApiRegisterWithRegistrar(
+        registry->GetRegistrarForPlugin("FlutterInappwebviewWindowsPluginCApi"));
+  }
+  if (is_main_window || enable_media_kit_video) {
+    MediaKitLibsWindowsVideoPluginCApiRegisterWithRegistrar(
+        registry->GetRegistrarForPlugin(
+            "MediaKitLibsWindowsVideoPluginCApi"));
+  }
+  ScreenRetrieverWindowsPluginCApiRegisterWithRegistrar(
+      registry->GetRegistrarForPlugin("ScreenRetrieverWindowsPluginCApi"));
+  if (is_main_window) {
+    TrayManagerPluginRegisterWithRegistrar(
+        registry->GetRegistrarForPlugin("TrayManagerPlugin"));
+  }
+  if (enable_media_kit_video) {
+    MediaKitVideoPluginCApiRegisterWithRegistrar(
+        registry->GetRegistrarForPlugin("MediaKitVideoPluginCApi"));
+  }
+  WindowManagerPluginRegisterWithRegistrar(
+      registry->GetRegistrarForPlugin("WindowManagerPlugin"));
+}
+
+}  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -30,12 +81,17 @@ bool FlutterWindow::OnCreate() {
   if (!flutter_controller_->engine() || !flutter_controller_->view()) {
     return false;
   }
-  RegisterPlugins(flutter_controller_->engine());
+  RegisterWindowPlugins(flutter_controller_->engine(),
+                        /*is_main_window=*/true,
+                        /*enable_media_kit_video=*/false);
   RegisterRustTextures(flutter_controller_->engine());
   DesktopMultiWindowSetWindowCreatedCallback([](void* view_controller) {
     // desktop_multi_window 传入子窗口控制器，插件注册需要它持有的引擎。
     auto* controller = static_cast<flutter::FlutterViewController*>(view_controller);
-    RegisterPlugins(controller->engine());
+    const bool enable_media_kit = std::exchange(g_next_sub_window_media_kit, false);
+    RegisterWindowPlugins(controller->engine(),
+                          /*is_main_window=*/false,
+                          enable_media_kit);
     RegisterRustTextures(controller->engine());
   });
   notifications_ = std::make_unique<DesktopNotifications>(
@@ -53,6 +109,21 @@ bool FlutterWindow::OnCreate() {
                  result) {
         if (call.method_name() == "setMainWindowHotKey") {
           result->Success(flutter::EncodableValue(settings_->Bind(call.arguments())));
+          return;
+        }
+        if (call.method_name() == "prepareSubWindow") {
+          bool enable_media_kit = false;
+          if (const auto* map =
+                  std::get_if<flutter::EncodableMap>(call.arguments())) {
+            const auto it = map->find(flutter::EncodableValue("mediaKitVideo"));
+            if (it != map->end()) {
+              if (const auto* flag = std::get_if<bool>(&it->second)) {
+                enable_media_kit = *flag;
+              }
+            }
+          }
+          g_next_sub_window_media_kit = enable_media_kit;
+          result->Success();
           return;
         }
         if (call.method_name() != "setWindowTitle") {
