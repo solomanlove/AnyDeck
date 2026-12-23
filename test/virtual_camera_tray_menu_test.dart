@@ -260,6 +260,18 @@ void main() {
     await DesktopWindowManagerService.initialize();
     DesktopWindowManagerService.setProviderContainer(container);
 
+    final setIconIndex = platform.trayCalls.indexWhere(
+      (call) => call.method == 'setIcon',
+    );
+    final setToolTipIndex = platform.trayCalls.indexWhere(
+      (call) => call.method == 'setToolTip',
+    );
+    expect(setIconIndex, greaterThanOrEqualTo(0));
+    expect(setToolTipIndex, greaterThan(setIconIndex));
+    expect(platform.trayCalls[setToolTipIndex].arguments, {
+      'toolTip': 'AnyDeck',
+    });
+
     Future<void> send(String event, [int? id]) async {
       await messenger.handlePlatformMessage(
         tray.name,
@@ -294,4 +306,50 @@ void main() {
     expect(item('toggle_mcp')['label'], '启动 MCP 服务');
     expect(item('exit_app')['label'], contains('退出'));
   }, skip: !Platform.isMacOS);
+
+  test('托盘初始化在设置图标后配置正确的软件名称提示', () async {
+    const window = MethodChannel('window_manager');
+    const screen = MethodChannel('dev.leanflutter.plugins/screen_retriever');
+    final platform = ShortcutPlatformMocks()..setUp();
+    addTearDown(() {
+      DesktopWindowManagerService.dispose();
+      messenger.setMockMethodCallHandler(screen, null);
+      platform.tearDown();
+    });
+    messenger.setMockMethodCallHandler(window, (call) async {
+      if (call.method == 'getBounds') {
+        return {'x': 0.0, 'y': 0.0, 'width': 1100.0, 'height': 780.0};
+      }
+      return call.method.startsWith('is') ? false : null;
+    });
+    messenger.setMockMethodCallHandler(screen, (call) async {
+      const origin = {'dx': 0.0, 'dy': 0.0};
+      const display = {
+        'id': '1',
+        'size': {'width': 1600.0, 'height': 900.0},
+        'visiblePosition': origin,
+      };
+      return switch (call.method) {
+        'getAllDisplays' => {
+          'displays': [display],
+        },
+        'getCursorScreenPoint' => origin,
+        _ => display,
+      };
+    });
+
+    await DesktopWindowManagerService.initialize();
+
+    final setIconIndex = platform.trayCalls.indexWhere(
+      (call) => call.method == 'setIcon',
+    );
+    final setToolTipIndex = platform.trayCalls.indexWhere(
+      (call) => call.method == 'setToolTip',
+    );
+    expect(setIconIndex, greaterThanOrEqualTo(0));
+    expect(setToolTipIndex, greaterThan(setIconIndex));
+    expect(platform.trayCalls[setToolTipIndex].arguments, {
+      'toolTip': 'AnyDeck',
+    });
+  }, skip: !(Platform.isWindows || Platform.isMacOS));
 }

@@ -158,6 +158,12 @@ class DesktopWindowManagerService {
       } catch (_) {}
       _currentLangCode = langCode;
 
+      // Windows 与 macOS 支持托盘悬停提示；Linux 的 tray_manager 未实现 setToolTip。
+      if (Platform.isWindows || Platform.isMacOS) {
+        final appTitle = localizedValues[langCode]?['appTitle'] ?? 'AnyDeck';
+        await trayManager.setToolTip(appTitle);
+      }
+
       await updateTrayMenu(langCode, isMcpRunning: _isMcpRunning);
       trayManager.addListener(_trayListener);
     } catch (e) {
