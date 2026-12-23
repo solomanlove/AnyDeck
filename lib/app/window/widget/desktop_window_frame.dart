@@ -80,7 +80,14 @@ class _WindowsCaptionState extends State<_WindowsCaption> {
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Row(
                         children: [
-                          Image.asset(AppIcons.appLogo, width: 18, height: 18),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: Image.asset(
+                              AppIcons.appLogo,
+                              width: 18,
+                              height: 18,
+                            ),
+                          ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
@@ -111,6 +118,7 @@ class _WindowsCaptionState extends State<_WindowsCaption> {
                   icon: _controller.maximized
                       ? Icons.filter_none
                       : Icons.crop_square,
+                  iconSize: _controller.maximized ? 13 : 14,
                   onPressed: _controller.busy
                       ? null
                       : _controller.toggleMaximized,
@@ -136,18 +144,21 @@ class _CaptionButton extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.onPressed,
+    this.iconSize = 16,
     this.isClose = false,
   });
 
   final String label;
   final IconData icon;
   final VoidCallback? onPressed;
+  final double iconSize;
   final bool isClose;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final appColors = theme.appColors;
     bool active(Set<WidgetState> states) =>
         states.contains(WidgetState.hovered) ||
         states.contains(WidgetState.pressed);
@@ -162,16 +173,18 @@ class _CaptionButton extends StatelessWidget {
             padding: const WidgetStatePropertyAll(EdgeInsets.zero),
             minimumSize: const WidgetStatePropertyAll(Size.zero),
             shape: const WidgetStatePropertyAll(RoundedRectangleBorder()),
+            splashFactory: NoSplash.splashFactory,
+            overlayColor: const WidgetStatePropertyAll(Colors.transparent),
             foregroundColor: WidgetStateProperty.resolveWith(
               (states) =>
                   isClose && active(states) ? colors.onError : theme.navigationForeground,
             ),
-            backgroundColor: WidgetStateProperty.resolveWith(
-              (states) =>
-                  isClose && active(states) ? colors.error : Colors.transparent,
-            ),
+            backgroundColor: WidgetStateProperty.resolveWith((states) {
+              if (!active(states)) return Colors.transparent;
+              return isClose ? colors.error : appColors.hoverSurface;
+            }),
           ),
-          child: Icon(icon, size: 16, semanticLabel: label),
+          child: Icon(icon, size: iconSize, semanticLabel: label),
         ),
       ),
     );

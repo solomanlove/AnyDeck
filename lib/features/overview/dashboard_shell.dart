@@ -143,7 +143,7 @@ class _WechatStyleShell extends ConsumerWidget {
             ),
             if (!narrow)
               Positioned(
-                left: chrome.toolbarLeadingInset,
+                left: chrome.sidebarToggleLeadingInset,
                 top: 4,
                 child: Material(
                   type: MaterialType.transparency,

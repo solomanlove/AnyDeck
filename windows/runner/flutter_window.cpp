@@ -105,10 +105,19 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   if (message == WM_HOTKEY && settings_ && settings_->OnHotKey(wparam)) {
     return 0;
   }
-  // 无系统标题的主窗口仍有缩放边框。交给 Win32 按当前 DPI 计算四边，
-  // 避免 window_manager 隐藏标题时将 Flutter 客户区延伸到顶部边框。
+  // 无系统标题的主窗口仍有缩放边框。交给 Win32 按当前 DPI 计算左右下三边
+  // （最大化时保留四边避免客户区超出工作区）；常态下恢复 top，消除顶部非客户区白条。
   if (message == WM_NCCALCSIZE &&
       (GetWindowLong(hwnd, GWL_STYLE) & WS_THICKFRAME)) {
+    if (wparam == TRUE) {
+      auto* params = reinterpret_cast<NCCALCSIZE_PARAMS*>(lparam);
+      const LONG original_top = params->rgrc[0].top;
+      const LRESULT result = DefWindowProc(hwnd, message, wparam, lparam);
+      if (result == 0 && !IsZoomed(hwnd)) {
+        params->rgrc[0].top = original_top;
+      }
+      return result;
+    }
     return DefWindowProc(hwnd, message, wparam, lparam);
   }
 

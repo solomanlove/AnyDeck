@@ -92,6 +92,12 @@ void main() {
             : TitleBarStyle.normal,
       );
       expect(
+        policy.sidebarToggleLeadingInset,
+        platform == TargetPlatform.macOS
+            ? 80
+            : (platform == TargetPlatform.windows ? 12 : 0),
+      );
+      expect(
         policy.toolbarLeadingInset,
         platform == TargetPlatform.macOS ? 80 : 0,
       );

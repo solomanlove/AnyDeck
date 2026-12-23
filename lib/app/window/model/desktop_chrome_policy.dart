@@ -25,5 +25,8 @@ class DesktopChromePolicy {
   /// Windows 的导航位于自绘标题栏下方，保留独立的折叠按钮空间。
   bool get supportsSidebarToggle => usesMacChrome || usesCustomCaption;
   double get sidebarTopInset => supportsSidebarToggle ? 36 : 14;
+  /// 侧栏折叠按钮距窗口左缘的间距：macOS 避让红绿灯，Windows 与导航栏 12px 边距对齐。
+  double get sidebarToggleLeadingInset =>
+      usesMacChrome ? 80 : (usesCustomCaption ? 12 : 0);
   double get toolbarLeadingInset => usesMacChrome ? 80 : 0;
 }

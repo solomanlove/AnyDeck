@@ -21,11 +21,15 @@ class _DashboardTopNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // 窄窗仅避让原生窗口按钮，释放侧栏开关占用的空间。
-    final toggleWidth = PrimaryRail.usesNarrowRail(context)
-        ? 0.0
-        : DashboardSidebarToggleButton.extent;
-    final leading =
-        DesktopChromePolicy.current.toolbarLeadingInset + toggleWidth + 8;
+    final chrome = DesktopChromePolicy.current;
+    final narrow = PrimaryRail.usesNarrowRail(context);
+    final leading = narrow
+        ? (chrome.usesMacChrome
+              ? chrome.toolbarLeadingInset + 8
+              : chrome.sidebarToggleLeadingInset)
+        : chrome.sidebarToggleLeadingInset +
+              DashboardSidebarToggleButton.extent +
+              8;
     return Material(
       key: const Key('dashboardTopNavigation'),
       color: Theme.of(context).navigationSurface,
