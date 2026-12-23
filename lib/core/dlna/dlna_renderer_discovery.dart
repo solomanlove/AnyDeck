@@ -24,6 +24,9 @@ extension DlnaRendererDiscovery on DlnaRendererService {
   }
 
   Future<InternetAddress?> _resolveAddress(InternetAddress destination) async {
+    if (Platform.isWindows) {
+      return _resolveWindowsAddress(destination);
+    }
     try {
       final route = await Process.run('/sbin/route', [
         '-n',
@@ -49,6 +52,68 @@ extension DlnaRendererDiscovery on DlnaRendererService {
       return address;
     } catch (error) {
       debugPrint('[DLNA] route lookup failed: $error');
+      return null;
+    }
+  }
+
+  /// Windows 优先通过原生 IP Helper 路由表选址，其次按物理网卡快照匹配，最后兜底本地网卡列表。
+  Future<InternetAddress?> _resolveWindowsAddress(
+    InternetAddress destination,
+  ) async {
+    const channel = MethodChannel('any_deck/host_network');
+    try {
+      final routed = await channel
+          .invokeMethod<String>('routeAddress', destination.address)
+          .timeout(const Duration(seconds: 2));
+      final parsed = routed == null ? null : InternetAddress.tryParse(routed);
+      if (parsed != null &&
+          parsed.type == InternetAddressType.IPv4 &&
+          !parsed.isLoopback &&
+          !parsed.isLinkLocal &&
+          !parsed.isMulticast) {
+        debugPrint(
+          '[DLNA] route to=${destination.address} location=${parsed.address}',
+        );
+        return parsed;
+      }
+    } catch (error) {
+      debugPrint('[DLNA] windows route lookup failed: $error');
+    }
+
+    try {
+      final snapshot = await channel
+          .invokeMapMethod<Object?, Object?>('read')
+          .timeout(const Duration(seconds: 2));
+      if (snapshot != null && snapshot.isNotEmpty) {
+        final address = DlnaDiscoveryAddress.selectFromWindowsSnapshot(
+          snapshot,
+          destination,
+        );
+        if (address != null) {
+          debugPrint(
+            '[DLNA] snapshot route to=${destination.address} location=${address.address}',
+          );
+          return address;
+        }
+      }
+    } catch (error) {
+      debugPrint('[DLNA] windows snapshot lookup failed: $error');
+    }
+
+    try {
+      final interfaces = await NetworkInterface.list(
+        type: InternetAddressType.IPv4,
+        includeLoopback: false,
+      );
+      final address = DlnaDiscoveryAddress.selectFallback(destination, {
+        for (final interface in interfaces) interface.name: interface.addresses,
+      });
+      debugPrint(
+        '[DLNA] fallback route to=${destination.address} location=${address?.address ?? 'none'}',
+      );
+      return address;
+    } catch (error) {
+      debugPrint('[DLNA] fallback route lookup failed: $error');
       return null;
     }
   }

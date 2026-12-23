@@ -4,6 +4,7 @@
 #include <iphlpapi.h>
 #include <wlanapi.h>
 #include <shellapi.h>
+#include <cstdint>
 #include <memory>
 
 #include "host_network.h"
@@ -94,6 +95,79 @@ Map Snapshot() {
           {Value("addresses"), Value(addresses)},
           {Value("locationAuthorized"), Value(allowed)}};
 }
+
+// 按系统路由表解析访问目标地址时的本机出接口 IPv4；组播仅接受物理网卡，避免公布 VPN 地址。
+std::string RouteAddress(const std::string& destination) {
+  IN_ADDR dest{};
+  if (InetPtonA(AF_INET, destination.c_str(), &dest) != 1) return {};
+  const uint32_t dest_host = static_cast<uint32_t>(ntohl(dest.S_un.S_addr));
+  const bool is_multicast = (dest_host & 0xF0000000u) == 0xE0000000u;
+
+  DWORD if_index = 0;
+  if (GetBestInterface(dest.S_un.S_addr, &if_index) != NO_ERROR) return {};
+
+  ULONG size = 16384;
+  std::vector<unsigned char> storage(size);
+  auto* adapters = reinterpret_cast<IP_ADAPTER_ADDRESSES*>(storage.data());
+  constexpr ULONG flags = GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST |
+                          GAA_FLAG_SKIP_DNS_SERVER;
+  auto result = GetAdaptersAddresses(AF_INET, flags, nullptr, adapters, &size);
+  if (result == ERROR_BUFFER_OVERFLOW) {
+    storage.resize(size);
+    adapters = reinterpret_cast<IP_ADAPTER_ADDRESSES*>(storage.data());
+    result = GetAdaptersAddresses(AF_INET, flags, nullptr, adapters, &size);
+  }
+  if (result != NO_ERROR) return {};
+
+  for (auto* item = adapters; item; item = item->Next) {
+    if (item->IfIndex != if_index || item->OperStatus != IfOperStatusUp) {
+      continue;
+    }
+    if (is_multicast) {
+      const bool lan_type = item->IfType == IF_TYPE_IEEE80211 ||
+                            item->IfType == IF_TYPE_ETHERNET_CSMACD;
+      MIB_IF_ROW2 row{};
+      row.InterfaceLuid = item->Luid;
+      if (!lan_type || GetIfEntry2(&row) != NO_ERROR ||
+          !row.InterfaceAndOperStatusFlags.HardwareInterface) {
+        return {};
+      }
+    }
+    std::string fallback;
+    std::string best;
+    int best_prefix = -1;
+    for (auto* address = item->FirstUnicastAddress; address;
+         address = address->Next) {
+      const auto* addr = address->Address.lpSockaddr;
+      if (!addr || addr->sa_family != AF_INET ||
+          address->DadState != IpDadStatePreferred) {
+        continue;
+      }
+      const auto* ipv4 = reinterpret_cast<const sockaddr_in*>(addr);
+      const uint32_t local_host =
+          static_cast<uint32_t>(ntohl(ipv4->sin_addr.S_un.S_addr));
+      if ((local_host & 0xFF000000u) == 0x7F000000u ||
+          (local_host & 0xFFFF0000u) == 0xA9FE0000u) {
+        continue;
+      }
+      char ip[INET_ADDRSTRLEN]{};
+      if (!InetNtopA(AF_INET, &ipv4->sin_addr, ip, sizeof(ip))) continue;
+      if (fallback.empty()) fallback = ip;
+      if (!is_multicast && address->OnLinkPrefixLength > 0 &&
+          address->OnLinkPrefixLength <= 32) {
+        const int prefix = static_cast<int>(address->OnLinkPrefixLength);
+        const uint32_t mask =
+            prefix == 32 ? 0xFFFFFFFFu : (~0u << (32 - prefix));
+        if ((local_host & mask) == (dest_host & mask) && prefix > best_prefix) {
+          best_prefix = prefix;
+          best = ip;
+        }
+      }
+    }
+    return best.empty() ? fallback : best;
+  }
+  return {};
+}
 }  // namespace
 
 HostNetwork::HostNetwork(flutter::BinaryMessenger* messenger)
@@ -106,6 +180,14 @@ HostNetwork::HostNetwork(flutter::BinaryMessenger* messenger)
         result->Error("network_unavailable");
       } else {
         result->Success(Value(snapshot));
+      }
+    } else if (call.method_name() == "routeAddress") {
+      const auto* target = std::get_if<std::string>(call.arguments());
+      if (!target || target->empty()) {
+        result->Error("invalid_destination");
+      } else {
+        const auto local_ip = RouteAddress(*target);
+        result->Success(local_ip.empty() ? Value() : Value(local_ip));
       }
     } else if (call.method_name() == "requestWifiAccess") {
       const auto opened = ShellExecuteW(nullptr, L"open",
