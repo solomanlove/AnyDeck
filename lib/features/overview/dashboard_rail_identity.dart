@@ -136,7 +136,12 @@ class _RailIdentity extends ConsumerWidget {
       appSettingsProvider.select((settings) => settings.mirrorAudioEnabled),
     );
     final sdkVersion = ref.watch(deviceSdkVersionProvider(device.id)) ?? 0;
-    final isAudioForwarded = sdkVersion >= 30 && mirrorAudioEnabled;
+    // 与头像共用实时连接状态，避免离线设备保留的 SDK 和转发偏好触发红点。
+    final isAudioForwarded = matchedDevice.isOnline &&
+        !matchedDevice.isIos &&
+        !matchedDevice.isHarmony &&
+        sdkVersion >= 30 &&
+        mirrorAudioEnabled;
     final isNetwork = matchedDevice.isNetwork;
     final isUnknown = matchedDevice.isIos && matchedDevice.iosConnectionTypes.isEmpty;
     final connectionLabel = isUnknown

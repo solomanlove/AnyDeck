@@ -21,7 +21,7 @@ Dashboard 左侧导航顶部统一承担 App/设备身份入口：未选择设�
 
 1. 左侧身份区的点击逻辑将 `selectedToolTabProvider` 切换为 `-1`，清空 `selectedDeviceProvider` 并返回设备管理页面；设备管理页面统一展示 App logo 与应用名称 AnyDeck，侧边栏展示同级的【设备管理】与【模拟器列表】Tab，收起特定手机下的 Tab。
 2. 品牌 logo 使用 `deviceOverviewProvider(deviceId)` 和 `BrandLogoHelper`，依次按品牌、制造商和通用图标查找。连接方式取自匹配的 `RegisteredDevice`，名称沿用设备列表的别名、商品名、型号或 ID 的顺序。
-3. 未授权或离线设备继续使用外框状态色，但品牌 logo 始终保持原始颜色与不透明度，避免 Apple、Huawei 等白底 JPEG 素材灰化后失真；音频转发状态点仍按 SDK 与设置展示。
+3. 未授权或离线设备继续使用外框状态色，但品牌 logo 始终保持原始颜色与不透明度，避免 Apple、Huawei 等白底 JPEG 素材灰化后失真。设备名旁的音频转发红点与头像共用 `matchedDevice.isOnline`，仅 Android 设备在线、SDK ≥ 30 且“音频转发”设置开启时显示。
 4. 设备工具页不再渲染独立的顶部 `_SelectedDeviceHeader`，也不提供右上角叉号清空设备；切换设备统一返回设备管理列表操作。
 5. 窄侧栏只显示当前身份 logo，宽侧栏同时显示设备名称和连接方式，避免影响工具项的自适应折叠规则。
 6. 宽窄切换时，设备品牌图标均为 36×36 逻辑像素，导航项、「更多功能」和底部工具的图标均为 24×24。窄侧栏在 50×50 的点击区域内居中显示设备图标，并按该区域高度计算可见工具数量。

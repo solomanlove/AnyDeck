@@ -25,6 +25,18 @@ import 'package:flutter_test/flutter_test.dart';
 class _Registry extends DeviceRegistryNotifier {
   @override
   List<RegisteredDevice> build() => [];
+
+  /// 模拟断线时注册表仍保留设备的 SDK 版本。
+  void updatePhone(String status, {int sdk = 33}) {
+    state = [
+      RegisteredDevice(
+        id: _phone.id,
+        status: status,
+        isOnline: status == 'device',
+        sdkVersion: sdk,
+      ),
+    ];
+  }
 }
 
 class _Mcp extends McpServerNotifier {
@@ -56,7 +68,14 @@ class _Share extends ChangeNotifier implements HarmonyShareService {
 class _Settings extends AppSettingsController {
   @override
   AppSettings build() => const AppSettings();
+
+  @override
+  Future<void> setMirrorAudioEnabled(bool value, {bool broadcast = true}) async {
+    state = state.copyWith(mirrorAudioEnabled: value);
+  }
 }
+
+const _phone = DiscoveredDevice(id: 'rail-android', status: 'device');
 
 const _device = DiscoveredDevice(
   id: 'restored-rail-iphone',
@@ -76,6 +95,9 @@ ProviderContainer _container({bool selectedDevice = false}) {
   final container = ProviderContainer(
     overrides: [
       deviceRegistryProvider.overrideWith(_Registry.new),
+      deviceOverviewProvider(_phone.id)
+          .overrideWith((ref) => const Stream.empty()),
+      cachedDeviceOverviewProvider(_phone.id).overrideWith((ref) async => null),
       runningEmulatorCountsProvider.overrideWithValue(noRunningEmulators),
       mcpServerProvider.overrideWith(_Mcp.new),
       harmonyShareServiceProvider.overrideWithValue(share),
@@ -130,6 +152,44 @@ Finder _entryIcon(AppLocalizations l10n, String key, IconData icon) =>
     find.descendant(of: _entry(l10n, key), matching: find.byIcon(icon));
 
 void main() {
+  testWidgets('设备名旁红点只在支持音频转发的设备在线且开关开启时显示', (tester) async {
+    tester.view.physicalSize = const Size(1200, 950);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final container = _container();
+    container.read(selectedToolTabProvider.notifier).select(0);
+    final registry = container.read(deviceRegistryProvider.notifier) as _Registry;
+    final settings = container.read(appSettingsProvider.notifier);
+    final indicator = find.byTooltip('音频转发中');
+    registry.updatePhone('device');
+    await settings.setMirrorAudioEnabled(true);
+    await _pumpRail(
+      tester,
+      container: container,
+      language: 'zh',
+      theme: buildAppTheme(Brightness.light),
+      device: _phone,
+    );
+    expect(indicator, findsOneWidget);
+
+    // 选中设备仍保留旧状态，红点需要跟随头像使用最新的注册表状态。
+    for (final status in ['offline', 'unauthorized']) {
+      registry.updatePhone(status);
+      await tester.pumpAndSettle();
+      expect(indicator, findsNothing);
+    }
+    registry.updatePhone('device');
+    await tester.pumpAndSettle();
+    expect(indicator, findsOneWidget);
+    await settings.setMirrorAudioEnabled(false);
+    await tester.pumpAndSettle();
+    expect(indicator, findsNothing);
+    registry.updatePhone('device', sdk: 29);
+    await settings.setMirrorAudioEnabled(true);
+    await tester.pumpAndSettle();
+    expect(indicator, findsNothing);
+  });
+
   for (final language in ['zh', 'en']) {
     for (final brightness in Brightness.values) {
       for (final width in [320.0, 999.0, 1000.0, 1400.0]) {
