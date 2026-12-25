@@ -2,6 +2,7 @@ import 'package:any_deck/app/l10n/app_localizations.dart';
 import 'package:any_deck/app/settings/app_settings.dart';
 import 'package:any_deck/app/settings/app_settings_controller.dart';
 import 'package:any_deck/app/theme/app_theme.dart';
+import 'package:any_deck/app/widget/settings_group.dart';
 import 'package:any_deck/core/airplay/airplay_server_service.dart';
 import 'package:any_deck/core/airplay/airplay_server_state.dart';
 import 'package:any_deck/features/receivers/receiver_dashboard_tab.dart';
@@ -52,10 +53,78 @@ void main() {
     // 输入框的默认占位符也使用此名称，直接核对两个实际显示值。
     final fields = tester.widgetList<TextField>(find.byType(TextField));
     expect(fields.map((field) => field.controller!.text), [name, name]);
-    expect(find.textContaining('自动追加短码'), findsNWidgets(2));
+    const l10n = AppLocalizations(Locale('zh'));
+    expect(find.text(l10n.t('receiverNameConflict')), findsOneWidget);
+    expect(find.text(l10n.t('receiverNameConflictShort')), findsOneWidget);
     expect(find.byType(SelectableText), findsNothing);
   });
 
+  testWidgets('设置页重名提示与输入框对齐，悬停保留完整说明', (tester) async {
+    const name = 'AnyDeck-50A0-AirPlay';
+    for (final brightness in Brightness.values) {
+      for (final locale in AppLocalizations.supportedLocales) {
+        final l10n = AppLocalizations(locale);
+        for (final width in [320.0, 760.0]) {
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                appSettingsProvider.overrideWith(
+                  () => _ConfiguredSettings(
+                    const AppSettings(
+                      airplayServerName: name,
+                      defaultAirplayReceiverName: 'Office-AirPlay',
+                      airplayConflictName: name,
+                    ),
+                  ),
+                ),
+                airplaySessionProvider.overrideWith(
+                  () => _Session(
+                    const AirPlaySessionData(
+                      id: 1,
+                      serverName: name,
+                      rtspPort: 7000,
+                      videoPort: 7100,
+                      status: AirPlayServerStatus.idle,
+                    ),
+                  ),
+                ),
+              ],
+              child: MaterialApp(
+                theme: buildAppTheme(brightness),
+                locale: locale,
+                localizationsDelegates: const [
+                  AppLocalizationsDelegate(),
+                  ...GlobalMaterialLocalizations.delegates,
+                ],
+                supportedLocales: AppLocalizations.supportedLocales,
+                home: Scaffold(
+                  body: SizedBox(
+                    width: width,
+                    child: SettingsControlRow(
+                      label: l10n.t('iosAirplayName'),
+                      subtitle: l10n.t('iosAirplayNameDesc'),
+                      child: const ReceiverNameSection.airplay(showLabel: false),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final field = tester.getRect(find.byType(TextField));
+          final hint = find.byTooltip(l10n.t('receiverNameConflict'));
+          expect(find.byTooltip(l10n.t('iosAirplayNameReset')), findsOneWidget);
+          expect(find.text(l10n.t('receiverNameConflictShort')), findsOneWidget);
+          expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
+          final rect = tester.getRect(hint);
+          expect(rect.left, field.left);
+          expect(rect.right, field.right);
+          expect(rect.top, greaterThan(field.bottom));
+          expect(tester.takeException(), isNull);
+        }
+      }
+    }
+  });
 
   testWidgets('AirPlay 未确认名称不冒充手机广播名，确认前后保持活跃会话状态', (tester) async {
     addTearDown(() => tester.view.resetPhysicalSize());

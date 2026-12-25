@@ -28,6 +28,9 @@ import '../../../core/airplay/airplay_server_service.dart';
 /// )
 /// ```
 class ReceiverNameSettingField extends ConsumerStatefulWidget {
+  /// 输入框与下方提示共用宽度，不包含左侧恢复默认按钮。
+  static const double inputWidth = 200;
+
   const ReceiverNameSettingField({
     super.key,
     required this.value,
@@ -164,7 +167,7 @@ class _ReceiverNameSettingFieldState
           const SizedBox(width: 6),
         ],
         SizedBox(
-          width: 200,
+          width: ReceiverNameSettingField.inputWidth,
           height: 32,
           child: TextField(
             enabled: !_isSaving,

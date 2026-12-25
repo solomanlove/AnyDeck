@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/settings/app_settings_controller.dart';
+import '../../../app/theme/app_theme_sizes.dart';
 import '../../../core/airplay/airplay_server_service.dart';
 import '../../../core/dlna/dlna_renderer_service.dart';
 import '../../overview/widget/receiver_name_setting_field.dart';
@@ -50,9 +51,13 @@ class ReceiverNameSection extends ConsumerWidget {
       } else if (_airplay && effective != configured) {
         hint = 'receiverNameNextStart';
       }
+      // 设置页将重名说明贴在输入框下方，恢复默认按钮不占用提示宽度。
+      final compactConflict = !showLabel && hint == 'receiverNameConflict';
       return Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: compactConflict
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
         children: [
           if (showLabel) ...[
             Text(
@@ -63,10 +68,12 @@ class ReceiverNameSection extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
           ],
-          if (hint != null) ...[
+          if (hint != null && !compactConflict) ...[
             ConstrainedBox(
               constraints: BoxConstraints(
-                maxWidth: showLabel ? double.infinity : 200,
+                maxWidth: showLabel
+                    ? double.infinity
+                    : ReceiverNameSettingField.inputWidth,
               ),
               child: Text(
                 context.l10n.t(hint),
@@ -92,6 +99,10 @@ class ReceiverNameSection extends ConsumerWidget {
                 : controller.setDlnaServerName,
             onApplied: _airplay ? restartAirplayBroadcastIfIdle : null,
           ),
+          if (compactConflict) ...[
+            const SizedBox(height: 6),
+            const _ReceiverNameConflictHint(),
+          ],
         ],
       );
     }
@@ -112,6 +123,49 @@ class ReceiverNameSection extends ConsumerWidget {
     return ListenableBuilder(
       listenable: dlna,
       builder: (_, _) => editor(dlna.isRunning ? dlna.serverName : null),
+    );
+  }
+}
+
+/// 同名已自动处理，轻量提示保留完整的局域网重名说明供悬停查看。
+class _ReceiverNameConflictHint extends StatelessWidget {
+  const _ReceiverNameConflictHint();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Tooltip(
+      message: context.l10n.t('receiverNameConflict'),
+      constraints: const BoxConstraints(maxWidth: 320),
+      child: Container(
+        width: ReceiverNameSettingField.inputWidth,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: colors.primary.withValues(alpha: 0.09),
+          borderRadius: AppThemeSizes.radiusMedium,
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.info_outline_rounded,
+              size: 15,
+              color: colors.onPrimaryContainer,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                context.l10n.t('receiverNameConflictShort'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onPrimaryContainer,
+                  fontWeight: FontWeight.w500,
+                  height: 1.35,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
