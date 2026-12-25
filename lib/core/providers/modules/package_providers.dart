@@ -96,8 +96,8 @@ class PackagesNotifier extends Notifier<AsyncValue<List<AdbPackage>>> {
         canonicalId: _canonicalId,
         fallbackKeys: _fallbackKeys,
       );
+      if (isDisposed || revision != _loadRevision) return;
       if (cached != null && cached.isNotEmpty) {
-        if (isDisposed || revision != _loadRevision) return;
         state = AsyncValue.data(cached);
         if (_isHarmony && ref.read(deviceOnlineProvider(deviceId))) {
           unawaited(_loadHarmonySummaries(cached, revision));
@@ -116,6 +116,7 @@ class PackagesNotifier extends Notifier<AsyncValue<List<AdbPackage>>> {
       // 2. 校验当前通道在线与就绪状态，规避 USB 刚插入时的 unauthorized / offline 瞬态
       final isOnline = ref.read(deviceOnlineProvider(deviceId));
       if (!isOnline) {
+        _showOfflineEmptyList();
         return;
       }
 
@@ -127,16 +128,35 @@ class PackagesNotifier extends Notifier<AsyncValue<List<AdbPackage>>> {
         isHarmony: _isHarmony,
       );
       if (isDisposed || revision != _loadRevision) return;
+      final stillOnline = ref.read(deviceOnlineProvider(deviceId));
+      if (initialPackages.isEmpty && !stillOnline) {
+        _showOfflineEmptyList();
+        return;
+      }
       state = AsyncValue.data(initialPackages);
-      if (_isHarmony) {
+      if (_isHarmony && stillOnline) {
         unawaited(_loadHarmonySummaries(initialPackages, revision));
       }
     } catch (err, stack) {
       // 若当前已有数据，网络或瞬态异常时不冲掉已有数据
       if (!isDisposed && revision == _loadRevision && !state.hasValue) {
-        state = AsyncValue.error(err, stack);
+        if (ref.read(deviceOnlineProvider(deviceId))) {
+          state = AsyncValue.error(err, stack);
+        } else {
+          _showOfflineEmptyList();
+        }
       }
     }
+  }
+
+  /// 离线空态只在内存中展示。重连时重新走缓存和基础列表读取流程。
+  void _showOfflineEmptyList() {
+    state = const AsyncValue.data([]);
+    ref.listen(deviceOnlineProvider(deviceId), (_, online) {
+      if (online && _refreshAllTask == null && state.value?.isEmpty == true) {
+        ref.invalidateSelf();
+      }
+    });
   }
 
   /// 鸿蒙批量列表仅含名称；限制并发逐包读取详情并分批更新可见列表。

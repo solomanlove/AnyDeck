@@ -20,7 +20,8 @@
 - **图标文件目录复用**：`_localIconCacheDir` 优先以 `canonicalId ?? deviceId` 寻址，并在 `_pullIconIfNeeded` 中优先检索关联连接目录中已下载的同名图标，避免跨通道重复执行 `adb pull`。
 
 ### 2.2 通道就绪防护与现有数据保护
-- **就绪检查**：在执行底层 `service.listPackages` 之前，先通过 `deviceOnlineProvider(deviceId)` 判断当前通道是否真正处于在线就绪状态。若处于未授权或握手瞬态，直接返回，不盲目触发命令。
+- **就绪检查**：在执行 `service.listPackages` 前检查 `deviceOnlineProvider(deviceId)`。离线且无缓存时，`PackagesNotifier` 发布空列表结束加载，不写入磁盘。重连时若列表仍为空且没有手动刷新任务，则重新加载。
+- **离线展示**：Android 和 HarmonyOS 共用的 `AppsTab` 在断线时立即展示已有应用。没有数据时显示“无数据”，缓存或在途请求返回有效列表后照常展示。仅筛选结果为空时保留“未发现应用”。
 - **数据保护**：若 `state.hasValue` 已经持有有效的应用列表，后台偶发握手错误（如 USB 插入时的端口重置）进行静默捕获，绝不将 UI 状态冲刷为 `AsyncValue.error`。
 
 ---
@@ -33,9 +34,11 @@
    - `_pullIconIfNeeded` 优先复用回退目录中已存在的图标文件。
 2. **`lib/core/apps/package_refresh_runner.dart`**：
    - 构造参数及刷新流程透传 `canonicalId` 与 `fallbackKeys`，保证刷新完成落盘时双向同步。
-3. **`lib/core/providers/app_providers.dart` (`PackagesNotifier`)**：
+3. **`lib/core/providers/modules/package_providers.dart` (`PackagesNotifier`)**：
    - 解析 `_canonicalId` 与 `_fallbackKeys`；
    - `build()` 同步秒级直出内存数据；
    - `_load()` 增加通道就绪校验与 `state.hasValue` 异常容灾。
 4. **`test/app_management_service_test.dart`**：
    - 增加无线切 USB 跨通道缓存共享与秒级同步命中单元测试用例。
+5. **`test/apps_tab_offline_test.dart`**：
+   - 模拟断线与重连，验证空态、延迟返回的列表、在线错误及离线筛选。

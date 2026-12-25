@@ -49,6 +49,10 @@ extension _AppsTabView on _AppsTabState {
       }
     }
 
+    // 断线时直接展示当前快照，未完成的读取或迟到的错误不能遮挡列表。
+    final visiblePackages = isOnline
+        ? packages
+        : AsyncData(packages.value ?? const <AdbPackage>[]);
     return DashboardTabLayout(
       bodyPadding: EdgeInsets.zero,
       toolbar: DashboardSearchToolbar<AppFilterType>(
@@ -147,7 +151,7 @@ extension _AppsTabView on _AppsTabState {
       body: Stack(
         children: [
           Positioned.fill(
-            child: packages.when(
+            child: visiblePackages.when(
               loading: () => _PanelMessage(
                 icon: CupertinoIcons.arrow_2_circlepath,
                 title: context.l10n.t('loadingPackages'),
@@ -163,7 +167,9 @@ extension _AppsTabView on _AppsTabState {
                 if (filtered.isEmpty) {
                   return _PanelMessage(
                     icon: CupertinoIcons.square_grid_2x2,
-                    title: context.l10n.t('noPackages'),
+                    title: context.l10n.t(
+                      !isOnline && items.isEmpty ? 'noData' : 'noPackages',
+                    ),
                   );
                 }
                 return Column(
@@ -256,7 +262,7 @@ extension _AppsTabView on _AppsTabState {
               },
             ),
           ),
-          if (_refreshProgress != null)
+          if (isOnline && _refreshProgress != null)
             Positioned.fill(
               child: Container(
                 color: Theme.of(
