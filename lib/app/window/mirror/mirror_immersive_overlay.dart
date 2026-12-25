@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../../theme/app_theme_sizes.dart';
 import '../multi_window_compat.dart';
 
 /// 将控制区放在视频区域外；隐藏时保留固定外框槽位，避免手机画面缩放或位移。
@@ -174,7 +175,13 @@ class _MirrorImmersiveOverlayState extends State<MirrorImmersiveOverlay> {
             _setControlsVisible(false);
           }
         },
-        child: widget.viewer,
+        // 隐藏控制栏时统一画面四角，保持原有布局与触控坐标。
+        child: ClipRRect(
+          borderRadius: _controlsVisible
+              ? BorderRadius.zero
+              : AppThemeSizes.radiusLarge,
+          child: widget.viewer,
+        ),
       ),
     );
   }
