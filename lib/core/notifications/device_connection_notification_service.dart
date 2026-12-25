@@ -1,99 +1,103 @@
 import 'dart:async';
+
 import '../../app/settings/app_settings.dart';
+import '../device_groups/device_group.dart';
 import '../providers/modules/registered_device_model.dart';
 import 'mac_notification_bridge.dart';
 
-/// 三个平台共用连接通知，按物理序列号合并通道并对上下线防抖。
+/// 只在同一平台内按物理序列号合并通道，避免同名设备互相抑制通知。
+typedef _ConnectionKey = ({DeviceGroupPlatform platform, String serial});
+
+/// 按设备平台筛选连接提醒，并对上下线防抖。
 class DeviceConnectionNotificationService {
   DeviceConnectionNotificationService({
     required this.bridge,
     required this.settingsGetter,
     required this.bodyTextResolver,
+    this.settingsLoaded,
     this.connectDebounce = const Duration(seconds: 2),
     this.disconnectDebounce = const Duration(seconds: 2),
   });
 
   final MacNotificationBridge bridge;
   final AppSettings Function() settingsGetter;
+  final Future<void>? settingsLoaded;
   final String Function() bodyTextResolver;
   final Duration connectDebounce;
   final Duration disconnectDebounce;
 
   // 按 UDID 冷却，USB 与双通道不参与。到期自动释放，不补发通知。
   final _wifiCooldowns = <String, Timer>{};
-  final _pendingDevices = <String, RegisteredDevice>{};
+  final _pendingDevices = <_ConnectionKey, RegisteredDevice>{};
   bool _disposed = false;
-  final Set<String> _notifiedSerials = {};
-  final Map<String, Timer> _connectTimers = {};
-  final Map<String, Timer> _disconnectTimers = {};
+  final _handled = <_ConnectionKey, Object>{};
+  final _connectTimers = <_ConnectionKey, Timer>{};
+  final _disconnectTimers = <_ConnectionKey, Timer>{};
 
   /// 当设备列表或状态更新时调用。
   void onDevicesUpdated(List<RegisteredDevice> devices) {
-    final onlineDevices = <String, RegisteredDevice>{};
+    final onlineDevices = <_ConnectionKey, RegisteredDevice>{};
 
     for (final d in devices) {
       if (d.isOnline && d.status == 'device') {
-        final key = d.serial?.isNotEmpty == true ? d.serial! : d.id;
-        // 没有硬件序列号时沿用注册表 ID（如 iOS UDID）。
+        final key = (
+          platform: DeviceGroupPlatform.of(d),
+          serial: d.serial?.isNotEmpty == true ? d.serial! : d.id,
+        );
         onlineDevices.putIfAbsent(key, () => d);
       }
     }
 
     // 1. 处理上线事件（2 秒防抖）
     for (final entry in onlineDevices.entries) {
-      final serial = entry.key;
+      final key = entry.key;
+      _disconnectTimers.remove(key)?.cancel();
+      if (_handled.containsKey(key)) continue;
 
-      // 如果正在等待断线确认，取消断线计时
-      _disconnectTimers.remove(serial)?.cancel();
+      // 防抖期间可能切换 USB，按最后一次上报的通道判断。
+      _pendingDevices[key] = entry.value;
+      if (_connectTimers.containsKey(key)) continue;
+      _connectTimers[key] = Timer(connectDebounce, () async {
+        _connectTimers.remove(key);
+        final device = _pendingDevices.remove(key)!;
+        // 关闭通知的平台也消费本次上线，避免打开设置后补发历史连接。
+        final connection = Object();
+        _handled[key] = connection;
+        final wifiOnly =
+            device.hasIosNetworkConnection && !device.hasUsbConnection;
+        if (wifiOnly && _wifiCooldowns.containsKey(device.id)) return;
 
-      if (_notifiedSerials.contains(serial)) {
-        // 已通知过，跳过
-        continue;
-      }
-
-      _pendingDevices[serial] = entry.value;
-      if (_connectTimers.containsKey(serial)) {
-        // 已经在 2 秒防抖倒计时中
-        continue;
-      }
-
-      // 启动连接防抖
-      _connectTimers[serial] = Timer(connectDebounce, () async {
-        _connectTimers.remove(serial);
-        // 防抖期间可能切换 USB，按最后一次上报的通道判断。
-        final device = _pendingDevices.remove(serial)!;
-        final wifiOnly = device.hasIosNetworkConnection && !device.hasUsbConnection;
-        if (wifiOnly && _wifiCooldowns.containsKey(device.id)) {
-          _notifiedSerials.add(serial);
-          return;
-        }
-        final settings = settingsGetter();
-        if (!settings.deviceConnectNotification) {
-          _notifiedSerials.add(serial);
-          return;
-        }
-
+        // 等待初始设置及系统授权时可能断线重连，只允许本次连接发送。
+        await settingsLoaded;
+        bool enabled() =>
+            !_disposed &&
+            identical(_handled[key], connection) &&
+            !_disconnectTimers.containsKey(key) &&
+            settingsGetter().connectionNotificationPlatforms.contains(
+              key.platform,
+            );
+        if (!enabled()) return;
         final body = bodyTextResolver();
 
         var authorization = await bridge.getAuthorizationStatus();
         if (authorization == 'notDetermined') {
+          if (!enabled()) return;
           final granted = await bridge.requestAuthorization();
           authorization = granted ? 'authorized' : 'denied';
         }
         if (authorization != 'authorized' && authorization != 'provisional') {
-          _notifiedSerials.add(serial);
           return;
         }
 
-        if (_disposed) return;
+        if (!enabled()) return;
         final sent = await bridge.showNotification(
-          id: 'conn_$serial',
+          id: 'conn_${key.platform.name}_${key.serial}',
           title: device.displayName,
           body: body,
           payload: {
             'type': 'device_connected',
             'deviceId': device.id,
-            'deviceSerial': serial,
+            'deviceSerial': key.serial,
             'targetTab': 0,
           },
         );
@@ -103,20 +107,21 @@ class DeviceConnectionNotificationService {
             _wifiCooldowns.remove(device.id);
           });
         }
-        _notifiedSerials.add(serial);
       });
     }
 
     // 2. 处理离线事件（防抖后重置已通知状态）
     final currentOnlineKeys = onlineDevices.keys.toSet();
-    final disconnectedKeys = _notifiedSerials.difference(currentOnlineKeys);
+    final disconnectedKeys = _handled.keys.where(
+      (key) => !currentOnlineKeys.contains(key),
+    );
 
-    for (final serial in disconnectedKeys) {
-      if (_disconnectTimers.containsKey(serial)) continue;
+    for (final key in disconnectedKeys) {
+      if (_disconnectTimers.containsKey(key)) continue;
 
-      _disconnectTimers[serial] = Timer(disconnectDebounce, () {
-        _disconnectTimers.remove(serial);
-        _notifiedSerials.remove(serial);
+      _disconnectTimers[key] = Timer(disconnectDebounce, () {
+        _disconnectTimers.remove(key);
+        _handled.remove(key);
       });
     }
 
@@ -145,6 +150,6 @@ class DeviceConnectionNotificationService {
       t.cancel();
     }
     _disconnectTimers.clear();
-    _notifiedSerials.clear();
+    _handled.clear();
   }
 }

@@ -7,7 +7,7 @@ AnyDeck 在 macOS 上提供多平台设备连接提醒和 Android 手机消息�
 1. **设备连接通知**：Android、鸿蒙或 iOS 设备连接后发送 macOS 本地通知，点击通知唤起并恢复主窗口至前台，自动定位至该设备概览（Tab 0）。
 2. **手机消息转发**：通过 Android 端 Companion (v0.3.0) 的 `NotificationListenerService` 捕获手机普通通知，过滤常驻、进度条、分组汇总和 Companion 自身通知后放入有界环形队列；电脑端通过 ADB `content call` 轮询拉取并持久化至 SQLite，同时发送桌面通知。
 3. **离线浏览与上限淘汰**：电脑端在独立 Worker Isolate 中维护 SQLite 数据库，单设备上限 10,000 条，保留 7 天内消息；断开连接后仍可在左侧导航第 15 项（“消息”）查看历史，清空历史同步移除桌面通知。
-4. **权限与全局开关**：提供“设备连接通知”与“显示消息正文”全局开关；首次使用检测 macOS 通知权限，若用户拒绝则展示前往“系统设置”的引导，不再无休止弹窗骚扰。
+4. **权限与平台开关**：在「设置 → 通知 → 设备连接通知」中分别控制 Android、HarmonyOS 和 iOS。三者共用系统通知权限，正文预览、手机消息转发及文件来件通知保持独立。
 
 ---
 
@@ -55,7 +55,9 @@ flowchart LR
 - 在主窗口进程内托管唯一的 `adb track-devices -l` 长驻子进程 (`Process.start`)。
 - 当窗口隐藏、最小化或切换不同功能 Tab 时保持长连接监听，应用退出时自动销毁进程树。
 - `deviceConnectionNotificationServiceProvider` 订阅 `deviceRegistryProvider`，复用 ADB、HDC 和 go-ios 的发现结果，不额外启动扫描命令。只有 `isOnline` 且 `status == 'device'` 的设备参与连接通知。
-- `DeviceConnectionNotificationService` 优先按 serial 合并通道，缺失时使用注册表 ID。上线和断开均防抖 2 秒，通知标题取 `RegisteredDevice.displayName`。三端共用“设备连接通知”开关。
+- `DeviceConnectionNotificationService` 使用 `DeviceGroupPlatform.of` 判断平台，在同一平台内按 serial 合并通道，缺失时使用注册表 ID。上线和断开均防抖 2 秒，通知标题取 `RegisteredDevice.displayName`。桌面通知 ID 为 `conn_<platform>_<serial>`，点击跳转仍携带原设备 ID 和序列号。
+- `NotificationSettings` 用 `settings.deviceConnectNotification.android`、`.harmony`、`.ios` 分别保存开关。缺少平台偏好时继承旧的 `settings.deviceConnectNotification`，首次安装默认全部开启。跨窗口通过 `update_device_connect_notification` 传递 `platform` 和 `enabled`，接收窗口仅合并对应平台。诊断页按是否至少启用一个平台判断连接提醒状态。
+- 首次连接等待设置加载，系统授权前和发送前核对连接与平台开关。被关闭的平台不会因重新打开开关而补发历史通知。iOS 纯 Wi-Fi 通知继续按 UDID 冷却 5 分钟。
 
 ### 3.3 Android Companion 通知监听与会话管理 (`tool/usage_companion`)
 - **权限与开关**：
@@ -96,6 +98,7 @@ flowchart LR
 
 | 验证场景 | 预期行为 | 验证机制 |
 | --- | --- | --- |
+| 平台通知开关 | 分别开启单个平台，验证旧设置继承、重启保存、跨窗同步、同序列号隔离及授权期间断线 | `connection_notification_platform_test.dart`、`settings_theme_color_test.dart` |
 | 设备热插拔 | 插入显示系统通知，2s 内快速拔插去重 | `DeviceConnectionNotificationService` 单测覆盖 |
 | 首次通知授权 | macOS 状态为 `notDetermined` 时先请求权限，授权成功后发送首次连接通知 | `_FakeMacNotificationBridge` 授权回归测试 |
 | Companion 权限未授予 | 消息页顶栏胶囊提示“未开启”，引导前往授权 | 状态机驱动，不产生 Crash 或异常日志 |

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/device_groups/device_group.dart';
 import '../../core/nearby_share/share_local_name.dart';
 import '../shortcuts/main_window_hot_key.dart';
 import '../shortcuts/mirror_shortcut.dart';
@@ -78,7 +79,8 @@ class AppSettings {
     this.autoIdentifyInterval = 3,
     this.forceHostRecording = false,
     this.autoPowerOffScreen = false,
-    this.deviceConnectNotification = true,
+    bool deviceConnectNotification = true,
+    List<DeviceGroupPlatform>? connectionNotificationPlatforms,
     this.notificationBodyPreview = true,
     this.harmonyShareNotifications = true,
     this.harmonyShareReceiveDirectory = '',
@@ -93,7 +95,8 @@ class AppSettings {
     this.mirrorShortcuts = const MirrorShortcutSettings(),
     this.developerModeEnabled = false,
     this.toolPaths = const {},
-  });
+  }) : connectionNotificationPlatforms = connectionNotificationPlatforms ??
+            (deviceConnectNotification ? DeviceGroupPlatform.values : const []);
 
   final AppLanguage language;
   final ThemeMode themeMode;
@@ -123,7 +126,9 @@ class AppSettings {
   final int autoIdentifyInterval;
   final bool forceHostRecording;
   final bool autoPowerOffScreen;
-  final bool deviceConnectNotification;
+  /// 平台开关独立保存。旧调用传入的总开关只用于初始化，诊断页读取汇总状态。
+  final List<DeviceGroupPlatform> connectionNotificationPlatforms;
+  bool get deviceConnectNotification => connectionNotificationPlatforms.isNotEmpty;
   final bool notificationBodyPreview;
   /// 鸿蒙互联通知独立开关；系统权限仍需用户授权。
   final bool harmonyShareNotifications;
@@ -213,7 +218,7 @@ class AppSettings {
     int? autoIdentifyInterval,
     bool? forceHostRecording,
     bool? autoPowerOffScreen,
-    bool? deviceConnectNotification,
+    List<DeviceGroupPlatform>? connectionNotificationPlatforms,
     bool? notificationBodyPreview,
     bool? harmonyShareNotifications,
     String? harmonyShareReceiveDirectory,
@@ -256,7 +261,8 @@ class AppSettings {
       autoIdentifyInterval: autoIdentifyInterval ?? this.autoIdentifyInterval,
       forceHostRecording: forceHostRecording ?? this.forceHostRecording,
       autoPowerOffScreen: autoPowerOffScreen ?? this.autoPowerOffScreen,
-      deviceConnectNotification: deviceConnectNotification ?? this.deviceConnectNotification,
+      connectionNotificationPlatforms:
+          connectionNotificationPlatforms ?? this.connectionNotificationPlatforms,
       notificationBodyPreview: notificationBodyPreview ?? this.notificationBodyPreview,
       harmonyShareNotifications: harmonyShareNotifications ?? this.harmonyShareNotifications,
       harmonyShareReceiveDirectory: harmonyShareReceiveDirectory ?? this.harmonyShareReceiveDirectory,

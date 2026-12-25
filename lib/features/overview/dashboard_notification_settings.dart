@@ -1,44 +1,90 @@
 part of '../dashboard_screen.dart';
 
-/// 桌面主面板设置页：macOS 本地通知与消息设置卡片组件扩展。
+/// 桌面主面板设置页：本地通知与消息设置卡片组件扩展。
 extension _SettingsTabNotificationSection on _SettingsTab {
   Widget _buildNotificationSectionCard(
     BuildContext context,
     WidgetRef ref,
-    Color brandGreen,
+    Color primary,
   ) {
     final settings = ref.watch(appSettingsProvider);
     final controller = ref.read(appSettingsProvider.notifier);
     final bridge = ref.read(macNotificationBridgeProvider);
-    final isZh = context.l10n.locale.languageCode == 'zh';
+
+    Future<void> changeNotification(
+      DeviceGroupPlatform platform,
+      bool enabled,
+    ) async {
+      if (enabled && (Platform.isMacOS || Platform.isWindows)) {
+        final status = await bridge.getAuthorizationStatus();
+        if (status == 'notDetermined') {
+          final granted = await bridge.requestAuthorization();
+          if (!granted && context.mounted) {
+            _showNotificationPermissionNotice(context, bridge);
+          }
+        } else if (status == 'denied' && context.mounted) {
+          _showNotificationPermissionNotice(context, bridge);
+        }
+      }
+      try {
+        await controller.setDeviceConnectNotification(platform, enabled);
+      } catch (_) {
+        if (context.mounted) {
+          AppToast.show(
+            context,
+            context.l10n.t('connectionNotificationSaveFailed'),
+            isError: true,
+          );
+        }
+      }
+    }
+
+    // 复用平台图标和紧凑开关，独立控制各平台的连接提醒。
+    Widget platformSwitch(DeviceGroupPlatform platform) {
+      final icon = switch (platform) {
+        DeviceGroupPlatform.android => PlatformDistributionType.android,
+        DeviceGroupPlatform.harmony => PlatformDistributionType.harmony,
+        DeviceGroupPlatform.ios => PlatformDistributionType.ios,
+      };
+      return MergeSemantics(
+        child: Row(
+          children: [
+            buildPlatformIcon(icon, size: 18),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                context.l10n.t('startPlatform_${platform.name}'),
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
+            CupertinoSwitch(
+              key: ValueKey('connection-notification-${platform.name}'),
+              activeTrackColor: primary,
+              value: settings.connectionNotificationPlatforms.contains(platform),
+              onChanged: (enabled) => changeNotification(platform, enabled),
+            ).compactSwitch(),
+          ],
+        ),
+      );
+    }
 
     return _buildSectionCard(
       context,
-      title: isZh ? '通知' : context.l10n.t('notificationSettingsTitle'),
+      title: context.l10n.t('settingsNotifications'),
       children: [
-        // 1. Android 设备连接桌面通知
+        // 1. 设备连接通知按平台分别控制
         _buildSettingRow(
           context,
           label: context.l10n.t('deviceConnectNotification'),
           subtitle: context.l10n.t('deviceConnectNotificationDesc'),
-          child: CupertinoSwitch(
-            activeTrackColor: Theme.of(context).colorScheme.primary,
-            value: settings.deviceConnectNotification,
-            onChanged: (val) async {
-              if (val && (Platform.isMacOS || Platform.isWindows)) {
-                final status = await bridge.getAuthorizationStatus();
-                if (status == 'notDetermined') {
-                  final granted = await bridge.requestAuthorization();
-                  if (!granted && context.mounted) {
-                    _showNotificationPermissionNotice(context, bridge);
-                  }
-                } else if (status == 'denied' && context.mounted) {
-                  _showNotificationPermissionNotice(context, bridge);
-                }
-              }
-              await controller.setDeviceConnectNotification(val);
-            },
-          ).compactSwitch(),
+          child: SizedBox(
+            width: 190,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 6,
+              children: DeviceGroupPlatform.values.map(platformSwitch).toList(),
+            ),
+          ),
         ),
 
         // 2. 消息通知正文预览

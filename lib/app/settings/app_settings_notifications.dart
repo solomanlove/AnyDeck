@@ -1,28 +1,67 @@
 part of 'app_settings_controller.dart';
 
+const _connectionNotificationKey = 'settings.deviceConnectNotification';
+const _connectionNotificationMethod = 'update_device_connect_notification';
+
+/// 旧开关只作缺省值。修改某个平台时，其他平台继续沿用原来的选择。
+List<DeviceGroupPlatform> _readConnectionPlatforms(SharedPreferences prefs) {
+  final legacy = prefs.getBool(_connectionNotificationKey) ?? true;
+  return List.unmodifiable(
+    DeviceGroupPlatform.values.where(
+      (platform) =>
+          prefs.getBool('$_connectionNotificationKey.${platform.name}') ?? legacy,
+    ),
+  );
+}
+
 /// 通知与互传目录设置沿用统一持久化、跨窗口广播入口。
 mixin NotificationSettings on Notifier<AppSettings>, SettingsBroadcast {
-  Future<void> setDeviceConnectNotification(
-    bool value, {
-    bool broadcast = true,
-  }) async {
-    state = state.copyWith(deviceConnectNotification: value);
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setBool(
-      AppSettingsController._deviceConnectNotificationKey,
-      value,
+  Future<void> get settingsLoaded;
+
+  void _applyConnectionNotification(DeviceGroupPlatform platform, bool enabled) {
+    final current = state.connectionNotificationPlatforms;
+    state = state.copyWith(
+      connectionNotificationPlatforms: List.unmodifiable(
+        DeviceGroupPlatform.values.where(
+          (item) => item == platform ? enabled : current.contains(item),
+        ),
+      ),
     );
-    if (broadcast) {
-      try {
-        await _broadcastSettingChange(
-          'update_device_connect_notification',
-          value,
-        );
-      } catch (e) {
-        debugPrint(
-          'Failed to broadcast device connect notification change: $e',
-        );
-      }
+  }
+
+  /// 接收窗口只合并本次变动，避免覆盖其他平台或重复写入偏好。
+  Future<void> _receiveConnectionNotification(Object? arguments) async {
+    if (arguments is! Map || arguments['enabled'] is! bool) return;
+    final platform = DeviceGroupPlatform.values
+        .where((item) => item.name == arguments['platform'])
+        .firstOrNull;
+    if (platform == null) return;
+    await settingsLoaded;
+    if (ref.mounted) {
+      _applyConnectionNotification(platform, arguments['enabled'] as bool);
+    }
+  }
+
+  Future<void> setDeviceConnectNotification(
+    DeviceGroupPlatform platform,
+    bool enabled,
+  ) async {
+    await settingsLoaded;
+    if (!ref.mounted) return;
+    final preferences = await SharedPreferences.getInstance();
+    final key = '$_connectionNotificationKey.${platform.name}';
+    if (!await preferences.setBool(key, enabled)) {
+      throw StateError('Could not save connection notification preference');
+    }
+    if (!ref.mounted) return;
+    _applyConnectionNotification(platform, enabled);
+    try {
+      await _broadcastSettingChange(_connectionNotificationMethod, {
+        'platform': platform.name,
+        'enabled': enabled,
+      });
+    } catch (error) {
+      debugPrint('Connection notification broadcast failed: $error');
     }
   }
 

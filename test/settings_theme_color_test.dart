@@ -215,6 +215,29 @@ void main() {
             for (final control in switches) {
               expect(control.activeTrackColor, selected.color);
             }
+            // 在真实设置页依次关闭三个平台，其他平台和正文预览保持原值。
+            Finder platformSwitch(String name) =>
+                find.byKey(ValueKey('connection-notification-$name'));
+            const platforms = ['android', 'harmony', 'ios'];
+            for (final name in platforms) {
+              expect(find.text(l10n.t('startPlatform_$name')), findsOneWidget);
+              await tester.tap(platformSwitch(name));
+              await tester.pumpAndSettle();
+              for (final other in platforms) {
+                expect(
+                  tester.widget<CupertinoSwitch>(platformSwitch(other)).value,
+                  platforms.indexOf(other) > platforms.indexOf(name),
+                );
+              }
+              expect(
+                container.read(appSettingsProvider).notificationBodyPreview,
+                isTrue,
+              );
+            }
+            expect(
+              container.read(appSettingsProvider).deviceConnectNotification,
+              isFalse,
+            );
           }
           // 普通目录与权限操作使用主色，清理缓存继续保持危险操作色。
           for (final item in [

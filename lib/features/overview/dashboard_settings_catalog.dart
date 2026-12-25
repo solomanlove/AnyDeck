@@ -7,6 +7,10 @@ extension _SettingsTabCatalog on _SettingsTab {
     final controller = ref.read(appSettingsProvider.notifier);
     final isZh = context.l10n.locale.languageCode == 'zh';
     final primary = Theme.of(context).colorScheme.primary;
+    final notificationPlatforms = [
+      for (final platform in DeviceGroupPlatform.values)
+        context.l10n.t('startPlatform_${platform.name}'),
+    ];
     return [
       SettingsItem(
         id: 'language',
@@ -159,6 +163,10 @@ extension _SettingsTabCatalog on _SettingsTab {
         section: context.l10n.t('notificationSettingsTitle'),
         title: context.l10n.t('notificationSettingsTitle'),
         keywords: context.l10n.t('settingsNotificationKeywords'),
+        searchAliases: {
+          for (final label in notificationPlatforms)
+            '$label ${context.l10n.t('deviceConnectNotification')}': label,
+        },
         description: [
           for (final key in [
             'deviceConnectNotificationDesc',

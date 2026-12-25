@@ -126,6 +126,7 @@ final deviceConnectionNotificationServiceProvider =
       final bridge = ref.watch(macNotificationBridgeProvider);
       final service = DeviceConnectionNotificationService(
         bridge: bridge,
+        settingsLoaded: ref.read(appSettingsProvider.notifier).settingsLoaded,
         settingsGetter: () => ref.read(appSettingsProvider),
         bodyTextResolver: () {
           final locale = ref.read(appSettingsProvider).language.locale;

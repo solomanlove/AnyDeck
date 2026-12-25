@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_settings.dart';
+import '../../core/device_groups/device_group.dart';
 import '../../core/process/tool_path_settings.dart';
 import '../../core/process/tool_path_resolver.dart';
 export '../../core/process/tool_path_settings.dart';
@@ -83,7 +84,6 @@ class AppSettingsController extends Notifier<AppSettings>
   static const _autoIdentifyIntervalKey = 'settings.autoIdentifyInterval';
   static const _forceHostRecordingKey = 'settings.forceHostRecording';
   static const _autoPowerOffScreenKey = 'settings.autoPowerOffScreen';
-  static const _deviceConnectNotificationKey = 'settings.deviceConnectNotification';
   static const _notificationBodyPreviewKey = 'settings.notificationBodyPreview';
   static const _launchAtStartupKey = 'settings.launchAtStartup';
   static const _showWindowShortcutKey = 'settings.showWindowShortcutKey';
@@ -94,6 +94,7 @@ class AppSettingsController extends Notifier<AppSettings>
   );
 
   /// 供启动诊断等待用户偏好，避免按默认开关判断通知权限。
+  @override
   Future<void> get settingsLoaded => _settingsLoaded ?? Future.value();
 
   @override
@@ -183,9 +184,8 @@ class AppSettingsController extends Notifier<AppSettings>
       final themeName = call.arguments as String;
       final themeMode = _themeModeFromName(themeName);
       await setThemeMode(themeMode, broadcast: false);
-    } else if (call.method == 'update_device_connect_notification') {
-      final value = call.arguments as bool;
-      await setDeviceConnectNotification(value, broadcast: false);
+    } else if (call.method == _connectionNotificationMethod) {
+      await _receiveConnectionNotification(call.arguments);
     } else if (call.method == 'update_notification_body_preview') {
       final value = call.arguments as bool;
       await setNotificationBodyPreview(value, broadcast: false);
@@ -424,8 +424,6 @@ class AppSettingsController extends Notifier<AppSettings>
         preferences.getBool(_forceHostRecordingKey) ?? false;
     final autoPowerOffScreen =
         preferences.getBool(_autoPowerOffScreenKey) ?? false;
-    final deviceConnectNotification =
-        preferences.getBool(_deviceConnectNotificationKey) ?? true;
     final notificationBodyPreview =
         preferences.getBool(_notificationBodyPreviewKey) ?? true;
     bool launchAtStartup =
@@ -460,7 +458,7 @@ class AppSettingsController extends Notifier<AppSettings>
       autoIdentifyInterval: autoIdentifyInterval,
       forceHostRecording: forceHostRecording,
       autoPowerOffScreen: autoPowerOffScreen,
-      deviceConnectNotification: deviceConnectNotification,
+      connectionNotificationPlatforms: _readConnectionPlatforms(preferences),
       notificationBodyPreview: notificationBodyPreview,
       harmonyShareNotifications: preferences.getBool(HarmonySharePreferenceKeys.notifications) ?? true,
       harmonyShareReceiveDirectory: preferences.getString(HarmonySharePreferenceKeys.receiveDirectory) ?? '',

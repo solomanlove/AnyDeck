@@ -67,7 +67,7 @@ const settingsZh = {
   'settingsQualityKeywords': '清晰度 流畅 均衡 预设 quality resolution bitrate',
   'settingsReceiverKeywords': '接收端名称 无线投放',
   'settingsShortcutKeywords': '键盘 按键 快捷操作 keyboard hotkey shortcut',
-  'settingsNotificationKeywords': '通知权限 消息 正文 隐私 设备连接',
+  'settingsNotificationKeywords': '通知权限 消息 正文 隐私 设备连接 安卓 鸿蒙',
   'settingsStorageKeywords': '磁盘 空间 清理 缓存 文件夹',
   'mirrorPresetTitle': 'Android 投屏画质预设',
   'mirrorPresetSmooth': '流畅',

@@ -79,7 +79,7 @@ void main() {
     await update([phone]);
     await update([]);
     await update([phone, phone.copyWith(id: 'second')]);
-    expect(bridge.ids, ['conn_phone', 'conn_second']);
+    expect(bridge.ids, ['conn_ios_phone', 'conn_ios_second']);
     await update([]);
     await update([
       phone.copyWith(
