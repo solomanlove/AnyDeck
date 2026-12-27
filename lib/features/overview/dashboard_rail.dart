@@ -91,11 +91,13 @@ class _DashboardNavigation extends ConsumerWidget {
     final List<_RailToolItem> tools;
     if (layout == null) {
       // 未选择手机时保留固定的全局导航。
+      final onlineCount = ref.watch(onlineDeviceCountProvider);
       tools = [
         _RailToolItem(
           tabIndex: -1,
           icon: Icons.devices,
           label: context.l10n.t('devices'),
+          count: onlineCount,
         ),
         _RailToolItem(
           tabIndex: -2,
@@ -180,6 +182,7 @@ class _DashboardNavigation extends ConsumerWidget {
       Widget button({bool running = false}) => _RailButton(
         icon: tool.icon,
         selected: selected,
+        count: tool.count,
         statusColor: running ? theme.colorScheme.primary : null,
         tooltip: tool.label,
         isNarrow: isNarrow,

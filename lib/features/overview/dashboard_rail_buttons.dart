@@ -7,11 +7,13 @@ class _RailToolItem {
     required this.tabIndex,
     required this.icon,
     required this.label,
+    this.count = 0,
   });
 
   final int tabIndex;
   final IconData icon;
   final String label;
+  final int count;
 }
 
 class _RailMoreButton extends StatelessWidget {
@@ -271,6 +273,7 @@ class _RailButton extends StatelessWidget {
     required this.isNarrow,
     this.topWidth,
     this.selected = false,
+    this.count = 0,
     this.statusColor,
     this.statusTooltip,
     this.isFooter = false,
@@ -282,6 +285,7 @@ class _RailButton extends StatelessWidget {
   final bool isNarrow;
   final double? topWidth;
   final bool selected;
+  final int count;
   final Color? statusColor;
   final String? statusTooltip;
   final bool isFooter;
@@ -319,12 +323,13 @@ class _RailButton extends StatelessWidget {
           child: Center(
             child: IconButton(
               icon: Stack(
+                clipBehavior: Clip.none,
                 children: [
                   // 对称留空保持图标与圆点的位置，并让整个圆点可悬浮。
                   Padding(
-                    padding: statusColor == null
+                    padding: statusColor == null && count == 0
                         ? EdgeInsets.zero
-                        : const EdgeInsets.all(4),
+                        : EdgeInsets.all(count > 0 ? 6 : 4),
                     child: Icon(icon, color: color),
                   ),
                   if (statusColor != null)
@@ -335,6 +340,12 @@ class _RailButton extends StatelessWidget {
                         color: statusColor!,
                         message: statusTooltip,
                       ),
+                    ),
+                  if (count > 0)
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      child: _RailCountBadge(count: count, compact: true),
                     ),
                 ],
               ),
@@ -372,7 +383,12 @@ class _RailButton extends StatelessWidget {
             selected: selected,
             foregroundColor: color,
             onTap: onPressed,
-            trailing: statusColor == null
+            trailing: count > 0
+                ? Padding(
+                    padding: const EdgeInsets.only(left: 8, right: 10),
+                    child: _RailCountBadge(count: count),
+                  )
+                : statusColor == null
                 ? null
                 : Row(
                     mainAxisSize: MainAxisSize.min,
@@ -389,6 +405,61 @@ class _RailButton extends StatelessWidget {
         ),
       );
     }
+  }
+}
+
+/// 导航中的在线数量徽标，悬停时显示本地化的在线数量说明。
+class _RailCountBadge extends StatelessWidget {
+  const _RailCountBadge({required this.count, this.compact = false});
+
+  final int count;
+  final bool compact;
+
+  static const _textStyle = TextStyle(
+    fontSize: 10,
+    fontWeight: FontWeight.w600,
+  );
+
+  static double widthOf(BuildContext context, int count) {
+    final painter = TextPainter(
+      text: TextSpan(text: '$count', style: _textStyle),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = max(16.0, painter.width.ceilToDouble() + 10);
+    painter.dispose();
+    return width;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final badge = Container(
+      constraints: const BoxConstraints(minWidth: 16),
+      height: 16,
+      padding: const EdgeInsets.symmetric(horizontal: 5),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: scheme.primary,
+        borderRadius: AppThemeSizes.radiusMedium,
+      ),
+      child: Text(
+        '$count',
+        style: _textStyle.copyWith(color: scheme.onPrimary),
+      ),
+    );
+    return Tooltip(
+      message: context.l10n
+          .t('deviceListOnlineCount')
+          .replaceAll('{count}', '$count'),
+      child: compact
+          ? SizedBox(
+              width: 22,
+              height: 16,
+              child: FittedBox(fit: BoxFit.scaleDown, child: badge),
+            )
+          : badge,
+    );
   }
 }
 

@@ -122,8 +122,10 @@ class _DashboardTopNavigation extends StatelessWidget {
 
     final widths = <int, double>{};
     for (var i = 0; i < tools.length; i++) {
-      final width =
-          lines[i].width.ceilToDouble() + _TopNavigationButton.labelInset;
+      final count = tools[i].count;
+      final width = lines[i].width.ceilToDouble() +
+          _TopNavigationButton.labelInset +
+          (count > 0 ? 6 + _RailCountBadge.widthOf(context, count) : 0);
       widths[tools[i].tabIndex] = width;
       room -= width;
     }
@@ -208,6 +210,10 @@ class _TopNavigationButton extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            if (item.count > 0) ...[
+                              const SizedBox(width: 6),
+                              _RailCountBadge(count: item.count),
+                            ],
                           ],
                         ],
                       ),
@@ -220,6 +226,12 @@ class _TopNavigationButton extends StatelessWidget {
                           color: item.statusColor!,
                           message: item.statusTooltip,
                         ),
+                      ),
+                    if (item.count > 0 && !withLabel)
+                      Positioned(
+                        top: 0,
+                        right: 0,
+                        child: _RailCountBadge(count: item.count, compact: true),
                       ),
                   ],
                 ),
