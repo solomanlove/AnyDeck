@@ -54,6 +54,56 @@ void main() {
   );
   tearDown(() => messenger.setMockMethodCallHandler(windows, null));
 
+  testWidgets('设备管理导航随在线数量更新并适配顶栏', (tester) async {
+    // 测试环境立即完成原生通知清理，避免后台超时计时器残留。
+    const notifications = MethodChannel('any_deck/notifications');
+    messenger.setMockMethodCallHandler(
+      notifications,
+      (call) async => call.method == 'ready' ? [] : null,
+    );
+    addTearDown(() => messenger.setMockMethodCallHandler(notifications, null));
+    tester.view.physicalSize = const Size(1200, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final container = await _pumpDashboard(tester);
+    final registry = container.read(deviceRegistryProvider.notifier) as _Registry;
+
+    void expectCount(int count) {
+      final devices = find.byTooltip('设备管理');
+      expect(devices, findsOneWidget);
+      expect(
+        find.descendant(of: devices, matching: find.text('$count')),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('$count 在线'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+
+    expectCount(1);
+    registry.setEmulator(online: true);
+    await tester.pumpAndSettle();
+    expectCount(2);
+    await tester.tap(find.byTooltip('隐藏侧边栏'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('dashboardTopNavigation')), findsOneWidget);
+    expectCount(2);
+    registry.setEmulator(online: false);
+    await tester.pumpAndSettle();
+    expectCount(1);
+    tester.view.physicalSize = const Size(900, 1000);
+    await tester.pumpAndSettle();
+    expectCount(1);
+    registry.setDevices(const []);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('设备管理'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byTooltip('设备管理'), matching: find.text('0')),
+      findsNothing,
+    );
+    expect(find.byTooltip('1 在线'), findsNothing);
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
   for (final width in [1200.0, 730.0, 650.0, 490.0, 320.0]) {
     testWidgets('${width.toInt()}px 设备墙与列表遵循原型断点且不横向溢出', (tester) async {
       tester.view.physicalSize = Size(width, 1100);
@@ -264,6 +314,8 @@ void main() {
 }
 
 class _Registry extends DeviceRegistryNotifier {
+  void setDevices(List<RegisteredDevice> devices) => state = devices;
+
   void setEmulator({
     String? avdName,
     bool confirmed = false,

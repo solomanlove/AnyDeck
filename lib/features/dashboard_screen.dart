@@ -41,6 +41,7 @@ import '../app/window/console/console_window_launcher.dart';
 import 'console/controller/console_dock_controller.dart';
 import 'console/widgets/console_dock.dart';
 import 'overview/controller/dashboard_sidebar_controller.dart';
+import 'overview/controller/online_device_count_provider.dart';
 import 'overview/controller/device_tabs_controller.dart';
 import 'overview/model/device_tab_layout.dart';
 import 'overview/settings/device_tab_settings.dart';
