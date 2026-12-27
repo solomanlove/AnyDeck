@@ -32,58 +32,16 @@ class _HostNetworkService extends HostNetworkService {
   }
 }
 
-HostNetworkInfo _network(String ip) => HostNetworkInfo.resolve(
-  {
-    'wifiInterfaces': [
-      {'name': 'en0', 'connected': true, 'ssid': 'test-wifi'},
-    ],
-    'physicalInterfaces': ['en0'],
-  },
-  [HostNetworkAddress('en0', ip)],
-);
-
-/// 从底栏按钮打开真实菜单，可预留侧栏宽度以校验工作区坐标。
-Future<void> _openNetworkDetails(
-  WidgetTester tester,
-  String locale,
-  double workspaceWidth,
-  double scale, {
-  double railWidth = 0,
-}) async {
-  tester.view.physicalSize = Size(railWidth + workspaceWidth, 480);
-  tester.view.devicePixelRatio = 1;
-  tester.platformDispatcher.textScaleFactorTestValue = scale;
-  addTearDown(tester.view.reset);
-  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        hostNetworkServiceProvider.overrideWithValue(_HostNetworkService()),
-      ],
-      child: MaterialApp(
-        locale: Locale(locale),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: const [
-          AppLocalizationsDelegate(),
-          ...GlobalMaterialLocalizations.delegates,
+HostNetworkInfo _network(String ip, {String ssid = 'test-wifi'}) =>
+    HostNetworkInfo.resolve(
+      {
+        'wifiInterfaces': [
+          {'name': 'en0', 'connected': true, 'ssid': ssid},
         ],
-        home: Scaffold(
-          body: Row(
-            children: [
-              SizedBox(width: railWidth),
-              const Expanded(
-                child: Column(children: [Spacer(), HostNetworkFooter()]),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const Key('hostNetworkDetails')));
-  await tester.pumpAndSettle();
-}
+        'physicalInterfaces': ['en0'],
+      },
+      [HostNetworkAddress('en0', ip)],
+    );
 
 void main() {
   test('截图中的手机与电脑 IPv4 不应触发网段警告', () {
@@ -142,67 +100,6 @@ void main() {
     );
   });
 
-  for (final (locale, width, scale) in [
-    ('zh', 800.0, 1.0),
-    ('en', 320.0, 1.6),
-  ]) {
-    testWidgets('网络详情在主内容区左下角展开，与底栏留出间距 $locale', (tester) async {
-      const railWidth = 80.0;
-      final l10n = AppLocalizations(Locale(locale));
-      await _openNetworkDetails(
-        tester,
-        locale,
-        width,
-        scale,
-        railWidth: railWidth,
-      );
-
-      // 使用菜单实际绘制的表面边界，避免把标题自身的内边距当作弹框位置。
-      final button = find.byKey(const Key('hostNetworkDetails'));
-      final title = find.text(l10n.t('hostNetworkComputer'));
-      final panel = tester.getRect(
-        find.ancestor(of: title, matching: find.byType(Material)).first,
-      );
-      final anchor = tester.getRect(
-        find.ancestor(of: button, matching: find.byType(MenuAnchor)),
-      );
-      final hostIcon = tester.getRect(find.byIcon(Icons.laptop_mac_outlined));
-      final footer = tester.getRect(find.byKey(const Key('hostNetworkFooter')));
-      expect(panel.left, closeTo(hostIcon.left, 0.01));
-      expect(anchor.top - panel.bottom, closeTo(16, 0.01));
-      expect(panel.bottom, lessThan(footer.top));
-      expect(panel.right, lessThanOrEqualTo(railWidth + width));
-      final interfaceName = find.text('en0');
-      await tester.ensureVisible(interfaceName);
-      expect(interfaceName.hitTestable(), findsOneWidget);
-      await tester.tap(button);
-      await tester.pumpAndSettle();
-      expect(title, findsNothing);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('网络详情的刷新入口与标题同行并移除分割线 $locale', (tester) async {
-      final l10n = AppLocalizations(Locale(locale));
-      await _openNetworkDetails(tester, locale, width, scale);
-
-      final title = tester.getRect(find.text(l10n.t('hostNetworkComputer')));
-      final refresh = find.widgetWithText(
-        TextButton,
-        l10n.t('hostNetworkRefresh'),
-      );
-      final button = tester.getRect(refresh);
-      final firstDetail = tester.getRect(
-        find.text(l10n.t('deviceWorkspaceHostIp')),
-      );
-      expect(button.left, greaterThan(title.right));
-      expect(button.center.dy, closeTo(title.center.dy, 1));
-      expect(button.bottom, lessThan(firstDetail.top));
-      expect(refresh.hitTestable(), findsOneWidget);
-      expect(find.byType(Divider), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
-  }
-
   for (final locale in ['zh', 'en']) {
     for (final brightness in Brightness.values) {
       testWidgets('底栏手动刷新同步更新提示 $locale $brightness', (tester) async {
@@ -248,24 +145,29 @@ void main() {
         expect(find.byTooltip(l10n.t('deviceSubnetWarning')), findsOneWidget);
         expect(service.reads, 1);
 
-        // 底栏只保留地址，Wi-Fi、网卡和手动刷新统一放在详情。
-        expect(find.text('test-wifi'), findsNothing);
-        await tester.tap(find.byKey(const Key('hostNetworkDetails')));
-        await tester.pumpAndSettle();
-        expect(find.text('test-wifi'), findsOneWidget);
-        expect(find.text('en0'), findsOneWidget);
+        final refresh = find.byTooltip(l10n.t('hostNetworkRefresh'));
+        final wifi = find.text('test-wifi');
+        expect(wifi, findsOneWidget);
+        expect(
+          tester.getRect(wifi).right,
+          lessThan(tester.getRect(find.text('192.168.31.105')).left),
+        );
+        expect(find.text(locale == 'zh' ? '本机 IP：' : 'Host IP：'), findsNothing);
+        expect(find.byKey(const Key('hostNetworkDetails')), findsNothing);
+        expect(find.text('en0'), findsNothing);
 
-        // 相同手机 IP、同一个页面，手动刷新必须丢弃原先的不匹配结果。
-        service.info = _network('192.168.0.105');
-        await tester.tap(find.text(l10n.t('hostNetworkRefresh')));
+        // 切换网络后，电脑图标同步刷新名称、IP 和网段提示，不打开菜单。
+        service.info = _network('192.168.0.105', ssid: 'Office');
+        await tester.tap(refresh);
         await tester.pumpAndSettle();
         expect(warning, findsNothing);
-        expect(find.text('192.168.0.105'), findsNWidgets(2));
-        // 详情弹层中的地址、Wi-Fi 和网卡同样需要通过文本标签读出。
+        expect(wifi, findsNothing);
+        expect(find.text('Office'), findsOneWidget);
+        expect(find.text('192.168.0.105'), findsOneWidget);
+        expect(find.text('en0'), findsNothing);
         expect(textFields, findsNothing);
-        expect(find.semantics.byLabel('192.168.0.105'), findsNWidgets(2));
-        expect(find.semantics.byLabel('test-wifi'), findsOneWidget);
-        expect(find.semantics.byLabel('en0'), findsOneWidget);
+        expect(find.semantics.byLabel('192.168.0.105'), findsOneWidget);
+        expect(find.semantics.byLabel('Office'), findsOneWidget);
         expect(service.reads, 2);
 
         // 不再自动轮询：等待 10 秒后不应触发自动刷新。
@@ -276,21 +178,27 @@ void main() {
         expect(service.reads, 2);
 
         // 手动刷新后更新提示与信息。
-        await tester.tap(find.text(l10n.t('hostNetworkRefresh')));
+        await tester.tap(refresh);
         await tester.pumpAndSettle();
         expect(warning, findsOneWidget);
         expect(service.reads, 3);
 
         service.fail = true;
-        await tester.tap(find.text(l10n.t('hostNetworkRefresh')));
+        await tester.tap(refresh);
         await tester.pumpAndSettle();
         expect(warning, findsNothing);
 
         service.fail = false;
-        service.info = const HostNetworkInfo();
-        await tester.tap(find.text(l10n.t('hostNetworkRefresh')));
+        service.info = const HostNetworkInfo(
+          wifiStatus: HostWifiStatus.disconnected,
+          address: HostNetworkAddress('en1', '192.168.0.105'),
+        );
+        await tester.tap(refresh);
         await tester.pumpAndSettle();
         expect(warning, findsNothing);
+        expect(find.text('test-wifi'), findsNothing);
+        expect(find.text('192.168.0.105'), findsOneWidget);
+        expect(service.permissionRequests, 0);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
@@ -298,7 +206,7 @@ void main() {
     }
   }
 
-  testWidgets('底栏复制实际主机地址，权限读取只在详情显式请求', (tester) async {
+  testWidgets('底栏复制实际主机地址，仅主动授权后读取 Wi-Fi 名称', (tester) async {
     tester.view.physicalSize = const Size(800, 600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -336,9 +244,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // Tab 直接进入复制按钮，拖选文字后仍可以用 ⌘C 复制。
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.pump();
+    // Tab 依次进入刷新、授权、复制按钮，跳过可选文本。
+    for (var i = 0; i < 3; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+    }
     expect(
       Focus.of(tester.element(find.byIcon(Icons.copy_outlined))).hasFocus,
       isTrue,
@@ -363,21 +273,21 @@ void main() {
     expect(service.permissionRequests, 0);
     await tester.tap(find.byKey(const Key('copyHostIp')));
     await tester.pumpAndSettle();
+    // 等待复制成功的轻提示自动收起，避免 Timer 遗留到用例结束。
+    await tester.pump(const Duration(seconds: 2));
     expect(clipboardWrites, ['192.168.31.105']);
     expect(service.permissionRequests, 0);
-    expect(find.text('点击授权读取名称'), findsNothing);
-    await tester.tap(find.byKey(const Key('hostNetworkDetails')));
-    await tester.pumpAndSettle();
-    expect(find.text('未授权(需定位权限)'), findsOneWidget);
-    final interfaceName = find.text('en0');
-    expect(Focus.of(tester.element(interfaceName)).skipTraversal, isTrue);
-    clipboardWrites.clear();
-    await dragAndCopy(interfaceName);
-    expect(clipboardWrites, ['en0']);
-    await tester.tap(find.text('点击授权读取名称'));
+    service.info = _network('192.168.31.105');
+    await tester.tap(find.text('授权读取 Wi-Fi 名称'));
     await tester.pumpAndSettle();
     expect(service.permissionRequests, 1);
     expect(service.reads, 2);
+    expect(find.text('授权读取 Wi-Fi 名称'), findsNothing);
+    final wifi = find.text('test-wifi');
+    expect(Focus.of(tester.element(wifi)).skipTraversal, isTrue);
+    clipboardWrites.clear();
+    await dragAndCopy(wifi);
+    expect(clipboardWrites, ['test-wifi']);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
@@ -390,13 +300,14 @@ void main() {
         addTearDown(tester.view.reset);
         for (final width in [320.0, 500.0, 1200.0]) {
           tester.view.physicalSize = Size(width, 400);
+          const ssid = 'AnyDeck-Meeting-Room-5GHz-Office';
+          final service = _HostNetworkService()
+            ..info = _network('192.168.31.105', ssid: ssid);
           await tester.pumpWidget(
             ProviderScope(
               key: ValueKey(width),
               overrides: [
-                hostNetworkServiceProvider.overrideWithValue(
-                  _HostNetworkService(),
-                ),
+                hostNetworkServiceProvider.overrideWithValue(service),
               ],
               child: MaterialApp(
                 locale: Locale(locale),
@@ -422,10 +333,14 @@ void main() {
           final address = find.byKey(const Key('hostNetworkAddress'));
           expect(find.text('192.168.31.105'), findsOneWidget);
           expect(address.hitTestable(), findsOneWidget);
+          expect(find.text(ssid).hitTestable(), findsOneWidget);
+          expect(
+            tester.getCenter(find.text(ssid)).dy,
+            closeTo(tester.getCenter(find.byIcon(Icons.laptop_mac_outlined)).dy, 1),
+          );
           for (final key in [
             const Key('hostNetworkAddress'),
             const Key('copyHostIp'),
-            const Key('hostNetworkDetails'),
             const ValueKey('services-diagnostics-button'),
           ]) {
             final rect = tester.getRect(find.byKey(key));

@@ -9,8 +9,8 @@
 - 设备墙中，点击在线设备的手机预览或名称进入该设备的概览，底部“投屏”按钮直接打开该设备的投屏窗口。仅通过 Wi-Fi 连接且没有镜像会话的 iOS 设备显示[AirPlay 投屏引导](ios-mirror-principles.md)。按钮复用更多菜单的投屏能力判断。仅有 AirPlay 会话的卡片打开该会话，离线卡片提供重连或启动模拟器。
 - 设备墙的「AirPlay 投屏」和「投屏」按钮等宽，最多 104 px，保留 40 px 高的点击区。图标和文字使用主题的 `onPrimaryContainer`。在线操作文字单行显示，按钮内可用宽度不足 56 px 时只显示图标，悬停可查看完整操作名。离线诊断文案保留换行。
 - 更多和右键复用同一设备能力策略，提供截图、调试、投屏、编辑、共享及无线连接。
-- 本机 IP、复制、网络详情和「服务与诊断」仅在设备管理、投屏接收、文件互传、主页和网络显示。控制台展开不覆盖状态栏。
-- 点击「网络详情」后，弹框左缘对齐电脑图标，底缘位于本机信息组上方 16 个逻辑像素，与状态栏留出间距。宽窄布局都以本机信息组作为 `MenuAnchor`，地址长度和按钮换行不会改变水平位置。放大字号后，较长的详情可在弹框内滚动。本机 IP 保留独立的读屏标签。
+- Wi-Fi 名称、本机 IP、复制和「服务与诊断」仅在设备管理、投屏接收、文件互传、主页和网络显示。控制台展开不覆盖状态栏。
+- 底栏直接显示 Wi-Fi 名称和 IP，点击电脑图标刷新网络信息。网络详情入口和弹窗已移除。
 - 开发者页的原三平台工具诊断改为复用全局诊断入口；开发者测试、日志、缓存等其他内容保留。
 - 设备管理右侧工作区的中性亮暗底色统一在 `app/theme/device_workspace_theme.dart`，保留用户主色和字体；左侧栏与其他工具页使用原应用主题。
 - 搜索框默认 36px / 8px 圆角，使用剩余宽度；320px 大字号连接按钮收为带 Tooltip 的图标，避免挤压标题。
@@ -92,10 +92,11 @@ HDC 截图收发按请求使用独立临时目录与远端文件名，finally �
 - 新增 `host_network_footer_style_test.dart`，读取最终 `RichText` 与 `EditableText` 样式，覆盖明暗主题、普通与设备工作区主题、320px/1200px、中英文、检查中、错误徽标及禁用复制；使用内存网络和诊断快照，不执行实际探针。
 - 5 份相关测试共 64 项通过，包含网络交互、诊断弹窗、页面切换及标题栏/底栏背景回归；全仓静态分析无 error，5 项既有 warning 保持不变，`git diff --check` 通过；未启动完整 App，无新增依赖或窗口通信。
 
-### 网络详情页头布局（2026-11-26）
+### 底栏直接显示 Wi-Fi 名称
 
-- 「刷新网络信息」移到「当前电脑主机」标题同行的右端，移除原先位于网络数据和刷新按钮之间的分割线。标题和按钮可在窄窗口及放大字体时分别换行。
-- `device_subnet_warning_test.dart` 检查中文默认字号与英文窄窗口 160% 字号下的同行位置、点击区域及分割线移除，并回归手动刷新和显式 Wi-Fi 权限读取。
+- `HostNetworkFooter` 复用 `hostNetworkProvider`，优先展示系统确认的 `verifiedWifiSsid`，缺失时沿用原详情的 `ssid`。macOS 的备用名称可能来自扫描缓存，仅供展示。名称不可用时省略，仍保留本机 IP 和复制按钮。
+- 电脑图标调用 `HostNetworkNotifier.refresh()`，切网后可手动刷新名称、IP 和设备网段提示。仅在 `permissionRequired` 时提供独立的授权按钮，用户点击后才调用 `refresh(requestWifiAccess: true)`。没有新增轮询、原生命令或跨窗口通信。
+- 长名称与图标同行，宽度不足时名称省略、IP 可换行。回归时检查中英文、明暗主题、窄窗大字号、拖选、复制和读屏，确认刷新不打开详情菜单。
 
 ## 服务检查与真实边界
 
@@ -158,7 +159,7 @@ CLI 版本探测使用参数列表而非 Shell 字符串。输出每个管道最
 - `hdc_screenshot_concurrency_test.dart`：并行截图隔离、接收失败清理及 snapshot_display 回退。
 - `ios_screenshot_capture_test.dart`：手动镜像恢复、自动预览不挂载及同设备并发合并。
 - `device_context_action_test.dart` / `device_list_context_menu_test.dart`：能力限制、菜单打开后断线/删除、真实操作路由。
-- `device_subnet_warning_test.dart`：地址复制、网络详情、显式权限/刷新、不自动轮询及大字号。
+- `device_subnet_warning_test.dart`：Wi-Fi 名称、地址复制、显式授权与刷新、不自动轮询及大字号。
 - `service_diagnostics_test.dart` / `service_diagnostic_probes_test.dart`：单项复测与全量并发去重、部分结果摘要、详情展开、超时回收、状态分类、真实适配器、可选构建和中英明暗布局。
 - `service_diagnostics_startup_test.dart` 覆盖启动与 ADB 引导去重、跨启动恢复和刷新提示、技术信息隔离、手动更新、存储失败与写入顺序、MCP 和通知初始化。
 - `service_diagnostic_restart_test.dart` 使用模拟进程验证三平台命令、按钮位置与换行、重入保护、面板关闭、失败回读、持久化和 iOS 定时器恢复。

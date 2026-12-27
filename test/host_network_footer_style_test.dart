@@ -14,6 +14,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 class _Network extends HostNetworkNotifier {
   @override
   Future<HostNetworkInfo> build() async => const HostNetworkInfo(
+    ssid: 'Nearby',
+    verifiedWifiSsid: 'Office',
     address: HostNetworkAddress('en0', '192.168.1.100'),
   );
 
@@ -51,7 +53,7 @@ void main() {
   for (final brightness in Brightness.values) {
     for (final workspace in [false, true]) {
       for (final width in [320.0, 1200.0]) {
-        testWidgets('底栏前景色与网络详情背景色统一 ${brightness.name} $workspace $width', (
+        testWidgets('底栏 Wi-Fi 与 IP 同色 ${brightness.name} $workspace $width', (
           tester,
         ) async {
           tester.view.physicalSize = Size(width, 500);
@@ -90,21 +92,17 @@ void main() {
           );
           await tester.pumpAndSettle();
           final foreground = theme.colorScheme.onSurfaceVariant;
-          for (final key in [
-            'deviceWorkspaceNetworkDetails',
-            'diagnosticsTitle',
-          ]) {
-            expect(
-              _paintedTextColor(tester, find.text(l10n.t(key))),
-              foreground,
-            );
-          }
+          expect(find.text('Nearby'), findsNothing);
+          expect(_paintedTextColor(tester, find.text('Office')), foreground);
+          expect(
+            _paintedTextColor(tester, find.text(l10n.t('diagnosticsTitle'))),
+            foreground,
+          );
           final address = find.byKey(const Key('hostNetworkAddress'));
           expect(_paintedTextColor(tester, address), foreground);
           final icons = [
             Icons.laptop_mac_outlined,
             Icons.copy_outlined,
-            Icons.keyboard_arrow_up,
             LucideIcons.activity,
             if (width == 320) Icons.article_outlined,
           ];
@@ -144,17 +142,7 @@ void main() {
             _paintedTextColor(tester, find.byIcon(Icons.copy_outlined)),
             isNot(foreground),
           );
-          // 对照全局弹框底色，检查两种页面主题下实际展开的菜单。
-          await tester.tap(find.byKey(const Key('hostNetworkDetails')));
-          await tester.pumpAndSettle();
-          final panel = find.ancestor(
-            of: find.text(l10n.t('hostNetworkComputer')),
-            matching: find.byType(Material),
-          ).first;
-          expect(
-            tester.widget<Material>(panel).color,
-            base.dialogTheme.backgroundColor,
-          );
+          expect(find.text('Office'), findsNothing);
           expect(tester.takeException(), isNull);
         });
       }
