@@ -21,6 +21,8 @@ class _RefreshService extends AppManagementService {
   List<AdbPackage> packages = [const AdbPackage(name: 'new.app')];
   Future<List<AdbPackage>?>? cached;
   Completer<void>? readGate;
+  Completer<void>? iconGate;
+  bool Function()? iconsActive;
   Completer<void>? saveGate;
   bool failRead = false;
   bool failSave = false;
@@ -69,6 +71,12 @@ class _RefreshService extends AppManagementService {
     String? canonicalId,
     List<String> fallbackKeys = const [],
   }) async* {
+    if (!throwOnError && iconGate != null) {
+      iconsActive = isActive;
+      await iconGate!.future;
+      yield [for (final p in packages) p.copyWith(label: '旧图标批次')];
+      return;
+    }
     expect(throwOnError, isTrue);
     onProgress?.call(
       PackageRefreshProgress(
@@ -105,12 +113,34 @@ void main() {
       overrides: [
         appManagementServiceProvider.overrideWithValue(service),
         deviceRegistryProvider.overrideWith(_Registry.new),
+        deviceOnlineProvider('device').overrideWith((ref) => true),
       ],
     );
     notifier = container.read(packagesProvider('device').notifier);
     await Future<void>.delayed(Duration.zero);
   });
   tearDown(() => container.dispose());
+
+  test('手动刷新优先，等待自动图标批次退出并丢弃过期结果', () async {
+    service.iconGate = Completer<void>();
+    final icons = notifier.refreshCategoryIcons(
+      system: false,
+      isCurrent: () => true,
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(service.iconsActive!(), isTrue);
+    final manual = notifier.refreshAllPackagesWithIcons();
+    expect(service.iconsActive!(), isFalse);
+    expect(service.reads, 0);
+    service.iconGate!.complete();
+    await Future.wait([icons, manual]);
+    expect(service.reads, 1);
+    expect(service.saves, 1);
+    expect(
+      container.read(packagesProvider('device')).requireValue.single.name,
+      'new.app',
+    );
+  });
 
   test('读取到保存的阶段完整，保存完成前不发送成功状态，重复点击复用任务', () async {
     service.readGate = Completer<void>();

@@ -49,7 +49,7 @@
 | `adb-apps-context-menu` | 应用单项右键菜单 | active | Android 列表/网格的 13 项右键操作、顶部单项工具栏移除、目标应用与批量勾选隔离、断线和重复操作拦截及验证边界 | `features/apps/`, `test/` |
 | [adb-app-data-progress](adb-app-data-progress.md) | Android 应用数据备份与恢复进度 | active | 应用右键、详情页和投屏快捷操作共用进度弹窗，记录 `.ab`、`run-as` 与 Root 的进度来源、字节统计、失败回退和真机验收范围 | `core/apps/`, `features/apps/`, `app/window/mirror/` |
 | `adb-app-native-library-copy` | 应用原生库名称复制 | active | 记录应用详情原生库 Tab 的 `.so` 库名 Clipboard 复制、统一反馈与原生库规则拆分边界 | `features/apps/` |
-| `adb-app-default-icons` | 应用图标缺失时的平台回退 | active | 记录应用与进程真实图标优先、文件缺失或损坏时按 Android/HarmonyOS 展示本地默认资源，以及资源来源和验证边界 | `features/apps/`, `features/processes/`, `assets/brand/` |
+| `adb-app-default-icons` | 应用图标自动刷新与平台回退 | active | Android 用户应用与系统应用按分类分批刷新、离线重连、同路径重试，以及应用与进程图标缺失时的平台默认资源和验证边界 | `core/providers/`, `features/apps/`, `features/processes/`, `assets/brand/` |
 | `adb-harmony-app-analysis` | HarmonyOS 已安装应用独立分析 | active | 记录 HDC `bm dump` 能力探测、独立的开发厂商与开发者/组织字段、HarmonyOS 专属详情页、失败不跳转和 Android 链路隔离 | `core/apps/`, `features/apps/` |
 | `adb-app-signature-details` | 应用签名证书详情 | active | 记录已安装应用当前/历史 signer、X.509 证书字段、MD5/SHA-1/SHA-256 指纹及 Android Helper DEX 数据链路 | `core/apps/`, `features/apps/`, `tool/android_helper/` |
 | `adb-usage-companion` | 手机使用统计、位置记录与 ADB 历史同步 | active | 可见授权、系统统计口径、位置前台服务、手机离线库、分页游标与 SQLite 事务、内嵌地图底图、图标复用及验证边界 | `core/usage/`, `features/apps/`, `tool/usage_companion/` |

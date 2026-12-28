@@ -2,10 +2,12 @@ part of '../dashboard_screen.dart';
 
 enum AppFilterType { user, system, all, favorites }
 
+/// 展示 [device] 的应用。放在 IndexedStack 中时传入 [isVisible]，隐藏后暂停图标刷新。
 class AppsTab extends ConsumerStatefulWidget {
-  const AppsTab({super.key, required this.device});
+  const AppsTab({super.key, required this.device, this.isVisible = true});
 
   final DiscoveredDevice device;
+  final bool isVisible;
 
   @override
   ConsumerState<AppsTab> createState() => _AppsTabState();
@@ -16,6 +18,8 @@ class _AppsTabState extends ConsumerState<AppsTab> {
   final TextEditingController _filterController = TextEditingController();
   String _filter = '';
   AppFilterType _appFilterType = AppFilterType.user;
+  (String, AppFilterType)? _iconRequest;
+  int _iconRevision = 0;
   AppFilterType? _refreshingFilterType;
   PackageRefreshProgress? _refreshProgress;
 
@@ -108,6 +112,39 @@ class _AppsTabState extends ConsumerState<AppsTab> {
 
   @override
   Widget build(BuildContext context) => _buildAppsTab(context);
+
+  /// 只在可见分类或数据就绪状态变化时触发，避免每次图标回写都重新发起请求。
+  void _syncIconRefresh(bool ready) {
+    final device = widget.device;
+    final type = _appFilterType;
+    final android = !device.isHarmony && !device.isIos;
+    final byCategory =
+        type == AppFilterType.user || type == AppFilterType.system;
+    final request = ready && widget.isVisible && android && byCategory
+        ? (device.id, type)
+        : null;
+    if (_iconRequest == request) return;
+    _iconRequest = request;
+    final revision = ++_iconRevision;
+    if (request == null ||
+        _refreshingFilterType == type ||
+        _refreshingFilterType == AppFilterType.all) {
+      return;
+    }
+
+    bool isCurrent() => mounted && revision == _iconRevision;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!isCurrent()) return;
+      unawaited(
+        ref
+            .read(packagesProvider(device.id).notifier)
+            .refreshCategoryIcons(
+              system: type == AppFilterType.system,
+              isCurrent: isCurrent,
+            ),
+      );
+    });
+  }
 
   /// 对应用名和包名执行大小写不敏感筛选，并且支持拼音匹配（全拼、首字母），可按用户应用/系统应用/全部筛选。
   List<AdbPackage> _filterPackages(List<AdbPackage> items) {

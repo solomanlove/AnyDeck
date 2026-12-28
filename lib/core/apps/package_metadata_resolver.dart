@@ -106,6 +106,9 @@ class PackageMetadataResolver {
     _request(name, preferredDeviceId);
   }
 
+  /// 设备刷新可能重新拉回同一路径的文件，允许界面再次解码。
+  void retryIcon(String path) => _invalidIcons.remove(path);
+
   AdbPackage? _lookupFromMemory(String name, String? preferred) {
     final memory = _appService.memoryCache;
     for (final list in [

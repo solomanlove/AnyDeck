@@ -327,7 +327,7 @@ class _ToolContentCardState extends State<_ToolContentCard> {
     1 => _ToolTabScrollView(
       child: _ControlTab(device: widget.device, sessions: widget.sessions),
     ),
-    2 => AppsTab(device: widget.device),
+    2 => AppsTab(device: widget.device, isVisible: widget.tabIndex == 2),
         3 => _FilesTab(device: widget.device),
         4 => LogcatTab(
           device: widget.device,

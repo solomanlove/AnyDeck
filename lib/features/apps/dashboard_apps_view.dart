@@ -6,6 +6,12 @@ extension _AppsTabView on _AppsTabState {
     final isOnline = ref.watch(deviceOnlineProvider(widget.device.id));
     final packages = ref.watch(packagesProvider(widget.device.id));
     final selectedPkgName = ref.watch(selectedAppPackageProvider);
+    _syncIconRefresh(
+      isOnline &&
+          selectedPkgName == null &&
+          !packages.isLoading &&
+          packages.value?.isNotEmpty == true,
+    );
     final history = ref.watch(appsSearchHistoryProvider).value ?? const <String>[];
 
     if (selectedPkgName != null) {

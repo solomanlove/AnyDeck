@@ -25,6 +25,7 @@ class PackagesNotifier extends Notifier<AsyncValue<List<AdbPackage>>> {
   PackagesNotifier(this.deviceId);
 
   Future<void>? _refreshAllTask;
+  Future<void>? _iconTask;
   int _loadRevision = 0;
 
   RegisteredDevice? _resolveRegisteredDevice() {
@@ -68,6 +69,7 @@ class PackagesNotifier extends Notifier<AsyncValue<List<AdbPackage>>> {
   @override
   AsyncValue<List<AdbPackage>> build() {
     ref.keepAlive();
+    ref.onDispose(() => _loadRevision++);
     final service = ref.read(appManagementServiceProvider);
     final inMemory = service.getCachedPackagesSync(
       deviceId,
@@ -120,7 +122,7 @@ class PackagesNotifier extends Notifier<AsyncValue<List<AdbPackage>>> {
         return;
       }
 
-      // 3. 无缓存时，只读取基础列表，避免切到 Apps Tab 就批量刷新图标。
+      // 3. 先发布基础列表，图标由可见的应用页按分类请求。
       final initialPackages = await service.listPackages(
         deviceId,
         canonicalId: _canonicalId,
@@ -216,6 +218,76 @@ class PackagesNotifier extends Notifier<AsyncValue<List<AdbPackage>>> {
     );
   }
 
+  /// 自动刷新只读取分类图标和关联信息，与手动刷新串行使用设备端的包名文件。
+  Future<void> refreshCategoryIcons({
+    required bool system,
+    required bool Function() isCurrent,
+  }) {
+    final revision = _loadRevision;
+    final previous = _refreshAllTask ?? _iconTask;
+    bool active() => ref.mounted && revision == _loadRevision && isCurrent();
+
+    Future<void> run() async {
+      try {
+        if (previous != null) await previous;
+        if (!active() || !ref.read(deviceOnlineProvider(deviceId))) return;
+        final targets = {
+          for (final package in state.value ?? const <AdbPackage>[])
+            if (package.system == system) package.name: package,
+        };
+        if (targets.isEmpty) return;
+        final service = ref.read(appManagementServiceProvider);
+        final resolver = ref.read(packageMetadataResolverProvider);
+        final canonicalId = _canonicalId;
+        final fallbackKeys = _fallbackKeys;
+        var changed = false;
+        await for (final batch in service.enrichPackagesWithIconsProgressive(
+          deviceId,
+          targets.values.toList(growable: false),
+          canonicalId: canonicalId,
+          fallbackKeys: fallbackKeys,
+          isActive: active,
+        )) {
+          if (!active()) return;
+          // 流返回累计快照。仅替换仍为原对象的应用，保留并发单包刷新和卸载结果。
+          final current = state.value;
+          if (current == null) return;
+          final indices = {
+            for (var i = 0; i < current.length; i++)
+              if (identical(current[i], targets[current[i].name]))
+                current[i].name: i,
+          };
+          List<AdbPackage>? next;
+          for (final update in batch) {
+            final index = indices[update.name];
+            if (index == null || identical(update, current[index])) continue;
+            if (update.iconLocalPath case final path?) resolver.retryIcon(path);
+            next ??= List.of(current);
+            next[index] = update;
+          }
+          if (next == null) continue;
+          state = AsyncValue.data(next);
+          changed = true;
+        }
+        if (!active() || !changed) return;
+        await service.savePackageCache(
+          deviceId,
+          state.requireValue,
+          canonicalId: canonicalId,
+          fallbackKeys: fallbackKeys,
+        );
+      } catch (_) {
+        // 断线或缓存失败时继续展示已有列表，下一次进入分类时重试。
+      }
+    }
+
+    final task = run();
+    _iconTask = task;
+    return task.whenComplete(() {
+      if (identical(_iconTask, task)) _iconTask = null;
+    });
+  }
+
   /// 手动刷新全部或指定类型应用时，重新读取元数据并分批加载应用图标。
   Future<void> refreshAllPackagesWithIcons({
     PackageRefreshCallback? onProgress,
@@ -235,7 +307,12 @@ class PackagesNotifier extends Notifier<AsyncValue<List<AdbPackage>>> {
       isHarmony: _isHarmony,
       filter: filter,
     );
-    return _refreshAllTask = runner.run(onProgress: onProgress).then((_) {
+    // 上面的 revision 已使自动任务失效，等待它释放当前批次再启动手动刷新。
+    final icons = _iconTask;
+    final task = icons == null
+        ? runner.run(onProgress: onProgress)
+        : icons.then((_) => runner.run(onProgress: onProgress));
+    return _refreshAllTask = task.then((_) {
       if (ref.mounted && _isHarmony && state.hasValue) {
         unawaited(_loadHarmonySummaries(state.value!, _loadRevision, force: true));
       }
@@ -246,8 +323,7 @@ class PackagesNotifier extends Notifier<AsyncValue<List<AdbPackage>>> {
 
   /// 刷新单个应用的最新状态，并更新 state 与本地缓存。
   Future<void> refreshSinglePackage(String packageName) async {
-    final current = state.value;
-    if (current == null) return;
+    if (state.value == null) return;
 
     final service = ref.read(appManagementServiceProvider);
     var updated = await service.getSinglePackageInfo(
@@ -259,6 +335,10 @@ class PackagesNotifier extends Notifier<AsyncValue<List<AdbPackage>>> {
       updated = await service.getHarmonyPackageSummary(deviceId, updated) ?? updated;
     }
 
+    // 单包读取期间可能已有图标批次返回，基于最新列表合并。
+    if (!ref.mounted) return;
+    final current = state.value;
+    if (current == null) return;
     final List<AdbPackage> newList;
     if (updated == null) {
       // 如果应用已被卸载或无法获取信息，从列表中移除它

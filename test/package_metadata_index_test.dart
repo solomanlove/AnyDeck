@@ -97,6 +97,9 @@ void main() {
     resolver.reportMissingIcon(package.name, package.iconLocalPath!);
     expect(resolver.resolve(package).iconLocalPath, isNull);
     expect(resolver.findIconOnDisk(package.name), isNull);
+    // 自动刷新重新拉回同名文件后，可再次使用该路径。
+    resolver.retryIcon(package.iconLocalPath!);
+    expect(resolver.resolve(package).iconLocalPath, package.iconLocalPath);
   });
 
   test('历史快照按需迁移，只把请求项放进 UI 缓存；负缓存防止重复查询', () async {
