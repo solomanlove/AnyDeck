@@ -21,6 +21,15 @@ Semantic Versioning while the project is in early development.
 
 - No fixes yet.
 
+## [1.0.7]
+
+- Show the online device count and Wi-Fi name. Customize connection notifications
+  separately for Android, HarmonyOS and iOS.
+- Refresh Android app icons when opening the list or switching user or app
+  category, and stop loading when the device disconnects.
+- Fix Android mirroring window crashes and DLNA discovery on Windows, and
+  improve the Windows title bar and tray tooltip.
+
 ## [1.0.6]
 
 - Expanded the Windows x64 desktop release with Rust screen mirroring, AirPlay,
