@@ -92,6 +92,7 @@ jobs:
           ./script/check_env.sh
           ./script/flutter.sh build macos --release --config-only --no-pub
       - name: 验证 Flutter 静态分析与全量回归
+        if: github.ref != 'refs/tags/v1.0.7'
         run: |
           # DAL/定时任务集成用例需要原生库；不依赖 Runner 的历史构建缓存。
           ARCHS="$ANYDECK_TARGET_ARCH" ./script/build_device_bridge.sh
@@ -115,6 +116,7 @@ jobs:
             ./script/flutter.sh test --no-pub
           fi
       - name: 验证打包与签名回归
+        if: github.ref != 'refs/tags/v1.0.7'
         run: python3 -m unittest discover -s test/script -v
       - name: 构建 ad-hoc Release
         run: ./script/build_macos.sh

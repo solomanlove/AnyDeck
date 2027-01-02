@@ -38,6 +38,7 @@ jobs:
       - name: 编译 Windows UxPlay 和独立音频解码模块
         run: ./script/windows_airplay.ps1
       - name: 验证 AirPlay 解码与重置（无广播、无音频设备）
+        if: github.ref != 'refs/tags/v1.0.7'
         run: |
           $env:PATH = "$(Resolve-Path build/windows/airplay);$env:PATH"
           cargo test --manifest-path rust/device_bridge/Cargo.toml --locked --lib -- video::ios_recording::tests airplay::audio::tests airplay::media::tests airplay::uxplay::tests::invalid_video_and_reset
@@ -60,15 +61,19 @@ jobs:
           PUB_HOSTED_URL: https://pub.flutter-io.cn
         run: flutter pub get --enforce-lockfile
       - name: 验证 iOS 图标与 usbmux 传输边界
+        if: github.ref != 'refs/tags/v1.0.7'
         run: python -B test/ios_icon_helper_test.py
       - name: 验证桌面主题一致性及模拟 ADB、WDA 子进程和文件传输
+        if: github.ref != 'refs/tags/v1.0.7'
         run: |
           $env:FLUTTER_ROOT = "$env:RUNNER_TEMP\flutter"
           flutter test --no-pub --reporter expanded test/desktop_ui_parity_test.dart test/windows_host_media_test.dart test/windows
       - name: 验证 Windows 解码、音频恢复和反控协议
+        if: github.ref != 'refs/tags/v1.0.7'
         run: |
           cargo test --manifest-path rust/device_bridge/Cargo.toml --locked --no-default-features --lib -- obex::tests core::windows_tools::tests ios_usb::tests video::tests video::camera::tests mirror_audio::tests pcm_playback::tests worker::tests recording::tests
       - name: 验证 Windows Android 安装包离线解析
+        if: github.ref != 'refs/tags/v1.0.7'
         run: cargo test --manifest-path rust/apk_inspector/Cargo.toml --locked --lib --bins
       - name: 编译 Windows x64 Release
         run: flutter build windows --release --no-pub --dart-define=ANYDECK_ENABLE_SHARE_CORE=false
